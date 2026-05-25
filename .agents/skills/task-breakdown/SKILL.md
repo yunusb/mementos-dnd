@@ -1,0 +1,170 @@
+---
+name: task-breakdown
+description: Convert accepted Milestones, User Stories, acceptance criteria, and architecture constraints into concrete executable Tasks. Use after milestone-planner and architecture-direction when product intent and technical direction are stable enough to plan sequencing, dependencies, validation, and specialist-skill routing. Do not write code, create Milestones/User Stories, make architecture decisions, run migrations, deploy, or perform review.
+---
+
+# Task Breakdown
+
+Turn accepted product and architecture direction into reviewable engineering Tasks.
+
+```text
+Milestone + User Stories + Architecture Direction -> Tasks -> Implementation Skills
+```
+
+This skill creates the execution plan. It does not execute the plan.
+
+## Non-goals
+
+- Do not write production code.
+- Do not create or change Milestones, User Stories, acceptance criteria, or product scope.
+- Do not make architecture decisions or write ADRs; use `architecture-direction`.
+- Do not invent missing product/domain intent; return to `product-discovery` or `milestone-planner`.
+- Do not perform implementation review; use `review-and-retrospective`.
+- Do not create vague backlog items such as "build backend" or "add tests".
+- Do not create Tasks that cannot be validated.
+
+## First actions
+
+1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
+2. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/USER_STORIES.md`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, and relevant ADRs.
+3. Identify the accepted Milestone, target User Story or Stories, acceptance criteria, affected bounded contexts, architecture constraints, and validation expectations.
+4. Inspect code topology only when needed to assign Tasks to realistic modules, packages, file areas, or specialist skills.
+5. Check readiness before producing Tasks.
+
+## Readiness gate
+
+Task breakdown is ready only when most are true:
+
+- target Milestone is accepted or explicitly draft-but-usable;
+- target User Stories and acceptance criteria are observable enough;
+- affected actors and bounded contexts are known;
+- relevant domain language and business rules are stable enough;
+- architecture constraints are known enough to avoid unsafe implementation;
+- validation expectations are explicit or can be derived from acceptance criteria;
+- non-goals and out-of-scope items are stated.
+
+If readiness fails, ask one blocking question and recommend the previous skill that should answer it.
+
+## Task breakdown loop
+
+1. Summarize the target Milestone, User Stories, and architecture constraints in 3-5 bullets.
+2. Map each acceptance criterion to required behavior and validation.
+3. Identify required work categories: domain, application, interface, UI, persistence, integration, data, tests, docs, observability, migration, operations.
+4. Create the smallest useful Task set that can be executed and reviewed without losing the story intent.
+5. Sequence Tasks by dependency, risk reduction, and learning value.
+6. Assign each Task one primary specialist skill.
+7. Add validation and Definition of Done for each Task.
+8. Flag missing discovery, product, architecture, security, or operational decisions.
+9. Update task/planning docs only after the Task set is accepted or requested.
+
+Read `references/task-types-and-sequencing.md` when ordering, granularity, or validation is non-trivial.
+
+## Task quality rules
+
+A good Task has:
+
+- stable ID and clear title using project language;
+- linked Milestone and User Story;
+- one primary outcome;
+- bounded scope and explicit non-goals;
+- affected bounded context, module, or file area;
+- architecture constraints to respect;
+- primary specialist skill;
+- dependencies and ordering;
+- validation method;
+- Definition of Done;
+- known risks or assumptions.
+
+Reject or split Tasks that are broad, multi-owner, untestable, unclear, or mix unrelated concerns.
+
+## Sequencing rules
+
+Prefer this order unless the repo or risk profile says otherwise:
+
+1. Confirm contracts and terminology needed for the Task set.
+2. Add or adjust domain/application behavior.
+3. Add persistence or integration adapters when required.
+4. Add interface/API/UI behavior when required.
+5. Add validation: tests, checks, fixtures, contracts, observability, or manual verification.
+6. Add documentation and handoff updates.
+
+When uncertainty blocks safe planning, create a spike Task. A spike must define the decision output and stop condition.
+
+## Validation rules
+
+Every Task needs at least one validation path:
+
+- domain or unit test for pure business rules;
+- application/service test for orchestration;
+- integration/contract test for persistence, API, external systems, or adapters;
+- UI/component/E2E test for user-facing flows when justified;
+- migration verification for schema/data changes;
+- lint/typecheck/build for broad safety;
+- manual verification only when automation is impractical, and mark why.
+
+Do not allow manual verification as the only validation for important domain, persistence, payment, security, or infrastructure behavior.
+
+## Specialist routing
+
+Assign one primary skill per Task, plus secondary skills only when useful:
+
+- backend implementation skill for backend domain/application/adapters/API work.
+- frontend implementation skill for UI work.
+- database skill for schema, migration, persistence correctness, constraints, transactions, or concurrency.
+- DevOps/IaC skill for CI/CD, infrastructure, environment, deployment, or operations.
+- `architecture-direction` when the Task exposes unresolved technical decisions.
+- `review-and-retrospective` after the Task set or implementation needs critique.
+- `handoff-writer` when accepted Tasks or execution state must be preserved.
+
+Use the smallest skill set that can safely complete each Task.
+
+## Documentation behavior
+
+Create or update the smallest useful doc set:
+
+- `docs/product/milestones/<milestone-id>.md` for accepted Task references tied to a Milestone.
+- `docs/work/<milestone-or-story>/TASKS.md` for execution planning.
+- `docs/contexts/<context>/USER_STORIES.md` when story/task mapping changes.
+- `docs/WORKFLOW_STATE.md` when the active Milestone/User Story/Task changes.
+
+Read `references/task-doc-contracts.md` before writing task-planning docs.
+
+## Route next
+
+- `product-discovery` when domain language, actors, business rules, or context ownership block Task creation.
+- `milestone-planner` when Milestone/User Story boundaries or acceptance criteria are unstable.
+- `architecture-direction` when technical decisions, dependencies, boundaries, persistence, security, or deployment constraints are unresolved.
+- implementation skills when Tasks are accepted and the user asks to execute.
+- `review-and-retrospective` when the Task set needs critique before execution.
+- `handoff-writer` when accepted Tasks or changed execution state must be recorded.
+
+## Output contract
+
+Return either:
+
+```markdown
+## Task Breakdown Question
+
+**Current understanding:** <3-5 bullets>
+**Blocking ambiguity:** <one ambiguity>
+**Question:** <one question>
+**Recommended answer:** <recommendation and rationale>
+**Consequence if accepted:** <what this enables or excludes>
+**Recommended next skill:** product-discovery | milestone-planner | architecture-direction | task-breakdown
+```
+
+or:
+
+```markdown
+## Task Breakdown
+
+**Readiness:** Ready | Not ready
+**Source Milestone/User Stories:** <docs/conversation used>
+**Architecture constraints:** <constraints used>
+**Task set:** <ordered Tasks with IDs, owner skill, scope, dependencies, validation>
+**Critical path:** <minimal sequence to reach useful validation>
+**Deferred work:** <what is intentionally not planned now>
+**Risks / assumptions / open questions:** <summary>
+**Docs to update:** <minimal list>
+**Recommended next skill:** implementation skills | architecture-direction | review-and-retrospective | handoff-writer
+```

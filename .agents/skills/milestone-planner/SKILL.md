@@ -1,0 +1,129 @@
+---
+name: milestone-planner
+description: Convert stabilized product discovery into outcome-based Milestones and User Stories with acceptance criteria. Use after product-discovery when goals, actors, domain language, constraints, and major open questions are clear enough to plan product outcomes. Do not create architecture decisions, technical Tasks, code, schemas, or deployment plans; route those to architecture-direction or task-breakdown.
+---
+
+# Milestone Planner
+
+Turn stable discovery into product planning:
+
+```text
+Discovery Checkpoint -> Milestone -> User Stories -> Acceptance Criteria
+```
+
+Plan **what outcome should be delivered**, not **how to implement it**.
+
+## Non-goals
+
+- Do not write code.
+- Do not create technical Tasks; use `task-breakdown` later.
+- Do not decide architecture, frameworks, schemas, integrations, deployment, or ADRs; use `architecture-direction`.
+- Do not invent missing domain facts; return to `product-discovery`.
+- Do not create a large backlog when one Milestone or one User Story is enough.
+
+## First actions
+
+1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
+2. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/contexts/**/DECISIONS.md`, `docs/product/discovery/**`.
+3. Find the latest `Discovery Checkpoint` or equivalent discovery notes.
+4. Check planning readiness.
+5. Produce the smallest useful plan.
+
+## Readiness gate
+
+Planning is ready only when most are true:
+
+- desired product outcome is clear;
+- primary actors are known;
+- canonical domain terms are stable enough;
+- key business rules and constraints are known;
+- affected bounded contexts are identified or intentionally unnecessary;
+- open questions are explicit and non-blocking.
+
+If not ready, ask one missing discovery question and recommend `product-discovery`.
+
+## Milestone rules
+
+A Milestone is a meaningful product outcome, not a task bucket.
+
+It should include:
+
+- outcome;
+- actors;
+- affected contexts;
+- success signals;
+- in-scope and out-of-scope boundaries;
+- assumptions, risks, and open questions.
+
+Name Milestones after product outcomes, not technical artifacts. Prefer `Guests can reserve availability before payment` over `Build booking API`.
+
+## User Story rules
+
+A User Story is a stakeholder-visible behavior that contributes to the Milestone.
+
+Default shape:
+
+```text
+As a <actor>, I want <capability>, so that <outcome>.
+```
+
+Each story should include actor, behavior, impact, relevant context, acceptance criteria, non-goals, blockers, and architecture questions if any.
+
+Acceptance criteria must be observable and pass/fail. Prefer:
+
+```text
+Given <context>, when <action/event>, then <observable result>.
+```
+
+Do not encode implementation details unless they are product constraints.
+
+## Documentation behavior
+
+Create or update only what is useful:
+
+- `docs/MILESTONES.md`
+- `docs/product/milestones/<milestone-id>.md`
+- `docs/contexts/<context>/USER_STORIES.md`
+- `docs/WORKFLOW_STATE.md`
+
+Read `references/planning-doc-contracts.md` before finalizing plans or writing planning docs. Mark assumptions explicitly. Show conflicts before overwriting existing plans.
+
+## Route next
+
+- `product-discovery` when actors, terminology, impact, business rules, or context ownership are unclear.
+- `architecture-direction` when product behavior is stable but technical trade-offs, boundaries, integrations, persistence, security, deployment, or ADRs are needed.
+- `task-breakdown` when Milestone/User Stories are accepted and architecture constraints are known enough to create concrete Tasks.
+- `handoff-writer` when accepted planning decisions must be preserved.
+
+## Output contract
+
+Return either:
+
+```markdown
+## Milestone Planning Question
+
+**Current understanding:** <3-5 bullets>
+**Blocking ambiguity:** <one ambiguity>
+**Question:** <one question>
+**Recommended answer:** <recommendation and rationale>
+**Consequence if accepted:** <what this enables or excludes>
+**Recommended next skill:** product-discovery | milestone-planner
+```
+
+or:
+
+```markdown
+## Milestone Plan
+
+**Planning readiness:** Ready | Not ready
+**Source discovery:** <docs/conversation/checkpoint used>
+**Milestone:** <outcome-oriented name>
+**Outcome:** <product outcome>
+**Actors:** <primary actors>
+**Affected contexts:** <bounded contexts>
+**Success signals:** <observable signals>
+**User Stories:** <story titles with acceptance criteria>
+**Risks / assumptions / open questions:** <summary>
+**Docs to update:** <minimal list>
+**Recommended next skill:** product-discovery | architecture-direction | task-breakdown | handoff-writer
+```

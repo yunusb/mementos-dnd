@@ -1,0 +1,68 @@
+# Sequencing and Validation Reference
+
+Use this reference when Task ordering is not obvious or validation needs more structure.
+
+## Dependency ordering
+
+Sequence Tasks by dependency, risk, and learning value:
+
+1. Clarify decisions that would cause rework if wrong.
+2. Define or update domain language before encoding behavior.
+3. Protect invariants before building UI or public interfaces.
+4. Establish contracts before integrating separate systems.
+5. Add persistence or migration Tasks before behavior Tasks only when storage shape is a prerequisite.
+6. Add validation Tasks before or alongside risky implementation.
+7. Add operational Tasks before release when failure modes matter.
+
+## Validation matrix
+
+Map every User Story acceptance criterion to at least one Task validation item.
+
+| Acceptance criterion | Covered by Task | Validation |
+|---|---|---|
+| <criterion> | T-001 | <test/check/review> |
+
+If an acceptance criterion has no validation path, add or adjust a Task.
+
+## Task granularity checks
+
+A Task is probably too large when it:
+
+- touches unrelated bounded contexts;
+- mixes product behavior with infrastructure setup and UI polish;
+- cannot be validated independently;
+- requires several architecture decisions during implementation;
+- has vague deliverables like `build booking flow`;
+- hides risky migration, concurrency, or security behavior inside a generic implementation Task.
+
+A Task is probably too small when it:
+
+- only says `create file`, `rename variable`, or `add function` without a behavior or validation reason;
+- cannot be reviewed meaningfully;
+- exists only because of implementation mechanics rather than delivery clarity.
+
+## Risk-driven Task additions
+
+Add explicit Tasks when the work involves:
+
+- concurrency, idempotency, or double-submit behavior;
+- data migration or compatibility concerns;
+- public API, event, or webhook contract changes;
+- authorization, tenant isolation, audit, or privacy;
+- external system failures or retries;
+- irreversible infrastructure or deployment changes;
+- observability requirements for business-critical flows.
+
+## Recommended skill mapping
+
+| Task concern | Recommended skill |
+|---|---|
+| Domain concepts, invariants, context language | `product-discovery` or DDD/domain skill |
+| Architecture trade-off or ADR | `architecture-direction` |
+| Backend use case, ports, adapters, domain/application code | backend implementation skill |
+| Frontend behavior, forms, UX states, accessibility | frontend implementation skill |
+| Database schema, migration, indexing, consistency, concurrency | database implementation skill |
+| CI/CD, infrastructure, environments, secrets, rollback | DevOps/IaC implementation skill |
+| Test strategy, coverage, validation design | test/validation skill |
+| Plan/code critique | `review-and-retrospective` |
+| Continuity after accepted changes | `handoff-writer` |
