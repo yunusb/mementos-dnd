@@ -5,10 +5,10 @@ description: Convert stabilized product discovery into outcome-based Milestones 
 
 # Milestone Planner
 
-Turn stable discovery into product planning:
+Turn a stable candidate Milestone into product planning:
 
 ```text
-Discovery Checkpoint -> Milestone -> User Stories -> Acceptance Criteria
+Candidate Milestone + Discovery -> Proposed Milestone -> User Stories -> Acceptance Criteria
 ```
 
 Plan **what outcome should be delivered**, not **how to implement it**.
@@ -24,8 +24,8 @@ Plan **what outcome should be delivered**, not **how to implement it**.
 ## First actions
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
-2. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/contexts/**/DECISIONS.md`, `docs/product/discovery/**`.
-3. Find the latest `Discovery Checkpoint` or equivalent discovery notes.
+2. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/contexts/**/DECISIONS.md`.
+3. Find the active candidate Milestone and latest `discovery/CHECKPOINT.md`.
 4. Check planning readiness.
 5. Produce the smallest useful plan.
 
@@ -82,11 +82,12 @@ Do not encode implementation details unless they are product constraints.
 Create or update only what is useful:
 
 - `docs/MILESTONES.md`
-- `docs/product/milestones/<milestone-id>.md`
-- `docs/contexts/<context>/USER_STORIES.md`
+- `docs/product/milestones/M###/MILESTONE.md`
+- `docs/product/milestones/M###/USER_STORIES.md`
 - `docs/WORKFLOW_STATE.md`
 
 Read `references/planning-doc-contracts.md` before finalizing plans or writing planning docs. Mark assumptions explicitly. Show conflicts before overwriting existing plans.
+Promote `MILESTONE.md` from `discovering` to `proposed`; do not rename the stable `M###` folder when the Milestone title changes.
 
 ## Route next
 

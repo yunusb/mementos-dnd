@@ -11,28 +11,29 @@ Purpose: milestone index and current planning state.
 
 ## Current Milestone
 
+- **ID:** M###
 - **Name:** <outcome-oriented name>
-- **Status:** proposed | accepted | in-progress | paused | completed | superseded
-- **Source discovery:** <links>
+- **Status:** discovering | proposed | accepted | in-progress | paused | completed | superseded
+- **Source discovery:** <links under product/milestones/M###/discovery>
 - **Milestone doc:** <link>
 
 ## Index
 
-| ID | Name | Status | Main contexts | Notes |
-|---|---|---|---|---|
-| M-001 | ... | proposed | ... | ... |
+| ID | Current name | Status | Folder | Main contexts | Notes |
+|---|---|---|---|---|---|
+| M001 | ... | proposed | product/milestones/M001 | ... | Stable folder ID; name can evolve. |
 ```
 
-## `docs/product/milestones/<milestone-slug>.md`
+## `docs/product/milestones/M###/MILESTONE.md`
 
-Purpose: selected Milestone and its User Stories.
+Purpose: selected Milestone. Product discovery may create it as `discovering`; milestone planning promotes it to `proposed`.
 
 ```markdown
 # <Milestone Name>
 
 ## Status
 
-proposed | accepted | in-progress | paused | completed | superseded
+discovering | proposed | accepted | in-progress | paused | completed | superseded
 
 ## Outcome
 
@@ -68,6 +69,34 @@ proposed | accepted | in-progress | paused | completed | superseded
 
 ## User Stories
 
+User Stories and acceptance criteria live in [USER_STORIES.md](USER_STORIES.md).
+
+## Planning Risks
+
+- <risk>: <consequence or suggested next workflow>
+
+## Recommended Next Skill
+
+`architecture-direction` | `task-breakdown` | `handoff-writer`
+
+Reason: <one or two sentences>
+```
+
+## `docs/product/milestones/M###/USER_STORIES.md`
+
+Purpose: User Stories and acceptance criteria for the selected Milestone.
+
+```markdown
+# M### User Stories
+
+## Source Milestone
+
+- Milestone: [MILESTONE.md](MILESTONE.md)
+- Discovery: [CHECKPOINT.md](discovery/CHECKPOINT.md)
+- Decisions: [DECISIONS.md](discovery/DECISIONS.md)
+
+## User Stories
+
 ### US-001 — <Story Title>
 
 **Story:** As a <actor>, I want <behavior>, so that <impact>.
@@ -86,16 +115,6 @@ proposed | accepted | in-progress | paused | completed | superseded
 
 **Open Questions:**
 - ...
-
-## Planning Risks
-
-- <risk>: <consequence or suggested next workflow>
-
-## Recommended Next Skill
-
-`architecture-direction` | `task-breakdown` | `handoff-writer`
-
-Reason: <one or two sentences>
 ```
 
 ## Quality rules
@@ -106,3 +125,4 @@ Reason: <one or two sentences>
 - Assumptions and open questions must be labeled.
 - Do not hide architecture decisions inside User Stories.
 - Do not create implementation Tasks in milestone planning docs.
+- Do not rename the stable `M###` folder when the Milestone title changes.

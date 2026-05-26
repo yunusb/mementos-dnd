@@ -6,9 +6,9 @@ Use these contracts when product discovery creates or restructures docs. Keep `S
 
 ```markdown
 ---
-stage: product-discovery
-depth: D3 | D4
-recommended_next_skill: product-discovery | milestone-planner | architecture-direction
+stage: product-discovery | milestone-planner | architecture-direction | task-breakdown | implementation | review | handoff
+depth: D0 | D1 | D2 | D3 | D4
+recommended_next_skill: product-discovery | milestone-planner | architecture-direction | task-breakdown | review-and-retrospective | handoff-writer
 discovery_ready: false
 milestone_ready: false
 architecture_ready: false
@@ -33,7 +33,58 @@ last_updated: YYYY-MM-DD
 ## Next Action
 ```
 
-## `docs/product/discovery/<topic>/CHECKPOINT.md`
+## `docs/MILESTONES.md`
+
+```markdown
+# Milestones
+
+## Current Milestone
+
+- **ID:** M###
+- **Name:** <tentative outcome name; may evolve>
+- **Status:** discovering | proposed | accepted | in-progress | paused | completed | superseded
+- **Discovery:** <links>
+- **Milestone doc:** <link>
+
+## Index
+
+| ID | Current name | Status | Folder | Main contexts | Notes |
+|---|---|---|---|---|---|
+| M### | ... | discovering | product/milestones/M### | ... | Name can evolve without changing links. |
+```
+
+## `docs/product/milestones/M###/MILESTONE.md`
+
+In product discovery, this is only a candidate shell. Milestone planning promotes it and adds planning detail.
+
+```markdown
+# <Tentative Milestone Name>
+
+## Status
+
+discovering
+
+## Candidate Outcome
+
+## Source Discovery
+
+- Checkpoint: [CHECKPOINT.md](discovery/CHECKPOINT.md)
+- Decisions: [DECISIONS.md](discovery/DECISIONS.md)
+- Questions: [questions.jsonl](discovery/questions.jsonl)
+
+## Current Actors
+
+## Known Unknowns
+
+- Blocking: ...
+- Non-blocking: ...
+
+## Notes
+
+- User Stories and acceptance criteria are intentionally deferred to milestone planning.
+```
+
+## `docs/product/milestones/M###/discovery/CHECKPOINT.md`
 
 ```markdown
 # <Topic> Discovery Checkpoint
@@ -68,7 +119,7 @@ last_updated: YYYY-MM-DD
 ## Why
 ```
 
-## `docs/product/discovery/<topic>/DECISIONS.md`
+## `docs/product/milestones/M###/discovery/DECISIONS.md`
 
 ```markdown
 # <Topic> Decisions
@@ -84,7 +135,7 @@ last_updated: YYYY-MM-DD
 ### Consequences
 ```
 
-## `docs/product/discovery/<topic>/questions.jsonl`
+## `docs/product/milestones/M###/discovery/questions.jsonl`
 
 Append one JSON object per accepted answer:
 

@@ -1,21 +1,21 @@
 ---
-stage: product-discovery
+stage: milestone-planner
 depth: D4
-recommended_next_skill: milestone-planner
+recommended_next_skill: review-and-retrospective
 discovery_ready: true
-milestone_ready: false
+milestone_ready: true
 architecture_ready: false
 tasks_ready: false
 active_contexts:
   - campaign-record
-last_updated: 2026-05-26
+last_updated: 2026-05-27
 ---
 
 # State
 
 ## Current Focus
 
-Deepen product discovery for the first Mementos DnD milestone: turning long DnD session audio into a shared campaign record.
+Plan the first Mementos DnD milestone: turning long DnD session audio into a shared published campaign record.
 
 ## Stable Product Direction
 
@@ -31,11 +31,13 @@ Deepen product discovery for the first Mementos DnD milestone: turning long DnD 
 ## Current Consolidation Status
 
 - A cleaner documentation model is now in place:
-  - `CHECKPOINT.md` for the current coherent product model.
-  - `DECISIONS.md` for accepted product/domain decisions.
-  - `questions.jsonl` for traceability of discovery questions.
+  - `docs/product/milestones/M001/` as the stable milestone folder.
+  - `MILESTONE.md` for the outcome plan.
+  - `USER_STORIES.md` for stories and acceptance criteria.
+  - `discovery/CHECKPOINT.md`, `discovery/DECISIONS.md`, and `discovery/questions.jsonl` for milestone-owned discovery history.
   - context docs for domain language and rules.
-- Scenario drilling, bounded-context challenge, and publication confirmation rules are complete. Discovery is ready for milestone planning.
+- Scenario drilling, bounded-context challenge, and publication confirmation rules are complete.
+- Milestone M001 has been drafted with User Stories and acceptance criteria.
 
 ## Open Questions
 
@@ -44,4 +46,4 @@ Deepen product discovery for the first Mementos DnD milestone: turning long DnD 
 
 ## Next Action
 
-Move to milestone planning for the first outcome: turning a long DnD recording into a shared published campaign record.
+Review M001. If accepted, move to architecture direction for upload, async processing, transcription, summary generation, access enforcement, draft editing, and versioning.

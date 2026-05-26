@@ -61,7 +61,7 @@ Recommended structure:
 - <risk or assumption>
 ```
 
-## `docs/product/milestones/<milestone-id>.md`
+## `docs/product/milestones/M###/MILESTONE.md`
 
 Purpose: product milestone source of truth. Add Task references, not implementation detail.
 
@@ -76,6 +76,8 @@ Task section:
 ```
 
 Keep this high-level. Put detailed execution notes in `docs/work/**/TASKS.md`.
+
+Use `docs/product/milestones/M###/USER_STORIES.md` for story and acceptance-criteria references. Do not recreate context-level User Story files.
 
 ## `docs/WORKFLOW_STATE.md`
 

@@ -99,15 +99,25 @@ Rewrite them around the real actor and product outcome.
 ```markdown
 # Milestones
 
-| ID | Milestone | Outcome | Status | Next workflow |
-|---|---|---|---|---|
-| M001 | <name> | <outcome> | Draft | architecture-direction |
+## Current Milestone
+
+- **ID:** M###
+- **Name:** <outcome-oriented name>
+- **Status:** proposed
+- **Source discovery:** <links under product/milestones/M###/discovery>
+- **Milestone doc:** <link>
+
+## Index
+
+| ID | Current name | Status | Folder | Main contexts | Notes |
+|---|---|---|---|---|---|
+| M### | <name> | proposed | product/milestones/M### | <contexts> | Stable folder ID; name can evolve. |
 ```
 
-`docs/product/milestones/<milestone-id>.md`:
+`docs/product/milestones/M###/MILESTONE.md`:
 
 ```markdown
-# <Milestone ID> — <Milestone Name>
+# <Milestone Name>
 
 ## Outcome
 
@@ -127,6 +137,8 @@ Rewrite them around the real actor and product outcome.
 
 ## User Stories
 
+User Stories and acceptance criteria live in [USER_STORIES.md](USER_STORIES.md).
+
 ## Assumptions
 
 ## Planning risks
@@ -135,3 +147,5 @@ Rewrite them around the real actor and product outcome.
 
 ## Recommended next workflow
 ```
+
+`docs/product/milestones/M###/USER_STORIES.md` contains story details and acceptance criteria.

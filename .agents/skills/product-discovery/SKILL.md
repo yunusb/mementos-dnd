@@ -1,6 +1,6 @@
 ---
 name: product-discovery
-description: Product/domain discovery before milestone planning, architecture direction, task breakdown, or coding. Use for vague or complex needs, new capabilities, domain-heavy features, stakeholder outcomes, Impact Mapping, EventStorming-lite, ubiquitous language, bounded contexts, domain events, business rules, or "grill me with docs". Ask one question at a time, challenge assumptions against docs/code, and update DDD docs only as understanding stabilizes. Do not create Milestones, User Stories, Tasks, architecture plans, or implementation plans.
+description: Product/domain discovery before milestone planning, architecture direction, task breakdown, or coding. Use for vague or complex needs, new capabilities, domain-heavy features, stakeholder outcomes, Impact Mapping, EventStorming-lite, ubiquitous language, bounded contexts, domain events, business rules, or "grill me with docs". Ask one question at a time, challenge assumptions against docs/code, and update DDD docs only as understanding stabilizes. May create a lightweight candidate Milestone shell, but not User Stories, Tasks, architecture plans, or implementation plans.
 ---
 
 # Product Discovery
@@ -10,7 +10,8 @@ Create shared understanding before planning or engineering. Interview the user, 
 ## Non-goals
 
 - Do not write production code.
-- Do not create Milestones, User Stories, Tasks, tickets, architecture plans, or ADRs.
+- Do not create proposed Milestones, User Stories, Tasks, tickets, architecture plans, or ADRs.
+- Only create or update a lightweight `discovering` Milestone shell when needed to anchor discovery.
 - Do not ask a large questionnaire.
 - Do not document guesses as facts.
 - Do not force DDD jargon when plain product language is clearer.
@@ -18,7 +19,7 @@ Create shared understanding before planning or engineering. Interview the user, 
 ## First actions
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
-2. Inspect existing memory when useful: `docs/STATE.md`, `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/CONTEXT_MAP.md`, `docs/product/discovery/**`, `docs/contexts/**`, and product notes.
+2. Inspect existing memory when useful: `docs/STATE.md`, `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**`, and product notes.
 3. If docs or code can answer a question, inspect them instead of asking the user.
 4. Classify the request: new capability, changed behavior, unclear domain problem, technical idea hiding a product need, or bug/incident needing discovery.
 5. Maintain a lightweight board: Goal, Actors, Desired Impacts, Candidate Deliverables, Domain Events, Commands, Policies, Concepts, Bounded Contexts, Decisions, Open Questions.
@@ -35,7 +36,7 @@ Repeat until the model survives consolidation:
 6. Wait for user feedback before asking the next question.
 7. Challenge vague, overloaded, or conflicting terms immediately.
 8. Update docs only after a decision crystallizes.
-9. Append accepted answers to `questions.jsonl` when the topic has a discovery folder.
+9. Append accepted answers to `questions.jsonl` when the Milestone has a discovery folder.
 
 ## Question order
 
@@ -54,14 +55,17 @@ Prefer this order, but follow the highest-risk ambiguity: outcome, actors, scena
 Use the smallest useful doc set:
 
 - `docs/STATE.md`: current lifecycle state and next action.
-- `docs/product/discovery/<topic>/CHECKPOINT.md`: current coherent product model.
-- `docs/product/discovery/<topic>/DECISIONS.md`: accepted product/domain decisions.
-- `docs/product/discovery/<topic>/questions.jsonl`: append-only question trace.
+- `docs/MILESTONES.md`: index of stable Milestone IDs and evolving names.
+- `docs/product/milestones/M###/MILESTONE.md`: lightweight candidate Milestone shell, status `discovering`.
+- `docs/product/milestones/M###/discovery/CHECKPOINT.md`: current coherent product model.
+- `docs/product/milestones/M###/discovery/DECISIONS.md`: accepted product/domain decisions.
+- `docs/product/milestones/M###/discovery/questions.jsonl`: append-only question trace.
 - `docs/CONTEXT_MAP.md`: current and candidate bounded contexts plus split triggers.
 - `docs/contexts/<context>/CONTEXT.md`: ubiquitous language only.
 - `docs/contexts/<context>/RULES.md`: actors, events, commands, lifecycle, invariants, external systems.
 
 Do not let one file become scratchpad, checkpoint, decisions, and domain language at once. Mark unresolved points as `Blocking` or `Non-blocking`.
+Use stable folder IDs such as `M001`; keep the evolving Milestone name in `docs/MILESTONES.md` and `MILESTONE.md`.
 
 ## Bounded-context discipline
 
@@ -82,6 +86,7 @@ Do not route to `milestone-planner` until all are true:
 - At least three edge/failure scenarios are tested.
 - Bounded contexts are challenged and split triggers are recorded.
 - Accepted decisions are separate from question history.
+- A candidate Milestone shell exists and links to its discovery folder.
 - Remaining open questions are explicit and non-blocking for planning.
 - `STATE.md` says `discovery_ready: true` and names the next skill.
 

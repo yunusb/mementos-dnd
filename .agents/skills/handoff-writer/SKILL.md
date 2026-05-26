@@ -69,7 +69,6 @@ Read `references/handoff-doc-contracts.md` when creating or significantly changi
 - `docs/WORKFLOW_STATE.md` — lifecycle stage, active Milestone/User Story/Task, blockers, and next skill.
 - `docs/MILESTONES.md` or `docs/product/milestones/**` — accepted Milestone/User Story state.
 - `docs/contexts/<context>/CONTEXT.md` — stable ubiquitous language, rules, events, boundaries, invariants.
-- `docs/contexts/<context>/USER_STORIES.md` — context-specific accepted stories and acceptance criteria.
 - `docs/ARCHITECTURE_DIRECTION.md` — accepted technical direction that is not yet an ADR.
 - `docs/decisions/ADR-*.md` — durable architecture decisions when accepted.
 - `docs/work/**` — Task execution state, validation notes, changed areas, and next step.

@@ -27,7 +27,7 @@ This skill checks whether the work is coherent, validated, and aligned with disc
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
 2. Identify the review target: discovery checkpoint, Milestone plan, User Stories, architecture direction, Task breakdown, implementation diff, validation output, incident, or completed work.
-3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/contexts/**/USER_STORIES.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, relevant ADRs, and `docs/work/**`.
+3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, relevant ADRs, and `docs/work/**`.
 4. Inspect changed files, tests, logs, or command output only when reviewing implementation or validation.
 5. Choose review mode: product review, architecture review, Task review, implementation review, validation review, retrospective, or mixed review.
 

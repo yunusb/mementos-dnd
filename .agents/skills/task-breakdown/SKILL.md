@@ -26,7 +26,7 @@ This skill creates the execution plan. It does not execute the plan.
 ## First actions
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
-2. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/USER_STORIES.md`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, and relevant ADRs.
+2. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, and relevant ADRs.
 3. Identify the accepted Milestone, target User Story or Stories, acceptance criteria, affected bounded contexts, architecture constraints, and validation expectations.
 4. Inspect code topology only when needed to assign Tasks to realistic modules, packages, file areas, or specialist skills.
 5. Check readiness before producing Tasks.
@@ -122,9 +122,9 @@ Use the smallest skill set that can safely complete each Task.
 
 Create or update the smallest useful doc set:
 
-- `docs/product/milestones/<milestone-id>.md` for accepted Task references tied to a Milestone.
+- `docs/product/milestones/M###/MILESTONE.md` for accepted Task references tied to a Milestone.
+- `docs/product/milestones/M###/USER_STORIES.md` when story/task mapping changes.
 - `docs/work/<milestone-or-story>/TASKS.md` for execution planning.
-- `docs/contexts/<context>/USER_STORIES.md` when story/task mapping changes.
 - `docs/WORKFLOW_STATE.md` when the active Milestone/User Story/Task changes.
 
 Read `references/task-doc-contracts.md` before writing task-planning docs.

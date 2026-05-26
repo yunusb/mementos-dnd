@@ -20,7 +20,7 @@ Choose the next workflow. Do not create milestones, user stories, tasks, archite
 Inspect only what is needed to route:
 
 1. Repo instructions: `AGENTS.md`, nested `AGENTS.md`, and equivalent local guidance if present.
-2. Work state when the request may change the repo: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md` if present.
+2. Work state when the request may change the repo: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**` if present.
 3. Domain/architecture docs only when needed: `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, ADRs.
 
 If no docs exist yet, route toward discovery instead of inventing structure prematurely.
@@ -30,7 +30,7 @@ If no docs exist yet, route toward discovery instead of inventing structure prem
 | Next skill | Use when |
 |---|---|
 | `product-discovery` | Need is vague, strategic, domain-heavy, user-facing, terminology is unclear, actors/impact/boundaries are unclear, or Impact Mapping/Event Storming/DDD language is needed. |
-| `milestone-planner` | Discovery is stable enough to define product outcomes as Milestone → User Stories → acceptance criteria. |
+| `milestone-planner` | A candidate Milestone and discovery are stable enough to promote into User Stories and acceptance criteria. |
 | `architecture-direction` | Product/domain intent is understood and technical direction, bounded contexts, integration boundaries, persistence, deployment shape, or ADRs are needed. |
 | `task-breakdown` | Milestone and User Stories exist, architecture constraints are known enough, and concrete Tasks/sequencing/validation are needed. |
 | implementation skills | Tasks are accepted, architecture constraints are known, validation expectations are clear, and the user wants execution. |
@@ -39,8 +39,8 @@ If no docs exist yet, route toward discovery instead of inventing structure prem
 
 ## Readiness gates
 
-- No Milestone before enough discovery to state the intended product outcome.
-- No User Stories before the Milestone and primary actors are clear.
+- No proposed Milestone before enough discovery to state the intended product outcome. A lightweight `discovering` shell is allowed.
+- No User Stories before the Milestone outcome and primary actors are clear.
 - No Tasks before User Stories and acceptance criteria are clear.
 - No implementation before Tasks, architecture constraints, and validation expectations are clear.
 - No major technical direction before domain language, boundaries, and business forces are understood.
