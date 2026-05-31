@@ -122,8 +122,8 @@ Use the smallest skill set that can safely complete each Task.
 
 Create or update the smallest useful doc set:
 
-- `docs/product/milestones/M###/MILESTONE.md` for accepted Task references tied to a Milestone.
-- `docs/product/milestones/M###/USER_STORIES.md` when story/task mapping changes.
+- `docs/product/milestones/M###/M###.md` for accepted Task references tied to a Milestone.
+- `docs/product/milestones/M###/user-stories/US-###-<slug>.md` when story/task mapping changes.
 - `docs/work/<milestone-or-story>/TASKS.md` for execution planning.
 - `docs/WORKFLOW_STATE.md` when the active Milestone/User Story/Task changes.
 

@@ -114,7 +114,7 @@ Rewrite them around the real actor and product outcome.
 | M### | <name> | proposed | product/milestones/M### | <contexts> | Stable folder ID; name can evolve. |
 ```
 
-`docs/product/milestones/M###/MILESTONE.md`:
+`docs/product/milestones/M###/M###.md`:
 
 ```markdown
 # <Milestone Name>
@@ -137,7 +137,11 @@ Rewrite them around the real actor and product outcome.
 
 ## User Stories
 
-User Stories and acceptance criteria live in [USER_STORIES.md](USER_STORIES.md).
+Use the `milestone-planner` skill's `references/user-story-template.md` for new stories. Keep the story index here and store detailed stories under [user-stories/](user-stories/).
+
+| ID | Title | Actor | File | Status |
+|---|---|---|---|---|
+| US-001 | ... | ... | [US-001](user-stories/US-001-<slug>.md) | proposed |
 
 ## Assumptions
 
@@ -148,4 +152,6 @@ User Stories and acceptance criteria live in [USER_STORIES.md](USER_STORIES.md).
 ## Recommended next workflow
 ```
 
-`docs/product/milestones/M###/USER_STORIES.md` contains story details and acceptance criteria.
+`docs/product/milestones/M###/M###.md` contains the milestone brief and story index.
+`.agents/skills/milestone-planner/references/user-story-template.md` is the story template.
+`docs/product/milestones/M###/user-stories/US-###-<slug>.md` contains story details and acceptance criteria.

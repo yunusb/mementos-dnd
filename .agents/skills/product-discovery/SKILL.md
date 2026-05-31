@@ -56,7 +56,7 @@ Use the smallest useful doc set:
 
 - `docs/STATE.md`: current lifecycle state and next action.
 - `docs/MILESTONES.md`: index of stable Milestone IDs and evolving names.
-- `docs/product/milestones/M###/MILESTONE.md`: lightweight candidate Milestone shell, status `discovering`.
+- `docs/product/milestones/M###/M###.md`: lightweight candidate Milestone shell, status `discovering`.
 - `docs/product/milestones/M###/discovery/CHECKPOINT.md`: current coherent product model.
 - `docs/product/milestones/M###/discovery/DECISIONS.md`: accepted product/domain decisions.
 - `docs/product/milestones/M###/discovery/questions.jsonl`: append-only question trace.
@@ -65,7 +65,7 @@ Use the smallest useful doc set:
 - `docs/contexts/<context>/RULES.md`: actors, events, commands, lifecycle, invariants, external systems.
 
 Do not let one file become scratchpad, checkpoint, decisions, and domain language at once. Mark unresolved points as `Blocking` or `Non-blocking`.
-Use stable folder IDs such as `M001`; keep the evolving Milestone name in `docs/MILESTONES.md` and `MILESTONE.md`.
+Use stable folder IDs such as `M001`; keep the evolving Milestone name in `docs/MILESTONES.md` and `M###.md`.
 
 ## Bounded-context discipline
 

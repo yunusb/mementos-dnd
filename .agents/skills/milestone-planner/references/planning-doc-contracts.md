@@ -24,7 +24,7 @@ Purpose: milestone index and current planning state.
 | M001 | ... | proposed | product/milestones/M001 | ... | Stable folder ID; name can evolve. |
 ```
 
-## `docs/product/milestones/M###/MILESTONE.md`
+## `docs/product/milestones/M###/M###.md`
 
 Purpose: selected Milestone. Product discovery may create it as `discovering`; milestone planning promotes it to `proposed`.
 
@@ -69,7 +69,11 @@ discovering | proposed | accepted | in-progress | paused | completed | supersede
 
 ## User Stories
 
-User Stories and acceptance criteria live in [USER_STORIES.md](USER_STORIES.md).
+Use `references/user-story-template.md` in the `milestone-planner` skill for new stories. Store detailed acceptance criteria in individual files under `user-stories/`.
+
+| ID | Title | Actor | File | Status |
+|---|---|---|---|---|
+| US-001 | ... | ... | [US-001](user-stories/US-001-<slug>.md) | proposed |
 
 ## Planning Risks
 
@@ -82,38 +86,41 @@ User Stories and acceptance criteria live in [USER_STORIES.md](USER_STORIES.md).
 Reason: <one or two sentences>
 ```
 
-## `docs/product/milestones/M###/USER_STORIES.md`
+## `docs/product/milestones/M###/user-stories/US-###-<slug>.md`
 
-Purpose: User Stories and acceptance criteria for the selected Milestone.
+Purpose: one User Story with acceptance criteria and story-specific constraints.
+
+Use `references/user-story-template.md` in the `milestone-planner` skill as the source template.
 
 ```markdown
-# M### User Stories
+# US-001 - <Story Title>
 
-## Source Milestone
+## Status
 
-- Milestone: [MILESTONE.md](MILESTONE.md)
-- Discovery: [CHECKPOINT.md](discovery/CHECKPOINT.md)
-- Decisions: [DECISIONS.md](discovery/DECISIONS.md)
+proposed | accepted | in-progress | completed | superseded
 
-## User Stories
+## Story
 
-### US-001 — <Story Title>
+As a <actor>, I want <behavior>, so that <impact>.
 
-**Story:** As a <actor>, I want <behavior>, so that <impact>.
+## Acceptance Criteria
 
-**Acceptance Criteria:**
 - Given ..., when ..., then ...
 
-**Rules / Edge Cases:**
+## Rules / Edge Cases
+
 - ...
 
-**Dependencies:**
+## Dependencies
+
 - ...
 
-**Non-goals:**
+## Non-goals
+
 - ...
 
-**Open Questions:**
+## Open Questions
+
 - ...
 ```
 
@@ -122,6 +129,7 @@ Purpose: User Stories and acceptance criteria for the selected Milestone.
 - A Milestone title should describe an outcome, not an implementation activity.
 - A User Story should include actor, behavior, and impact.
 - Acceptance criteria should be observable and testable.
+- Keep the story index in `M###.md` and detailed stories in individual `user-stories/` files.
 - Assumptions and open questions must be labeled.
 - Do not hide architecture decisions inside User Stories.
 - Do not create implementation Tasks in milestone planning docs.

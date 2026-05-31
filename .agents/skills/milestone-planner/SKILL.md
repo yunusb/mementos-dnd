@@ -82,12 +82,13 @@ Do not encode implementation details unless they are product constraints.
 Create or update only what is useful:
 
 - `docs/MILESTONES.md`
-- `docs/product/milestones/M###/MILESTONE.md`
-- `docs/product/milestones/M###/USER_STORIES.md`
+- `docs/product/milestones/M###/M###.md`
+- `docs/product/milestones/M###/user-stories/US-###-<slug>.md`
 - `docs/WORKFLOW_STATE.md`
 
 Read `references/planning-doc-contracts.md` before finalizing plans or writing planning docs. Mark assumptions explicitly. Show conflicts before overwriting existing plans.
-Promote `MILESTONE.md` from `discovering` to `proposed`; do not rename the stable `M###` folder when the Milestone title changes.
+Read `references/user-story-template.md` before creating individual User Story files.
+Promote `M###.md` from `discovering` to `proposed`; do not rename the stable `M###` folder when the Milestone title changes.
 
 ## Route next
 

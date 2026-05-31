@@ -53,7 +53,7 @@ last_updated: YYYY-MM-DD
 | M### | ... | discovering | product/milestones/M### | ... | Name can evolve without changing links. |
 ```
 
-## `docs/product/milestones/M###/MILESTONE.md`
+## `docs/product/milestones/M###/M###.md`
 
 In product discovery, this is only a candidate shell. Milestone planning promotes it and adds planning detail.
 
