@@ -77,6 +77,17 @@ Given <context>, when <action/event>, then <observable result>.
 
 Do not encode implementation details unless they are product constraints.
 
+## Coverage pass
+
+Before marking a Milestone plan ready:
+
+- every in-scope behavior is covered by at least one User Story, or explicitly deferred;
+- every success signal is proven by at least one acceptance criterion, or labeled as later validation;
+- every behavior promised in a story sentence appears in that story's acceptance criteria;
+- broad references such as "accepted sections" or "existing rules" link to, name, or enumerate the concrete source.
+
+If coverage is implied but not testable, tighten the Milestone or User Stories before routing onward.
+
 ## Documentation behavior
 
 Create or update only what is useful:

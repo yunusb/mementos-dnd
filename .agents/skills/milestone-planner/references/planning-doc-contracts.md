@@ -129,6 +129,9 @@ As a <actor>, I want <behavior>, so that <impact>.
 - A Milestone title should describe an outcome, not an implementation activity.
 - A User Story should include actor, behavior, and impact.
 - Acceptance criteria should be observable and testable.
+- Each in-scope Milestone behavior should be covered by a User Story or explicitly deferred.
+- Each success signal should trace to at least one acceptance criterion or be labeled as later validation.
+- Each behavior promised by a User Story should be confirmed by that story's acceptance criteria.
 - Keep the story index in `M###.md` and detailed stories in individual `user-stories/` files.
 - Assumptions and open questions must be labeled.
 - Do not hide architecture decisions inside User Stories.

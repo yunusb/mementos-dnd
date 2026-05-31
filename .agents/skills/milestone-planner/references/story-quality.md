@@ -74,3 +74,6 @@ Include negative cases when they define the business rule.
 - Acceptance criteria describe implementation rather than behavior.
 - Story uses a term that conflicts with `CONTEXT.md`.
 - Important business rules live only in the story and not in context/domain docs.
+- Story promises behavior that its acceptance criteria do not confirm.
+- Milestone scope or success signals are only implied by stories, not traceable to them.
+- Vague references like "accepted sections" or "existing rules" do not link to, name, or enumerate the source.
