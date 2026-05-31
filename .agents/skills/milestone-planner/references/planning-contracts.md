@@ -31,6 +31,7 @@ Each User Story should include:
 - affected context;
 - acceptance criteria;
 - relevant business rules or invariants;
+- production dependencies and independent validation setup when useful;
 - constraints and non-goals;
 - open questions.
 

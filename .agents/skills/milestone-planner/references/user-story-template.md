@@ -23,7 +23,8 @@ As a `<actor>`, I want <behavior>, so that <impact>.
 
 ## Dependencies
 
-- <dependency or "None">
+- <production dependency, "None", or "None in production">
+- <optional independent validation setup, e.g. "For independent validation, use a seeded draft; processing does not need to run.">
 
 ## Non-goals
 

@@ -77,6 +77,12 @@ Given <context>, when <action/event>, then <observable result>.
 
 Do not encode implementation details unless they are product constraints.
 
+Use INVEST as a sizing and quality gate before finalizing stories. A story should usually have one independently valuable user-visible outcome, be testable with BDD criteria, and be small enough to validate in a short iteration. If a story contains several independently valuable outcomes, depends on the whole pipeline to demonstrate, or mixes status, generation, editing, retry, and deletion concerns, split it into smaller User Stories in milestone planning. Do not defer product-story splitting to `task-breakdown`; that workflow creates technical Tasks, not sub-stories.
+
+Keep split stories independent where possible by noting production dependencies separately from independent validation setup. It is acceptable for validation to use seeded campaigns, sessions, drafts, fake processors, or fake published versions when that proves the story without requiring the full happy path.
+
+Do not split a story into horizontal technical layers such as database, endpoint, service, UI, or wiring. If a split is only understandable as implementation work, keep the product story intact and leave those details for `task-breakdown`.
+
 ## Coverage pass
 
 Before marking a Milestone plan ready:
@@ -85,6 +91,7 @@ Before marking a Milestone plan ready:
 - every success signal is proven by at least one acceptance criterion, or labeled as later validation;
 - every behavior promised in a story sentence appears in that story's acceptance criteria;
 - broad references such as "accepted sections" or "existing rules" link to, name, or enumerate the concrete source.
+- every User Story has passed a sizing check: one primary user outcome, independently demonstrable, observable acceptance criteria, and no hidden bundle of unrelated product behaviors.
 
 If coverage is implied but not testable, tighten the Milestone or User Stories before routing onward.
 
@@ -99,6 +106,7 @@ Create or update only what is useful:
 
 Read `references/planning-doc-contracts.md` before finalizing plans or writing planning docs. Mark assumptions explicitly. Show conflicts before overwriting existing plans.
 Read `references/user-story-template.md` before creating individual User Story files.
+Read `references/story-quality.md` when evaluating whether User Stories should be split or when a story feels broad, coupled, or hard to test independently.
 Promote `M###.md` from `discovering` to `proposed`; do not rename the stable `M###` folder when the Milestone title changes.
 
 ## Route next
