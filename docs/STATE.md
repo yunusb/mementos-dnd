@@ -1,14 +1,14 @@
 ---
 stage: milestone-planner
 depth: D4
-recommended_next_skill: review-and-retrospective
+recommended_next_skill: architecture-direction
 discovery_ready: true
 milestone_ready: true
 architecture_ready: false
 tasks_ready: false
 active_contexts:
   - campaign-record
-last_updated: 2026-05-27
+last_updated: 2026-06-01
 ---
 
 # State
@@ -32,18 +32,22 @@ Plan the first Mementos DnD milestone: turning long DnD session audio into a sha
 
 - A cleaner documentation model is now in place:
   - `docs/product/milestones/M001/` as the stable milestone folder.
-  - `MILESTONE.md` for the outcome plan.
-  - `USER_STORIES.md` for stories and acceptance criteria.
+  - `M001.md` for the outcome plan.
+  - `M001.md` as the milestone overview and User Story index.
+  - `milestone-planner/references/user-story-template.md` as the User Story template.
+  - `user-stories/US-###-*.md` for individual User Stories and acceptance criteria.
   - `discovery/CHECKPOINT.md`, `discovery/DECISIONS.md`, and `discovery/questions.jsonl` for milestone-owned discovery history.
   - context docs for domain language and rules.
 - Scenario drilling, bounded-context challenge, and publication confirmation rules are complete.
-- Milestone M001 has been drafted with User Stories and acceptance criteria.
+- Milestone M001 has been drafted with 19 indexed User Stories, individual story files, and acceptance criteria.
+- User Stories have been reviewed, split, and renumbered for INVEST-style independence, smaller validation surfaces, observable BDD criteria, and explicit dependency notes.
 
 ## Open Questions
 
 - Non-blocking: Should deletion controls for published session records be part of MVP or later?
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
+- Blocking before implementation: Architecture direction should define stale-save conflict behavior, publication snapshot boundaries, active-processing deletion semantics, upload constraints, and provider/job boundaries.
 
 ## Next Action
 
-Review M001. If accepted, move to architecture direction for upload, async processing, transcription, summary generation, access enforcement, draft editing, and versioning.
+Move to architecture direction for upload constraints, async processing, transcription, summary generation, access enforcement, draft editing and conflict behavior, publication snapshot boundaries, deletion semantics, and versioning.

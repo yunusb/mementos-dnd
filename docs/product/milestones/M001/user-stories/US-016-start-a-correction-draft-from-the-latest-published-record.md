@@ -1,0 +1,41 @@
+# US-016 - Start a Correction Draft From the Latest Published Record
+
+## Status
+
+proposed
+
+## Story
+
+As an `Invited Table Member`, I want to create an editable correction draft from the latest published record, so that mistakes can be fixed without mutating history.
+
+## Acceptance Criteria
+
+- Given the latest published session record contains a mistake, when an invited table member starts a correction, then an editable draft is created from the latest published version.
+- Given a correction draft is created, when an invited table member views the existing published version, then the published version remains unchanged.
+- Given older published versions exist, when a correction draft is created from the latest version, then older published versions remain available.
+
+## Rules / Edge Cases
+
+- Published versions are not mutated in place when later found to be wrong.
+- Correction-by-new-version is the MVP behavior for published mistakes.
+
+## Dependencies
+
+- US-015 creates the normal published version in production.
+- For independent validation, use a seeded published version.
+
+## Non-goals
+
+- Publishing the corrected version.
+- Compare/restore UX.
+- Mutating an older published version.
+
+## Open Questions
+
+- None blocking.
+
+## Source
+
+- Milestone: [M001.md](../M001.md)
+- Discovery: [CHECKPOINT.md](../discovery/CHECKPOINT.md)
+- Decisions: [DECISIONS.md](../discovery/DECISIONS.md)

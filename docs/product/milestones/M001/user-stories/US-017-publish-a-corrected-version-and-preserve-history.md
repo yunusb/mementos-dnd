@@ -1,0 +1,41 @@
+# US-017 - Publish a Corrected Version and Preserve History
+
+## Status
+
+proposed
+
+## Story
+
+As an `Invited Table Member`, I want to publish a corrected version while older versions remain available, so that the table can fix mistakes without rewriting history.
+
+## Acceptance Criteria
+
+- Given a correction draft exists, when an invited table member publishes it using the same confirmation and permission rules as US-015, then a new published version becomes the latest official version.
+- Given a new corrected version is published, when an invited table member opens version history, then older published versions remain available with version numbers and a current / older distinction.
+- Given an older published version exists, when a correction is published, then that older version is not mutated in place.
+
+## Rules / Edge Cases
+
+- Corrections follow the same publication rules as US-015.
+- Older published versions remain available in version history.
+
+## Dependencies
+
+- US-016 provides the normal correction draft path in production.
+- US-015 defines publication behavior in production.
+- For independent validation, use a seeded correction draft, seeded older published versions, and a fake confirmation path.
+
+## Non-goals
+
+- Published-record deletion.
+- Compare/restore UX beyond basic access to prior versions unless architecture direction finds it necessary.
+
+## Open Questions
+
+- None blocking.
+
+## Source
+
+- Milestone: [M001.md](../M001.md)
+- Discovery: [CHECKPOINT.md](../discovery/CHECKPOINT.md)
+- Decisions: [DECISIONS.md](../discovery/DECISIONS.md)
