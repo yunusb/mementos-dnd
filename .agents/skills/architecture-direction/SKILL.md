@@ -1,6 +1,6 @@
 ---
 name: architecture-direction
-description: Define technical direction after product discovery and milestone planning are stable enough. Use for architecture options, trade-offs, bounded-context technical boundaries, integrations, persistence, security, deployment implications, ADRs, and constraints for later task-breakdown. Ask one technical decision question at a time when needed. Do not create Milestones, User Stories, Tasks, production code, schemas, migrations, or deployment changes.
+description: Define technical direction after product discovery and milestone planning are stable enough. Use for architecture options, trade-offs, option matrices, bounded-context technical boundaries, integrations, persistence, security, deployment, cost, cloud/runtime shape, ADRs, and constraints for later task-breakdown. Ask one technical decision question at a time when needed. Do not create Milestones, User Stories, Tasks, production code, schemas, migrations, or deployment changes.
 ---
 
 # Architecture Direction
@@ -50,14 +50,18 @@ Repeat until the direction is stable enough for `task-breakdown`:
 
 1. Summarize the current product/domain intent in 3-5 bullets.
 2. State the highest-risk technical force or ambiguity.
-3. Present 2-3 viable options with trade-offs.
-4. Recommend one option and explain why.
-5. Explain consequences, risks, reversibility, and what evidence would change the decision.
-6. Classify the result as guidance, constraint, ADR candidate, or accepted ADR.
-7. Ask one decision question when user input is needed.
-8. Update architecture docs only after a decision stabilizes.
+3. Construct 2-3 viable solution options from the accepted answers, constraints, and open questions.
+4. Compare those options in a matrix when the choice is non-trivial.
+5. Recommend one option and explain why.
+6. Explain consequences, risks, reversibility, and what evidence would change the decision.
+7. Classify the result as guidance, constraint, ADR candidate, or accepted ADR.
+8. Ask one decision question when user input is needed.
+9. Update architecture docs only after a decision stabilizes.
 
 Read `references/decision-lenses.md` when trade-offs are non-trivial.
+Read `references/solution-comparison-matrix.md` when comparing stack, deployment, provider, database, auth, storage, queue, cost, or operational options.
+Read `references/technical-direction-question-bank.md` before declaring architecture ready for task breakdown when technical direction is broad or incomplete.
+Read `references/hexagonal-architecture-planning.md` when the architecture uses ports/adapters, clean architecture, hexagonal architecture, service APIs, SPIs, or strict domain/application/infrastructure boundaries.
 
 ## Decision order
 
@@ -72,6 +76,17 @@ Prefer this order, but follow the highest-risk ambiguity:
 7. Reliability, performance, observability, and operational failure modes.
 8. Deployment, infrastructure, environments, rollback, and release safety.
 9. Framework, library, or tooling choices when they materially affect the architecture.
+
+## Technical readiness sweep
+
+Before declaring architecture ready for `task-breakdown`, check the relevant sections of `references/technical-direction-question-bank.md`.
+Mark each material technical area as accepted, intentionally deferred, blocking, or not applicable.
+Do not treat stack selection alone as complete architecture direction when deployment, auth, persistence, storage, background jobs, provider integrations, cost, local development, CI/CD, observability, security, migration, backup, or rollback still carry material risk.
+
+## Option comparison
+
+When a decision has more than one credible path, compare options explicitly instead of recommending the first coherent solution.
+Use the matrix dimensions that matter for the decision, commonly: product fit, cost, delivery effort, operational burden, reliability, security/privacy risk, performance/scalability, reversibility, migration path, vendor lock-in, team familiarity, validation needs, and future extensibility.
 
 ## DDD and architecture rules
 
@@ -123,6 +138,7 @@ Return either:
 **Technical force at stake:** <main force/trade-off>
 **Decision needed:** <one decision>
 **Options:** <2-3 options with trade-offs>
+**Comparison matrix:** <cost/effort/risk/reversibility/etc. when useful>
 **Recommended answer:** <recommendation and rationale>
 **Consequence if accepted:** <what this enables/excludes>
 **Recommended next skill:** product-discovery | milestone-planner | architecture-direction
