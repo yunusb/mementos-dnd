@@ -18,6 +18,7 @@ As an `Invited Table Member`, I want to create an editable correction draft from
 
 - Published versions are not mutated in place when later found to be wrong.
 - Correction-by-new-version is the MVP behavior for published mistakes.
+- Correction drafts start from the latest published campaign-log snapshot. Supporting transcript snapshot/reference from the published version remains available as context but is not mutated.
 
 ## Dependencies
 

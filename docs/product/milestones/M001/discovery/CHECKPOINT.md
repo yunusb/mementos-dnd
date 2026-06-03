@@ -44,7 +44,7 @@ After a 6-hour French DnD session with occasional English DnD terms, one invited
 
 | Step | Command / trigger | Event | Actor / system | Policy / rule | Hotspot |
 |---|---|---|---|---|---|
-| 1 | Upload session audio | Session Audio Uploaded | Invited table member | Audio can be around 6 hours. | Upload constraints are not yet defined. |
+| 1 | Upload session audio | Session Audio Uploaded | Invited table member | Audio can be around 6 hours. | Architecture update: upload constraints are accepted in ADR-003. |
 | 2 | Start transcription | Transcript Drafted | Transcription System | Output is draft and speaker labels are best-effort. | Accuracy and cost remain risks. |
 | 3 | Generate structured log | Campaign Log Drafted | Summary System | Log uses fixed MVP sections. | Hallucination and missing details remain risks. |
 | 4 | Review and edit | Session Ready for Review | Table | Draft is collaboratively edited before publication. | Sequential edit conflict behavior needs scenario testing. |
@@ -55,7 +55,7 @@ After a 6-hour French DnD session with occasional English DnD terms, one invited
 
 | Scenario | Accepted behavior | Status |
 |---|---|---|
-| Alice is editing the draft while Bob publishes it. | Publishing snapshots the latest saved draft version, not unsaved edits. Alice's unsaved edits remain in her editor and can be saved as a later draft revision. The published version number must be visible. | Accepted |
+| Alice is editing the draft while Bob publishes it. | Publishing snapshots the latest saved draft version, not unsaved edits. Alice's unsaved edits remain in her editor; ADR-006 requires rebasing on the latest saved draft before they can become a later saved draft revision. The published version number must be visible. | Accepted |
 | A table member uploads the wrong audio file or a file containing private/non-game conversation. | MVP allows deletion of an unpublished session draft, including raw audio, transcript, and generated campaign log. Deletion of published session records remains a later policy decision. | Accepted |
 | A published session record is later found to be wrong. | The old published version is not mutated. The table edits a draft from the current record and publishes a new version that becomes the latest official version. Older published versions remain available in version history. | Accepted |
 

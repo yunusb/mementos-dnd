@@ -30,6 +30,8 @@ MVP campaign logs include recap, key events, NPCs encountered, locations visited
 
 MVP collaboration uses sequential shared editing with version history, not real-time simultaneous editing.
 
+**Architecture update 2026-06-01:** Campaign log draft saves use optimistic concurrency by base draft revision per [ADR-006](../../../../decisions/ADR-006-use-optimistic-concurrency-for-campaign-log-draft-saves.md). Stale saves are rejected without changing the latest saved draft.
+
 ## Publishing Permission
 
 **Status:** accepted
@@ -88,7 +90,11 @@ After a 6-hour French DnD session with occasional English DnD terms, one invited
 
 **Status:** accepted
 
-Publishing snapshots the latest saved draft version, not unsaved in-progress edits. Unsaved edits remain in the editor and can be saved as a later draft revision. Published version numbers should be visible.
+Publishing snapshots the latest saved draft version, not unsaved in-progress edits. Unsaved edits remain in the editor and can be used for a later draft revision after rebasing on the latest saved draft. Published version numbers should be visible.
+
+**Architecture update 2026-06-01:** If another save or publication makes an editor's base draft revision stale, the save is rejected as a conflict. The editor's unsaved text should be preserved client-side and can be used for a later draft after rebasing on the latest saved draft.
+
+**Architecture update 2026-06-01:** Published versions snapshot the campaign-log draft revision and a stable supporting transcript snapshot/reference, but not raw audio, per [ADR-007](../../../../decisions/ADR-007-snapshot-campaign-log-and-transcript-on-publication.md).
 
 ## Wrong Or Private Upload Deletion
 
@@ -108,11 +114,15 @@ Published versions are not mutated in place when later found to be wrong. The ta
 
 `Campaign Record` remains the only current product bounded context for MVP discovery. `Session Processing`, `Collaboration and Versioning`, `Membership and Access`, and `Campaign Knowledge` are candidate future contexts, not accepted bounded contexts yet.
 
+**Architecture update 2026-06-01:** `Membership and Access` has been promoted to a current architecture bounded context for M001 by [ADR-001](../../../../decisions/ADR-001-split-membership-and-access-from-campaign-record.md). `Session Processing` has been promoted to a current architecture bounded context by [ADR-004](../../../../decisions/ADR-004-split-session-processing-from-campaign-record.md). These decisions supersede the candidate-only posture for access and processing before implementation.
+
 ## Session Processing Split Trigger
 
 **Status:** accepted
 
 `Session Processing` should split later if it develops its own language and lifecycle around jobs, chunks, providers, cost, retries, queues, failures, observability, or reprocessing that campaign users do not need to understand directly.
+
+**Architecture update 2026-06-01:** The split is accepted now for M001 because async provider/job ownership is blocking implementation planning. Session Processing owns jobs, provider orchestration, retries, progress, and failure state.
 
 ## Collaboration And Versioning Split Trigger
 
@@ -125,6 +135,8 @@ Published versions are not mutated in place when later found to be wrong. The ta
 **Status:** accepted
 
 `Membership and Access` should split later if access develops its own language and rules: invitations, roles, ownership transfer, public links, guest access, billing seats, removed players, private DM-only records, spoiler visibility, audit/security policies, or permissions reused across future character/spell/campaign-knowledge features.
+
+**Architecture update 2026-06-01:** The split is accepted now for M001 because campaign-material access is the first production prerequisite and the user prefers clear context separation. Deferred access features remain out of M001 scope.
 
 ## Campaign Knowledge Split Trigger
 

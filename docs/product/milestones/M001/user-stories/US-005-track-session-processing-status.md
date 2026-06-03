@@ -20,6 +20,7 @@ As an `Invited Table Member`, I want to see durable processing status for a long
 
 - Processing status is expressed through lifecycle states, not percentage progress in M001.
 - Failed processing should be clear enough for users to know whether they can retry.
+- Session Processing owns durable processing status; Campaign Record displays it to invited table members.
 
 ## Dependencies
 
@@ -36,7 +37,7 @@ As an `Invited Table Member`, I want to see durable processing status for a long
 
 ## Open Questions
 
-- Non-blocking: Processing provider and job architecture should be resolved in architecture direction.
+- None blocking.
 
 ## Source
 

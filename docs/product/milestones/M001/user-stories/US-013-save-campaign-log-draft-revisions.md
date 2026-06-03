@@ -17,6 +17,7 @@ As an `Invited Table Member`, I want to edit and save campaign log draft revisio
 ## Rules / Edge Cases
 
 - M001 supports sequential shared editing with version history, not real-time collaboration.
+- Saving uses optimistic concurrency against the latest saved draft revision, as defined in ADR-006.
 - Saving records draft revision history; compare, restore, branching, and merge workflows remain out of scope.
 
 ## Dependencies

@@ -17,6 +17,7 @@ As an `Invited Table Member`, I want to edit and save transcript corrections, so
 ## Rules / Edge Cases
 
 - Transcript corrections are draft supporting material until a session record is published.
+- Published versions keep their own stable supporting transcript snapshot/reference; later transcript corrections do not mutate older published versions.
 
 ## Dependencies
 

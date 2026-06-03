@@ -1,0 +1,33 @@
+# Membership and Access Context
+
+## Purpose
+
+The Membership and Access context owns who may reach campaign-scoped materials. It protects Campaign Record content by answering whether an authenticated person is an invited table member for a campaign.
+
+## Ubiquitous Language
+
+| Term | Meaning | Not this | Notes |
+|---|---|---|---|
+| Authenticated Person | A known product user identified by the authentication layer. | An anonymous public visitor. | Authentication itself can be provided outside this context. |
+| Campaign Membership | The relationship that makes a person part of a campaign table. | Ownership of campaign content. | Membership is the MVP access boundary. |
+| Invited Table Member | An authenticated person with campaign membership. | Guest, public viewer, or uninvited user. | Can access M001 campaign session materials. |
+| Non-member | A person without campaign membership. | A member with limited role permissions. | M001 has no fine-grained roles. |
+| Access Decision | An allow or deny answer for a person, campaign, and requested material/action. | The material itself. | Campaign Record must respect this decision. |
+| Campaign Material | Campaign-scoped content protected by membership. | Authentication credentials. | Includes raw audio, draft transcripts, draft campaign logs, and published session records. |
+
+## Ownership
+
+- Owns campaign membership records and the MVP access policy for campaign materials.
+- Owns the definition of `Invited Table Member` as an authorization concept.
+- Does not own session records, raw audio, transcript content, campaign logs, vocabulary hints, or publication lifecycle.
+- Does not own login/session authentication in M001; it consumes an authenticated subject identity from the application/authentication layer.
+
+## Public Contracts
+
+- Given an authenticated person and campaign, decide whether that person is an invited table member.
+- Given an authenticated person, campaign, and requested campaign material/action, return an access decision.
+- Support campaign/session discovery by allowing only campaign materials visible to the authenticated member.
+
+## Open Language Questions
+
+- Whether later invitation workflows, removed-player policy, ownership transfer, or billing seats should expand this context's language is deferred.

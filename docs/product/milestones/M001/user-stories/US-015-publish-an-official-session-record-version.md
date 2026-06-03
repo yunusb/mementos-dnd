@@ -20,6 +20,7 @@ As an `Invited Table Member`, I want to publish the latest saved draft as an off
 
 - Publishing requires a clear confirmation, not a review checklist.
 - Published versions are stable official snapshots.
+- Publication snapshot boundaries are accepted in ADR-007: each published version snapshots the campaign log draft revision and a stable supporting transcript snapshot/reference, but not raw audio.
 
 ## Dependencies
 
@@ -34,7 +35,7 @@ As an `Invited Table Member`, I want to publish the latest saved draft as an off
 
 ## Open Questions
 
-- Blocking before implementation: Architecture direction should define whether publication snapshots only the campaign log or also snapshots / links a supporting transcript version.
+- None blocking.
 
 ## Source
 

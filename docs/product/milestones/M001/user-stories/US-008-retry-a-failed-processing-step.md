@@ -19,6 +19,7 @@ As an `Invited Table Member`, I want to retry failed transcription or campaign-l
 
 - Retry from failed step is in scope; cancellation is deferred.
 - Failed processing should be clear enough for users to know whether they can retry.
+- Session Processing owns retry attempts and failed-step recovery.
 
 ## Dependencies
 
@@ -28,7 +29,7 @@ As an `Invited Table Member`, I want to retry failed transcription or campaign-l
 
 ## Non-goals
 
-- Processing cancellation.
+- Full user-visible processing cancellation.
 - Provider choice.
 - Queue design.
 - Cost controls.
@@ -36,7 +37,7 @@ As an `Invited Table Member`, I want to retry failed transcription or campaign-l
 
 ## Open Questions
 
-- Non-blocking: Processing provider and job architecture should be resolved in architecture direction.
+- None blocking.
 
 ## Source
 

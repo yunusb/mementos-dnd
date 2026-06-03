@@ -21,7 +21,7 @@ As an `Invited Table Member`, I want campaign membership to control access to se
 
 ## Dependencies
 
-- Campaign membership exists at product level.
+- Campaign membership exists and is owned by the Membership and Access context.
 - This story is the production access prerequisite for the other M001 stories.
 - For independent validation, campaign membership and sessions can be seeded or faked; upload and processing stories are not required.
 

@@ -17,7 +17,8 @@ As an `Invited Table Member`, I want stale campaign-log saves to be detected, so
 ## Rules / Edge Cases
 
 - This story protects sequential collaboration without introducing real-time collaboration.
-- Exact stale-save resolution behavior is an architecture decision before implementation.
+- Stale-save behavior is accepted in ADR-006: saves use optimistic concurrency with a base draft revision; stale saves are rejected without changing the latest saved draft.
+- The client must preserve unsaved editor text after stale-save rejection.
 
 ## Dependencies
 
@@ -34,7 +35,7 @@ As an `Invited Table Member`, I want stale campaign-log saves to be detected, so
 
 ## Open Questions
 
-- Blocking before implementation: Architecture direction should decide exact stale-save conflict behavior and persistence rules.
+- None blocking.
 
 ## Source
 

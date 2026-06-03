@@ -16,8 +16,9 @@ As an `Invited Table Member`, I want deletion during active processing to preven
 
 ## Rules / Edge Cases
 
-- Processing cancellation remains deferred unless architecture direction chooses a backend cancellation behavior.
-- M001 requires removal from product-accessible campaign materials; provider-side cleanup policy is not defined here.
+- Full user-visible processing cancellation remains deferred.
+- Backend deletion behavior is accepted in ADR-005: Campaign Record removes product-accessible materials, Session Processing abandons the job, local work stops, provider cancellation is attempted only when supported, and late callbacks are ignored idempotently.
+- Provider-side cleanup is best-effort outside the product surface.
 
 ## Dependencies
 
@@ -33,7 +34,7 @@ As an `Invited Table Member`, I want deletion during active processing to preven
 
 ## Open Questions
 
-- Blocking before implementation: Architecture direction should define storage cleanup, provider callback handling, and whether any backend cancellation is attempted when active processing exists.
+- None blocking.
 
 ## Source
 

@@ -1,0 +1,112 @@
+# AGENTS.md
+
+## Purpose
+
+This repository uses a Custom Development Life Cycle (CDLC) for product, architecture, task planning, and implementation. Start with the lifecycle docs before changing product plans, architecture, tasks, or code.
+
+## Source of Truth
+
+- Current lifecycle state: `docs/STATE.md`
+- Architecture direction: `docs/ARCHITECTURE_DIRECTION.md`
+- Technical direction: `docs/TECHNICAL_DIRECTION.md`
+- Context map: `docs/CONTEXT_MAP.md`
+- Milestones and User Stories: `docs/product/milestones/`
+- Accepted decisions: `docs/decisions/`
+- Compatibility pointers: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`
+
+Do not rely on chat history when these docs answer the question. If docs and chat conflict, surface the conflict and route to the appropriate lifecycle skill.
+
+## Workflow Rules
+
+- Use `workflow-router` first for ambiguous, product, domain, architecture, workflow, or multi-step repository work.
+- Use `product-discovery` when actors, product outcome, terms, rules, or bounded-context ownership are unclear.
+- Use `milestone-planner` for Milestones, User Stories, and acceptance criteria.
+- Use `architecture-direction` for technical direction, boundaries, deployment, persistence, integrations, cost, security, and ADRs.
+- Use `task-breakdown` only after Milestone/User Stories and architecture constraints are stable enough.
+- Do not implement before accepted Tasks exist, unless the user asks for a concrete, low-risk mechanical edit.
+- Use `review-and-retrospective` before implementation when the plan needs critique, and after implementation when validation or risks need review.
+- Use `handoff-writer` after accepted decisions, tasks, implementation, validation, or risks change.
+
+## Current Product Focus
+
+M001 turns a long DnD session recording into a shared, reviewed, versioned campaign record for invited table members.
+
+Current bounded contexts:
+
+- `Campaign Record`
+- `Membership and Access`
+- `Session Processing`
+
+Keep the project language from the context docs. Do not rename domain concepts casually.
+
+## Accepted Technical Baseline
+
+- SvelteKit full-stack TypeScript application.
+- Cloudflare-first deployment on Workers/Pages.
+- Cloudflare R2 for private raw-audio storage and multipart upload completion.
+- Cloudflare Queues for asynchronous processing orchestration.
+- External managed Postgres, preferably Neon.
+- Drizzle-style TypeScript schema/migrations.
+- WorkOS AuthKit for authenticated identity.
+- Mistral-only AI processing for M001: Voxtral transcription/diarization and Mistral structured campaign-log generation.
+- Google Speech-to-Text is not part of the M001 baseline.
+- Non-admin users may create at most 3 accepted uploads per user per campaign before billing/admin controls exist; admins are exempt.
+
+## Hexagonal Architecture
+
+Follow ADR-010 and ADR-011.
+
+- Each context core exposes a service API/use-case interface for drivers. This is not an HTTP API.
+- Each context core defines SPI interfaces for driven adapters.
+- SvelteKit remote functions, route handlers, queue consumers, cron handlers, and admin surfaces are driver adapters.
+- Drizzle/Postgres, WorkOS, R2, Queues, Mistral, clocks, IDs, and observability sinks are driven adapters.
+- Core domain/application code must not import SvelteKit, Cloudflare bindings, Drizzle query builders, provider SDKs, `$lib/server/**`, or concrete adapters.
+- Core API/SPI types must be core-owned request/result types or domain types, not SvelteKit events, HTTP request/response objects, database rows, or provider payloads.
+
+Default implementation layout:
+
+```text
+src/
+  routes/
+  lib/
+    modules/<module>/
+      core/
+      adapters/
+        drivers/
+          remote/
+            <feature>.remote.ts
+    server/
+      modules/<module>/
+        infra/
+        wiring.ts
+```
+
+Remote functions live outside `$lib/server`, under `$lib/modules/<module>/adapters/drivers/remote/*.remote.ts`, and may import server-only wiring from `$lib/server/modules/<module>/wiring.ts`.
+
+## Security and Privacy
+
+- Campaign materials are sensitive.
+- Never expose raw audio, transcript content, or private campaign-log content through stable unauthenticated URLs.
+- Do not log raw audio content, transcript content, or campaign-log content.
+- Log identifiers, states, attempts, durations, provider correlation IDs, estimated cost, and failure classes when needed for diagnostics.
+
+## Validation Expectations
+
+Before claiming implementation work is complete, provide fresh validation evidence.
+
+Expected checks once implementation exists:
+
+- typecheck
+- lint
+- tests
+- import-boundary checks
+- migration checks when schema changes
+- build/deployment checks when runtime configuration changes
+
+Task breakdown and implementation must preserve validation paths for authorization, multipart upload completion/abort, processing retries, idempotent outcomes, stale-save rejection, publication snapshots, cost guardrails, and redaction rules.
+
+## Git and Editing
+
+- Do not revert user changes unless explicitly asked.
+- Keep edits scoped to the requested lifecycle step.
+- Preserve accepted docs and ADRs; update them only through the appropriate lifecycle skill.

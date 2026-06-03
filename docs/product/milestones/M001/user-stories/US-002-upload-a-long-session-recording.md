@@ -18,7 +18,10 @@ As an `Invited Table Member`, I want to upload a long DnD session audio recordin
 
 - The discovery target includes recordings that may be around 6 hours.
 - Raw audio retention starts when upload is accepted, not only when transcription begins.
-- Exact file size, format, and duration constraints are architecture questions.
+- Upload constraints are accepted in ADR-003 and ADR-009: one compressed audio file, `mp3`, `m4a/mp4 audio`, `webm`, or `ogg/opus`, up to 6 hours and 1 GB, uploaded through multipart/resumable direct upload practices.
+- Non-admin users may create at most 3 accepted uploads per user per campaign before billing/admin controls exist; admins are exempt.
+- `wav` and other large uncompressed exports are out of M001 scope.
+- A session enters `Uploaded` only after multipart completion, validation, and durable raw-audio retention.
 
 ## Dependencies
 
@@ -27,12 +30,12 @@ As an `Invited Table Member`, I want to upload a long DnD session audio recordin
 
 ## Non-goals
 
-- Processing cancellation.
+- Full user-visible processing cancellation.
 - Partial live results.
 
 ## Open Questions
 
-- Non-blocking: Exact upload constraints should be handled in architecture direction.
+- None blocking.
 
 ## Source
 

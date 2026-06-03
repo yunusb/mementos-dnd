@@ -18,6 +18,7 @@ As an `Invited Table Member`, I want to publish a corrected version while older 
 
 - Corrections follow the same publication rules as US-015.
 - Older published versions remain available in version history.
+- Corrected versions use the same snapshot boundary as ADR-007: campaign-log snapshot plus supporting transcript snapshot/reference, not raw audio.
 
 ## Dependencies
 
