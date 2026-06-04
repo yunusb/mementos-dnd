@@ -104,6 +104,8 @@ Create or update only what is useful:
 - `docs/product/milestones/M###/user-stories/US-###-<slug>.md`
 - `docs/WORKFLOW_STATE.md`
 
+Do not make Milestone docs a competing source of current lifecycle state. If a Milestone plan records a recommended next skill, phrase it as a phase-local workflow note, and point readers to `docs/STATE.md` for the current stage and next action. Later workflows should be able to advance state without making the Milestone artifact look wrong.
+
 Read `references/planning-doc-contracts.md` before finalizing plans or writing planning docs. Mark assumptions explicitly. Show conflicts before overwriting existing plans.
 Read `references/user-story-template.md` before creating individual User Story files.
 Read `references/story-quality.md` when evaluating whether User Stories should be split or when a story feels broad, coupled, or hard to test independently.

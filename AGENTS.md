@@ -7,8 +7,7 @@ This repository uses a Custom Development Life Cycle (CDLC) for product, archite
 ## Source of Truth
 
 - Current lifecycle state: `docs/STATE.md`
-- Architecture direction: `docs/ARCHITECTURE_DIRECTION.md`
-- Technical direction: `docs/TECHNICAL_DIRECTION.md`
+- Architecture and technical direction: `docs/ARCHITECTURE_DIRECTION.md`
 - Context map: `docs/CONTEXT_MAP.md`
 - Milestones and User Stories: `docs/product/milestones/`
 - Accepted decisions: `docs/decisions/`
@@ -47,8 +46,11 @@ Keep the project language from the context docs. Do not rename domain concepts c
 - Cloudflare Queues for asynchronous processing orchestration.
 - External managed Postgres, preferably Neon.
 - Drizzle-style TypeScript schema/migrations.
+- Local development uses local Postgres plus fake/local adapters for WorkOS/AuthKit, R2, Queues, Voxtral, Mistral summary generation, clocks, IDs, and observability sinks by default; real providers are opt-in through explicit environment gates.
 - WorkOS AuthKit for authenticated identity.
-- Mistral-only AI processing for M001: Voxtral transcription/diarization and Mistral structured campaign-log generation.
+- Mistral-only AI processing for M001: Voxtral transcription/diarization and Mistral Small 4 (`mistral-small-2603`) structured campaign-log generation through custom structured outputs and the core-owned `campaign_log.v1` contract.
+- Session Processing uses provider-limit-aware audio chunking; chunk duration, overlap, safety margin, and concurrency come from provider capability/configuration, and reconstruction uses global timestamps plus deterministic non-overlap core windows.
+- Postgres operational records are the source of truth for admin cost visibility, provider usage, and audit-relevant operational facts; PostHog may be used as a capped redacted telemetry/product analytics sink.
 - Google Speech-to-Text is not part of the M001 baseline.
 - Non-admin users may create at most 3 accepted uploads per user per campaign before billing/admin controls exist; admins are exempt.
 
@@ -102,6 +104,7 @@ Expected checks once implementation exists:
 - import-boundary checks
 - migration checks when schema changes
 - build/deployment checks when runtime configuration changes
+- real-provider tests disabled by default and gated by explicit environment flags plus cost caps
 
 Task breakdown and implementation must preserve validation paths for authorization, multipart upload completion/abort, processing retries, idempotent outcomes, stale-save rejection, publication snapshots, cost guardrails, and redaction rules.
 

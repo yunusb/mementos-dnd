@@ -82,10 +82,8 @@ After a 6-hour French DnD session with occasional English DnD terms, one invited
 - Non-blocking: Should deletion controls for published session records be part of MVP or later?
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 
-## Recommended Next Skill
+## Historical Workflow Note
 
-`milestone-planner`
+Current lifecycle state and next action live in [STATE.md](../../../STATE.md).
 
-## Why
-
-The product outcome, actors, canonical language, lifecycle, rules, edge scenarios, bounded-context posture, and non-goals are stable enough to define a first milestone and user stories.
+At this discovery checkpoint, the recommended next workflow was `milestone-planner` because the product outcome, actors, canonical language, lifecycle, rules, edge scenarios, bounded-context posture, and non-goals were stable enough to define a first milestone and User Stories.

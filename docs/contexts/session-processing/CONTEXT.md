@@ -32,4 +32,6 @@ The Session Processing context owns asynchronous work that turns retained raw au
 
 ## Open Language Questions
 
-- Whether `Session Processing` should later own provider cost accounting, queue priority, reprocessing policies, or model/provider selection remains open.
+- None blocking for M001.
+- Future queue priority and reprocessing policies may expand this context's language later.
+- Provider usage/cost records and model/provider selection for M001 are covered by ADR-013 and ADR-016.

@@ -32,7 +32,7 @@ As an `Invited Table Member`, I want to edit and save transcript corrections, so
 
 ## Open Questions
 
-- Non-blocking: Architecture direction should decide whether saved transcript corrections can trigger or inform campaign-log regeneration.
+- Non-blocking: A later product/architecture decision may decide whether saved transcript corrections inform a future campaign-log regeneration workflow. Automatic summary regeneration is out of M001.
 
 ## Source
 

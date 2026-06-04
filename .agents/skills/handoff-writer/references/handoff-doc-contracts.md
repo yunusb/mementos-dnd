@@ -179,7 +179,7 @@ Rules:
 
 ## `docs/ARCHITECTURE_DIRECTION.md`
 
-Purpose: current technical direction before or beside ADRs.
+Purpose: current architecture and technical direction before or beside ADRs.
 
 Recommended structure:
 

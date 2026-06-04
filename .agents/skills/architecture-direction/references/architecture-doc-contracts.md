@@ -4,7 +4,7 @@ Use the smallest document set that preserves decisions clearly. Keep architectur
 
 ## `docs/ARCHITECTURE_DIRECTION.md`
 
-Use for system-level architecture direction.
+Use for the canonical system-level architecture and technical direction.
 
 ```markdown
 # Architecture Direction
@@ -28,9 +28,17 @@ Use for system-level architecture direction.
 
 - <constraint that Tasks and implementation must obey>
 
+## Stack and Runtime
+
+<accepted stack, deployment, persistence, auth, provider, local development, observability, and validation baseline>
+
 ## Integration Direction
 
 <APIs/events/contracts/batch/manual workflows>
+
+## Module Layout Convention
+
+<module, adapter, infrastructure, and import-boundary placement rules when the direction constrains code layout>
 
 ## Data and Consistency Direction
 
@@ -40,6 +48,10 @@ Use for system-level architecture direction.
 
 <observability, deployment, rollback, reliability constraints>
 
+## Task-Breakdown Constraints
+
+<technical details and validation constraints that Tasks must preserve>
+
 ## Related Decisions
 
 - <ADR link/title>
@@ -47,38 +59,6 @@ Use for system-level architecture direction.
 ## Open Questions
 
 - <question>
-```
-
-## `docs/TECHNICAL_DIRECTION.md`
-
-Use for accepted stack-level and engineering constraints.
-
-```markdown
-# Technical Direction
-
-## Stack and Runtime
-
-<frameworks, runtimes, package managers, deployment model>
-
-## Coding Boundaries
-
-<domain/application/infrastructure/UI boundaries>
-
-## Testing Direction
-
-<unit/integration/e2e/contract expectations>
-
-## Security and Operations
-
-<secrets, authorization, logging, monitoring, deployment safety>
-
-## Tooling Standards
-
-<lint, formatting, build, CI/CD constraints>
-
-## Open Technical Questions
-
-- <question and why it matters>
 ```
 
 ## `docs/decisions/ADR-<number>-<slug>.md`

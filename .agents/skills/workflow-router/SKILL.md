@@ -10,20 +10,32 @@ Choose the next workflow. Do not create milestones, user stories, tasks, archite
 ## Principles
 
 - Shared understanding before planning; planning before implementation.
+- `docs/STATE.md` is the canonical source for the current lifecycle stage, readiness flags, recommended next skill, and next action.
 - Ask only enough to route. Deep questioning belongs to `product-discovery`.
 - Use Milestone, User Story, and Task. Do not use “slice” as a workflow term.
 - Load the smallest useful workflow, not every skill.
 - Continue active work when repo state shows a current milestone/story/task, unless the user changes priority.
+- Treat `Recommended Next Skill` sections inside discovery, milestone, context, or review artifacts as phase-local unless they explicitly say they are current. If they conflict with `docs/STATE.md`, surface the drift and route to `review-and-retrospective` or `handoff-writer` before continuing.
 
 ## Cheap context check
 
 Inspect only what is needed to route:
 
 1. Repo instructions: `AGENTS.md`, nested `AGENTS.md`, and equivalent local guidance if present.
-2. Work state when the request may change the repo: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**` if present.
-3. Domain/architecture docs only when needed: `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, ADRs.
+2. Canonical work state: `docs/STATE.md` first. Compatibility pointers such as `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` are secondary unless they contain newer concrete state.
+3. Work state when the request may change the repo: `docs/MILESTONES.md`, `docs/product/milestones/**` if present.
+4. Domain/architecture docs only when needed: `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, ADRs.
 
 If no docs exist yet, route toward discovery instead of inventing structure prematurely.
+
+## Lifecycle Drift Check
+
+Before returning a route for repository workflow work, compare the canonical state with any current-looking workflow pointers found in inspected docs:
+
+- `stage`, `recommended_next_skill`, readiness flags, and `Next Action` in `docs/STATE.md`;
+- headings such as `Recommended Next Skill`, `Next Action`, `Open Questions`, and `Open Technical Questions` in milestone, discovery, architecture, context, and work docs.
+
+If the docs disagree, do not silently choose one. Say which docs conflict, use `docs/STATE.md` as the tentative source of truth, and recommend `review-and-retrospective` or `handoff-writer` to resolve the drift.
 
 ## Routing table
 

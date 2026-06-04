@@ -79,11 +79,13 @@ Use `references/user-story-template.md` in the `milestone-planner` skill for new
 
 - <risk>: <consequence or suggested next workflow>
 
-## Recommended Next Skill
+## Workflow Note
 
-`architecture-direction` | `task-breakdown` | `handoff-writer`
+Current lifecycle state and next action live in `docs/STATE.md`.
 
-Reason: <one or two sentences>
+At milestone-planning time, the recommended next workflow was: `architecture-direction` | `task-breakdown` | `handoff-writer`.
+
+Reason at that time: <one or two sentences>
 ```
 
 ## `docs/product/milestones/M###/user-stories/US-###-<slug>.md`

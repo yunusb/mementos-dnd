@@ -27,7 +27,7 @@ This skill checks whether the work is coherent, validated, and aligned with disc
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
 2. Identify the review target: discovery checkpoint, Milestone plan, User Stories, architecture direction, Task breakdown, implementation diff, validation output, incident, or completed work.
-3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, relevant ADRs, and `docs/work/**`.
+3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, relevant ADRs, and `docs/work/**`.
 4. Inspect changed files, tests, logs, or command output only when reviewing implementation or validation.
 5. Choose review mode: product review, architecture review, Task review, implementation review, validation review, retrospective, or mixed review.
 
@@ -68,6 +68,18 @@ Use only the lenses relevant to the target:
 - Validation fit: do tests/checks prove important behavior and risks?
 - Operations fit: are observability, rollback, migration, and failure modes handled when relevant?
 - Documentation fit: are decisions, assumptions, and open risks captured in the right place?
+- Lifecycle consistency fit: does `docs/STATE.md` agree with current-looking `Recommended Next Skill`, `Next Action`, readiness, and open-question sections elsewhere, or are older phase artifacts clearly labeled as historical?
+
+## Lifecycle drift review
+
+Use this focused mode when the user asks about stale next steps, duplicated workflow state, or inconsistent readiness. Inspect `docs/STATE.md` first, then only the docs that could conflict: milestone overview, discovery checkpoint, architecture direction, context docs, User Stories with open questions, and handoff/workflow pointers.
+
+Classify each drift item as:
+
+- `current-state conflict`: a doc disagrees with `docs/STATE.md` about stage, readiness, next skill, or next action;
+- `stale open question`: a question was resolved by a later decision but still appears open;
+- `historical recommendation`: a phase-local recommendation is still useful history but must be labeled so it is not mistaken for current state;
+- `accepted deferral`: intentionally out of scope and not a blocker.
 
 ## Retrospective loop
 

@@ -32,7 +32,7 @@ As an `Invited Table Member`, I want saved vocabulary hints to be used during tr
 
 ## Open Questions
 
-- Non-blocking: Architecture direction should decide whether processing uses the latest hints, a snapshot at processing start, or a snapshot at retry start.
+- Non-blocking: A later product/architecture decision may choose latest hints, snapshot at processing start, or snapshot at retry start. M001 only requires that saved hints can be supplied to processing.
 
 ## Source
 

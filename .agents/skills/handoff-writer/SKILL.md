@@ -27,7 +27,7 @@ This skill writes continuity. It does not create new product, architecture, task
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
 2. Identify the source event: discovery checkpoint, accepted Milestone/User Stories, architecture direction, Task breakdown, implementation result, review report, retrospective, incident, or user decision.
-3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/**`, `docs/contexts/**`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, `docs/decisions/**`, `docs/work/**`, `docs/reviews/**`, and `docs/retrospectives/**`.
+3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/**`, `docs/contexts/**`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/decisions/**`, `docs/work/**`, `docs/reviews/**`, and `docs/retrospectives/**`.
 4. Inspect changed files, diffs, tests, command output, or validation artifacts only when implementation or validation occurred.
 5. Choose the smallest doc update that preserves continuity.
 
@@ -46,6 +46,18 @@ Always separate:
 - recommended next skill.
 
 Use exact project language. Keep names stable across docs. If terminology conflicts with existing docs, record the conflict and route to `product-discovery` instead of silently renaming concepts.
+
+## Canonical lifecycle state
+
+`docs/STATE.md` is the canonical source for current lifecycle stage, readiness flags, recommended next skill, open blockers, and next action. Compatibility files such as `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` may point to it, but they should not become a competing source of current truth.
+
+When writing handoff after a stage transition or accepted decision, run a lifecycle consistency sweep:
+
+- update `docs/STATE.md` first;
+- check current-looking headings in milestone, discovery, architecture, context, and work docs: `Recommended Next Skill`, `Next Action`, `Open Questions`, `Open Technical Questions`;
+- update stale current pointers, or relabel them as historical/phase-local and point to `docs/STATE.md`;
+- reclassify resolved open questions as accepted, deferred, or non-blocking future work;
+- do not rewrite old history just to make it look current.
 
 ## Handoff modes
 
@@ -69,7 +81,7 @@ Read `references/handoff-doc-contracts.md` when creating or significantly changi
 - `docs/WORKFLOW_STATE.md` — lifecycle stage, active Milestone/User Story/Task, blockers, and next skill.
 - `docs/MILESTONES.md` or `docs/product/milestones/**` — accepted Milestone/User Story state.
 - `docs/contexts/<context>/CONTEXT.md` — stable ubiquitous language, rules, events, boundaries, invariants.
-- `docs/ARCHITECTURE_DIRECTION.md` — accepted technical direction that is not yet an ADR.
+- `docs/ARCHITECTURE_DIRECTION.md` — accepted architecture and technical direction.
 - `docs/decisions/ADR-*.md` — durable architecture decisions when accepted.
 - `docs/work/**` — Task execution state, validation notes, changed areas, and next step.
 
@@ -119,7 +131,8 @@ Never imply validation happened if no evidence was provided.
 6. Add the next action and next skill.
 7. If implementation happened, include changed areas and validation status.
 8. If planning or decisions changed, update traceability from Milestone -> User Story -> Task where applicable.
-9. Return a summary of docs updated and remaining risks.
+9. Run the lifecycle consistency sweep when state, readiness, recommended next skill, blockers, or next action changed.
+10. Return a summary of docs updated and remaining risks.
 
 ## Output contract
 

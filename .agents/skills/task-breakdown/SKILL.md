@@ -26,10 +26,13 @@ This skill creates the execution plan. It does not execute the plan.
 ## First actions
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
-2. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, and relevant ADRs.
-3. Identify the accepted Milestone, target User Story or Stories, acceptance criteria, affected bounded contexts, architecture constraints, and validation expectations.
-4. Inspect code topology only when needed to assign Tasks to realistic modules, packages, file areas, or specialist skills.
-5. Check readiness before producing Tasks.
+2. Read `docs/STATE.md` first; it is the canonical current lifecycle state and next action.
+3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, and relevant ADRs.
+4. Identify the accepted Milestone, target User Story or Stories, acceptance criteria, affected bounded contexts, architecture constraints, and validation expectations.
+5. Inspect code topology only when needed to assign Tasks to realistic modules, packages, file areas, or specialist skills.
+6. Check readiness before producing Tasks.
+
+If `docs/STATE.md` says task breakdown is ready but inspected milestone, architecture, context, or user-story docs still contain current-looking blockers or old `Recommended Next Skill` instructions, surface the drift before creating Tasks. Treat old phase recommendations as historical only when they are labeled that way or clearly superseded by `docs/STATE.md`.
 
 ## Readiness gate
 
@@ -42,6 +45,7 @@ Task breakdown is ready only when most are true:
 - architecture constraints are known enough to avoid unsafe implementation;
 - validation expectations are explicit or can be derived from acceptance criteria;
 - non-goals and out-of-scope items are stated.
+- lifecycle pointers are consistent enough that `docs/STATE.md`, architecture docs, and the target Milestone do not disagree about the current stage or blocking questions.
 
 If readiness fails, ask one blocking question and recommend the previous skill that should answer it.
 

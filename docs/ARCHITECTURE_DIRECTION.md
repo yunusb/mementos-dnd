@@ -4,9 +4,11 @@
 
 M001 uses separate `Campaign Record`, `Membership and Access`, and `Session Processing` bounded contexts inside one deployable application. Campaign Record owns session memory and publication lifecycle. Membership and Access owns campaign membership and authorization decisions for campaign-scoped materials. Session Processing owns asynchronous jobs, provider orchestration, retries, progress, and failure state.
 
-The accepted technical baseline is Cloudflare-first SvelteKit: SvelteKit full-stack TypeScript on Cloudflare Workers/Pages, Cloudflare R2 for private audio storage, Cloudflare Queues for processing orchestration, external managed Postgres, WorkOS AuthKit, and Mistral-only AI processing for M001 with Voxtral transcription and Mistral summary generation.
+The accepted technical baseline is Cloudflare-first SvelteKit: SvelteKit full-stack TypeScript on Cloudflare Workers/Pages, Cloudflare R2 for private audio storage, Cloudflare Queues for processing orchestration, external managed Postgres, WorkOS AuthKit, Mistral-only AI processing for M001 with Voxtral transcription and Mistral Small 4 campaign-log generation, provider-limit-aware audio chunking, and PostHog for redacted telemetry/product analytics when useful. Local development is local-first: local Postgres plus fake provider adapters by default, with real providers opt-in through explicit environment gates.
 
 Each bounded-context module follows hexagonal architecture. Context cores expose a service API/use-case interface for driver adapters and define SPI interfaces for driven infrastructure adapters. `API` here means core service API, not HTTP API.
+
+This file is the canonical architecture and technical direction for M001. ADRs preserve durable decision rationale, alternatives, consequences, and validation notes; this file preserves the current executable direction for task breakdown.
 
 ## Product / Domain Forces
 
@@ -45,22 +47,26 @@ Each bounded-context module follows hexagonal architecture. Context cores expose
 - Stale save rejection must not discard the editor's unsaved text on the client. M001 does not auto-merge, lock editing, branch drafts, or provide compare/restore UX.
 - Publishing creates an immutable published version that snapshots the latest saved campaign log draft revision and a stable supporting transcript snapshot/reference from publication time. Raw audio remains session-level retained material and is not part of the published version snapshot.
 - M001 does not include public links, guest access, private DM notes, spoiler visibility, fine-grained roles, or invitation-management workflows unless later product planning adds them.
-- M001 uses a Cloudflare-first deployment baseline, but domain and application modules should remain portable behind infrastructure adapters.
-- M001 uses external managed Postgres rather than Cloudflare D1 or self-hosted Postgres.
-- M001 uses WorkOS AuthKit for authenticated identity; Membership and Access owns campaign membership and authorization policy.
-- M001 treats Mistral Voxtral Mini Transcribe as the transcription/diarization baseline candidate, not as an irreversible provider lock.
-- M001 uses Mistral for structured campaign-log generation; the exact Mistral text model and schema remain to be decided.
-- Google Speech-to-Text is not part of the M001 baseline.
-- Non-admin users may create at most 3 accepted uploads per user per campaign before billing/admin controls exist. Admin users are exempt.
-- Admin cost visibility is required for provider usage and estimated cost inspection without exposing private campaign content.
-- Each context core must expose a service API/use-case interface and define outbound SPI interfaces.
-- SvelteKit remote functions, queue consumers, cron handlers, and admin surfaces are driver adapters.
-- SvelteKit remote functions live outside `$lib/server`; they may import server-only wiring as adapters.
-- Drizzle/Postgres, WorkOS, R2, Cloudflare Queues, Mistral, clocks, IDs, and observability sinks are driven adapters.
-- Domain/application code must not import SvelteKit, Cloudflare bindings, Drizzle query builders, provider SDKs, or concrete infrastructure adapters.
-- Core API and SPI interfaces must use core-owned request/result types or domain types, not SvelteKit events, HTTP request/response objects, database rows, or provider payloads.
-- M001 uses Drizzle-style TypeScript-native Postgres schema/migrations, local Postgres for development, and managed Postgres, preferably Neon, for preview/production.
-- M001 uses automated import-boundary enforcement: ESLint `no-restricted-imports` for package-level core bans, dependency-cruiser for path/layer rules, and SvelteKit server-only module conventions for server-only infrastructure.
+- Stack, runtime, persistence, auth, AI, local development, observability, validation, and chunking constraints are defined below and backed by ADR-008 through ADR-016.
+
+## Stack and Runtime
+
+- Application and deployment: SvelteKit full-stack TypeScript application on a Cloudflare-first Workers/Pages baseline (ADR-008).
+- Runtime boundary: Cloudflare-first, not Cloudflare-only. Add an external processing worker only if provider limits or audio processing needs force it (ADR-008).
+- Object storage: Cloudflare R2 for private raw-audio storage, multipart upload completion, and lifecycle cleanup; do not store raw audio on VPS or local runtime disk in production (ADR-003, ADR-008).
+- Queueing: Cloudflare Queues for asynchronous Session Processing orchestration, retry scheduling, cleanup jobs, and idempotent worker execution (ADR-004, ADR-008).
+- Database: external managed Postgres, preferably Neon. Cloudflare D1 and self-hosted Postgres are not the M001 persistence baseline (ADR-008, ADR-010).
+- Persistence tooling: Drizzle-style TypeScript-native schema and migrations, with local Postgres for development and managed Postgres for preview/production (ADR-010).
+- Authentication: WorkOS AuthKit for authenticated subject identity; Membership and Access owns campaign membership and access decisions (ADR-001, ADR-008, ADR-010).
+- Transcription and diarization: Mistral Voxtral Mini Transcribe is the M001 baseline candidate to benchmark, not an irreversible provider lock (ADR-009, ADR-015).
+- Summary generation: Mistral Small 4, model ID `mistral-small-2603`, is the default Summary System model through configuration; `mistral-large-2512` is the benchmark-driven fallback if Small 4 quality is insufficient (ADR-016).
+- Structured generation: campaign-log generation uses Mistral custom structured outputs with the core-owned `campaign_log.v1` schema contract, not free-form Markdown or plain JSON mode (ADR-016).
+- Google Speech-to-Text: not part of the M001 baseline; keep only as a future fallback if Mistral validation fails (ADR-009).
+- Cost posture: optimize for low fixed cost and usage-based processing cost. Treat transcription as the dominant variable cost, use the non-admin accepted-upload guardrail, and provide admin cost visibility (ADR-009, ADR-013).
+- Local development: local Postgres plus fake/local adapters for WorkOS/AuthKit, R2, Cloudflare Queues, Voxtral, Mistral summary generation, clocks, IDs, and observability sinks by default. Real providers are opt-in through explicit environment gates (ADR-012).
+- Observability and analytics: Postgres operational records are the source of truth for admin cost visibility, provider usage, and audit-relevant operational facts. PostHog may be used on a capped free-tier posture for redacted product analytics, logs, and error tracking (ADR-013).
+- Validation: default local/CI gates are typecheck, lint, tests with fake/local adapters, import-boundary checks, migration checks against Postgres when schema changes, and build. Real-provider tests are disabled by default and require explicit environment flags plus cost caps (ADR-014).
+- Audio chunking: Session Processing uses provider-limit-aware chunking when recordings exceed Voxtral's effective request limit. Chunk duration, overlap, safety margin, and concurrency are configuration/provider-capability driven. Reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels (ADR-015).
 
 ## Integration Direction
 
@@ -76,13 +82,71 @@ For raw audio, Campaign Record coordinates private object storage through an inf
 
 Session Processing should call transcription, diarization, and summary providers through explicit provider adapters. Provider callbacks, polling, retries, and duplicate responses must be idempotent.
 
-For M001, the Transcription System and Summary System provider family is Mistral. If Voxtral's confirmed single-request limit is lower than the accepted 6-hour session limit, Session Processing owns chunking, sequencing, retrying, and reconstruction behind the provider adapter.
+For M001, the Transcription System and Summary System provider family is Mistral. If Voxtral's effective single-request limit is lower than the accepted 6-hour session limit, Session Processing owns chunking, sequencing, retrying, and reconstruction behind the provider adapter. Transcription results are normalized to global transcript segments before Campaign Record receives the draft transcript outcome.
+
+Campaign-log generation starts only after the reconstructed transcript is durably available. Session Processing calls Mistral Small 4 through a Summary System adapter using custom structured outputs. The adapter validates `campaign_log.v1`, records provider usage and estimated cost, and emits a draft campaign-log outcome to Campaign Record only after validation succeeds.
 
 Hexagonal dependency direction is inward. Driver adapters call the context service API. Context application/domain policy calls SPIs. Driven adapters implement those SPIs. Cross-context collaboration uses explicit interfaces owned by the target context.
 
 Default implementation layout separates framework-importable driver adapters from server-only wiring: core modules live under `$lib/modules/<module>/core`, remote functions under `$lib/modules/<module>/adapters/drivers/remote/*.remote.ts`, and concrete infrastructure plus composition roots under `$lib/server/modules/<module>/`.
 
 Import-boundary checks must enforce that core depends only inward/on framework-free contracts, remote functions are driver adapters, concrete infrastructure stays under server-only wiring, and cross-context access goes through the target context's service API or explicit interface.
+
+Local development and default CI use the same core APIs/SPIs as production, but with fake driven adapters. Fake adapters must cover successful and failing auth, storage, queue, AI processing, retry, idempotency, redaction, and usage-cost scenarios without requiring external secrets or paid provider calls.
+
+## Module Layout Convention
+
+```text
+src/
+  routes/
+    <route>/
+      +page.svelte
+      +page.server.ts
+    api/<resource>/+server.ts
+
+  lib/
+    modules/<module>/
+      core/
+        api.ts
+        commands.ts
+        queries.ts
+        views.ts
+        results.ts
+        errors.ts
+        service.ts
+        spi.ts
+        domain/
+          entities.ts
+          value-objects.ts
+          policies.ts
+          services.ts
+          events.ts
+          errors.ts
+      adapters/
+        drivers/
+          remote/
+            <feature>.remote.ts
+
+    server/
+      modules/<module>/
+        infra/
+          schema.ts
+          models.ts
+          mapper.ts
+          repo-drizzle.ts
+          client-http.ts
+          publisher.ts
+        wiring.ts
+```
+
+- Remote functions live under `$lib/modules/<module>/adapters/drivers/remote/*.remote.ts`, not under `$lib/server`.
+- Remote functions may import `$lib/server/modules/<module>/wiring.ts` as driving adapters.
+- `$lib/server/modules/<module>/wiring.ts` is the composition root for concrete driven adapters.
+- `$lib/server/modules/<module>/infra/**` contains Drizzle/Postgres, WorkOS, R2, Queues, Mistral, and external HTTP adapters.
+- Public HTTP APIs and third-party webhooks use `+server.ts` route handlers as external driver adapters.
+- Page-local server behavior may use `+page.server.ts` when remote functions are not the right fit.
+- Transport schemas such as Zod or Valibot live in adapter code or colocated adapter schema files, not in core domain types.
+- Error-to-transport mapping happens in driver adapters, not in core.
 
 ## Data and Consistency Direction
 
@@ -92,6 +156,10 @@ Incomplete, abandoned, oversized, unsupported, or invalid multipart uploads must
 
 Session Processing owns processing job records, attempts, provider IDs, progress, and failure state. Campaign Record owns transcript drafts and campaign log drafts created from successful processing outcomes. A shared database is acceptable only if table ownership remains explicit and writes go through the owning module.
 
+Session Processing owns chunk plans, chunk metadata, chunk attempts, provider request IDs, chunk usage/cost metadata, and reconstruction status. Chunk artifacts are private processing artifacts, not campaign materials or published content. Campaign Record receives only completed transcript/campaign-log outcomes through explicit processing outcome handlers.
+
+Campaign Record owns the stored draft campaign log and its schema version. Provider response shapes, prompt formats, model IDs, repair attempts, and staged summary artifacts remain Session Processing/provider-adapter concerns.
+
 Deletion during active processing is eventually consistent across storage/provider boundaries, but strongly consistent for the product surface: after deletion completes, Campaign Record must not expose or recreate the deleted draft, raw audio, transcript, or campaign log.
 
 Physical raw-audio object cleanup should be requested after product deletion and retried by infrastructure cleanup if needed, but it must not block removal from the product-accessible campaign workspace.
@@ -100,6 +168,8 @@ Campaign Record owns draft revision history. Saving a campaign log draft appends
 
 Campaign Record owns published version history. A published version stores its version number, publication metadata, immutable campaign-log content, source campaign-log draft revision, and stable supporting transcript snapshot/reference. Later draft edits, transcript corrections, or speaker-label changes must not mutate older published versions.
 
+Drizzle migrations must be runnable against local Postgres and validated in CI before schema-changing work is considered complete. Preview and production use managed Postgres migrations, preferably against Neon.
+
 ## Operational Direction
 
 Denied access to campaign materials should be observable enough to investigate security and routing mistakes without logging raw audio, transcript, or private campaign-log content.
@@ -107,6 +177,8 @@ Denied access to campaign materials should be observable enough to investigate s
 Upload attempts should be observable by status and failure reason without logging sensitive audio content. Abandoned multipart uploads need cleanup/expiry behavior.
 
 Processing jobs should be observable by job ID, session ID, step, attempt, provider correlation ID, duration, and failure reason without logging raw transcript, raw audio content, or private campaign-log content.
+
+Chunked processing should be observable by job ID, chunk index, global start/end offsets, attempt count, provider correlation ID, status, duration, failure class, and usage/cost metadata without logging chunk audio, transcript content, prompts, or provider responses.
 
 Active-processing deletion should be observable by session ID, processing job ID, deletion actor, abandoned state, local stop outcome, provider cancellation attempt/result, and ignored late callback count without logging private content.
 
@@ -117,6 +189,33 @@ Publication should be observable by session ID, publishing actor, published vers
 Provider usage should be observable by campaign/session/job, provider, minutes processed, model, request ID, retry count, and estimated cost without logging private content.
 
 Admin cost visibility should expose enough usage metadata to inspect provider spend and guardrail usage without revealing raw transcript, raw audio, or campaign-log content.
+
+Minimum admin cost fields are campaign ID, session ID, processing job ID, user/actor ID, provider, model, processing step, status, processed audio minutes, token counts where available, estimated provider cost, currency, retry count, failure class, accepted-upload count, admin/billing-exempt flag, provider correlation ID, and timestamps.
+
+Real-provider benchmarks and integration tests must be disabled by default, explicitly environment-gated, and cost-limited. Ordinary local validation and CI must not call WorkOS, Cloudflare R2, Cloudflare Queues, Voxtral, or Mistral summary APIs.
+
+Postgres operational records must capture access denials, upload attempts, processing jobs/attempts, provider usage, publication records, and deletion/abandonment outcomes. PostHog telemetry may mirror redacted events for analytics and debugging, but it must not contain raw audio, transcript content, campaign-log content, prompts, provider responses, secrets, or stable unauthenticated object URLs.
+
+Default CI and local validation must preserve evidence for authorization, multipart upload completion/abort, processing retries, idempotent outcomes, stale-save rejection, publication snapshots, cost guardrails, telemetry redaction, import boundaries, migrations, and build correctness.
+
+Transcript reconstruction must be deterministic. The baseline merge rule accepts transcript segments whose midpoint falls inside the chunk's non-overlap core window, with first and last chunks keeping their outer edges. Speaker labels are reconstructed conservatively; ambiguous cross-chunk continuity produces stable provisional labels for later user mapping.
+
+Campaign-log generation must be observable by job ID, provider, configured model ID, schema version, retry count, token counts when available, estimated cost, status, and failure class without logging prompts, raw provider responses, transcript content, or campaign-log content.
+
+Store secrets in Cloudflare or managed-provider secret stores, not repository files. Hosted PostHog Cloud should use the EU region by default unless a later deployment decision changes this.
+
+## Task-Breakdown Constraints
+
+Task breakdown must preserve these details from the accepted architecture direction:
+
+1. Provider benchmark: representative French DnD audio samples, acceptance threshold, fallback criteria, and real-provider cost caps.
+2. Cost guardrail semantics: what counts as an accepted upload and how admin exemption is represented.
+3. Persistence details: backup/restore expectations, transactional boundaries, migration validation, and explicit table ownership per context.
+4. Object storage details: lifecycle cleanup, multipart abort policy, private signed URL policy, and raw-audio retention boundaries.
+5. Queue/worker details: retry policy, scheduling/cleanup jobs, idempotency keys, failure inspection, and abandoned-job cleanup.
+6. Search: transcript search approach for M001, likely database-backed unless a stronger need appears.
+7. Fake-provider tests: single-request transcription, multi-chunk transcription, overlap reconstruction, duplicate callbacks, out-of-order chunk completion, failed chunk retries, abandoned jobs, speaker-label ambiguity, chunk cost aggregation, `campaign_log.v1` validation, retry/repair behavior, source references, uncertainty handling, and summary cost records.
+8. Boundary enforcement: include import-boundary checks in local validation and CI; if practical, include an intentional boundary-violation fixture or rule test proving that core-to-infrastructure imports fail validation.
 
 ## Related Decisions
 
@@ -131,11 +230,13 @@ Admin cost visibility should expose enough usage metadata to inspect provider sp
 - [ADR-009: Use Mistral Processing and MVP Cost Guardrails](decisions/ADR-009-use-mistral-processing-and-mvp-cost-guardrails.md)
 - [ADR-010: Use Hexagonal Modules With Drizzle Postgres](decisions/ADR-010-use-hexagonal-modules-with-drizzle-postgres.md)
 - [ADR-011: Enforce Hexagonal Import Boundaries](decisions/ADR-011-enforce-hexagonal-import-boundaries.md)
+- [ADR-012: Adopt Local-First Development With Fake Provider Adapters](decisions/ADR-012-adopt-local-first-development-with-fake-provider-adapters.md)
+- [ADR-013: Use Postgres Operational Records and PostHog Telemetry](decisions/ADR-013-use-postgres-operational-records-and-posthog-telemetry.md)
+- [ADR-014: Define Default Validation Gates](decisions/ADR-014-define-default-validation-gates.md)
+- [ADR-015: Use Provider-Limit-Aware Audio Chunking](decisions/ADR-015-use-provider-limit-aware-audio-chunking.md)
+- [ADR-016: Use Mistral Small 4 for Campaign Log Generation](decisions/ADR-016-use-mistral-small-4-for-campaign-log-generation.md)
 
 ## Open Questions
 
-- Blocking before task breakdown: decide the exact Voxtral chunking/reconstruction policy once provider limits are confirmed.
-- Blocking before task breakdown: decide the Mistral summary-generation model and structured output contract.
-- Blocking before task breakdown: define remaining testing/CI expectations and observability requirements for the accepted stack.
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration in M001?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?

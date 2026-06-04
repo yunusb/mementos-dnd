@@ -26,7 +26,7 @@ This skill decides **how the system should evolve**, not the implementation chec
 ## First actions
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
-2. Inspect relevant memory only: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/CONTEXT_MAP.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/TECHNICAL_DIRECTION.md`, and `docs/decisions/**`.
+2. Inspect relevant memory only: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/CONTEXT_MAP.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, and `docs/decisions/**`.
 3. Find the accepted discovery checkpoint, Milestone, and User Stories that this architecture direction must support.
 4. Inspect code/repo topology only when needed to understand existing architecture.
 5. Check architecture readiness before proposing direction.
@@ -83,6 +83,17 @@ Before declaring architecture ready for `task-breakdown`, check the relevant sec
 Mark each material technical area as accepted, intentionally deferred, blocking, or not applicable.
 Do not treat stack selection alone as complete architecture direction when deployment, auth, persistence, storage, background jobs, provider integrations, cost, local development, CI/CD, observability, security, migration, backup, or rollback still carry material risk.
 
+## Lifecycle consistency sweep
+
+Before declaring architecture ready for `task-breakdown`, update or flag every current-looking lifecycle pointer touched by the architecture work:
+
+- `docs/STATE.md` must carry the canonical `stage`, readiness flags, `recommended_next_skill`, open blockers, and next action.
+- `docs/ARCHITECTURE_DIRECTION.md` must carry the canonical architecture and technical direction, including whether architecture is ready.
+- Milestone or discovery docs should not carry stale current instructions. If they keep a workflow recommendation from their own phase, label it as historical/phase-local and point readers to `docs/STATE.md` for current state.
+- Context and User Story open questions that architecture has resolved must be updated or reclassified as future/non-blocking work.
+
+Use a lightweight text sweep for suspicious headings and stale phrases before the final checkpoint, for example `Recommended Next Skill`, `Next Action`, `Open Questions`, `Open Technical Questions`, `not complete`, `blocking`, and old stage names.
+
 ## Option comparison
 
 When a decision has more than one credible path, compare options explicitly instead of recommending the first coherent solution.
@@ -108,9 +119,9 @@ Do not create an ADR for minor implementation details, local naming, routine ref
 
 Create or update the smallest useful doc set:
 
-- `docs/ARCHITECTURE_DIRECTION.md` for system-level direction and constraints.
-- `docs/TECHNICAL_DIRECTION.md` for accepted technical standards and stack-level constraints.
+- `docs/ARCHITECTURE_DIRECTION.md` for system-level direction, accepted technical standards, stack-level constraints, and task-breakdown implications.
 - `docs/decisions/ADR-<number>-<slug>.md` for important decisions.
+- `docs/STATE.md` for the canonical current lifecycle stage, readiness flags, blockers, and next action.
 - `docs/CONTEXT_MAP.md` when bounded-context relationships change.
 - `docs/contexts/<context>/CONTEXT.md` only when architecture clarifies domain ownership or public contracts.
 - `docs/WORKFLOW_STATE.md` when lifecycle state changes.
