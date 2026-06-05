@@ -21,9 +21,9 @@ Recommended structure:
 
 ## Task Overview
 
-| ID | Task | Primary Skill | Status | Depends On | Validation |
+| ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| T-001 | <title> | <skill> | Planned | - | <test/check> |
+| T-001 | <title> | <installed skill or focus> | Planned | - | <test/check> |
 
 ## Tasks
 
@@ -32,8 +32,9 @@ Recommended structure:
 **Status:** Planned | In Progress | Blocked | Done | Deferred
 **Linked User Story:** <story>
 **Acceptance Criteria Covered:** <criteria IDs>
-**Primary Skill:** <skill>
-**Secondary Skills:** <optional>
+**Primary Skill / Focus:** <installed skill or implementation focus>
+**Relevant Installed Skills:** <optional; omit if none apply>
+**Additional Concerns:** <optional; validation, security, observability, accessibility, operations, etc.>
 **Context / Area:** <bounded context, module, package, file area>
 
 **Goal:**
@@ -112,3 +113,4 @@ Recommended fields:
 - Mark assumptions explicitly.
 - Record unresolved decisions as blockers, not hidden implementation notes.
 - Keep one Task ID stable once referenced by handoff or review docs.
+- Use actual installed skill names only in skill fields. If a needed specialty has no installed skill, put it in `Primary Skill / Focus` as a focus label or in `Additional Concerns`; do not invent a skill name.

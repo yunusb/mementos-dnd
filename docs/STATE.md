@@ -1,16 +1,19 @@
 ---
-stage: task-breakdown
-depth: D4
-recommended_next_skill: task-breakdown
+stage: implementation
+depth: D3
+recommended_next_skill: sveltekit
 discovery_ready: true
 milestone_ready: true
 architecture_ready: true
-tasks_ready: false
+tasks_ready: true
+active_milestone: M001
+active_user_story: US-001
+active_task: US001-T001
 active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-06-04
+last_updated: 2026-06-05
 ---
 
 # State
@@ -46,6 +49,7 @@ Plan the first Mementos DnD milestone: turning long DnD session audio into a sha
 - Project-level agent instructions now live in `AGENTS.md`; future Codex sessions should read it before changing docs or code.
 - Architecture and technical direction are consolidated in `docs/ARCHITECTURE_DIRECTION.md`; the former separate technical direction document was removed to avoid competing architecture sources.
 - Architecture direction is ready for task breakdown.
+- US-001 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-001/TASKS.md` with seven planned Tasks from workspace bootstrap through acceptance/security/observability validation, using explicit unit/application, integration, component/UI, and Playwright E2E validation layers.
 - Accepted ADR-001 splits `Membership and Access` from `Campaign Record` for M001, making campaign membership and access decisions a separate current bounded context.
 - Accepted ADR-002 implements the current bounded contexts as separate modules inside one deployable application for M001, not as separate services.
 - Accepted ADR-003 constrains M001 uploads to one compressed audio file, multipart/resumable direct upload, `mp3`/`m4a`/`webm`/`ogg`, 6-hour and 1 GB limits, and no `wav` support.
@@ -59,10 +63,11 @@ Plan the first Mementos DnD milestone: turning long DnD session audio into a sha
 - Accepted ADR-011 defines automated import-boundary enforcement: ESLint `no-restricted-imports` for package-level core bans, dependency-cruiser for path/layer rules, SvelteKit server-only conventions for infrastructure, and CI failure on boundary violations.
 - Accepted ADR-012 defines the local-first development baseline: local Postgres plus fake/local adapters for WorkOS/AuthKit, R2, Cloudflare Queues, Voxtral, Mistral summary generation, clocks, IDs, and observability sinks by default; real providers are opt-in through explicit environment gates.
 - Accepted ADR-013 defines the observability and admin cost visibility baseline: Postgres operational records are the source of truth; PostHog may be used as a capped, redacted telemetry/product analytics sink, preferably in the hosted EU region if PostHog Cloud is used.
-- Accepted ADR-014 defines default validation gates: typecheck, lint, tests with fake/local adapters, import-boundary checks, migration checks against Postgres when schema changes, build, and real-provider tests gated by explicit environment flags plus cost caps.
+- Accepted ADR-014 defines default validation gates: typecheck, lint, unit/application tests with fake SPIs, integration tests for adapters/local Postgres/remote-function adapters, component/UI checks where relevant, Playwright E2E for critical journeys, import-boundary checks, migration checks against Postgres when schema changes, build, and real-provider tests gated by explicit environment flags plus cost caps.
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
-- Product/domain architecture and concrete technical direction are stable enough for task breakdown.
+- Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
+- Product/domain architecture, concrete technical direction, and the US-001 task set are stable enough to start implementation.
 
 ## Open Questions
 
@@ -70,8 +75,8 @@ Plan the first Mementos DnD milestone: turning long DnD session audio into a sha
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before task breakdown.
+- None blocking before implementation of `US001-T001`.
 
 ## Next Action
 
-Move to task breakdown for M001. Start from US-001 and preserve the accepted architecture constraints, validation gates, fake-provider baseline, and ADR-001 through ADR-016.
+Start implementation with `US001-T001`: bootstrap the SvelteKit hexagonal workspace for M001, including Svelte 5, Tailwind v4, shadcn-svelte, fake/local adapter conventions, validation scripts, and import-boundary smoke checks.

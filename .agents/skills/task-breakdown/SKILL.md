@@ -56,7 +56,7 @@ If readiness fails, ask one blocking question and recommend the previous skill t
 3. Identify required work categories: domain, application, interface, UI, persistence, integration, data, tests, docs, observability, migration, operations.
 4. Create the smallest useful Task set that can be executed and reviewed without losing the story intent.
 5. Sequence Tasks by dependency, risk reduction, and learning value.
-6. Assign each Task one primary specialist skill.
+6. Assign each Task one primary installed skill when one clearly applies; otherwise assign a concrete implementation focus and list validation/security/observability as concerns, not fake skill names.
 7. Add validation and Definition of Done for each Task.
 8. Flag missing discovery, product, architecture, security, or operational decisions.
 9. Update task/planning docs only after the Task set is accepted or requested.
@@ -73,7 +73,7 @@ A good Task has:
 - bounded scope and explicit non-goals;
 - affected bounded context, module, or file area;
 - architecture constraints to respect;
-- primary specialist skill;
+- primary installed skill or concrete implementation focus;
 - dependencies and ordering;
 - validation method;
 - Definition of Done;
@@ -112,15 +112,15 @@ Do not allow manual verification as the only validation for important domain, pe
 
 Assign one primary skill per Task, plus secondary skills only when useful:
 
-- backend implementation skill for backend domain/application/adapters/API work.
-- frontend implementation skill for UI work.
-- database skill for schema, migration, persistence correctness, constraints, transactions, or concurrency.
-- DevOps/IaC skill for CI/CD, infrastructure, environment, deployment, or operations.
+- backend implementation focus for backend domain/application/adapters/API work when no installed backend skill exists.
+- frontend implementation skill/focus for UI work when an installed framework/UI skill exists.
+- database implementation focus for schema, migration, persistence correctness, constraints, transactions, or concurrency when no installed database skill exists.
+- DevOps/IaC implementation focus for CI/CD, infrastructure, environment, deployment, or operations when no installed DevOps skill exists.
 - `architecture-direction` when the Task exposes unresolved technical decisions.
 - `review-and-retrospective` after the Task set or implementation needs critique.
 - `handoff-writer` when accepted Tasks or execution state must be preserved.
 
-Use the smallest skill set that can safely complete each Task.
+Use the smallest skill set that can safely complete each Task. Do not invent skill names such as `test`, `security-review`, `observability`, `frontend-design`, `accessibility`, or `api-design` unless those skills are actually installed in the current session. If they are important but no skill exists, record them as `Validation / Concerns` or `Additional Concerns`.
 
 ## Documentation behavior
 

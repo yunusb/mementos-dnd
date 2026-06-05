@@ -7,12 +7,12 @@ Use this reference when a Task plan spans multiple concerns or the ordering is u
 ### domain-modeling
 Use when domain language, invariants, state transitions, or value objects must be represented before application behavior can be implemented.
 
-Typical owner skill: `backend-hexagonal-engineer` or a future DDD/domain skill.
+Typical routing: backend hexagonal implementation focus, or a future installed DDD/domain skill.
 
 ### application-behavior
 Use when a use case, command handler, application service, policy, or workflow must coordinate domain behavior.
 
-Typical owner skill: `backend-hexagonal-engineer`.
+Typical routing: backend hexagonal implementation focus.
 
 ### api-contract
 Use when external callers need a route, endpoint, event contract, command contract, request/response shape, or compatibility decision.
@@ -37,7 +37,7 @@ Typical owner skill: backend/integration skill; route back to `architecture-dire
 ### test-validation
 Use when acceptance criteria, domain rules, contracts, migrations, or UI behavior need explicit verification.
 
-Typical owner skill: test-planner or specialist implementation skill.
+Typical routing: validation concern plus the specialist implementation skill or focus that owns the behavior.
 
 ### documentation
 Use when domain docs, Milestone docs, User Story mapping, ADRs, or technical direction must be updated.
@@ -47,17 +47,17 @@ Typical owner skill: handoff-writer or the relevant planning skill.
 ### observability
 Use when logs, metrics, traces, alerts, audit events, dashboards, or operational diagnostics are needed for the behavior.
 
-Typical owner skill: backend/devops/observability skill.
+Typical routing: observability concern plus backend or operations implementation focus, unless a dedicated installed observability skill exists.
 
 ### security
 Use when authentication, authorization, privacy, audit, tenancy, abuse prevention, or compliance constraints are material.
 
-Typical owner skill: architecture-direction before implementation if decisions are unsettled.
+Typical routing: security concern plus `architecture-direction` before implementation if decisions are unsettled.
 
 ### devops-iac
 Use when CI/CD, environments, infrastructure, secrets, permissions, runtime configuration, or deployment safety is affected.
 
-Typical owner skill: devops/iac skill. Never mutate remote infrastructure without explicit approval.
+Typical routing: operations/DevOps focus, unless a dedicated installed DevOps/IaC skill exists. Never mutate remote infrastructure without explicit approval.
 
 ### migration-planning
 Use when data changes require rollout, backfill, compatibility, rollback, or operational sequencing.

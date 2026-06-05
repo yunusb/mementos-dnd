@@ -41,6 +41,7 @@ Keep the project language from the context docs. Do not rename domain concepts c
 ## Accepted Technical Baseline
 
 - SvelteKit full-stack TypeScript application.
+- Svelte 5, Tailwind v4, and shadcn-svelte as the UI foundation.
 - Cloudflare-first deployment on Workers/Pages.
 - Cloudflare R2 for private raw-audio storage and multipart upload completion.
 - Cloudflare Queues for asynchronous processing orchestration.
@@ -63,6 +64,7 @@ Follow ADR-010 and ADR-011.
 - SvelteKit remote functions, route handlers, queue consumers, cron handlers, and admin surfaces are driver adapters.
 - Drizzle/Postgres, WorkOS, R2, Queues, Mistral, clocks, IDs, and observability sinks are driven adapters.
 - Core domain/application code must not import SvelteKit, Cloudflare bindings, Drizzle query builders, provider SDKs, `$lib/server/**`, or concrete adapters.
+- Core domain/application code must not import shadcn-svelte components, Tailwind UI helpers, Svelte components, or browser UI code.
 - Core API/SPI types must be core-owned request/result types or domain types, not SvelteKit events, HTTP request/response objects, database rows, or provider payloads.
 
 Default implementation layout:
@@ -100,7 +102,10 @@ Expected checks once implementation exists:
 
 - typecheck
 - lint
-- tests
+- unit/application tests with fake SPIs for core behavior
+- integration tests for adapters, repositories, migrations, remote-function adapters, and local Postgres behavior when relevant
+- component tests for app-owned Svelte/shadcn presentation behavior when relevant
+- Playwright E2E tests for critical browser journeys and security-sensitive acceptance paths
 - import-boundary checks
 - migration checks when schema changes
 - build/deployment checks when runtime configuration changes

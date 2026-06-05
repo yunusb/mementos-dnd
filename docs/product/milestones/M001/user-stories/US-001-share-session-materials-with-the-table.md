@@ -25,6 +25,11 @@ As an `Invited Table Member`, I want campaign membership to control access to se
 - This story is the production access prerequisite for the other M001 stories.
 - For independent validation, campaign membership and sessions can be seeded or faked; upload and processing stories are not required.
 
+## Execution Tasks
+
+- Detailed task plan: [US-001 TASKS.md](../../../../work/M001-US-001/TASKS.md)
+- Current task status: reviewed and ready for implementation; start with `US001-T001`.
+
 ## Non-goals
 
 - Public links.

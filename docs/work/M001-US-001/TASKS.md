@@ -1,0 +1,399 @@
+# Tasks - US-001 Share Session Materials With the Table
+
+## Source
+
+- Milestone: [M001](../../product/milestones/M001/M001.md)
+- User Story: [US-001 - Share Session Materials With the Table](../../product/milestones/M001/user-stories/US-001-share-session-materials-with-the-table.md)
+- Architecture Direction: [Architecture Direction](../../ARCHITECTURE_DIRECTION.md)
+- ADRs: [ADR-001](../../decisions/ADR-001-split-membership-and-access-from-campaign-record.md), [ADR-002](../../decisions/ADR-002-implement-contexts-as-modules-in-one-deployable-application.md), [ADR-008](../../decisions/ADR-008-adopt-cloudflare-first-sveltekit-stack-for-m001.md), [ADR-010](../../decisions/ADR-010-use-hexagonal-modules-with-drizzle-postgres.md), [ADR-011](../../decisions/ADR-011-enforce-hexagonal-import-boundaries.md), [ADR-012](../../decisions/ADR-012-adopt-local-first-development-with-fake-provider-adapters.md), [ADR-014](../../decisions/ADR-014-define-default-validation-gates.md), [ADR-017](../../decisions/ADR-017-adopt-shadcn-svelte-ui-foundation.md)
+
+## Acceptance Criteria Map
+
+- `AC1`: An invited table member can access raw audio, draft transcript, draft campaign log, and published session record for their campaign.
+- `AC2`: A non-member cannot access campaign session materials through normal navigation, direct session links, or discovery/listing paths.
+- `AC3`: When a session record is published, any invited table member opening the campaign sees the latest published version as the official session record.
+
+## Review Status
+
+- Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-05.
+- Verdict: ready for implementation.
+- Next implementation task: `US001-T001`.
+
+## Task Overview
+
+| ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
+|---|---|---|---|---|---|
+| US001-T001 | Bootstrap SvelteKit hexagonal workspace for M001 | sveltekit | Planned | - | typecheck, lint, unit/application test command, integration test command, Playwright E2E command, build, import-boundary smoke |
+| US001-T002 | Define Membership and Access authorization core | Hexagonal core implementation | Planned | US001-T001 | unit tests |
+| US001-T003 | Define access-gated Campaign Record query contracts | Hexagonal application queries | Planned | US001-T002 | application tests |
+| US001-T004 | Add membership and session-material persistence adapters | Persistence adapter implementation | Planned | US001-T002, US001-T003 | migration check, repository integration tests |
+| US001-T005 | Expose US-001 remote functions and server wiring | sveltekit | Planned | US001-T003, US001-T004 | remote-function adapter integration tests |
+| US001-T006 | Build minimal member-facing campaign/session views | shadcn-svelte | Planned | US001-T005 | component, accessibility, and UI smoke checks |
+| US001-T007 | Add US-001 acceptance, security, and observability validation | Validation and security evidence | Planned | US001-T005, US001-T006 | Playwright acceptance tests, redaction checks, import-boundary checks |
+
+## Tasks
+
+### US001-T001 - Bootstrap SvelteKit Hexagonal Workspace for M001
+
+**Status:** Planned
+**Linked User Story:** US-001
+**Acceptance Criteria Covered:** Prerequisite for AC1, AC2, AC3
+**Primary Skill / Focus:** sveltekit
+**Relevant Installed Skills:** svelte-5, shadcn-svelte
+**Additional Concerns:** validation tooling, import boundaries, local fake adapters
+**Context / Area:** Project foundation, `src/lib/modules/**`, `src/lib/server/**`, validation tooling
+
+**Goal:**
+Create the minimal Svelte 5 and SvelteKit full-stack TypeScript workspace needed to implement US-001 inside the accepted hexagonal module layout, with Tailwind v4 and shadcn-svelte as the UI foundation.
+
+**Scope:**
+- Scaffold the Svelte 5 and SvelteKit application using the Cloudflare-first baseline from ADR-008.
+- Add Tailwind v4 and initialize shadcn-svelte using the current official SvelteKit setup path.
+- Add the accepted module layout for `Campaign Record` and `Membership and Access`.
+- Add `$lib/components/ui/**` for shadcn-svelte primitives and `$lib/components/**` for product presentation components.
+- Add placeholder composition roots under `$lib/server/modules/**`.
+- Add local validation commands for typecheck, lint, unit/application tests, integration tests, Playwright E2E tests, build, and import-boundary checks.
+- Add fake/local adapter conventions so US-001 tests do not require WorkOS, Cloudflare, or managed Postgres secrets.
+
+**Non-goals:**
+- Production deployment.
+- Real WorkOS, R2, Queues, Voxtral, Mistral, or PostHog integration.
+- Upload, processing, transcript, campaign-log generation, or publication workflows beyond seeded materials needed by US-001.
+
+**Dependencies:**
+- None.
+
+**Implementation Notes:**
+- Follow the module layout and remote-function placement from `ARCHITECTURE_DIRECTION.md`.
+- Follow ADR-017: shadcn-svelte imports belong only in UI/presentation code, pages, and layouts.
+- Use import-boundary tooling from ADR-011 early, even if the first rule set is minimal.
+- Keep core modules framework-free from the first commit to avoid later cleanup.
+
+**Validation:**
+- `typecheck`
+- `lint`
+- unit/application test command with fake SPIs
+- integration test command for adapters/local Postgres scenarios
+- Playwright E2E command using fake/local auth and seeded data
+- `build`
+- import-boundary smoke check proving core does not import `$lib/server/**`, SvelteKit modules, Svelte components, shadcn-svelte UI code, or Tailwind UI helpers.
+
+**Definition of Done:**
+- A developer can run local validation without external provider secrets.
+- The repo has clear locations for context core code, remote drivers, server wiring, and driven adapters.
+- The repo has Tailwind v4 and shadcn-svelte initialized with UI primitives isolated under `$lib/components/ui/**`.
+- Future US-001 tasks can add code without changing the accepted architecture layout.
+
+**Risks / Assumptions:**
+- Exact package manager and script names should follow the generated SvelteKit project conventions.
+- SvelteKit remote functions are still documented as experimental, so scaffolding should verify the current opt-in/configuration before enabling them.
+
+### US001-T002 - Define Membership and Access Authorization Core
+
+**Status:** Planned
+**Linked User Story:** US-001
+**Acceptance Criteria Covered:** AC1, AC2
+**Primary Skill / Focus:** Hexagonal core implementation
+**Additional Concerns:** authorization security, unit testing, import boundaries
+**Context / Area:** `src/lib/modules/membership-and-access/core/**`
+
+**Goal:**
+Implement the framework-free Membership and Access core service API that decides whether an authenticated person is an invited table member and may access campaign materials.
+
+**Scope:**
+- Define core-owned request/result types for authenticated person, campaign, campaign material, action, and access decision.
+- Define SPIs for campaign membership lookup.
+- Implement default-deny authorization policy.
+- Support access checks for raw audio, draft transcript, draft campaign log, and published session record.
+- Support visible campaign/session filtering contracts needed by discovery/listing paths.
+
+**Non-goals:**
+- Invitation management.
+- Public links, guest access, private DM notes, spoiler visibility, fine-grained roles, billing seats, or organization permissions.
+- WorkOS SDK integration.
+
+**Dependencies:**
+- US001-T001.
+
+**Implementation Notes:**
+- Core must not import SvelteKit, WorkOS, Drizzle, database rows, or `$lib/server/**`.
+- `Access Decision` should be explicit enough for adapters to map denial safely without exposing whether private materials exist when that matters.
+
+**Validation:**
+- Unit tests with fake membership repositories:
+  - member is allowed for M001 campaign materials;
+  - non-member is denied;
+  - unknown campaign membership is denied;
+  - unauthenticated or missing subject cannot be treated as a member.
+
+**Definition of Done:**
+- Membership and Access owns the authorization policy for campaign materials.
+- Tests prove default deny and member allow behavior without infrastructure.
+
+**Risks / Assumptions:**
+- Authentication identity shape may later change when WorkOS is wired, so the core should consume a stable app-owned authenticated-person identifier.
+
+### US001-T003 - Define Access-Gated Campaign Record Query Contracts
+
+**Status:** Planned
+**Linked User Story:** US-001
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Hexagonal application queries
+**Additional Concerns:** authorization enforcement, application testing, UI-safe result contracts
+**Context / Area:** `src/lib/modules/campaign-record/core/**`
+
+**Goal:**
+Define Campaign Record service API queries that expose session materials only after asking Membership and Access for an allow/deny decision.
+
+**Scope:**
+- Define core-owned query/result types for opening a session, listing visible session records, and reading latest published session record metadata.
+- Define a driven port from Campaign Record to Membership and Access authorization.
+- Define Campaign Record SPIs for session material lookup and latest published version lookup.
+- Ensure denied access returns a typed application result/error that adapters can map safely.
+- Ensure latest published version is represented as the official session record for member-facing campaign views.
+
+**Non-goals:**
+- Upload creation.
+- Processing status.
+- Transcript correction.
+- Draft campaign log editing.
+- Publishing commands.
+
+**Dependencies:**
+- US001-T002.
+
+**Implementation Notes:**
+- Campaign Record must not query membership tables or repositories directly.
+- Raw audio access should return a private reference/descriptor, not a stable unauthenticated object URL.
+- Query result DTOs should be UI-safe and should not leak provider payloads or database rows.
+
+**Validation:**
+- Application tests with fake access and material repositories:
+  - member can receive each US-001 material type when present;
+  - non-member gets denial for direct session open;
+  - non-member session discovery/listing excludes private sessions;
+  - member sees latest published version marked as official.
+
+**Definition of Done:**
+- Campaign Record read use cases enforce Membership and Access decisions for every US-001 material path.
+- Query contracts are stable enough for remote functions and UI work.
+
+**Risks / Assumptions:**
+- Some material records can be seeded for validation before upload/processing stories exist.
+
+### US001-T004 - Add Membership and Session-Material Persistence Adapters
+
+**Status:** Planned
+**Linked User Story:** US-001
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Persistence adapter implementation
+**Additional Concerns:** local Postgres integration testing, migration correctness, table ownership
+**Context / Area:** `src/lib/server/modules/membership-and-access/infra/**`, `src/lib/server/modules/campaign-record/infra/**`, Drizzle migrations
+
+**Goal:**
+Persist the minimum records needed to prove membership-controlled access to seeded campaign session materials.
+
+**Scope:**
+- Add Drizzle schema and migrations for campaigns, campaign memberships, sessions, material references, draft material metadata, and published version metadata needed by US-001.
+- Implement server-only repository adapters for Membership and Access membership lookup.
+- Implement server-only repository adapters for Campaign Record material and latest published version lookup.
+- Add fake/in-memory adapters for deterministic tests.
+- Add seed or fixture helpers for member, non-member, draft materials, and published version scenarios.
+
+**Non-goals:**
+- Complete schemas for all later M001 stories.
+- Raw audio upload object lifecycle.
+- Processing job persistence.
+- Campaign-log draft revision concurrency.
+
+**Dependencies:**
+- US001-T002.
+- US001-T003.
+
+**Implementation Notes:**
+- Table ownership must stay explicit even if the physical database is shared.
+- Cross-context writes must go through the owning module.
+- Do not introduce self-hosted Postgres, Cloudflare D1, or provider-specific row shapes into core.
+
+**Validation:**
+- Migration validation against local Postgres when schema changes.
+- Repository integration tests for member allow, non-member deny, visible session filtering, and latest published lookup.
+- Test that repository records map to core/domain types rather than leaking database rows.
+
+**Definition of Done:**
+- US-001 can be validated against persisted records and against fake adapters.
+- Persistence adapters remain server-only and satisfy the core SPI contracts.
+
+**Risks / Assumptions:**
+- Backup/restore expectations can remain task-breakdown constraints for later persistence hardening; US-001 only needs migration correctness and table ownership.
+
+### US001-T005 - Expose US-001 Remote Functions and Server Wiring
+
+**Status:** Planned
+**Linked User Story:** US-001
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** sveltekit
+**Additional Concerns:** remote-function adapter security, typed error mapping, integration testing
+**Context / Area:** `src/lib/modules/**/adapters/drivers/remote/**`, `src/lib/server/modules/**/wiring.ts`
+
+**Goal:**
+Expose internal app reads for US-001 through SvelteKit remote functions that translate caller context into core queries.
+
+**Scope:**
+- Add remote `query` functions for opening a session and listing visible campaign/session records.
+- Extract authenticated caller context from the server-side auth adapter or fake local auth.
+- Wire Campaign Record queries to Membership and Access authorization through server-only composition roots.
+- Map typed core denials and not-found results to UI-safe responses.
+- Ensure direct session links and discovery/listing paths use the same authorization behavior.
+
+**Non-goals:**
+- Public HTTP API.
+- Third-party webhooks.
+- Mutation commands.
+- Real WorkOS production configuration beyond the adapter seam needed for fake/local auth.
+
+**Dependencies:**
+- US001-T003.
+- US001-T004.
+
+**Implementation Notes:**
+- Remote functions are driver adapters; they must not implement business rules or call Drizzle directly.
+- Do not expose raw audio through stable unauthenticated URLs.
+- Error mapping belongs in the adapter layer, not in core.
+
+**Validation:**
+- Remote-function adapter integration tests for input validation, caller extraction, member access, non-member denial, direct-link denial, listing filtering, latest published mapping, and typed error mapping.
+- Import-boundary checks proving remote drivers can import server wiring but core cannot import server-only code.
+
+**Definition of Done:**
+- UI code has stable internal reads for US-001.
+- Authorization behavior is enforced through core use cases, not duplicated in remote functions.
+
+**Risks / Assumptions:**
+- If SvelteKit remote-function testing support is immature in the chosen version, use adapter-level tests around the exported handlers and keep E2E coverage in US001-T007.
+
+### US001-T006 - Build Minimal Member-Facing Campaign and Session Views
+
+**Status:** Planned
+**Linked User Story:** US-001
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** shadcn-svelte
+**Relevant Installed Skills:** svelte-5, sveltekit
+**Additional Concerns:** accessibility, responsive behavior, component testing, UI smoke validation
+**Context / Area:** `src/routes/**`, Svelte components, remote function callers
+
+**Goal:**
+Provide the smallest usable UI that lets an invited table member reach campaign session materials and see the latest published version as official.
+
+**Scope:**
+- Add campaign/session navigation that lists only visible sessions for the authenticated member.
+- Add a session view that shows available raw audio reference, draft transcript, draft campaign log, and latest published session record sections when seeded data exists.
+- Show the latest published version as the official session record.
+- Add safe denied/not-found UI states for non-members and direct links.
+- Keep UI decisions minimal and consistent with later M001 expansion.
+
+**Non-goals:**
+- Full upload UI.
+- Transcript editor.
+- Campaign-log editor.
+- Publication command UI.
+- Rich visual polish beyond clear, accessible product flow.
+
+**Dependencies:**
+- US001-T005.
+
+**Implementation Notes:**
+- UI may hide affordances, but core/remote functions must still enforce access.
+- Do not place private campaign material content in client logs or unauthenticated URLs.
+
+**Validation:**
+- Component checks for product UI states and accessibility:
+  - member sees seeded session materials;
+  - direct session link denial does not show material content;
+  - latest published version is labeled as official.
+- UI smoke check, preferably Playwright if route wiring exists, for navigation between visible campaign/session views.
+- Accessibility smoke check for navigation, headings, and denial states.
+
+**Definition of Done:**
+- US-001 has a user-facing path that exercises the remote functions and authorization behavior.
+- The UI can serve as the baseline shell for later M001 stories.
+
+**Risks / Assumptions:**
+- The UI is intentionally minimal until upload/processing/review stories add richer workflows.
+
+### US001-T007 - Add US-001 Acceptance, Security, and Observability Validation
+
+**Status:** Planned
+**Linked User Story:** US-001
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Validation and security evidence
+**Relevant Installed Skills:** review-and-retrospective
+**Additional Concerns:** Playwright E2E, authorization leakage, redaction, observability, import boundaries
+**Context / Area:** Tests, import-boundary checks, redacted operational events
+
+**Goal:**
+Prove US-001 end to end and preserve security evidence before moving to later M001 stories.
+
+**Scope:**
+- Add Playwright acceptance tests covering member access to all US-001 material types.
+- Add Playwright acceptance tests covering non-member denial through normal navigation, direct session links, and discovery/listing.
+- Add Playwright acceptance tests covering latest published version visibility for invited table members.
+- Add redacted access-denial observability without logging raw audio, transcript content, or campaign-log content.
+- Run import-boundary checks, typecheck, lint, unit/application tests, integration tests, component/UI checks, Playwright E2E tests, build, and migration checks where schema changed.
+- Produce a short review note or route to `review-and-retrospective` before implementation is treated as complete.
+
+**Non-goals:**
+- Provider integration tests.
+- Real WorkOS, Cloudflare, Mistral, or PostHog calls.
+- Performance/load testing.
+
+**Dependencies:**
+- US001-T005.
+- US001-T006.
+
+**Implementation Notes:**
+- Denial telemetry should include IDs, requested action/material, decision, and failure class only; never include private material content.
+- Use fake/local adapters by default.
+
+**Validation:**
+- Full local validation gates from ADR-014:
+  - unit/application tests;
+  - integration tests;
+  - component/UI checks where relevant;
+  - Playwright E2E acceptance tests;
+  - typecheck, lint, import-boundary checks, build, and migration checks where schema changed.
+- Security-focused checks for direct-link and discovery leakage.
+- Redaction checks for access-denial logs/events.
+
+**Definition of Done:**
+- All US-001 acceptance criteria have automated evidence.
+- No campaign material is exposed to non-members in tested paths.
+- Validation output is fresh enough to support a completion claim for US-001 implementation.
+
+**Risks / Assumptions:**
+- Later stories will add richer materials; US-001 fixtures should be easy to extend without weakening access checks.
+
+## Critical Path
+
+1. US001-T001 creates the SvelteKit and validation foundation.
+2. US001-T002 and US001-T003 establish the core authorization and access-gated query contracts.
+3. US001-T004 persists/fakes the minimum data needed to validate the story.
+4. US001-T005 exposes the internal app reads through remote functions.
+5. US001-T006 gives users the visible access/denial/latest-published flows.
+6. US001-T007 proves US-001 with acceptance, security, observability, and boundary validation.
+
+## Deferred Work
+
+- Upload, processing, transcript generation, campaign-log generation, editing, publication commands, and deletion flows remain in later M001 User Stories.
+- Public links, guest access, private DM notes, spoiler controls, fine-grained roles, and invitation management remain out of M001 scope unless future planning changes them.
+- Real-provider and hosted-service integration remains opt-in and outside US-001's default validation path.
+
+## Risks / Assumptions / Open Questions
+
+- M001 and US-001 are still marked `proposed`, but `docs/STATE.md` says product, milestone, and architecture are ready for task breakdown. This task set treats the story as draft-but-usable for planning.
+- Seeded/fake materials are acceptable for US-001 validation because upload and processing stories are not required dependencies for independent story validation.
+- The first implementation task may expose small tooling choices from SvelteKit scaffolding; those should stay within the accepted Cloudflare-first/hexagonal baseline.
+
+## Recommended Next Step
+
+Start implementation with `US001-T001`.

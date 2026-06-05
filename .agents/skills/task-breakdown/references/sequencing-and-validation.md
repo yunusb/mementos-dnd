@@ -53,16 +53,18 @@ Add explicit Tasks when the work involves:
 - irreversible infrastructure or deployment changes;
 - observability requirements for business-critical flows.
 
-## Recommended skill mapping
+## Recommended routing mapping
 
-| Task concern | Recommended skill |
+Use installed skill names when one exists. Otherwise, record the value as a focus or concern instead of inventing a skill name.
+
+| Task concern | Recommended routing |
 |---|---|
 | Domain concepts, invariants, context language | `product-discovery` or DDD/domain skill |
 | Architecture trade-off or ADR | `architecture-direction` |
-| Backend use case, ports, adapters, domain/application code | backend implementation skill |
-| Frontend behavior, forms, UX states, accessibility | frontend implementation skill |
-| Database schema, migration, indexing, consistency, concurrency | database implementation skill |
-| CI/CD, infrastructure, environments, secrets, rollback | DevOps/IaC implementation skill |
-| Test strategy, coverage, validation design | test/validation skill |
+| Backend use case, ports, adapters, domain/application code | backend implementation focus |
+| Frontend behavior, forms, UX states, accessibility | installed frontend/UI skill, or frontend implementation focus |
+| Database schema, migration, indexing, consistency, concurrency | database implementation focus |
+| CI/CD, infrastructure, environments, secrets, rollback | operations/DevOps focus |
+| Test strategy, coverage, validation design | validation concern |
 | Plan/code critique | `review-and-retrospective` |
 | Continuity after accepted changes | `handoff-writer` |

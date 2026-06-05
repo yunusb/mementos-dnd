@@ -4,7 +4,7 @@
 
 M001 uses separate `Campaign Record`, `Membership and Access`, and `Session Processing` bounded contexts inside one deployable application. Campaign Record owns session memory and publication lifecycle. Membership and Access owns campaign membership and authorization decisions for campaign-scoped materials. Session Processing owns asynchronous jobs, provider orchestration, retries, progress, and failure state.
 
-The accepted technical baseline is Cloudflare-first SvelteKit: SvelteKit full-stack TypeScript on Cloudflare Workers/Pages, Cloudflare R2 for private audio storage, Cloudflare Queues for processing orchestration, external managed Postgres, WorkOS AuthKit, Mistral-only AI processing for M001 with Voxtral transcription and Mistral Small 4 campaign-log generation, provider-limit-aware audio chunking, and PostHog for redacted telemetry/product analytics when useful. Local development is local-first: local Postgres plus fake provider adapters by default, with real providers opt-in through explicit environment gates.
+The accepted technical baseline is Cloudflare-first SvelteKit: Svelte 5, SvelteKit full-stack TypeScript on Cloudflare Workers/Pages, Tailwind v4 and shadcn-svelte for UI, Cloudflare R2 for private audio storage, Cloudflare Queues for processing orchestration, external managed Postgres, WorkOS AuthKit, Mistral-only AI processing for M001 with Voxtral transcription and Mistral Small 4 campaign-log generation, provider-limit-aware audio chunking, and PostHog for redacted telemetry/product analytics when useful. Local development is local-first: local Postgres plus fake provider adapters by default, with real providers opt-in through explicit environment gates.
 
 Each bounded-context module follows hexagonal architecture. Context cores expose a service API/use-case interface for driver adapters and define SPI interfaces for driven infrastructure adapters. `API` here means core service API, not HTTP API.
 
@@ -47,11 +47,12 @@ This file is the canonical architecture and technical direction for M001. ADRs p
 - Stale save rejection must not discard the editor's unsaved text on the client. M001 does not auto-merge, lock editing, branch drafts, or provide compare/restore UX.
 - Publishing creates an immutable published version that snapshots the latest saved campaign log draft revision and a stable supporting transcript snapshot/reference from publication time. Raw audio remains session-level retained material and is not part of the published version snapshot.
 - M001 does not include public links, guest access, private DM notes, spoiler visibility, fine-grained roles, or invitation-management workflows unless later product planning adds them.
-- Stack, runtime, persistence, auth, AI, local development, observability, validation, and chunking constraints are defined below and backed by ADR-008 through ADR-016.
+- Stack, runtime, UI, persistence, auth, AI, local development, observability, validation, and chunking constraints are defined below and backed by ADR-008 through ADR-017.
 
 ## Stack and Runtime
 
-- Application and deployment: SvelteKit full-stack TypeScript application on a Cloudflare-first Workers/Pages baseline (ADR-008).
+- Application and deployment: Svelte 5 and SvelteKit full-stack TypeScript application on a Cloudflare-first Workers/Pages baseline (ADR-008).
+- UI foundation: Tailwind v4 and shadcn-svelte are the accepted UI baseline for M001. shadcn-svelte primitives live under `$lib/components/ui/**`; product-specific presentation components may wrap them outside that folder (ADR-017).
 - Runtime boundary: Cloudflare-first, not Cloudflare-only. Add an external processing worker only if provider limits or audio processing needs force it (ADR-008).
 - Object storage: Cloudflare R2 for private raw-audio storage, multipart upload completion, and lifecycle cleanup; do not store raw audio on VPS or local runtime disk in production (ADR-003, ADR-008).
 - Queueing: Cloudflare Queues for asynchronous Session Processing orchestration, retry scheduling, cleanup jobs, and idempotent worker execution (ADR-004, ADR-008).
@@ -65,7 +66,7 @@ This file is the canonical architecture and technical direction for M001. ADRs p
 - Cost posture: optimize for low fixed cost and usage-based processing cost. Treat transcription as the dominant variable cost, use the non-admin accepted-upload guardrail, and provide admin cost visibility (ADR-009, ADR-013).
 - Local development: local Postgres plus fake/local adapters for WorkOS/AuthKit, R2, Cloudflare Queues, Voxtral, Mistral summary generation, clocks, IDs, and observability sinks by default. Real providers are opt-in through explicit environment gates (ADR-012).
 - Observability and analytics: Postgres operational records are the source of truth for admin cost visibility, provider usage, and audit-relevant operational facts. PostHog may be used on a capped free-tier posture for redacted product analytics, logs, and error tracking (ADR-013).
-- Validation: default local/CI gates are typecheck, lint, tests with fake/local adapters, import-boundary checks, migration checks against Postgres when schema changes, and build. Real-provider tests are disabled by default and require explicit environment flags plus cost caps (ADR-014).
+- Validation: default local/CI gates are typecheck, lint, layered tests with fake/local adapters, import-boundary checks, migration checks against Postgres when schema changes, and build. Real-provider tests are disabled by default and require explicit environment flags plus cost caps (ADR-014).
 - Audio chunking: Session Processing uses provider-limit-aware chunking when recordings exceed Voxtral's effective request limit. Chunk duration, overlap, safety margin, and concurrency are configuration/provider-capability driven. Reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels (ADR-015).
 
 ## Integration Direction
@@ -147,6 +148,19 @@ src/
 - Page-local server behavior may use `+page.server.ts` when remote functions are not the right fit.
 - Transport schemas such as Zod or Valibot live in adapter code or colocated adapter schema files, not in core domain types.
 - Error-to-transport mapping happens in driver adapters, not in core.
+- UI primitives generated by shadcn-svelte live under `$lib/components/ui/**`.
+- UI/presentation components, pages, and layouts may import shadcn-svelte components.
+- Core modules, application services, SPIs, persistence adapters, provider adapters, and server-only infrastructure must not import shadcn-svelte, Tailwind UI helpers, Svelte components, or browser UI code.
+
+## Testing and Validation Direction
+
+Validation follows ADR-014's layered model. Core unit and application tests run without SvelteKit, Drizzle, WorkOS, Cloudflare bindings, Mistral clients, shadcn-svelte, browser APIs, or provider secrets. They use fake SPIs to prove domain policy, use-case orchestration, idempotency, authorization, stale-save behavior, publication snapshots, cost guardrails, and redaction rules.
+
+Integration tests cover driven adapters and framework adapters at the boundary: Drizzle repositories, local Postgres migrations, remote-function adapters, server wiring with fake/local providers, and import-boundary rules. Integration tests may use local Postgres, but default local validation and CI must not call WorkOS, Cloudflare R2, Cloudflare Queues, Voxtral, Mistral summary APIs, or PostHog Cloud.
+
+Component tests cover app-owned Svelte 5 presentation components and shadcn-svelte wrappers when behavior, accessibility, or state handling is non-trivial. Do not test generated shadcn-svelte primitives as if they were domain behavior; test the product components and UI states that wrap them.
+
+Playwright E2E tests are reserved for critical browser journeys and security-sensitive acceptance criteria. For US-001, E2E coverage should prove invited-member access, non-member denial through direct links, non-member exclusion from discovery/listing paths, and latest official published record visibility. Playwright uses fake/local auth and seeded data by default.
 
 ## Data and Consistency Direction
 
@@ -216,6 +230,7 @@ Task breakdown must preserve these details from the accepted architecture direct
 6. Search: transcript search approach for M001, likely database-backed unless a stronger need appears.
 7. Fake-provider tests: single-request transcription, multi-chunk transcription, overlap reconstruction, duplicate callbacks, out-of-order chunk completion, failed chunk retries, abandoned jobs, speaker-label ambiguity, chunk cost aggregation, `campaign_log.v1` validation, retry/repair behavior, source references, uncertainty handling, and summary cost records.
 8. Boundary enforcement: include import-boundary checks in local validation and CI; if practical, include an intentional boundary-violation fixture or rule test proving that core-to-infrastructure imports fail validation.
+9. UI foundation: initial SvelteKit scaffolding must include Tailwind v4 and shadcn-svelte, with shadcn-svelte imports limited to UI/presentation layers.
 
 ## Related Decisions
 
@@ -235,6 +250,7 @@ Task breakdown must preserve these details from the accepted architecture direct
 - [ADR-014: Define Default Validation Gates](decisions/ADR-014-define-default-validation-gates.md)
 - [ADR-015: Use Provider-Limit-Aware Audio Chunking](decisions/ADR-015-use-provider-limit-aware-audio-chunking.md)
 - [ADR-016: Use Mistral Small 4 for Campaign Log Generation](decisions/ADR-016-use-mistral-small-4-for-campaign-log-generation.md)
+- [ADR-017: Adopt shadcn-svelte UI Foundation](decisions/ADR-017-adopt-shadcn-svelte-ui-foundation.md)
 
 ## Open Questions
 
