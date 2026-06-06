@@ -17,8 +17,8 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-05.
 - Verdict: ready for implementation.
-- Latest completed task: `US001-T006`.
-- Next implementation task: `US001-T007`.
+- Latest completed task: `US001-T007`.
+- Next implementation task: none for US-001.
 
 ## Task Overview
 
@@ -30,7 +30,7 @@
 | US001-T004 | Add membership and session-material persistence adapters | Persistence adapter implementation | Completed | US001-T002, US001-T003 | migration check, repository integration tests |
 | US001-T005 | Expose US-001 remote functions and server wiring | sveltekit | Completed | US001-T003, US001-T004 | remote-function adapter integration tests |
 | US001-T006 | Build minimal member-facing campaign/session views | shadcn-svelte | Completed | US001-T005 | component command, accessibility-oriented UI, and Playwright UI smoke checks |
-| US001-T007 | Add US-001 acceptance, security, and observability validation | Validation and security evidence | Planned | US001-T005, US001-T006 | Playwright acceptance tests, redaction checks, import-boundary checks |
+| US001-T007 | Add US-001 acceptance, security, and observability validation | Validation and security evidence | Completed | US001-T005, US001-T006 | Playwright acceptance tests, redaction checks, import-boundary checks |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -518,7 +518,7 @@ Provide the smallest usable UI that lets an invited table member reach campaign 
 
 ### US001-T007 - Add US-001 Acceptance, Security, and Observability Validation
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-001
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -565,8 +565,44 @@ Prove US-001 end to end and preserve security evidence before moving to later M0
 - No campaign material is exposed to non-members in tested paths.
 - Validation output is fresh enough to support a completion claim for US-001 implementation.
 
+**Implementation Result (2026-06-07):**
+- Expanded Playwright acceptance coverage so US-001 now covers invited-member access to raw audio, draft transcript, draft campaign log, latest official session record visibility, non-member direct-link denial, and non-member campaign-listing exclusion.
+- Added a Campaign Record core observability SPI for redacted access-denial events.
+- Campaign Record read use cases now record denied session and material reads with person/campaign/session IDs, target type, material type when applicable, action, denial reason, denial behavior, and failure class only.
+- Added a no-op core observability sink for safe default/fake-local behavior.
+- Added a Postgres-backed `DrizzleCampaignRecordObservabilitySink` for access-denial operational records.
+- Added migration `0002_campaign_record_access_denial_events.sql` and schema support for `campaign_record_access_denial_events`.
+- Updated fake Campaign Record server wiring so tests and future local wiring can inject an observability sink.
+
+**TDD Evidence (2026-06-07):**
+- Red: Added Campaign Record core observability tests first and ran `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts`; it failed because denied access returned an access-denied result but recorded no access-denial event.
+- Green: Added the Campaign Record observability SPI, no-op default, and service hooks for denied session/material reads; reran the focused unit command and it passed 11 tests.
+- Red: Added the Postgres access-denial operational-record integration test before the adapter and ran `npm run test:integration -- src/lib/server/modules/us001-persistence.integration.spec.ts`; it failed because `observability-drizzle` did not exist.
+- Green: Added the Drizzle observability sink, `campaign_record_access_denial_events` schema, and `0002` migration; reran the focused integration command and it passed 4 tests.
+- Acceptance validation: Added non-member listing exclusion to `src/routes/campaign-session.e2e.ts`; the scenario passed immediately because `US001-T006` already filtered the listing correctly, so it is validation evidence rather than TDD evidence.
+
+**Validation Evidence (2026-06-07):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts` (11 tests).
+- Passed: `npm run test:integration -- src/lib/server/modules/us001-persistence.integration.spec.ts` (4 tests).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+- Coverage through `npm run validate`: statements 95.83%, branches 91.48%, functions 96.36%, lines 95.83%.
+- Passed: `npm run validate:browser` with approved local preview-server binding (`test:component`, `test:e2e`).
+- Browser validation evidence: component command passed with no component specs; Playwright E2E passed 3 tests for member material access, non-member direct-link denial, and non-member listing exclusion.
+- Migration validation evidence: `npm run validate` included `test:integration`; the focused persistence integration test applied `0001` and `0002` through PGlite and verified the access-denial operational table.
+- Passed: `git diff --check`.
+
+**Implementation Review (2026-06-07):**
+- Verdict: Pass.
+- Scope: the diff stays within `US001-T007` acceptance/security/observability validation plus the minimal core SPI, migration, and driven adapter needed for redacted access-denial operational records. It does not implement upload, processing, editing, publication commands, real WorkOS, Cloudflare, Mistral, or PostHog calls.
+- Boundaries: Campaign Record core owns the observability SPI and redacted event shape; Drizzle persistence stays under `$lib/server/**`; UI/E2E tests do not import server-only modules; import-boundary validation passed.
+- Security/privacy: denial events contain identifiers, requested target/action/material type, denial reason, denial behavior, and failure class only. Tests assert transcript text, campaign-log text, latest official body text, and raw-audio reference IDs are not written to denial telemetry.
+- TDD: core behavior and Postgres adapter behavior were both introduced from failing tests before implementation.
+- Validation: fresh unit, integration, coverage, import-boundary, lint, typecheck, build, component, and Playwright evidence is recorded above.
+- Cleanup: no dev server, preview server, watch process, generated coverage artifact, or Playwright `test-results` artifact remains active or required for this task.
+
 **Risks / Assumptions:**
 - Later stories will add richer materials; US-001 fixtures should be easy to extend without weakening access checks.
+- Real hosted PostHog and production Postgres wiring remain outside US-001; this task adds the app-owned Postgres operational record adapter and keeps default local/CI paths fake/local.
 
 ## Critical Path
 
@@ -585,10 +621,10 @@ Prove US-001 end to end and preserve security evidence before moving to later M0
 
 ## Risks / Assumptions / Open Questions
 
-- M001 and US-001 are still marked `proposed`, but `docs/STATE.md` says product, milestone, and architecture are ready for task breakdown. This task set treats the story as draft-but-usable for planning.
+- M001 remains marked `proposed`; US-001 is implemented and validated as the access prerequisite for later M001 stories.
 - Seeded/fake materials are acceptable for US-001 validation because upload and processing stories are not required dependencies for independent story validation.
 - The first implementation task may expose small tooling choices from SvelteKit scaffolding; those should stay within the accepted Cloudflare-first/hexagonal baseline.
 
 ## Recommended Next Step
 
-Commit the completed `US001-T006` implementation if not already committed, then continue implementation with `US001-T007`.
+Commit the completed `US001-T007` implementation if not already committed, then use `workflow-router` to select the next M001 User Story and route it through `task-breakdown` before more implementation.

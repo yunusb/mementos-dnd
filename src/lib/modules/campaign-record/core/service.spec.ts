@@ -21,8 +21,10 @@ import {
 import { createCampaignRecordServiceApi } from './service';
 import type {
 	CampaignMaterialReadAuthorization,
+	CampaignRecordAccessDeniedEvent,
 	CampaignRecordAccessDecision,
 	CampaignRecordAccessPort,
+	CampaignRecordObservabilityPort,
 	CampaignSessionReadAuthorization,
 	CampaignSessionsLookup,
 	LatestPublishedSessionRecordLookup,
@@ -120,6 +122,14 @@ class FakeLatestPublishedSessionRecordReader implements LatestPublishedSessionRe
 				(record) => record.campaignId === lookup.campaignId && record.sessionId === lookup.sessionId
 			) ?? null
 		);
+	}
+}
+
+class FakeCampaignRecordObservabilityPort implements CampaignRecordObservabilityPort {
+	readonly accessDeniedEvents: CampaignRecordAccessDeniedEvent[] = [];
+
+	async recordAccessDenied(event: CampaignRecordAccessDeniedEvent): Promise<void> {
+		this.accessDeniedEvents.push(event);
 	}
 }
 
@@ -253,10 +263,56 @@ describe('Campaign Record access-gated query core', () => {
 		expect(materials.getSessionMaterialsCalls).toBe(0);
 	});
 
+	it('records redacted access-denial observability without private material content', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const observability = new FakeCampaignRecordObservabilityPort();
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort({
+				allowed: false,
+				reason: 'not_campaign_member',
+				denialBehavior: 'conceal_resource'
+			}),
+			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
+			publishedRecords: new FakeLatestPublishedSessionRecordReader(),
+			observability
+		});
+
+		await service.openCampaignSession({
+			person: authenticatedPerson(ids.nonMemberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(observability.accessDeniedEvents).toStrictEqual([
+			{
+				personId: ids.nonMemberId,
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				targetType: 'campaign_session',
+				action: 'read',
+				accessReason: 'not_campaign_member',
+				denialBehavior: 'conceal_resource',
+				failureClass: 'authorization_denied'
+			}
+		]);
+		expect(JSON.stringify(observability.accessDeniedEvents)).not.toContain(
+			'A draft transcript for the table.'
+		);
+		expect(JSON.stringify(observability.accessDeniedEvents)).not.toContain(
+			'The party crossed the old bridge.'
+		);
+		expect(JSON.stringify(observability.accessDeniedEvents)).not.toContain(
+			'Latest official account.'
+		);
+	});
+
 	it('denies a session open when a present material fails authorization', async () => {
 		expect.hasAssertions();
 
 		const ids = testIds();
+		const observability = new FakeCampaignRecordObservabilityPort();
 		const access = new FakeCampaignRecordAccessPort(
 			{
 				allowed: true,
@@ -272,7 +328,8 @@ describe('Campaign Record access-gated query core', () => {
 		const service = createCampaignRecordServiceApi({
 			access,
 			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
-			publishedRecords: new FakeLatestPublishedSessionRecordReader()
+			publishedRecords: new FakeLatestPublishedSessionRecordReader(),
+			observability
 		});
 
 		const result = await service.openCampaignSession({
@@ -288,6 +345,25 @@ describe('Campaign Record access-gated query core', () => {
 			denialBehavior: 'conceal_resource'
 		});
 		expect(access.materialChecks).toHaveLength(1);
+		expect(observability.accessDeniedEvents).toStrictEqual([
+			{
+				personId: ids.memberId,
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				targetType: 'campaign_material',
+				materialType: 'raw_audio',
+				action: 'read',
+				accessReason: 'not_campaign_member',
+				denialBehavior: 'conceal_resource',
+				failureClass: 'authorization_denied'
+			}
+		]);
+		expect(JSON.stringify(observability.accessDeniedEvents)).not.toContain(
+			'A draft transcript for the table.'
+		);
+		expect(JSON.stringify(observability.accessDeniedEvents)).not.toContain(
+			'The party crossed the old bridge.'
+		);
 	});
 
 	it('excludes private sessions from non-member discovery and listing paths', async () => {

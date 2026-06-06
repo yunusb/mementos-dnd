@@ -22,12 +22,13 @@ import { createMembershipAndAccessServiceApi } from '$lib/modules/membership-and
 import * as schema from '$lib/server/db/schema';
 import { FakeCampaignSessionMaterialRepository } from '$lib/server/modules/campaign-record/infra/fake-session-material-repository';
 import { MembershipAndAccessCampaignRecordAccessPort } from '$lib/server/modules/campaign-record/infra/membership-access-port';
+import { DrizzleCampaignRecordObservabilitySink } from '$lib/server/modules/campaign-record/infra/observability-drizzle';
 import { DrizzleCampaignSessionMaterialRepository } from '$lib/server/modules/campaign-record/infra/repo-drizzle';
 import { FakeCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/fake-membership-reader';
 import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/repo-drizzle';
 
 describe('US-001 persistence adapters', () => {
-	it('applies the first migration with explicit context-owned tables', async () => {
+	it('applies US-001 migrations with explicit context-owned tables', async () => {
 		expect.hasAssertions();
 
 		const { client } = await createMigratedDatabase();
@@ -47,7 +48,8 @@ describe('US-001 persistence adapters', () => {
 				'campaign_record_campaigns',
 				'campaign_record_sessions',
 				'campaign_record_session_materials',
-				'campaign_record_published_session_records'
+				'campaign_record_published_session_records',
+				'campaign_record_access_denial_events'
 			])
 		);
 	});
@@ -179,6 +181,52 @@ describe('US-001 persistence adapters', () => {
 			'published_session_record'
 		]);
 	});
+
+	it('records redacted access-denial operational records in Postgres', async () => {
+		expect.hasAssertions();
+
+		const { db } = await createMigratedDatabase();
+		const observability = new DrizzleCampaignRecordObservabilitySink(db, {
+			createEventId: () => 'access-denial-001',
+			now: () => '2026-06-07T00:00:00.000Z'
+		});
+
+		await observability.recordAccessDenied({
+			personId: campaignRecordPersonId('person-non-member'),
+			campaignId: campaignRecordCampaignId('campaign-m001'),
+			sessionId: campaignRecordSessionId('session-001'),
+			targetType: 'campaign_material',
+			materialType: 'draft_campaign_log',
+			action: 'read',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource',
+			failureClass: 'authorization_denied'
+		});
+
+		const records = await db.select().from(schema.campaignRecordAccessDenialEvents);
+
+		expect(records).toStrictEqual([
+			{
+				id: 'access-denial-001',
+				personId: 'person-non-member',
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				targetType: 'campaign_material',
+				materialType: 'draft_campaign_log',
+				action: 'read',
+				accessReason: 'not_campaign_member',
+				denialBehavior: 'conceal_resource',
+				failureClass: 'authorization_denied',
+				createdAt: '2026-06-07T00:00:00.000Z'
+			}
+		]);
+
+		const serialized = JSON.stringify(records);
+		expect(serialized).not.toContain('A draft transcript for the table.');
+		expect(serialized).not.toContain('The party crossed the old bridge.');
+		expect(serialized).not.toContain('Latest official account.');
+		expect(serialized).not.toContain('raw-audio-session-001');
+	});
 });
 
 type Us001TestDatabase = ReturnType<typeof drizzle<typeof schema>>;
@@ -186,12 +234,18 @@ type Us001TestDatabase = ReturnType<typeof drizzle<typeof schema>>;
 async function createMigratedDatabase() {
 	const client = new PGlite();
 	const db = drizzle(client, { schema });
-	const migrationSql = await readFile(
-		fileURLToPath(new URL('../db/migrations/0001_us001_access_materials.sql', import.meta.url)),
-		'utf8'
-	);
+	const migrationFiles = [
+		'../db/migrations/0001_us001_access_materials.sql',
+		'../db/migrations/0002_campaign_record_access_denial_events.sql'
+	];
 
-	await client.exec(migrationSql);
+	for (const migrationFile of migrationFiles) {
+		const migrationSql = await readFile(
+			fileURLToPath(new URL(migrationFile, import.meta.url)),
+			'utf8'
+		);
+		await client.exec(migrationSql);
+	}
 
 	return { client, db };
 }

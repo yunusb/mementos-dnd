@@ -18,6 +18,11 @@ export const campaignRecordMaterialType = pgEnum('campaign_record_material_type'
 	'published_session_record'
 ]);
 
+export const campaignRecordAccessDenialTargetType = pgEnum(
+	'campaign_record_access_denial_target_type',
+	['campaign_session', 'campaign_material']
+);
+
 export const campaignRecordCampaigns = pgTable('campaign_record_campaigns', {
 	id: text('id').primaryKey(),
 	title: text('title').notNull(),
@@ -106,8 +111,45 @@ export const campaignRecordPublishedSessionRecords = pgTable(
 	]
 );
 
+export const campaignRecordAccessDenialEvents = pgTable(
+	'campaign_record_access_denial_events',
+	{
+		id: text('id').primaryKey(),
+		personId: text('person_id'),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		targetType: campaignRecordAccessDenialTargetType('target_type').notNull(),
+		materialType: campaignRecordMaterialType('material_type'),
+		action: text('action').notNull(),
+		accessReason: text('access_reason').notNull(),
+		denialBehavior: text('denial_behavior').notNull(),
+		failureClass: text('failure_class').notNull(),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		check(
+			'campaign_record_access_denial_material_target_check',
+			sql`(
+				${table.targetType} = 'campaign_material' AND ${table.materialType} IS NOT NULL
+			) OR (
+				${table.targetType} = 'campaign_session' AND ${table.materialType} IS NULL
+			)`
+		),
+		index('campaign_record_access_denials_by_campaign_session_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.createdAt
+		),
+		index('campaign_record_access_denials_by_person_idx').on(table.personId, table.createdAt)
+	]
+);
+
 export type CampaignRecordSessionRecord = typeof campaignRecordSessions.$inferSelect;
 export type CampaignRecordSessionMaterialRecord =
 	typeof campaignRecordSessionMaterials.$inferSelect;
 export type CampaignRecordPublishedSessionRecord =
 	typeof campaignRecordPublishedSessionRecords.$inferSelect;
+export type CampaignRecordAccessDenialEventRecord =
+	typeof campaignRecordAccessDenialEvents.$inferSelect;

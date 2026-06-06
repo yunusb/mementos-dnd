@@ -1,26 +1,26 @@
 ---
-stage: implementation
+stage: task-breakdown
 depth: D3
 recommended_next_skill: workflow-router
 discovery_ready: true
 milestone_ready: true
 architecture_ready: true
-tasks_ready: true
+tasks_ready: false
 active_milestone: M001
-active_user_story: US-001
-active_task: US001-T007
+active_user_story: null
+active_task: null
 active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-06-06
+last_updated: 2026-06-07
 ---
 
 # State
 
 ## Current Focus
 
-Implement US-001 for M001: campaign membership controls access to raw audio, draft transcript, draft campaign log, and published session records for invited table members. The next implementation focus is acceptance, security, and observability validation for the completed US-001 access path.
+US-001 implementation for M001 is complete: campaign membership controls access to raw audio, draft transcript, draft campaign log, and published session records for invited table members. The next lifecycle focus is choosing the next M001 User Story and breaking it down into accepted Tasks before more implementation.
 
 ## Stable Product Direction
 
@@ -56,6 +56,7 @@ Implement US-001 for M001: campaign membership controls access to raw audio, dra
 - `US001-T004` is complete. The shared Postgres schema now has explicit context-owned tables for Membership and Access memberships plus Campaign Record campaigns, sessions, session materials, and published session records. Server-only Drizzle adapters satisfy the Membership and Access and Campaign Record SPI contracts, fake adapters cover deterministic local tests, and a cross-context access adapter composes Campaign Record queries through the Membership and Access service API.
 - `US001-T005` is complete. Campaign Record now exposes SvelteKit remote query functions for opening a campaign session, listing visible campaign sessions, and reading latest published session record metadata. The remote driver validates transport input, extracts a fake/local authenticated caller from locals/cookie/header, calls the Campaign Record service API through server-only wiring, maps denials and not-found outcomes to UI-safe codes, and verifies member/non-member/list/latest-published behavior with integration tests.
 - `US001-T006` is complete. The app now has minimal member-facing campaign and session routes that consume the US-001 remote reads, list visible sessions for the current member, render raw audio/draft transcript/draft campaign log/latest official record views from seeded data, expose safe unavailable states for denied direct links, and smoke-test member and non-member paths with Playwright.
+- `US001-T007` is complete. US-001 now has automated acceptance/security evidence for member access, non-member direct-link denial, non-member listing exclusion, latest official record visibility, import boundaries, redacted access-denial observability, and Postgres operational-record persistence for access-denial events.
 - The default validation path now includes `npm run test:coverage`, using Vitest V8 coverage with initial thresholds for framework-free context core modules.
 - Implementation workflow now defaults behavior work to TDD when applicable, especially framework-free core/domain/application behavior; task evidence should record red-green-refactor or why TDD was not applicable.
 - Accepted ADR-001 splits `Membership and Access` from `Campaign Record` for M001, making campaign membership and access decisions a separate current bounded context.
@@ -75,7 +76,7 @@ Implement US-001 for M001: campaign membership controls access to raw audio, dra
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture, concrete technical direction, and the US-001 task set are stable enough to continue implementation with `US001-T007`.
+- Product/domain architecture and concrete technical direction are stable. The US-001 task set is complete; the next implementation work needs task breakdown for the selected next M001 User Story.
 
 ## Open Questions
 
@@ -83,8 +84,8 @@ Implement US-001 for M001: campaign membership controls access to raw audio, dra
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before implementation of `US001-T007`.
+- None blocking before selecting and breaking down the next M001 User Story.
 
 ## Next Action
 
-Commit the completed `US001-T006` implementation if not already committed, then continue with `US001-T007`: add US-001 acceptance, security, and observability validation.
+Commit the completed `US001-T007` implementation if not already committed, then use `workflow-router` to select the next M001 User Story and route to `task-breakdown` before more implementation.

@@ -13,7 +13,7 @@ import type {
 	ReadLatestPublishedSessionRecordResult
 } from './results';
 import type { CampaignRecordAccessDeniedDecision, CampaignRecordSpi } from './spi';
-import { denyAllCampaignRecordSpi } from './spi';
+import { denyAllCampaignRecordSpi, noopCampaignRecordObservabilityPort } from './spi';
 import type {
 	CampaignSessionMaterialView,
 	OfficialPublishedSessionRecordSummaryView
@@ -41,6 +41,7 @@ async function openCampaignSession(
 	});
 
 	if (!sessionDecision.allowed) {
+		await recordSessionAccessDenied(spi, query, sessionDecision);
 		return accessDeniedResult(sessionDecision);
 	}
 
@@ -70,6 +71,7 @@ async function openCampaignSession(
 		});
 
 		if (!materialDecision.allowed) {
+			await recordMaterialAccessDenied(spi, query, material.materialType, materialDecision);
 			return accessDeniedResult(materialDecision);
 		}
 
@@ -134,6 +136,7 @@ async function readLatestPublishedSessionRecord(
 	});
 
 	if (!decision.allowed) {
+		await recordMaterialAccessDenied(spi, query, 'published_session_record', decision);
 		return accessDeniedResult(decision);
 	}
 
@@ -146,6 +149,42 @@ async function readLatestPublishedSessionRecord(
 		ok: true,
 		record: toOfficialPublishedRecordSummary(record)
 	};
+}
+
+async function recordSessionAccessDenied(
+	spi: CampaignRecordSpi,
+	query: OpenCampaignSessionQuery,
+	decision: CampaignRecordAccessDeniedDecision
+): Promise<void> {
+	await (spi.observability ?? noopCampaignRecordObservabilityPort).recordAccessDenied({
+		personId: query.person?.personId ?? null,
+		campaignId: query.campaignId,
+		sessionId: query.sessionId,
+		targetType: 'campaign_session',
+		action: 'read',
+		accessReason: decision.reason,
+		denialBehavior: decision.denialBehavior,
+		failureClass: 'authorization_denied'
+	});
+}
+
+async function recordMaterialAccessDenied(
+	spi: CampaignRecordSpi,
+	query: OpenCampaignSessionQuery | ReadLatestPublishedSessionRecordQuery,
+	materialType: CampaignRecordMaterial['materialType'],
+	decision: CampaignRecordAccessDeniedDecision
+): Promise<void> {
+	await (spi.observability ?? noopCampaignRecordObservabilityPort).recordAccessDenied({
+		personId: query.person?.personId ?? null,
+		campaignId: query.campaignId,
+		sessionId: query.sessionId,
+		targetType: 'campaign_material',
+		materialType,
+		action: 'read',
+		accessReason: decision.reason,
+		denialBehavior: decision.denialBehavior,
+		failureClass: 'authorization_denied'
+	});
 }
 
 function accessDeniedResult(

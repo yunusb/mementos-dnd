@@ -41,6 +41,23 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();
 		await expect(page.getByText('Latest official account.')).not.toBeVisible();
 	});
+
+	test('a non-member campaign listing excludes private sessions and latest official metadata', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-non-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001`);
+
+		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'No visible sessions' })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Session 1/ })).not.toBeVisible();
+		await expect(page.getByText('Official v2')).not.toBeVisible();
+		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
+		await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();
+		await expect(page.getByText('Latest official account.')).not.toBeVisible();
+	});
 });
 
 async function authenticateAs(context: BrowserContext, personId: string) {

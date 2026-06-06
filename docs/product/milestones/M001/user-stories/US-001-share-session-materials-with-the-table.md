@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+implemented
 
 ## Story
 
@@ -28,7 +28,8 @@ As an `Invited Table Member`, I want campaign membership to control access to se
 ## Execution Tasks
 
 - Detailed task plan: [US-001 TASKS.md](../../../../work/M001-US-001/TASKS.md)
-- Current task status: `US001-T001` completed; continue with `US001-T002`.
+- Current task status: `US001-T001` through `US001-T007` completed.
+- Validation status: acceptance, security, import-boundary, redaction, and access-denial operational-record evidence is recorded in the task plan.
 
 ## Non-goals
 

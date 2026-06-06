@@ -2,6 +2,7 @@ import type {
 	AuthenticatedPerson,
 	CampaignMaterialReference,
 	CampaignRecordMaterialAction,
+	CampaignRecordMaterialType,
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
 	PublishedSessionRecord
@@ -80,10 +81,34 @@ export interface LatestPublishedSessionRecordReader {
 	): Promise<PublishedSessionRecord | null>;
 }
 
+interface CampaignRecordAccessDeniedEventBase {
+	personId: AuthenticatedPerson['personId'] | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	action: CampaignRecordMaterialAction;
+	accessReason: CampaignRecordAccessDeniedReason;
+	denialBehavior: 'conceal_resource';
+	failureClass: 'authorization_denied';
+}
+
+export type CampaignRecordAccessDeniedEvent =
+	| (CampaignRecordAccessDeniedEventBase & {
+			targetType: 'campaign_session';
+	  })
+	| (CampaignRecordAccessDeniedEventBase & {
+			targetType: 'campaign_material';
+			materialType: CampaignRecordMaterialType;
+	  });
+
+export interface CampaignRecordObservabilityPort {
+	recordAccessDenied(event: CampaignRecordAccessDeniedEvent): Promise<void>;
+}
+
 export interface CampaignRecordSpi {
 	access: CampaignRecordAccessPort;
 	sessionMaterials: SessionMaterialReader;
 	publishedRecords: LatestPublishedSessionRecordReader;
+	observability?: CampaignRecordObservabilityPort;
 }
 
 const denyAllDecision: CampaignRecordAccessDeniedDecision = {
@@ -107,8 +132,13 @@ export const emptyLatestPublishedSessionRecordReader: LatestPublishedSessionReco
 	getLatestPublishedSessionRecord: async () => null
 };
 
+export const noopCampaignRecordObservabilityPort: CampaignRecordObservabilityPort = {
+	recordAccessDenied: async () => {}
+};
+
 export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	access: denyAllCampaignRecordAccessPort,
 	sessionMaterials: emptySessionMaterialReader,
-	publishedRecords: emptyLatestPublishedSessionRecordReader
+	publishedRecords: emptyLatestPublishedSessionRecordReader,
+	observability: noopCampaignRecordObservabilityPort
 };

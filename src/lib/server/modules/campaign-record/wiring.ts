@@ -1,6 +1,7 @@
 import type { MembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/api';
 import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
 import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/core/service';
+import type { CampaignRecordObservabilityPort } from '$lib/modules/campaign-record/core/spi';
 import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
 
 import { FakeCampaignSessionMaterialRepository } from './infra/fake-session-material-repository';
@@ -8,6 +9,7 @@ import { MembershipAndAccessCampaignRecordAccessPort } from './infra/membership-
 
 export interface FakeUs001CampaignRecordServiceOptions {
 	membershipAndAccess?: MembershipAndAccessServiceApi;
+	observability?: CampaignRecordObservabilityPort;
 }
 
 export function createFakeUs001CampaignRecordServiceApi(
@@ -24,7 +26,8 @@ export function createFakeUs001CampaignRecordServiceApi(
 	return createCampaignRecordServiceApi({
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
 		sessionMaterials: materials,
-		publishedRecords: materials
+		publishedRecords: materials,
+		observability: options.observability
 	});
 }
 
