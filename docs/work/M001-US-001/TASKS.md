@@ -17,8 +17,8 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-05.
 - Verdict: ready for implementation.
-- Latest completed task: `US001-T005`.
-- Next implementation task: `US001-T006`.
+- Latest completed task: `US001-T006`.
+- Next implementation task: `US001-T007`.
 
 ## Task Overview
 
@@ -29,7 +29,7 @@
 | US001-T003 | Define access-gated Campaign Record query contracts | Hexagonal application queries | Completed | US001-T002 | application tests |
 | US001-T004 | Add membership and session-material persistence adapters | Persistence adapter implementation | Completed | US001-T002, US001-T003 | migration check, repository integration tests |
 | US001-T005 | Expose US-001 remote functions and server wiring | sveltekit | Completed | US001-T003, US001-T004 | remote-function adapter integration tests |
-| US001-T006 | Build minimal member-facing campaign/session views | shadcn-svelte | Planned | US001-T005 | component, accessibility, and UI smoke checks |
+| US001-T006 | Build minimal member-facing campaign/session views | shadcn-svelte | Completed | US001-T005 | component command, accessibility-oriented UI, and Playwright UI smoke checks |
 | US001-T007 | Add US-001 acceptance, security, and observability validation | Validation and security evidence | Planned | US001-T005, US001-T006 | Playwright acceptance tests, redaction checks, import-boundary checks |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -439,7 +439,7 @@ Expose internal app reads for US-001 through SvelteKit remote functions that tra
 
 ### US001-T006 - Build Minimal Member-Facing Campaign and Session Views
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-001
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** shadcn-svelte
@@ -483,8 +483,38 @@ Provide the smallest usable UI that lets an invited table member reach campaign 
 - US-001 has a user-facing path that exercises the remote functions and authorization behavior.
 - The UI can serve as the baseline shell for later M001 stories.
 
+**Implementation Result (2026-06-06):**
+- Added campaign and session routes under `src/routes/campaigns/[campaignId]` and `src/routes/campaigns/[campaignId]/sessions/[sessionId]`.
+- Added `SessionList` and `SessionMaterials` product presentation components using the existing shadcn-svelte `Button` primitive, lucide icons, and Tailwind v4 tokens.
+- The campaign page calls the US-001 remote visible-session read and renders member, empty, and unavailable states.
+- The session page calls the US-001 remote session read and renders raw audio, draft transcript, draft campaign log, and latest official session record sections from UI-safe DTOs.
+- The root page now links to the seeded `campaign-m001` campaign path.
+- Enabled Svelte compiler `experimental.async` so SvelteKit remote query resources can be consumed safely in component markup.
+- Dynamic internal links use `$app/paths` `resolve(...)` for route-safe navigation.
+
+**TDD Evidence (2026-06-06):**
+- Red: Added `src/routes/campaign-session.e2e.ts` first and ran `npm run test:e2e -- src/routes/campaign-session.e2e.ts`; it failed because `/campaigns/campaign-m001` and `/campaigns/campaign-m001/sessions/session-001` returned 404.
+- Green: Implemented the route pages and presentation components that consume the remote reads, then reran the focused Playwright command; it passed 2 tests.
+- Refactor: Fixed Svelte snippet usage, switched remote query rendering to query-resource state, enabled the async compiler option required by remote query resources, replaced raw dynamic hrefs with `resolve(...)`, and reran focused E2E plus full validation.
+
+**Validation Evidence (2026-06-06):**
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` (2 tests).
+- Passed: `npm run test:component` (no component specs yet; command exits cleanly with `--passWithNoTests`).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+- Coverage through `npm run validate`: statements 95.61%, branches 97.43%, functions 96.15%, lines 95.61%.
+- Passed: `git diff --check`.
+
+**Implementation Review (2026-06-06):**
+- Verdict: Pass.
+- Scope: the diff stays within `US001-T006` member-facing pages, presentation components, Svelte compiler configuration needed by remote query resources, E2E smoke coverage, and lifecycle docs; it does not start upload, editor, publication command, observability, or full acceptance/security work from `US001-T007`.
+- Boundaries: context cores remain unchanged and framework-free. Svelte pages/components call remote query exports and import UI-safe DTO types only; no Drizzle, `$lib/server/**`, Cloudflare, provider SDK, core business rule, or concrete infrastructure import was introduced into UI code. shadcn-svelte stays in the UI layer.
+- TDD: route behavior was driven from a failing Playwright E2E spec first; the refactor loop kept the focused E2E and full validation green.
+- Validation: fresh focused E2E, component command, coverage, integration, import-boundary, lint, typecheck, and build evidence is recorded above.
+- Cleanup: no dev server, preview server, watch process, generated coverage artifact, or Playwright `test-results` artifact remains active or required for this task.
+
 **Risks / Assumptions:**
 - The UI is intentionally minimal until upload/processing/review stories add richer workflows.
+- Full US-001 acceptance/security/observability evidence remains in `US001-T007`; this task only adds smoke coverage for member navigation and direct-link denial.
 
 ### US001-T007 - Add US-001 Acceptance, Security, and Observability Validation
 
@@ -561,4 +591,4 @@ Prove US-001 end to end and preserve security evidence before moving to later M0
 
 ## Recommended Next Step
 
-Commit the completed `US001-T005` implementation if not already committed, then continue implementation with `US001-T006`.
+Commit the completed `US001-T006` implementation if not already committed, then continue implementation with `US001-T007`.
