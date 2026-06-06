@@ -18,6 +18,7 @@ M001 uses the following default validation gates for local checks and CI:
 - typecheck;
 - lint;
 - tests with fake/local adapters by default, split by test layer where useful;
+- coverage checks for framework-free core/application behavior with explicit thresholds;
 - import-boundary checks;
 - migration check against Postgres when schema changes;
 - build;
@@ -75,7 +76,7 @@ Real-provider checks remain valuable, but they should run only as explicit bench
 
 ## Reversibility
 
-Individual commands and tools can change as the implementation stack matures. Weakening the gate by removing typecheck, lint, tests, import-boundary checks, migration checks, or build checks should require a later architecture decision.
+Individual commands and tools can change as the implementation stack matures. Weakening the gate by removing typecheck, lint, tests, coverage checks, import-boundary checks, migration checks, or build checks should require a later architecture decision.
 
 ## Validation
 
@@ -83,6 +84,7 @@ Task breakdown and implementation must include:
 
 - concrete package scripts or CI jobs for each accepted gate;
 - separate or clearly filterable commands for unit/application tests, integration tests, component tests, and E2E tests once the scaffold exists;
+- a coverage command in the default validation path, initially focused on framework-free context core/application modules and allowed to expand as UI and adapter behavior stabilizes;
 - default CI that uses fake/local adapters and no provider secrets;
 - explicit environment flags and cost caps for real-provider tests;
 - migration validation against Postgres when schema changes;

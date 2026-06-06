@@ -154,7 +154,7 @@ src/
 
 ## Testing and Validation Direction
 
-Validation follows ADR-014's layered model. Core unit and application tests run without SvelteKit, Drizzle, WorkOS, Cloudflare bindings, Mistral clients, shadcn-svelte, browser APIs, or provider secrets. They use fake SPIs to prove domain policy, use-case orchestration, idempotency, authorization, stale-save behavior, publication snapshots, cost guardrails, and redaction rules.
+Validation follows ADR-014's layered model. Core unit and application tests run without SvelteKit, Drizzle, WorkOS, Cloudflare bindings, Mistral clients, shadcn-svelte, browser APIs, or provider secrets. They use fake SPIs to prove domain policy, use-case orchestration, idempotency, authorization, stale-save behavior, publication snapshots, cost guardrails, and redaction rules. The default validation path includes a coverage gate focused first on framework-free context core/application modules, with thresholds tightened or expanded as implementation matures.
 
 Integration tests cover driven adapters and framework adapters at the boundary: Drizzle repositories, local Postgres migrations, remote-function adapters, server wiring with fake/local providers, and import-boundary rules. Integration tests may use local Postgres, but default local validation and CI must not call WorkOS, Cloudflare R2, Cloudflare Queues, Voxtral, Mistral summary APIs, or PostHog Cloud.
 
@@ -210,7 +210,7 @@ Real-provider benchmarks and integration tests must be disabled by default, expl
 
 Postgres operational records must capture access denials, upload attempts, processing jobs/attempts, provider usage, publication records, and deletion/abandonment outcomes. PostHog telemetry may mirror redacted events for analytics and debugging, but it must not contain raw audio, transcript content, campaign-log content, prompts, provider responses, secrets, or stable unauthenticated object URLs.
 
-Default CI and local validation must preserve evidence for authorization, multipart upload completion/abort, processing retries, idempotent outcomes, stale-save rejection, publication snapshots, cost guardrails, telemetry redaction, import boundaries, migrations, and build correctness.
+Default CI and local validation must preserve evidence for authorization, multipart upload completion/abort, processing retries, idempotent outcomes, stale-save rejection, publication snapshots, cost guardrails, telemetry redaction, test coverage thresholds, import boundaries, migrations, and build correctness.
 
 Transcript reconstruction must be deterministic. The baseline merge rule accepts transcript segments whose midpoint falls inside the chunk's non-overlap core window, with first and last chunks keeping their outer edges. Speaker labels are reconstructed conservatively; ambiguous cross-chunk continuity produces stable provisional labels for later user mapping.
 

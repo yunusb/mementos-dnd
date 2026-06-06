@@ -105,6 +105,7 @@ Every Task needs at least one validation path:
 - UI/component/E2E test for user-facing flows when justified;
 - migration verification for schema/data changes;
 - lint/typecheck/build for broad safety;
+- coverage threshold checks for framework-free core/application behavior and other meaningful automated test surfaces;
 - manual verification only when automation is impractical, and mark why.
 
 Do not allow manual verification as the only validation for important domain, persistence, payment, security, or infrastructure behavior.

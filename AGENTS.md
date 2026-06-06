@@ -103,6 +103,7 @@ Expected checks once implementation exists:
 - typecheck
 - lint
 - unit/application tests with fake SPIs for core behavior
+- coverage checks for framework-free core/application behavior
 - integration tests for adapters, repositories, migrations, remote-function adapters, and local Postgres behavior when relevant
 - component tests for app-owned Svelte/shadcn presentation behavior when relevant
 - Playwright E2E tests for critical browser journeys and security-sensitive acceptance paths

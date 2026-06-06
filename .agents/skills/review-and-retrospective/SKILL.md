@@ -52,7 +52,7 @@ For completed implementation Tasks, perform a focused self-review before handoff
 1. Inspect the task definition, relevant architecture constraints, and changed files.
 2. Check scope: confirm the diff only does the Task and does not silently start the next Task.
 3. Check boundaries: core stays framework-free, adapters stay at boundaries, and generated or server-only files do not leak into UI/domain code.
-4. Check validation evidence: fresh commands must match the Task's Definition of Done; mark browser, provider, migration, or external checks as passed, blocked, or not applicable.
+4. Check validation evidence: fresh commands must match the Task's Definition of Done; coverage thresholds must be run or explicitly marked not applicable when code with automated tests changed; mark browser, provider, migration, or external checks as passed, blocked, or not applicable.
 5. Check cleanup: no dev servers, watch processes, local preview servers, or temporary artifacts required for the Task should remain active before commit.
 6. Report findings first. If findings require fixes, route back to implementation before `handoff-writer`.
 
@@ -80,6 +80,7 @@ Use only the lenses relevant to the target:
 - Task fit: are Tasks executable, sequenced, bounded, and validated?
 - Implementation fit: does code stay inside the Task, avoid leakage between layers, and use existing conventions?
 - Validation fit: do tests/checks prove important behavior and risks?
+- Coverage fit: does numeric coverage evidence cover the relevant core/application or product behavior without replacing scenario assertions?
 - Operations fit: are observability, rollback, migration, and failure modes handled when relevant?
 - Documentation fit: are decisions, assumptions, and open risks captured in the right place?
 - Lifecycle consistency fit: does `docs/STATE.md` agree with current-looking `Recommended Next Skill`, `Next Action`, readiness, and open-question sections elsewhere, or are older phase artifacts clearly labeled as historical?

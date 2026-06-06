@@ -32,6 +32,8 @@
 | US001-T006 | Build minimal member-facing campaign/session views | shadcn-svelte | Planned | US001-T005 | component, accessibility, and UI smoke checks |
 | US001-T007 | Add US-001 acceptance, security, and observability validation | Validation and security evidence | Planned | US001-T005, US001-T006 | Playwright acceptance tests, redaction checks, import-boundary checks |
 
+Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
+
 ## Tasks
 
 ### US001-T001 - Bootstrap SvelteKit Hexagonal Workspace for M001
@@ -126,6 +128,12 @@ Create the minimal Svelte 5 and SvelteKit full-stack TypeScript workspace needed
 - Scope: the diff only changes local development server ports, host binding, preview port wiring, Playwright web-server wiring, README dev-port documentation, and this work note.
 - Risk: `allowedHosts: true` and `cors: true` are intentionally broad for local development and trusted Tailscale/LAN access; production exposure should use explicit allowed hosts/origins.
 - Cleanup: the local dev server used for smoke testing was stopped before commit.
+
+**Follow-up Validation Gate Adjustment (2026-06-06):**
+- Added `npm run test:coverage` using Vitest V8 coverage for framework-free context core modules.
+- Added `test:coverage` to `npm run validate` so implementation completion evidence includes numeric coverage thresholds.
+- Initial thresholds are statements 80%, lines 80%, functions 80%, and branches 75%.
+- Validation evidence: `npm run validate` passed, including coverage summary statements 85.71%, branches 94.44%, functions 88%, and lines 85.71%.
 
 ### US001-T002 - Define Membership and Access Authorization Core
 
