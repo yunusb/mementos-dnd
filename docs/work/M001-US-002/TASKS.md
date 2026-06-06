@@ -15,10 +15,10 @@
 
 ## Review Status
 
-- Drafted for product, architecture, validation, and lifecycle consistency on 2026-06-07.
-- Verdict: needs review before implementation.
+- Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-07.
+- Verdict: ready for implementation.
 - Latest completed task: none for US-002.
-- Next implementation task if accepted: `US002-T001`.
+- Next implementation task: `US002-T001`.
 
 ## Task Overview
 
@@ -34,6 +34,36 @@
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
+
+## Task Breakdown Review (2026-06-07)
+
+**Verdict:** Pass.
+
+**Scope reviewed:** US-002 task sequencing, acceptance-criteria traceability, context ownership, hexagonal boundaries, validation expectations, lifecycle consistency, and handoff readiness.
+
+**Findings:** No blocking findings.
+
+**Traceability:**
+- `AC1` is covered by core acceptance policy, retained raw-audio references, durable persistence, private object storage, remote functions, upload UI, and final acceptance validation.
+- `AC2` is covered by core rejection policy, persisted rejected/non-counting attempts, fake media validation/storage failure paths, UI-safe remote error mapping, upload UI failure states, and final no-usable-session validation.
+- `AC3` is covered by durable `Uploaded` state, retained raw-audio metadata, processing-start SPI, remote upload state reads, leave/reopen UI checks, and final Playwright acceptance evidence.
+
+**Boundary review:**
+- Campaign Record owns upload acceptance, session state, retained raw-audio references, and the `Uploaded` transition.
+- Membership and Access remains the authorization source through service/API or SPI boundaries, not direct persistence access from Campaign Record.
+- Session Processing remains a driven boundary through a start-processing SPI; jobs, queues, providers, retries, and progress are deferred to later User Stories.
+- Remote functions are planned as SvelteKit driver adapters, and Drizzle/R2/media probing stay behind server-side driven adapters.
+
+**Validation review:**
+- TDD is required for `US002-T001` core policy and service behavior.
+- Persistence, storage, remote-function, UI, Playwright, redaction, cleanup, coverage, migration, and import-boundary checks are represented across `US002-T002` through `US002-T006`.
+- Real provider/R2 checks remain opt-in and are not required for the default local validation path.
+
+**Residual risks / assumptions:**
+- Real R2 multipart signing mechanics and real media probing technology remain adapter-owned implementation details and should not leak into core contracts.
+- Admin/billing-exempt guardrail input must stay app-owned and must not introduce WorkOS-specific types into the core.
+
+**Recommended next step:** Start `US002-T001` with TDD, then review, hand off, commit, and clean runtime/artifacts before advancing to `US002-T002`.
 
 ## Tasks
 
@@ -384,4 +414,4 @@ Prove US-002 end to end and preserve security/operational evidence before moving
 
 ## Recommended Next Step
 
-Review this US-002 task breakdown with `review-and-retrospective`. If accepted, update lifecycle state to active task `US002-T001` and start implementation with TDD.
+Start `US002-T001` with TDD. After completion, run a focused implementation review, record handoff evidence, commit, and clean runtime/artifacts before advancing to `US002-T002`.

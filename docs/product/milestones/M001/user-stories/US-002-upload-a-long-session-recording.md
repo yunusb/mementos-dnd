@@ -31,8 +31,8 @@ As an `Invited Table Member`, I want to upload a long DnD session audio recordin
 ## Execution Tasks
 
 - Detailed task plan: [US-002 TASKS.md](../../../../work/M001-US-002/TASKS.md)
-- Current task status: task breakdown drafted; review before implementation.
-- Planned first task if accepted: `US002-T001`.
+- Current task status: task breakdown reviewed and ready for implementation.
+- Current implementation task: `US002-T001`.
 
 ## Non-goals
 
