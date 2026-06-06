@@ -17,13 +17,14 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-05.
 - Verdict: ready for implementation.
-- Next implementation task: `US001-T001`.
+- Latest completed task: `US001-T001`.
+- Next implementation task: `US001-T002`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US001-T001 | Bootstrap SvelteKit hexagonal workspace for M001 | sveltekit | Planned | - | typecheck, lint, unit/application test command, integration test command, Playwright E2E command, build, import-boundary smoke |
+| US001-T001 | Bootstrap SvelteKit hexagonal workspace for M001 | sveltekit | Completed | - | typecheck, lint, unit/application test command, integration test command, Playwright E2E command, build, import-boundary smoke |
 | US001-T002 | Define Membership and Access authorization core | Hexagonal core implementation | Planned | US001-T001 | unit tests |
 | US001-T003 | Define access-gated Campaign Record query contracts | Hexagonal application queries | Planned | US001-T002 | application tests |
 | US001-T004 | Add membership and session-material persistence adapters | Persistence adapter implementation | Planned | US001-T002, US001-T003 | migration check, repository integration tests |
@@ -35,7 +36,7 @@
 
 ### US001-T001 - Bootstrap SvelteKit Hexagonal Workspace for M001
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-001
 **Acceptance Criteria Covered:** Prerequisite for AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -83,6 +84,28 @@ Create the minimal Svelte 5 and SvelteKit full-stack TypeScript workspace needed
 - The repo has clear locations for context core code, remote drivers, server wiring, and driven adapters.
 - The repo has Tailwind v4 and shadcn-svelte initialized with UI primitives isolated under `$lib/components/ui/**`.
 - Future US-001 tasks can add code without changing the accepted architecture layout.
+
+**Implementation Result (2026-06-05):**
+- Scaffolded the Svelte 5/SvelteKit TypeScript app on the Cloudflare adapter baseline.
+- Enabled SvelteKit remote functions in config and kept remote-driver folders outside `$lib/server`.
+- Initialized Tailwind v4 and shadcn-svelte with UI primitives under `$lib/components/ui/**`.
+- Added initial hexagonal module skeletons for `Campaign Record` and `Membership and Access`.
+- Added server-only wiring/infra placeholders and fake/local adapter convention files.
+- Added validation scripts for typecheck, lint, unit, integration, component, Playwright E2E, build, and import-boundary checks.
+- Added dependency-cruiser and ESLint boundary guards for core-to-framework/infrastructure/UI leakage.
+
+**Validation Evidence (2026-06-05):**
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:unit`, `test:integration`, `build`).
+- Passed: `npm run test:component` (no component specs yet; command exits cleanly with `--passWithNoTests`).
+- Passed: `npm run test:e2e` with localhost binding approval (no E2E specs yet; command path starts the configured web server and exits cleanly with `--pass-with-no-tests`).
+- Passed: local HTTP smoke check against the running dev server at `http://127.0.0.1:5173/`.
+
+**Implementation Review (2026-06-05):**
+- Verdict: Pass.
+- Scope: the diff stays within `US001-T001` foundation work plus lifecycle state updates; it does not implement `US001-T002` authorization behavior.
+- Boundaries: no context core imports SvelteKit, `$lib/server/**`, shadcn-svelte UI code, provider SDKs, or infrastructure adapters.
+- Validation: fresh validation evidence is recorded above; browser command paths are present and currently have no specs.
+- Cleanup: the local dev server used for smoke testing was stopped before commit.
 
 **Risks / Assumptions:**
 - Exact package manager and script names should follow the generated SvelteKit project conventions.
@@ -396,4 +419,4 @@ Prove US-001 end to end and preserve security evidence before moving to later M0
 
 ## Recommended Next Step
 
-Start implementation with `US001-T001`.
+Continue implementation with `US001-T002`.

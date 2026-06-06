@@ -1,0 +1,1 @@
+export type MembershipAndAccessPolicy = never;

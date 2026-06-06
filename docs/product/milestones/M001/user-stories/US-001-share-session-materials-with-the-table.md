@@ -28,7 +28,7 @@ As an `Invited Table Member`, I want campaign membership to control access to se
 ## Execution Tasks
 
 - Detailed task plan: [US-001 TASKS.md](../../../../work/M001-US-001/TASKS.md)
-- Current task status: reviewed and ready for implementation; start with `US001-T001`.
+- Current task status: `US001-T001` completed; continue with `US001-T002`.
 
 ## Non-goals
 
