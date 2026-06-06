@@ -133,7 +133,7 @@ Never imply validation happened if no evidence was provided.
 7. If implementation happened, include changed areas and validation status.
 8. If planning or decisions changed, update traceability from Milestone -> User Story -> Task where applicable.
 9. Run the lifecycle consistency sweep when state, readiness, recommended next skill, blockers, or next action changed.
-10. For completed implementation Tasks, record whether review passed, which validation commands passed/failed/not run, whether coverage thresholds passed/failed/not run/not applicable, whether a commit is still pending, and whether runtime/context cleanup is done.
+10. For completed implementation Tasks, record whether review passed, whether TDD was applied or explicitly not applicable, which validation commands passed/failed/not run, whether coverage thresholds passed/failed/not run/not applicable, whether a commit is still pending, and whether runtime/context cleanup is done.
 11. Return a summary of docs updated and remaining risks.
 
 ## Task transition handoff

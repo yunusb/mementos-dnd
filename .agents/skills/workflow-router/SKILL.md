@@ -46,7 +46,7 @@ If the docs disagree, do not silently choose one. Say which docs conflict, use `
 | `milestone-planner` | A candidate Milestone and discovery are stable enough to promote into User Stories and acceptance criteria. |
 | `architecture-direction` | Product/domain intent is understood and technical direction, bounded contexts, integration boundaries, persistence, deployment shape, or ADRs are needed. |
 | `task-breakdown` | Milestone and User Stories exist, architecture constraints are known enough, and concrete Tasks/sequencing/validation are needed. |
-| implementation skills | Tasks are accepted, architecture constraints are known, validation expectations are clear, and the user wants execution. |
+| implementation skills | Tasks are accepted, architecture constraints are known, validation expectations are clear, and the user wants execution. Route behavior implementation through `tdd` when it is available and applicable. |
 | `review-and-retrospective` | Work or a plan needs critique, validation, risk review, or lessons learned. |
 | `handoff-writer` | Decisions, docs, plans, tasks, implementation, validation, or open risks changed and continuity is needed. |
 
@@ -58,6 +58,7 @@ If the docs disagree, do not silently choose one. Say which docs conflict, use `
 - No implementation before Tasks, architecture constraints, and validation expectations are clear.
 - No major technical direction before domain language, boundaries, and business forces are understood.
 - No final handoff after state-changing work without recording decisions, open questions, and next action.
+- No behavior implementation should skip TDD silently; use red-green-refactor evidence when applicable, or record why TDD is not applicable.
 - Do not advance `active_task` to the next Task until the completed Task has fresh validation evidence, a review pass or recorded follow-ups, updated lifecycle docs, a commit, and no required local servers or long-running commands left open.
 
 ## Depth signal

@@ -15,6 +15,7 @@ The project also uses fake/local adapters by default and real providers only thr
 
 M001 uses the following default validation gates for local checks and CI:
 
+- test-driven development for behavior implementation when applicable, especially framework-free core/domain/application behavior;
 - typecheck;
 - lint;
 - tests with fake/local adapters by default, split by test layer where useful;
@@ -43,6 +44,8 @@ Implementation tasks must preserve validation paths for:
 - cost guardrails and admin cost records;
 - telemetry/log redaction;
 - import-boundary enforcement.
+
+Implementation reviews must distinguish true TDD from post-hoc validation. Red-green-refactor evidence is expected for behavior work unless the task records why TDD is not applicable.
 
 ## Alternatives Considered
 

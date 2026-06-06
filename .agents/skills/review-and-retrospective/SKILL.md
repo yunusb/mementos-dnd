@@ -52,9 +52,10 @@ For completed implementation Tasks, perform a focused self-review before handoff
 1. Inspect the task definition, relevant architecture constraints, and changed files.
 2. Check scope: confirm the diff only does the Task and does not silently start the next Task.
 3. Check boundaries: core stays framework-free, adapters stay at boundaries, and generated or server-only files do not leak into UI/domain code.
-4. Check validation evidence: fresh commands must match the Task's Definition of Done; coverage thresholds must be run or explicitly marked not applicable when code with automated tests changed; mark browser, provider, migration, or external checks as passed, blocked, or not applicable.
-5. Check cleanup: no dev servers, watch processes, local preview servers, or temporary artifacts required for the Task should remain active before commit.
-6. Report findings first. If findings require fixes, route back to implementation before `handoff-writer`.
+4. Check TDD evidence: for behavior implementation, red-green-refactor evidence must exist or TDD must be explicitly marked not applicable with a credible reason.
+5. Check validation evidence: fresh commands must match the Task's Definition of Done; coverage thresholds must be run or explicitly marked not applicable when code with automated tests changed; mark browser, provider, migration, or external checks as passed, blocked, or not applicable.
+6. Check cleanup: no dev servers, watch processes, local preview servers, or temporary artifacts required for the Task should remain active before commit.
+7. Report findings first. If findings require fixes, route back to implementation before `handoff-writer`.
 
 Passing review means "safe to hand off and commit", not "future Tasks are done".
 
@@ -79,6 +80,7 @@ Use only the lenses relevant to the target:
 - Architecture fit: does the work respect accepted direction, ADRs, dependency rules, integration boundaries, and technical constraints?
 - Task fit: are Tasks executable, sequenced, bounded, and validated?
 - Implementation fit: does code stay inside the Task, avoid leakage between layers, and use existing conventions?
+- TDD fit: was test-first used for behavior work, or was not-applicable reasoning explicit and defensible?
 - Validation fit: do tests/checks prove important behavior and risks?
 - Coverage fit: does numeric coverage evidence cover the relevant core/application or product behavior without replacing scenario assertions?
 - Operations fit: are observability, rollback, migration, and failure modes handled when relevant?

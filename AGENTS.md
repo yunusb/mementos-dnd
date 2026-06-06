@@ -25,6 +25,7 @@ Do not rely on chat history when these docs answer the question. If docs and cha
 - Do not implement before accepted Tasks exist, unless the user asks for a concrete, low-risk mechanical edit.
 - Use `review-and-retrospective` before implementation when the plan needs critique, and after implementation when validation or risks need review.
 - Use `handoff-writer` after accepted decisions, tasks, implementation, validation, or risks change.
+- Use `tdd` for behavior implementation when applicable. Framework-free core/domain/application behavior should be test-first by default; record red-green-refactor evidence or explain why TDD is not applicable.
 
 ## Current Product Focus
 
@@ -97,6 +98,8 @@ Remote functions live outside `$lib/server`, under `$lib/modules/<module>/adapte
 ## Validation Expectations
 
 Before claiming implementation work is complete, provide fresh validation evidence.
+
+For behavior implementation, provide TDD evidence when applicable: failing test first, minimal passing implementation, refactor after green, then broader validation. Do not call post-hoc tests TDD.
 
 Expected checks once implementation exists:
 

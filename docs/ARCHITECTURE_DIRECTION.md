@@ -156,6 +156,8 @@ src/
 
 Validation follows ADR-014's layered model. Core unit and application tests run without SvelteKit, Drizzle, WorkOS, Cloudflare bindings, Mistral clients, shadcn-svelte, browser APIs, or provider secrets. They use fake SPIs to prove domain policy, use-case orchestration, idempotency, authorization, stale-save behavior, publication snapshots, cost guardrails, and redaction rules. The default validation path includes a coverage gate focused first on framework-free context core/application modules, with thresholds tightened or expanded as implementation matures.
 
+Behavior implementation should be test-driven when applicable. Framework-free core/domain/application changes default to a red-green-refactor loop with fake SPIs; adapters use contract or integration tests first when practical; UI uses test-first coverage for important state, access-control, and error behavior. Mechanical docs/config changes and purely visual layout work may mark TDD not applicable.
+
 Integration tests cover driven adapters and framework adapters at the boundary: Drizzle repositories, local Postgres migrations, remote-function adapters, server wiring with fake/local providers, and import-boundary rules. Integration tests may use local Postgres, but default local validation and CI must not call WorkOS, Cloudflare R2, Cloudflare Queues, Voxtral, Mistral summary APIs, or PostHog Cloud.
 
 Component tests cover app-owned Svelte 5 presentation components and shadcn-svelte wrappers when behavior, accessibility, or state handling is non-trivial. Do not test generated shadcn-svelte primitives as if they were domain behavior; test the product components and UI states that wrap them.

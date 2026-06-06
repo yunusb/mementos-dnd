@@ -12,5 +12,6 @@ The dev and preview servers bind to `0.0.0.0` for local-network and Tailscale ac
 
 ## Validation
 
+- Behavior implementation should use TDD when applicable: failing test first, minimal passing implementation, refactor after green, then broader validation.
 - `npm run validate` runs typecheck, lint, import-boundary checks, unit coverage, integration tests, and build.
 - `npm run test:coverage` runs the unit test project with V8 coverage thresholds for framework-free context core modules.

@@ -34,6 +34,8 @@
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
+Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
+
 ## Tasks
 
 ### US001-T001 - Bootstrap SvelteKit Hexagonal Workspace for M001
@@ -134,6 +136,12 @@ Create the minimal Svelte 5 and SvelteKit full-stack TypeScript workspace needed
 - Added `test:coverage` to `npm run validate` so implementation completion evidence includes numeric coverage thresholds.
 - Initial thresholds are statements 80%, lines 80%, functions 80%, and branches 75%.
 - Validation evidence: `npm run validate` passed, including coverage summary statements 85.71%, branches 94.44%, functions 88%, and lines 85.71%.
+
+**Follow-up TDD Workflow Adjustment (2026-06-06):**
+- Added a local `tdd` skill for red-green-refactor implementation.
+- Updated workflow skills so task planning, implementation review, and handoff preserve TDD expectations and evidence.
+- Future behavior tasks should use TDD by default, especially framework-free core/domain/application work.
+- TDD not applicable to this adjustment because it changes workflow docs/skills only; validation evidence: `npm run validate` passed.
 
 ### US001-T002 - Define Membership and Access Authorization Core
 

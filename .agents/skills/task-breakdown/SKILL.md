@@ -56,7 +56,7 @@ If readiness fails, ask one blocking question and recommend the previous skill t
 3. Identify required work categories: domain, application, interface, UI, persistence, integration, data, tests, docs, observability, migration, operations.
 4. Create the smallest useful Task set that can be executed and reviewed without losing the story intent.
 5. Sequence Tasks by dependency, risk reduction, and learning value.
-6. Assign each Task one primary installed skill when one clearly applies; otherwise assign a concrete implementation focus and list validation/security/observability as concerns, not fake skill names.
+6. Assign each Task one primary installed skill when one clearly applies; use `tdd` for behavior implementation when applicable, otherwise assign a concrete implementation focus and list validation/security/observability as concerns, not fake skill names.
 7. Add validation and Definition of Done for each Task.
 8. Flag missing discovery, product, architecture, security, or operational decisions.
 9. Update task/planning docs only after the Task set is accepted or requested.
@@ -76,6 +76,7 @@ A good Task has:
 - primary installed skill or concrete implementation focus;
 - dependencies and ordering;
 - validation method;
+- TDD expectation: required, pragmatic, or not applicable with reason;
 - Definition of Done;
 - known risks or assumptions.
 - an explicit completion workflow: implementation review, handoff/state update, commit, and context cleanup before the next Task starts.
@@ -87,11 +88,12 @@ Reject or split Tasks that are broad, multi-owner, untestable, unclear, or mix u
 Prefer this order unless the repo or risk profile says otherwise:
 
 1. Confirm contracts and terminology needed for the Task set.
-2. Add or adjust domain/application behavior.
-3. Add persistence or integration adapters when required.
-4. Add interface/API/UI behavior when required.
-5. Add validation: tests, checks, fixtures, contracts, observability, or manual verification.
-6. Add implementation review, documentation/handoff updates, commit, and runtime/context cleanup before advancing to the next Task.
+2. Add the first failing test for behavior when TDD applies.
+3. Add or adjust domain/application behavior to make that test pass.
+4. Add persistence or integration adapters when required, preferably contract-test first.
+5. Add interface/API/UI behavior when required, with test-first coverage for important state, access-control, or error behavior.
+6. Add validation: tests, checks, fixtures, contracts, observability, coverage, or manual verification.
+7. Add implementation review, documentation/handoff updates, commit, and runtime/context cleanup before advancing to the next Task.
 
 When uncertainty blocks safe planning, create a spike Task. A spike must define the decision output and stop condition.
 
@@ -106,6 +108,7 @@ Every Task needs at least one validation path:
 - migration verification for schema/data changes;
 - lint/typecheck/build for broad safety;
 - coverage threshold checks for framework-free core/application behavior and other meaningful automated test surfaces;
+- red-green-refactor evidence for behavior tasks where TDD is applicable;
 - manual verification only when automation is impractical, and mark why.
 
 Do not allow manual verification as the only validation for important domain, persistence, payment, security, or infrastructure behavior.
@@ -118,6 +121,7 @@ Assign one primary skill per Task, plus secondary skills only when useful:
 - frontend implementation skill/focus for UI work when an installed framework/UI skill exists.
 - database implementation focus for schema, migration, persistence correctness, constraints, transactions, or concurrency when no installed database skill exists.
 - DevOps/IaC implementation focus for CI/CD, infrastructure, environment, deployment, or operations when no installed DevOps skill exists.
+- `tdd` for framework-free core/domain/application behavior, regression fixes, authorization/security rules, and adapter contracts that can be test-driven.
 - `architecture-direction` when the Task exposes unresolved technical decisions.
 - `review-and-retrospective` after the Task set or implementation needs critique.
 - `handoff-writer` when accepted Tasks or execution state must be preserved.
