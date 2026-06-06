@@ -1,0 +1,490 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+	authenticatedPerson,
+	campaignSession,
+	campaignMaterialTypes,
+	type CampaignRecordMaterial,
+	type CampaignSessionMaterials,
+	type CampaignSessionSummary,
+	type PublishedSessionRecord
+} from './domain/entities';
+import { InvalidCampaignRecordValueError } from './domain/errors';
+import {
+	authenticatedPersonId,
+	campaignId,
+	campaignRecordVersionNumber,
+	campaignSessionId,
+	publishedSessionRecordId,
+	type CampaignSessionId
+} from './domain/value-objects';
+import { createCampaignRecordServiceApi } from './service';
+import type {
+	CampaignMaterialReadAuthorization,
+	CampaignRecordAccessDecision,
+	CampaignRecordAccessPort,
+	CampaignSessionReadAuthorization,
+	CampaignSessionsLookup,
+	LatestPublishedSessionRecordLookup,
+	LatestPublishedSessionRecordReader,
+	SessionMaterialReader,
+	SessionMaterialsLookup,
+	VisibleCampaignSessionsAuthorization
+} from './spi';
+import { emptyLatestPublishedSessionRecordReader, emptySessionMaterialReader } from './spi';
+
+class FakeCampaignRecordAccessPort implements CampaignRecordAccessPort {
+	readonly materialChecks: CampaignMaterialReadAuthorization[] = [];
+	readonly sessionChecks: CampaignSessionReadAuthorization[] = [];
+
+	private readonly visibleSessionIds: ReadonlySet<CampaignSessionId> | null;
+
+	constructor(
+		private readonly sessionDecision: CampaignRecordAccessDecision = {
+			allowed: true,
+			reason: 'campaign_member'
+		},
+		visibleSessionIds: readonly CampaignSessionId[] | null = null,
+		private readonly materialDecision: CampaignRecordAccessDecision = sessionDecision
+	) {
+		this.visibleSessionIds = visibleSessionIds === null ? null : new Set(visibleSessionIds);
+	}
+
+	async authorizeSessionRead(
+		query: CampaignSessionReadAuthorization
+	): Promise<CampaignRecordAccessDecision> {
+		this.sessionChecks.push(query);
+		return this.sessionDecision;
+	}
+
+	async authorizeMaterialRead(
+		query: CampaignMaterialReadAuthorization
+	): Promise<CampaignRecordAccessDecision> {
+		this.materialChecks.push(query);
+		return this.materialDecision;
+	}
+
+	async filterVisibleSessions(
+		query: VisibleCampaignSessionsAuthorization
+	): Promise<{ visibleSessions: CampaignSessionSummary[] }> {
+		if (this.visibleSessionIds === null) {
+			return this.sessionDecision.allowed
+				? { visibleSessions: [...query.sessions] }
+				: { visibleSessions: [] };
+		}
+
+		return {
+			visibleSessions: query.sessions.filter((session) =>
+				this.visibleSessionIds?.has(session.sessionId)
+			)
+		};
+	}
+}
+
+class FakeSessionMaterialReader implements SessionMaterialReader {
+	getSessionMaterialsCalls = 0;
+
+	constructor(private readonly sessions: readonly CampaignSessionMaterials[] = []) {}
+
+	async getSessionMaterials(
+		lookup: SessionMaterialsLookup
+	): Promise<CampaignSessionMaterials | null> {
+		this.getSessionMaterialsCalls += 1;
+		return (
+			this.sessions.find(
+				(session) =>
+					session.campaignId === lookup.campaignId && session.sessionId === lookup.sessionId
+			) ?? null
+		);
+	}
+
+	async listCampaignSessions(lookup: CampaignSessionsLookup): Promise<CampaignSessionSummary[]> {
+		return this.sessions
+			.filter((session) => session.campaignId === lookup.campaignId)
+			.map((session) => ({
+				campaignId: session.campaignId,
+				sessionId: session.sessionId,
+				title: session.title
+			}));
+	}
+}
+
+class FakeLatestPublishedSessionRecordReader implements LatestPublishedSessionRecordReader {
+	constructor(private readonly records: readonly PublishedSessionRecord[] = []) {}
+
+	async getLatestPublishedSessionRecord(
+		lookup: LatestPublishedSessionRecordLookup
+	): Promise<PublishedSessionRecord | null> {
+		return (
+			this.records.find(
+				(record) => record.campaignId === lookup.campaignId && record.sessionId === lookup.sessionId
+			) ?? null
+		);
+	}
+}
+
+describe('Campaign Record access-gated query core', () => {
+	it('defaults to deny access safely when no driven adapters are wired', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const service = createCampaignRecordServiceApi();
+		const person = authenticatedPerson(ids.memberId);
+
+		await expect(
+			service.openCampaignSession({
+				person,
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			reason: 'access_denied',
+			accessReason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+		await expect(
+			service.listVisibleCampaignSessions({ person, campaignId: ids.campaignId })
+		).resolves.toStrictEqual({ sessions: [] });
+		await expect(
+			service.readLatestPublishedSessionRecord({
+				person,
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			reason: 'access_denied',
+			accessReason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	});
+
+	it('lets an invited table member open every US-001 session material when present', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const access = new FakeCampaignRecordAccessPort();
+		const service = createCampaignRecordServiceApi({
+			access,
+			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
+			publishedRecords: new FakeLatestPublishedSessionRecordReader()
+		});
+
+		const result = await service.openCampaignSession({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(result.ok).toBe(true);
+		if (!result.ok) {
+			return;
+		}
+
+		expect(result.session.materials.map((material) => material.materialType)).toStrictEqual([
+			...campaignMaterialTypes
+		]);
+		expect(access.materialChecks.map((check) => check.material.materialType)).toStrictEqual([
+			...campaignMaterialTypes
+		]);
+		expect(result.session.materials[0]).toMatchObject({
+			materialType: 'raw_audio',
+			rawAudio: {
+				referenceId: 'raw-audio-session-001',
+				fileName: 'session-001.webm',
+				contentType: 'audio/webm',
+				durationSeconds: 7200
+			}
+		});
+		expect('url' in result.session.materials[0]).toBe(false);
+		expect('downloadUrl' in result.session.materials[0]).toBe(false);
+	});
+
+	it('returns not found when an authorized member opens an unknown session', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: emptySessionMaterialReader,
+			publishedRecords: new FakeLatestPublishedSessionRecordReader()
+		});
+
+		const result = await service.openCampaignSession({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'not_found'
+		});
+	});
+
+	it('denies direct session open for a non-member without loading private materials', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const materials = new FakeSessionMaterialReader([completeSessionMaterials(ids)]);
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort({
+				allowed: false,
+				reason: 'not_campaign_member',
+				denialBehavior: 'conceal_resource'
+			}),
+			sessionMaterials: materials,
+			publishedRecords: new FakeLatestPublishedSessionRecordReader()
+		});
+
+		const result = await service.openCampaignSession({
+			person: authenticatedPerson(ids.nonMemberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'access_denied',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(materials.getSessionMaterialsCalls).toBe(0);
+	});
+
+	it('denies a session open when a present material fails authorization', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const access = new FakeCampaignRecordAccessPort(
+			{
+				allowed: true,
+				reason: 'campaign_member'
+			},
+			null,
+			{
+				allowed: false,
+				reason: 'not_campaign_member',
+				denialBehavior: 'conceal_resource'
+			}
+		);
+		const service = createCampaignRecordServiceApi({
+			access,
+			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
+			publishedRecords: new FakeLatestPublishedSessionRecordReader()
+		});
+
+		const result = await service.openCampaignSession({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'access_denied',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(access.materialChecks).toHaveLength(1);
+	});
+
+	it('excludes private sessions from non-member discovery and listing paths', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const hiddenSessionId = campaignSessionId('session-hidden');
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(
+				{
+					allowed: false,
+					reason: 'not_campaign_member',
+					denialBehavior: 'conceal_resource'
+				},
+				[]
+			),
+			sessionMaterials: new FakeSessionMaterialReader([
+				completeSessionMaterials(ids),
+				{
+					campaignId: ids.campaignId,
+					sessionId: hiddenSessionId,
+					title: 'Hidden session',
+					materials: []
+				}
+			]),
+			publishedRecords: new FakeLatestPublishedSessionRecordReader()
+		});
+
+		const result = await service.listVisibleCampaignSessions({
+			person: authenticatedPerson(ids.nonMemberId),
+			campaignId: ids.campaignId
+		});
+
+		expect(result.sessions).toStrictEqual([]);
+	});
+
+	it('lists visible member sessions with latest official published metadata', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const latestRecord = latestPublishedRecord(ids);
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(
+				{
+					allowed: true,
+					reason: 'campaign_member'
+				},
+				[ids.sessionId]
+			),
+			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
+			publishedRecords: new FakeLatestPublishedSessionRecordReader([latestRecord])
+		});
+
+		const result = await service.listVisibleCampaignSessions({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId
+		});
+
+		expect(result.sessions).toStrictEqual([
+			{
+				...campaignSession({
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId,
+					title: 'Session 1'
+				}),
+				latestPublishedRecord: {
+					recordId: latestRecord.recordId,
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId,
+					versionNumber: campaignRecordVersionNumber(2),
+					title: 'The ambush at dawn',
+					publishedAt: '2026-06-06T19:30:00.000Z',
+					isOfficial: true
+				}
+			}
+		]);
+	});
+
+	it('marks the latest published version as the official member-facing session record', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const latestRecord = latestPublishedRecord(ids);
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
+			publishedRecords: new FakeLatestPublishedSessionRecordReader([latestRecord])
+		});
+
+		const result = await service.readLatestPublishedSessionRecord({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(result.ok).toBe(true);
+		if (!result.ok) {
+			return;
+		}
+
+		expect(result.record).toStrictEqual({
+			recordId: latestRecord.recordId,
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId,
+			versionNumber: campaignRecordVersionNumber(2),
+			title: 'The ambush at dawn',
+			publishedAt: '2026-06-06T19:30:00.000Z',
+			isOfficial: true
+		});
+	});
+
+	it('returns no latest published record metadata when the session has no publication yet', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
+			publishedRecords: emptyLatestPublishedSessionRecordReader
+		});
+
+		const result = await service.readLatestPublishedSessionRecord({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(result).toStrictEqual({
+			ok: true,
+			record: null
+		});
+	});
+
+	it('rejects invalid campaign record value objects', () => {
+		expect.hasAssertions();
+
+		expect(() => campaignId('   ')).toThrow(InvalidCampaignRecordValueError);
+		expect(() => campaignRecordVersionNumber(0)).toThrow(InvalidCampaignRecordValueError);
+	});
+});
+
+function testIds() {
+	return {
+		memberId: authenticatedPersonId('person-member'),
+		nonMemberId: authenticatedPersonId('person-non-member'),
+		campaignId: campaignId('campaign-m001'),
+		sessionId: campaignSessionId('session-001')
+	};
+}
+
+function completeSessionMaterials(ids: ReturnType<typeof testIds>): CampaignSessionMaterials {
+	return {
+		campaignId: ids.campaignId,
+		sessionId: ids.sessionId,
+		title: 'Session 1',
+		materials: [
+			{
+				materialType: 'raw_audio',
+				rawAudio: {
+					referenceId: 'raw-audio-session-001',
+					fileName: 'session-001.webm',
+					contentType: 'audio/webm',
+					durationSeconds: 7200
+				}
+			},
+			{
+				materialType: 'draft_transcript',
+				transcript: {
+					content: 'A draft transcript for the table.',
+					language: 'fr',
+					updatedAt: '2026-06-06T18:30:00.000Z'
+				}
+			},
+			{
+				materialType: 'draft_campaign_log',
+				campaignLog: {
+					title: 'The ambush at dawn',
+					content: 'The party crossed the old bridge.',
+					updatedAt: '2026-06-06T19:00:00.000Z'
+				}
+			},
+			{
+				materialType: 'published_session_record',
+				publishedRecord: latestPublishedRecord(ids)
+			}
+		] satisfies CampaignRecordMaterial[]
+	};
+}
+
+function latestPublishedRecord(ids: ReturnType<typeof testIds>): PublishedSessionRecord {
+	return {
+		recordId: publishedSessionRecordId('published-session-record-002'),
+		campaignId: ids.campaignId,
+		sessionId: ids.sessionId,
+		versionNumber: campaignRecordVersionNumber(2),
+		title: 'The ambush at dawn',
+		body: 'The official account of session 1.',
+		publishedAt: '2026-06-06T19:30:00.000Z'
+	};
+}

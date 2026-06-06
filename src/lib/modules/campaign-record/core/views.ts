@@ -1,1 +1,73 @@
-export type CampaignRecordView = never;
+import type {
+	CampaignRecordVersionNumber,
+	CampaignId,
+	CampaignSessionId,
+	PublishedSessionRecordId
+} from './domain/value-objects';
+import type { RawAudioPrivateReference } from './domain/entities';
+
+export interface RawAudioMaterialView {
+	materialType: 'raw_audio';
+	rawAudio: RawAudioPrivateReference;
+}
+
+export interface DraftTranscriptMaterialView {
+	materialType: 'draft_transcript';
+	transcript: {
+		content: string;
+		language?: string;
+		updatedAt?: string;
+	};
+}
+
+export interface DraftCampaignLogMaterialView {
+	materialType: 'draft_campaign_log';
+	campaignLog: {
+		title?: string;
+		content: string;
+		updatedAt?: string;
+	};
+}
+
+export interface OfficialPublishedSessionRecordSummaryView {
+	recordId: PublishedSessionRecordId;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	versionNumber: CampaignRecordVersionNumber;
+	title: string;
+	publishedAt: string;
+	isOfficial: true;
+}
+
+export interface PublishedSessionRecordMaterialView {
+	materialType: 'published_session_record';
+	publishedRecord: OfficialPublishedSessionRecordSummaryView & {
+		body: string;
+	};
+}
+
+export type CampaignSessionMaterialView =
+	| RawAudioMaterialView
+	| DraftTranscriptMaterialView
+	| DraftCampaignLogMaterialView
+	| PublishedSessionRecordMaterialView;
+
+export interface CampaignSessionView {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	title: string;
+	materials: CampaignSessionMaterialView[];
+}
+
+export interface VisibleCampaignSessionView {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	title: string;
+	latestPublishedRecord: OfficialPublishedSessionRecordSummaryView | null;
+}
+
+export type CampaignRecordView =
+	| CampaignSessionView
+	| CampaignSessionMaterialView
+	| VisibleCampaignSessionView
+	| OfficialPublishedSessionRecordSummaryView;

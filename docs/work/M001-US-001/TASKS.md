@@ -17,8 +17,8 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-05.
 - Verdict: ready for implementation.
-- Latest completed task: `US001-T002`.
-- Next implementation task: `US001-T003`.
+- Latest completed task: `US001-T003`.
+- Next implementation task: `US001-T004`.
 
 ## Task Overview
 
@@ -26,7 +26,7 @@
 |---|---|---|---|---|---|
 | US001-T001 | Bootstrap SvelteKit hexagonal workspace for M001 | sveltekit | Completed | - | typecheck, lint, unit/application test command, integration test command, Playwright E2E command, build, import-boundary smoke |
 | US001-T002 | Define Membership and Access authorization core | Hexagonal core implementation | Completed | US001-T001 | unit tests |
-| US001-T003 | Define access-gated Campaign Record query contracts | Hexagonal application queries | Planned | US001-T002 | application tests |
+| US001-T003 | Define access-gated Campaign Record query contracts | Hexagonal application queries | Completed | US001-T002 | application tests |
 | US001-T004 | Add membership and session-material persistence adapters | Persistence adapter implementation | Planned | US001-T002, US001-T003 | migration check, repository integration tests |
 | US001-T005 | Expose US-001 remote functions and server wiring | sveltekit | Planned | US001-T003, US001-T004 | remote-function adapter integration tests |
 | US001-T006 | Build minimal member-facing campaign/session views | shadcn-svelte | Planned | US001-T005 | component, accessibility, and UI smoke checks |
@@ -145,7 +145,7 @@ Create the minimal Svelte 5 and SvelteKit full-stack TypeScript workspace needed
 
 ### US001-T002 - Define Membership and Access Authorization Core
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-001
 **Acceptance Criteria Covered:** AC1, AC2
 **Primary Skill / Focus:** Hexagonal core implementation
@@ -211,7 +211,7 @@ Implement the framework-free Membership and Access core service API that decides
 
 ### US001-T003 - Define Access-Gated Campaign Record Query Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-001
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Hexagonal application queries
@@ -253,6 +253,33 @@ Define Campaign Record service API queries that expose session materials only af
 **Definition of Done:**
 - Campaign Record read use cases enforce Membership and Access decisions for every US-001 material path.
 - Query contracts are stable enough for remote functions and UI work.
+
+**Implementation Result (2026-06-06):**
+- Added Campaign Record core-owned value objects for authenticated person IDs, campaign IDs, session IDs, published session record IDs, and version numbers.
+- Added core-owned domain/material shapes for raw audio private descriptors, draft transcripts, draft campaign logs, published session records, session materials, and session summaries.
+- Added a framework-free Campaign Record service API with `openCampaignSession`, `listVisibleCampaignSessions`, and `readLatestPublishedSessionRecord`.
+- Added access-driven SPIs for session read authorization, material read authorization, and visible-session filtering, plus SPIs for session material lookup and latest published record lookup.
+- Added default-deny and empty-reader adapters for safe unwired behavior.
+- Ensured raw audio query results expose only a private reference descriptor, not a stable URL.
+- Ensured latest published metadata is mapped as the official session record for member-facing views.
+
+**TDD Evidence (2026-06-06):**
+- Red: Added `src/lib/modules/campaign-record/core/service.spec.ts` first and ran `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts`; it failed with missing Campaign Record value-object/service behavior (`authenticatedPersonId is not a function`).
+- Green: Implemented Campaign Record core contracts and reran `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts`; it passed.
+- Refactor/coverage loop: Added focused contract scenarios for default-deny behavior, authorized not-found, material-level denial, visible member listing, null latest publication, and invalid value objects after `npm run validate` showed coverage below threshold.
+
+**Validation Evidence (2026-06-06):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts` (10 tests).
+- Passed: `npm run test:coverage` (3 files, 22 tests; statements 95.61%, branches 97.43%, functions 96.15%, lines 95.61%).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+
+**Implementation Review (2026-06-06):**
+- Verdict: Pass.
+- Scope: the diff stays within `Campaign Record` core contracts/application tests and the existing module layout smoke spec; it does not implement persistence adapters, remote functions, UI, migrations, or server wiring for `US001-T004` and later tasks.
+- Boundaries: `Campaign Record` core imports only framework-free same-context core/domain types; no SvelteKit, Drizzle, `$lib/server/**`, WorkOS, Cloudflare, provider SDK, shadcn-svelte, or UI imports were introduced.
+- TDD: strict TDD was applied for the initial behavior contract; later coverage-focused tests expanded already-green contract coverage after the coverage gate failed.
+- Validation: fresh validation evidence is recorded above, including coverage and import-boundary checks.
+- Cleanup: no dev server, preview server, watch process, or generated coverage artifact is required for this task.
 
 **Risks / Assumptions:**
 - Some material records can be seeded for validation before upload/processing stories exist.
@@ -472,4 +499,4 @@ Prove US-001 end to end and preserve security evidence before moving to later M0
 
 ## Recommended Next Step
 
-Continue implementation with `US001-T002`.
+Commit the completed `US001-T003` implementation if not already committed, then continue implementation with `US001-T004`.

@@ -4,3 +4,10 @@ export class CampaignRecordDomainError extends Error {
 		this.name = 'CampaignRecordDomainError';
 	}
 }
+
+export class InvalidCampaignRecordValueError extends CampaignRecordDomainError {
+	constructor(readonly fieldName: string) {
+		super(`Invalid Campaign Record value: ${fieldName}`);
+		this.name = 'InvalidCampaignRecordValueError';
+	}
+}

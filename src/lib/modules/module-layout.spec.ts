@@ -19,7 +19,9 @@ describe('hexagonal module layout', () => {
 
 		expect(campaignRecordContextName).toBe('campaign-record');
 		expect(membershipAndAccessContextName).toBe('membership-and-access');
-		expect(campaignRecordApi).toStrictEqual({});
+		expect(campaignRecordApi.openCampaignSession).toBeTypeOf('function');
+		expect(campaignRecordApi.listVisibleCampaignSessions).toBeTypeOf('function');
+		expect(campaignRecordApi.readLatestPublishedSessionRecord).toBeTypeOf('function');
 		expect(membershipAndAccessApi.authorizeCampaignMaterialAccess).toBeTypeOf('function');
 		expect(membershipAndAccessApi.filterVisibleCampaignSessions).toBeTypeOf('function');
 	});
