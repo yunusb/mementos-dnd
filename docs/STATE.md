@@ -8,12 +8,12 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-001
-active_task: US001-T002
+active_task: US001-T003
 active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-06-05
+last_updated: 2026-06-06
 ---
 
 # State
@@ -51,6 +51,7 @@ Implement US-001 for M001: campaign membership controls access to raw audio, dra
 - Architecture direction is ready for task breakdown.
 - US-001 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-001/TASKS.md` with seven Tasks from workspace bootstrap through acceptance/security/observability validation, using explicit unit/application, integration, component/UI, and Playwright E2E validation layers.
 - `US001-T001` is complete. The repository now has the Svelte 5/SvelteKit Cloudflare scaffold, Tailwind v4, shadcn-svelte initialized under `$lib/components/ui/**`, initial context module skeletons for `Campaign Record` and `Membership and Access`, server wiring/infra placeholders, fake/local adapter conventions, validation scripts, and dependency-cruiser/ESLint import-boundary guards.
+- `US001-T002` is complete. `Membership and Access` now exposes a framework-free service API for campaign material authorization and visible session filtering, core-owned identity/campaign/material decision types, a campaign membership lookup SPI, default-deny policy behavior, and unit tests with fake membership readers.
 - Accepted ADR-001 splits `Membership and Access` from `Campaign Record` for M001, making campaign membership and access decisions a separate current bounded context.
 - Accepted ADR-002 implements the current bounded contexts as separate modules inside one deployable application for M001, not as separate services.
 - Accepted ADR-003 constrains M001 uploads to one compressed audio file, multipart/resumable direct upload, `mp3`/`m4a`/`webm`/`ogg`, 6-hour and 1 GB limits, and no `wav` support.
@@ -68,7 +69,7 @@ Implement US-001 for M001: campaign membership controls access to raw audio, dra
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture, concrete technical direction, and the US-001 task set are stable enough to continue implementation with `US001-T002`.
+- Product/domain architecture, concrete technical direction, and the US-001 task set are stable enough to continue implementation with `US001-T003`.
 
 ## Open Questions
 
@@ -76,8 +77,8 @@ Implement US-001 for M001: campaign membership controls access to raw audio, dra
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before implementation of `US001-T002`.
+- None blocking before implementation of `US001-T003`.
 
 ## Next Action
 
-Continue implementation with `US001-T002`: define the framework-free Membership and Access authorization core, including core-owned request/result types, SPIs for campaign membership lookup, default-deny access policy, and unit tests.
+Continue implementation with `US001-T003`: define access-gated Campaign Record query contracts that ask `Membership and Access` before exposing session materials.

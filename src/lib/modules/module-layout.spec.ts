@@ -20,6 +20,7 @@ describe('hexagonal module layout', () => {
 		expect(campaignRecordContextName).toBe('campaign-record');
 		expect(membershipAndAccessContextName).toBe('membership-and-access');
 		expect(campaignRecordApi).toStrictEqual({});
-		expect(membershipAndAccessApi).toStrictEqual({});
+		expect(membershipAndAccessApi.authorizeCampaignMaterialAccess).toBeTypeOf('function');
+		expect(membershipAndAccessApi.filterVisibleCampaignSessions).toBeTypeOf('function');
 	});
 });

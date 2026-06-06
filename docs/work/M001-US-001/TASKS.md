@@ -17,15 +17,15 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-05.
 - Verdict: ready for implementation.
-- Latest completed task: `US001-T001`.
-- Next implementation task: `US001-T002`.
+- Latest completed task: `US001-T002`.
+- Next implementation task: `US001-T003`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US001-T001 | Bootstrap SvelteKit hexagonal workspace for M001 | sveltekit | Completed | - | typecheck, lint, unit/application test command, integration test command, Playwright E2E command, build, import-boundary smoke |
-| US001-T002 | Define Membership and Access authorization core | Hexagonal core implementation | Planned | US001-T001 | unit tests |
+| US001-T002 | Define Membership and Access authorization core | Hexagonal core implementation | Completed | US001-T001 | unit tests |
 | US001-T003 | Define access-gated Campaign Record query contracts | Hexagonal application queries | Planned | US001-T002 | application tests |
 | US001-T004 | Add membership and session-material persistence adapters | Persistence adapter implementation | Planned | US001-T002, US001-T003 | migration check, repository integration tests |
 | US001-T005 | Expose US-001 remote functions and server wiring | sveltekit | Planned | US001-T003, US001-T004 | remote-function adapter integration tests |
@@ -171,6 +171,27 @@ Implement the framework-free Membership and Access core service API that decides
 
 **Risks / Assumptions:**
 - Authentication identity shape may later change when WorkOS is wired, so the core should consume a stable app-owned authenticated-person identifier.
+
+**Implementation Result (2026-06-06):**
+- Added core-owned value objects for authenticated person IDs, campaign IDs, and campaign session IDs.
+- Added core-owned types for authenticated people, campaign memberships, campaign session references, campaign material references, material types, read actions, and access decisions.
+- Added a `CampaignMembershipReader` SPI and deny-all default SPI implementation.
+- Added a framework-free service API for campaign material authorization and visible campaign-session filtering.
+- Implemented default-deny authorization policy for raw audio, draft transcript, draft campaign log, and published session record access.
+
+**Validation Evidence (2026-06-06):**
+- Passed: `npm run test:unit` (2 files, 12 tests).
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run build`.
+
+**Implementation Review (2026-06-06):**
+- Verdict: Pass.
+- Scope: the diff stays within `Membership and Access` core, unit tests, lifecycle state, and task-index documentation; it does not start `US001-T003` Campaign Record query implementation.
+- Boundaries: `core/**` imports only framework-free core-owned types and policies; no SvelteKit, WorkOS, Drizzle, `$lib/server/**`, UI, or provider imports were introduced.
+- Validation: required fake-SPI unit tests cover member allow, non-member deny, unknown membership deny, unauthenticated deny, missing subject rejection, deny-all default behavior, and visible session filtering.
+- Cleanup: no dev server, preview server, or watch process is running for this task.
 
 ### US001-T003 - Define Access-Gated Campaign Record Query Contracts
 

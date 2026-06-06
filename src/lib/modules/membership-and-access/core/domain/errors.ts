@@ -4,3 +4,10 @@ export class MembershipAndAccessDomainError extends Error {
 		this.name = 'MembershipAndAccessDomainError';
 	}
 }
+
+export class InvalidMembershipAndAccessValueError extends MembershipAndAccessDomainError {
+	constructor(fieldName: string) {
+		super(`${fieldName} must be a non-empty string`);
+		this.name = 'InvalidMembershipAndAccessValueError';
+	}
+}
