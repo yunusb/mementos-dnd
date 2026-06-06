@@ -5,6 +5,19 @@ import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
 	plugins: [tailwindcss(), sveltekit()],
+	server: {
+		host: '0.0.0.0',
+		port: 56000,
+		strictPort: true,
+		allowedHosts: true,
+		cors: true
+	},
+	preview: {
+		host: '0.0.0.0',
+		port: 56001,
+		strictPort: true,
+		allowedHosts: true
+	},
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

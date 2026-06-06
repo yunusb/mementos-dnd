@@ -6,7 +6,7 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"preview": "XDG_CONFIG_HOME=.wrangler WRANGLER_SEND_METRICS=false wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
+		"preview": "XDG_CONFIG_HOME=.wrangler WRANGLER_SEND_METRICS=false wrangler dev .svelte-kit/cloudflare/_worker.js --ip 0.0.0.0 --port 56001 --inspector-port 56002",
 		"prepare": "svelte-kit sync || echo ''",
 		"typecheck": "npm run check",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

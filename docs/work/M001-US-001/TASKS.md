@@ -111,6 +111,22 @@ Create the minimal Svelte 5 and SvelteKit full-stack TypeScript workspace needed
 - Exact package manager and script names should follow the generated SvelteKit project conventions.
 - SvelteKit remote functions are still documented as experimental, so scaffolding should verify the current opt-in/configuration before enabling them.
 
+**Follow-up Dev Environment Adjustment (2026-06-06):**
+- Vite/SvelteKit dev now binds to `0.0.0.0:56000` with dev host validation and CORS open for local-network/Tailscale access.
+- Cloudflare preview now binds to `0.0.0.0:56001`, with Wrangler inspector moved to `56002`.
+- Playwright uses the Cloudflare preview server on `56001`.
+
+**Follow-up Validation Evidence (2026-06-06):**
+- Passed: `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:unit`, `npm run build`, and `npm run test:e2e`.
+- Passed: `curl -sSf http://127.0.0.1:56000/`.
+- Passed: `curl -sSf -H 'Host: 100.96.7.111:56000' http://127.0.0.1:56000/`.
+
+**Follow-up Implementation Review (2026-06-06):**
+- Verdict: Pass.
+- Scope: the diff only changes local development server ports, host binding, preview port wiring, Playwright web-server wiring, README dev-port documentation, and this work note.
+- Risk: `allowedHosts: true` and `cors: true` are intentionally broad for local development and trusted Tailscale/LAN access; production exposure should use explicit allowed hosts/origins.
+- Cleanup: the local dev server used for smoke testing was stopped before commit.
+
 ### US001-T002 - Define Membership and Access Authorization Core
 
 **Status:** Planned
