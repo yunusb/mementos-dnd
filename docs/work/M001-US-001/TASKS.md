@@ -17,8 +17,8 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-05.
 - Verdict: ready for implementation.
-- Latest completed task: `US001-T004`.
-- Next implementation task: `US001-T005`.
+- Latest completed task: `US001-T005`.
+- Next implementation task: `US001-T006`.
 
 ## Task Overview
 
@@ -28,7 +28,7 @@
 | US001-T002 | Define Membership and Access authorization core | Hexagonal core implementation | Completed | US001-T001 | unit tests |
 | US001-T003 | Define access-gated Campaign Record query contracts | Hexagonal application queries | Completed | US001-T002 | application tests |
 | US001-T004 | Add membership and session-material persistence adapters | Persistence adapter implementation | Completed | US001-T002, US001-T003 | migration check, repository integration tests |
-| US001-T005 | Expose US-001 remote functions and server wiring | sveltekit | Planned | US001-T003, US001-T004 | remote-function adapter integration tests |
+| US001-T005 | Expose US-001 remote functions and server wiring | sveltekit | Completed | US001-T003, US001-T004 | remote-function adapter integration tests |
 | US001-T006 | Build minimal member-facing campaign/session views | shadcn-svelte | Planned | US001-T005 | component, accessibility, and UI smoke checks |
 | US001-T007 | Add US-001 acceptance, security, and observability validation | Validation and security evidence | Planned | US001-T005, US001-T006 | Playwright acceptance tests, redaction checks, import-boundary checks |
 
@@ -366,7 +366,7 @@ Persist the minimum records needed to prove membership-controlled access to seed
 
 ### US001-T005 - Expose US-001 Remote Functions and Server Wiring
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-001
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -406,8 +406,36 @@ Expose internal app reads for US-001 through SvelteKit remote functions that tra
 - UI code has stable internal reads for US-001.
 - Authorization behavior is enforced through core use cases, not duplicated in remote functions.
 
+**Implementation Result (2026-06-06):**
+- Added Campaign Record SvelteKit remote `query` exports for opening a campaign session, listing visible campaign sessions, and reading latest published session record metadata.
+- Added a testable remote-driver adapter that validates transport input, maps fake/local caller context into core-owned authenticated person values, calls the Campaign Record service API, and returns UI-safe DTOs.
+- Added fake/local authenticated caller extraction from `event.locals.authenticatedPersonId`, `mementos_person_id` cookie, or `x-mementos-person-id` header.
+- Added server-only composition roots that wire fake US-001 Membership and Access and Campaign Record services through the accepted cross-context service API and access port.
+- Preserved the SvelteKit rule that `.remote.ts` files export only remote functions by keeping the handler factory in a sibling adapter module.
+
+**TDD Evidence (2026-06-06):**
+- Red: Added `src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` first and ran `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts`; it failed because `$lib/server/auth/fake-local` did not exist.
+- Green: Implemented fake auth, server wiring, remote-driver handlers, and SvelteKit remote query exports, then reran the focused integration command; it passed 6 tests.
+- Refactor: SvelteKit rejected non-remote exports from `.remote.ts`, so the handler factory was moved to `session-materials.adapter.ts` and `.remote.ts` was reduced to remote function exports only; the focused integration command still passed.
+
+**Validation Evidence (2026-06-06):**
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` (6 tests).
+- Passed: `npm run check`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+- Coverage through `npm run validate`: statements 95.61%, branches 97.43%, functions 96.15%, lines 95.61%.
+
+**Implementation Review (2026-06-06):**
+- Verdict: Pass.
+- Scope: the diff stays within `US001-T005` fake/local auth extraction, server-only composition roots, Campaign Record remote driver adapters, integration tests, and lifecycle docs; it does not build UI routes/components or add public HTTP APIs.
+- Boundaries: context cores remain framework-free. Remote drivers call core service APIs through server-only wiring and do not import concrete infra repositories. Server wiring composes fake adapters and the cross-context access port.
+- TDD: remote driver behavior was driven from a failing integration spec first; a SvelteKit `.remote.ts` export-rule failure was handled during the refactor loop.
+- Validation: fresh focused integration and full validation evidence is recorded above.
+- Cleanup: no dev server, preview server, watch process, or generated coverage artifact remains active or required for this task.
+
 **Risks / Assumptions:**
 - If SvelteKit remote-function testing support is immature in the chosen version, use adapter-level tests around the exported handlers and keep E2E coverage in US001-T007.
+- This task verifies remote exports and adapter behavior, not browser invocation through a route; route/component usage belongs to `US001-T006`, and full Playwright acceptance/security coverage remains in `US001-T007`.
 
 ### US001-T006 - Build Minimal Member-Facing Campaign and Session Views
 
@@ -533,4 +561,4 @@ Prove US-001 end to end and preserve security evidence before moving to later M0
 
 ## Recommended Next Step
 
-Commit the completed `US001-T004` implementation if not already committed, then continue implementation with `US001-T005`.
+Commit the completed `US001-T005` implementation if not already committed, then continue implementation with `US001-T006`.

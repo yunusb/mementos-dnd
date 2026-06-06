@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+
+import { getAuthenticatedCallerFromEvent } from '$lib/server/auth/fake-local';
+import { createFakeUs001CampaignRecordServiceApi } from '$lib/server/modules/campaign-record/wiring';
+
+import { createCampaignRecordRemoteHandlers } from './session-materials.adapter';
+import {
+	listVisibleCampaignSessions,
+	openCampaignSession,
+	readLatestPublishedSessionRecord
+} from './session-materials.remote';
+
+describe('Campaign Record remote driver adapter', () => {
+	it('exports SvelteKit query remote functions for US-001 reads', () => {
+		expect.hasAssertions();
+
+		expect(remoteTypeOf(openCampaignSession)).toBe('query');
+		expect(remoteTypeOf(listVisibleCampaignSessions)).toBe('query');
+		expect(remoteTypeOf(readLatestPublishedSessionRecord)).toBe('query');
+	});
+
+	it('rejects invalid transport input before extracting the caller', async () => {
+		expect.hasAssertions();
+
+		let callerExtractions = 0;
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => {
+				callerExtractions += 1;
+				return { personId: 'person-member' };
+			}
+		});
+
+		await expect(
+			handlers.openCampaignSession({ campaignId: 'campaign-m001', sessionId: '' })
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'INVALID_INPUT'
+		});
+		expect(callerExtractions).toBe(0);
+	});
+
+	it('extracts a fake local caller and opens every member-visible session material', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () =>
+				getAuthenticatedCallerFromEvent({
+					locals: {},
+					request: new Request('http://local.test', {
+						headers: { 'x-mementos-person-id': 'person-member' }
+					})
+				})
+		});
+
+		const result = await handlers.openCampaignSession({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+
+		expect(result.ok).toBe(true);
+		if (!result.ok) {
+			return;
+		}
+		expect(result.session.materials.map((material) => material.materialType)).toStrictEqual([
+			'raw_audio',
+			'draft_transcript',
+			'draft_campaign_log',
+			'published_session_record'
+		]);
+		expect(result.session.materials[0]).toMatchObject({
+			materialType: 'raw_audio',
+			rawAudio: {
+				referenceId: 'raw-audio-session-001',
+				fileName: 'session-001.webm',
+				contentType: 'audio/webm',
+				durationSeconds: 7200
+			}
+		});
+		expect('downloadUrl' in result.session.materials[0]).toBe(false);
+	});
+
+	it('maps non-member direct session access to a typed denial without material content', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-non-member' })
+		});
+
+		await expect(
+			handlers.openCampaignSession({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+	});
+
+	it('filters visible sessions and includes latest official published metadata for members', async () => {
+		expect.hasAssertions();
+
+		const memberHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+		const nonMemberHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-non-member' })
+		});
+
+		const memberResult = await memberHandlers.listVisibleCampaignSessions({
+			campaignId: 'campaign-m001'
+		});
+		const nonMemberResult = await nonMemberHandlers.listVisibleCampaignSessions({
+			campaignId: 'campaign-m001'
+		});
+
+		expect(memberResult.ok).toBe(true);
+		if (!memberResult.ok) {
+			return;
+		}
+		expect(memberResult.sessions).toHaveLength(1);
+		expect(memberResult.sessions[0]).toMatchObject({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			title: 'Session 1',
+			latestPublishedRecord: {
+				recordId: 'published-session-record-002',
+				versionNumber: 2,
+				title: 'The ambush at dawn',
+				isOfficial: true
+			}
+		});
+		expect(nonMemberResult).toStrictEqual({ ok: true, sessions: [] });
+	});
+
+	it('maps not-found and latest-published remote responses with UI-safe codes', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		await expect(
+			handlers.openCampaignSession({
+				campaignId: 'campaign-m001',
+				sessionId: 'missing-session'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'SESSION_NOT_FOUND'
+		});
+
+		await expect(
+			handlers.readLatestPublishedSessionRecord({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001'
+			})
+		).resolves.toMatchObject({
+			ok: true,
+			record: {
+				recordId: 'published-session-record-002',
+				versionNumber: 2,
+				isOfficial: true
+			}
+		});
+	});
+});
+
+function remoteTypeOf(remoteFunction: unknown): string | undefined {
+	return (remoteFunction as { __?: { type?: string } }).__?.type;
+}

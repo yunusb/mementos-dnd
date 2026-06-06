@@ -10,7 +10,9 @@ declare global {
 		}
 
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			authenticatedPersonId?: string;
+		}
 		// interface PageData {}
 		// interface PageState {}
 	}

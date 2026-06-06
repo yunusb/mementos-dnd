@@ -1,0 +1,352 @@
+import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
+import type {
+	CampaignRecordAccessDeniedResult,
+	OpenCampaignSessionResult
+} from '$lib/modules/campaign-record/core/results';
+import type {
+	CampaignSessionMaterialView,
+	CampaignSessionView,
+	OfficialPublishedSessionRecordSummaryView,
+	VisibleCampaignSessionView
+} from '$lib/modules/campaign-record/core/views';
+import { InvalidCampaignRecordValueError } from '$lib/modules/campaign-record/core/domain/errors';
+import { authenticatedPerson } from '$lib/modules/campaign-record/core/domain/entities';
+import {
+	authenticatedPersonId,
+	campaignId,
+	campaignSessionId
+} from '$lib/modules/campaign-record/core/domain/value-objects';
+
+export interface AuthenticatedCaller {
+	personId: string;
+}
+
+export type CampaignRecordRemoteErrorCode = 'ACCESS_DENIED' | 'INVALID_INPUT' | 'SESSION_NOT_FOUND';
+
+export interface CampaignRecordRemoteAccessDenied {
+	ok: false;
+	code: 'ACCESS_DENIED';
+	accessReason: CampaignRecordAccessDeniedResult['accessReason'];
+	denialBehavior: CampaignRecordAccessDeniedResult['denialBehavior'];
+}
+
+export interface CampaignRecordRemoteInvalidInput {
+	ok: false;
+	code: 'INVALID_INPUT';
+}
+
+export interface CampaignRecordRemoteSessionNotFound {
+	ok: false;
+	code: 'SESSION_NOT_FOUND';
+}
+
+export type CampaignRecordRemoteFailure =
+	| CampaignRecordRemoteAccessDenied
+	| CampaignRecordRemoteInvalidInput
+	| CampaignRecordRemoteSessionNotFound;
+
+export interface RemoteOfficialPublishedSessionRecordSummary {
+	recordId: string;
+	campaignId: string;
+	sessionId: string;
+	versionNumber: number;
+	title: string;
+	publishedAt: string;
+	isOfficial: true;
+}
+
+export type RemoteCampaignSessionMaterial =
+	| {
+			materialType: 'raw_audio';
+			rawAudio: {
+				referenceId: string;
+				fileName?: string;
+				contentType?: string;
+				durationSeconds?: number;
+			};
+	  }
+	| {
+			materialType: 'draft_transcript';
+			transcript: {
+				content: string;
+				language?: string;
+				updatedAt?: string;
+			};
+	  }
+	| {
+			materialType: 'draft_campaign_log';
+			campaignLog: {
+				title?: string;
+				content: string;
+				updatedAt?: string;
+			};
+	  }
+	| {
+			materialType: 'published_session_record';
+			publishedRecord: RemoteOfficialPublishedSessionRecordSummary & {
+				body: string;
+			};
+	  };
+
+export interface RemoteCampaignSessionView {
+	campaignId: string;
+	sessionId: string;
+	title: string;
+	materials: RemoteCampaignSessionMaterial[];
+}
+
+export interface RemoteVisibleCampaignSessionView {
+	campaignId: string;
+	sessionId: string;
+	title: string;
+	latestPublishedRecord: RemoteOfficialPublishedSessionRecordSummary | null;
+}
+
+export type OpenCampaignSessionRemoteResult =
+	| {
+			ok: true;
+			session: RemoteCampaignSessionView;
+	  }
+	| CampaignRecordRemoteFailure;
+
+export type ListVisibleCampaignSessionsRemoteResult =
+	| {
+			ok: true;
+			sessions: RemoteVisibleCampaignSessionView[];
+	  }
+	| CampaignRecordRemoteInvalidInput;
+
+export type ReadLatestPublishedSessionRecordRemoteResult =
+	| {
+			ok: true;
+			record: RemoteOfficialPublishedSessionRecordSummary | null;
+	  }
+	| CampaignRecordRemoteAccessDenied
+	| CampaignRecordRemoteInvalidInput;
+
+export interface CampaignRecordRemoteHandlers {
+	openCampaignSession(input: unknown): Promise<OpenCampaignSessionRemoteResult>;
+	listVisibleCampaignSessions(input: unknown): Promise<ListVisibleCampaignSessionsRemoteResult>;
+	readLatestPublishedSessionRecord(
+		input: unknown
+	): Promise<ReadLatestPublishedSessionRecordRemoteResult>;
+}
+
+export interface CampaignRecordRemoteHandlerDependencies {
+	campaignRecord: CampaignRecordServiceApi;
+	getCaller(): Promise<AuthenticatedCaller | null> | AuthenticatedCaller | null;
+}
+
+export function createCampaignRecordRemoteHandlers(
+	dependencies: CampaignRecordRemoteHandlerDependencies
+): CampaignRecordRemoteHandlers {
+	return {
+		openCampaignSession: async (input) => {
+			const parsed = parseSessionInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.openCampaignSession({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId)
+			});
+
+			return mapOpenCampaignSessionResult(result);
+		},
+		listVisibleCampaignSessions: async (input) => {
+			const parsed = parseCampaignInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.listVisibleCampaignSessions({
+				person,
+				campaignId: campaignId(parsed.campaignId)
+			});
+
+			return {
+				ok: true,
+				sessions: result.sessions.map(mapVisibleSession)
+			};
+		},
+		readLatestPublishedSessionRecord: async (input) => {
+			const parsed = parseSessionInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.readLatestPublishedSessionRecord({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId)
+			});
+
+			if (!result.ok) {
+				return accessDenied(result);
+			}
+
+			return {
+				ok: true,
+				record: result.record === null ? null : mapOfficialPublishedRecord(result.record)
+			};
+		}
+	};
+}
+
+function parseCampaignInput(input: unknown): { campaignId: string } | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const campaignIdValue = nonEmptyString(input.campaignId);
+	return campaignIdValue === null ? null : { campaignId: campaignIdValue };
+}
+
+function parseSessionInput(input: unknown): { campaignId: string; sessionId: string } | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const campaignIdValue = nonEmptyString(input.campaignId);
+	const sessionIdValue = nonEmptyString(input.sessionId);
+
+	return campaignIdValue === null || sessionIdValue === null
+		? null
+		: {
+				campaignId: campaignIdValue,
+				sessionId: sessionIdValue
+			};
+}
+
+function callerToPerson(caller: AuthenticatedCaller | null) {
+	if (caller === null) {
+		return null;
+	}
+
+	try {
+		return authenticatedPerson(authenticatedPersonId(caller.personId));
+	} catch (error) {
+		if (error instanceof InvalidCampaignRecordValueError) {
+			return null;
+		}
+
+		throw error;
+	}
+}
+
+function mapOpenCampaignSessionResult(
+	result: OpenCampaignSessionResult
+): OpenCampaignSessionRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			session: mapSession(result.session)
+		};
+	}
+
+	if (result.reason === 'not_found') {
+		return {
+			ok: false,
+			code: 'SESSION_NOT_FOUND'
+		};
+	}
+
+	return accessDenied(result);
+}
+
+function mapSession(session: CampaignSessionView): RemoteCampaignSessionView {
+	return {
+		campaignId: String(session.campaignId),
+		sessionId: String(session.sessionId),
+		title: session.title,
+		materials: session.materials.map(mapMaterial)
+	};
+}
+
+function mapVisibleSession(session: VisibleCampaignSessionView): RemoteVisibleCampaignSessionView {
+	return {
+		campaignId: String(session.campaignId),
+		sessionId: String(session.sessionId),
+		title: session.title,
+		latestPublishedRecord:
+			session.latestPublishedRecord === null
+				? null
+				: mapOfficialPublishedRecord(session.latestPublishedRecord)
+	};
+}
+
+function mapMaterial(material: CampaignSessionMaterialView): RemoteCampaignSessionMaterial {
+	switch (material.materialType) {
+		case 'raw_audio':
+			return {
+				materialType: 'raw_audio',
+				rawAudio: { ...material.rawAudio }
+			};
+		case 'draft_transcript':
+			return {
+				materialType: 'draft_transcript',
+				transcript: { ...material.transcript }
+			};
+		case 'draft_campaign_log':
+			return {
+				materialType: 'draft_campaign_log',
+				campaignLog: { ...material.campaignLog }
+			};
+		case 'published_session_record':
+			return {
+				materialType: 'published_session_record',
+				publishedRecord: {
+					...mapOfficialPublishedRecord(material.publishedRecord),
+					body: material.publishedRecord.body
+				}
+			};
+	}
+}
+
+function mapOfficialPublishedRecord(
+	record: OfficialPublishedSessionRecordSummaryView
+): RemoteOfficialPublishedSessionRecordSummary {
+	return {
+		recordId: String(record.recordId),
+		campaignId: String(record.campaignId),
+		sessionId: String(record.sessionId),
+		versionNumber: Number(record.versionNumber),
+		title: record.title,
+		publishedAt: record.publishedAt,
+		isOfficial: true
+	};
+}
+
+function accessDenied(result: CampaignRecordAccessDeniedResult): CampaignRecordRemoteAccessDenied {
+	return {
+		ok: false,
+		code: 'ACCESS_DENIED',
+		accessReason: result.accessReason,
+		denialBehavior: result.denialBehavior
+	};
+}
+
+function invalidInput(): CampaignRecordRemoteInvalidInput {
+	return {
+		ok: false,
+		code: 'INVALID_INPUT'
+	};
+}
+
+function isPlainRecord(input: unknown): input is Record<string, unknown> {
+	return input !== null && typeof input === 'object' && !Array.isArray(input);
+}
+
+function nonEmptyString(input: unknown): string | null {
+	if (typeof input !== 'string') {
+		return null;
+	}
+
+	const normalized = input.trim();
+	return normalized.length === 0 ? null : normalized;
+}

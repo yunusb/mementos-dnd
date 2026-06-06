@@ -1,0 +1,23 @@
+import { getRequestEvent, query } from '$app/server';
+
+import { getAuthenticatedCallerFromEvent } from '$lib/server/auth/fake-local';
+import { getCampaignRecordServiceApi } from '$lib/server/modules/campaign-record/wiring';
+
+import { createCampaignRecordRemoteHandlers } from './session-materials.adapter';
+
+const defaultHandlers = createCampaignRecordRemoteHandlers({
+	campaignRecord: getCampaignRecordServiceApi(),
+	getCaller: () => getAuthenticatedCallerFromEvent(getRequestEvent())
+});
+
+export const openCampaignSession = query('unchecked', (input: unknown) =>
+	defaultHandlers.openCampaignSession(input)
+);
+
+export const listVisibleCampaignSessions = query('unchecked', (input: unknown) =>
+	defaultHandlers.listVisibleCampaignSessions(input)
+);
+
+export const readLatestPublishedSessionRecord = query('unchecked', (input: unknown) =>
+	defaultHandlers.readLatestPublishedSessionRecord(input)
+);

@@ -1,3 +1,30 @@
+import type { MembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/api';
+import { createMembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/service';
+import {
+	authenticatedPersonId,
+	campaignId
+} from '$lib/modules/membership-and-access/core/domain/value-objects';
+
+import { FakeCampaignMembershipReader } from './infra/fake-membership-reader';
+
+export function createFakeUs001MembershipAndAccessServiceApi(): MembershipAndAccessServiceApi {
+	return createMembershipAndAccessServiceApi({
+		campaignMemberships: new FakeCampaignMembershipReader([
+			{
+				personId: authenticatedPersonId('person-member'),
+				campaignId: campaignId('campaign-m001'),
+				status: 'active'
+			}
+		])
+	});
+}
+
+export function getMembershipAndAccessServiceApi(): MembershipAndAccessServiceApi {
+	return createFakeUs001MembershipAndAccessServiceApi();
+}
+
 export function createMembershipAndAccessWiring() {
-	return {};
+	return {
+		membershipAndAccess: getMembershipAndAccessServiceApi()
+	};
 }
