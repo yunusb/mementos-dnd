@@ -28,6 +28,12 @@ As an `Invited Table Member`, I want to upload a long DnD session audio recordin
 - Campaign membership access from US-001 is required in production.
 - For independent validation, use a seeded campaign and invited table member; US-005 processing status is not required.
 
+## Execution Tasks
+
+- Detailed task plan: [US-002 TASKS.md](../../../../work/M001-US-002/TASKS.md)
+- Current task status: task breakdown drafted; review before implementation.
+- Planned first task if accepted: `US002-T001`.
+
 ## Non-goals
 
 - Full user-visible processing cancellation.
