@@ -1,0 +1,284 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+import { PGlite } from '@electric-sql/pglite';
+import { describe, expect, it } from 'vitest';
+import { drizzle } from 'drizzle-orm/pglite';
+
+import { authenticatedPerson as campaignRecordPerson } from '$lib/modules/campaign-record/core/domain/entities';
+import {
+	authenticatedPersonId as campaignRecordPersonId,
+	campaignId as campaignRecordCampaignId,
+	campaignSessionId as campaignRecordSessionId
+} from '$lib/modules/campaign-record/core/domain/value-objects';
+import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/core/service';
+import { authenticatedPerson } from '$lib/modules/membership-and-access/core/domain/entities';
+import {
+	authenticatedPersonId,
+	campaignId,
+	campaignSessionId
+} from '$lib/modules/membership-and-access/core/domain/value-objects';
+import { createMembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/service';
+import * as schema from '$lib/server/db/schema';
+import { FakeCampaignSessionMaterialRepository } from '$lib/server/modules/campaign-record/infra/fake-session-material-repository';
+import { MembershipAndAccessCampaignRecordAccessPort } from '$lib/server/modules/campaign-record/infra/membership-access-port';
+import { DrizzleCampaignSessionMaterialRepository } from '$lib/server/modules/campaign-record/infra/repo-drizzle';
+import { FakeCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/fake-membership-reader';
+import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/repo-drizzle';
+
+describe('US-001 persistence adapters', () => {
+	it('applies the first migration with explicit context-owned tables', async () => {
+		expect.hasAssertions();
+
+		const { client } = await createMigratedDatabase();
+
+		const tables = await client.query<{ table_name: string }>(
+			`
+				select table_name
+				from information_schema.tables
+				where table_schema = 'public'
+				order by table_name
+			`
+		);
+
+		expect(tables.rows.map((row) => row.table_name)).toEqual(
+			expect.arrayContaining([
+				'membership_campaign_memberships',
+				'campaign_record_campaigns',
+				'campaign_record_sessions',
+				'campaign_record_session_materials',
+				'campaign_record_published_session_records'
+			])
+		);
+	});
+
+	it('maps persisted membership and session material records into core contracts', async () => {
+		expect.hasAssertions();
+
+		const { db } = await createMigratedDatabase();
+		await seedPersistedUs001Scenario(db);
+
+		const membershipReader = new DrizzleCampaignMembershipReader(db);
+		const membershipApi = createMembershipAndAccessServiceApi({
+			campaignMemberships: membershipReader
+		});
+		const campaignRecordRepository = new DrizzleCampaignSessionMaterialRepository(db);
+		const campaignRecordApi = createCampaignRecordServiceApi({
+			access: new MembershipAndAccessCampaignRecordAccessPort(membershipApi),
+			sessionMaterials: campaignRecordRepository,
+			publishedRecords: campaignRecordRepository
+		});
+
+		const memberMembership = await membershipReader.findCampaignMembership({
+			personId: authenticatedPersonId('person-member'),
+			campaignId: campaignId('campaign-m001')
+		});
+
+		expect(memberMembership).toMatchObject({
+			personId: authenticatedPersonId('person-member'),
+			campaignId: campaignId('campaign-m001'),
+			status: 'active'
+		});
+
+		const opened = await campaignRecordApi.openCampaignSession({
+			person: campaignRecordPerson(campaignRecordPersonId('person-member')),
+			campaignId: campaignRecordCampaignId('campaign-m001'),
+			sessionId: campaignRecordSessionId('session-001')
+		});
+
+		expect(opened.ok).toBe(true);
+		if (!opened.ok) {
+			return;
+		}
+		expect(opened.session.materials.map((material) => material.materialType)).toStrictEqual([
+			'raw_audio',
+			'draft_transcript',
+			'draft_campaign_log',
+			'published_session_record'
+		]);
+		expect(opened.session.materials[0]).toMatchObject({
+			materialType: 'raw_audio',
+			rawAudio: {
+				referenceId: 'raw-audio-session-001',
+				fileName: 'session-001.webm',
+				contentType: 'audio/webm',
+				durationSeconds: 7200
+			}
+		});
+		expect('downloadUrl' in opened.session.materials[0]).toBe(false);
+
+		const denied = await campaignRecordApi.openCampaignSession({
+			person: campaignRecordPerson(campaignRecordPersonId('person-non-member')),
+			campaignId: campaignRecordCampaignId('campaign-m001'),
+			sessionId: campaignRecordSessionId('session-001')
+		});
+
+		expect(denied).toStrictEqual({
+			ok: false,
+			reason: 'access_denied',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+
+		const visible = await campaignRecordApi.listVisibleCampaignSessions({
+			person: campaignRecordPerson(campaignRecordPersonId('person-member')),
+			campaignId: campaignRecordCampaignId('campaign-m001')
+		});
+
+		expect(visible.sessions).toHaveLength(1);
+		expect(visible.sessions[0]?.latestPublishedRecord).toMatchObject({
+			recordId: 'published-session-record-002',
+			versionNumber: 2,
+			title: 'The ambush at dawn',
+			isOfficial: true
+		});
+	});
+
+	it('provides fake adapters that satisfy the same core contracts without a database', async () => {
+		expect.hasAssertions();
+
+		const ids = {
+			personId: authenticatedPersonId('person-member'),
+			campaignId: campaignId('campaign-m001'),
+			sessionId: campaignSessionId('session-001')
+		};
+		const membershipApi = createMembershipAndAccessServiceApi({
+			campaignMemberships: new FakeCampaignMembershipReader([
+				{
+					personId: ids.personId,
+					campaignId: ids.campaignId,
+					status: 'active'
+				}
+			])
+		});
+		const campaignRecordRepository = FakeCampaignSessionMaterialRepository.withSeededSession({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			title: 'Session 1'
+		});
+		const campaignRecordApi = createCampaignRecordServiceApi({
+			access: new MembershipAndAccessCampaignRecordAccessPort(membershipApi),
+			sessionMaterials: campaignRecordRepository,
+			publishedRecords: campaignRecordRepository
+		});
+
+		const opened = await campaignRecordApi.openCampaignSession({
+			person: campaignRecordPerson(campaignRecordPersonId('person-member')),
+			campaignId: campaignRecordCampaignId('campaign-m001'),
+			sessionId: campaignRecordSessionId('session-001')
+		});
+
+		expect(opened.ok).toBe(true);
+		if (!opened.ok) {
+			return;
+		}
+		expect(opened.session.materials.map((material) => material.materialType)).toStrictEqual([
+			'raw_audio',
+			'draft_transcript',
+			'draft_campaign_log',
+			'published_session_record'
+		]);
+	});
+});
+
+type Us001TestDatabase = ReturnType<typeof drizzle<typeof schema>>;
+
+async function createMigratedDatabase() {
+	const client = new PGlite();
+	const db = drizzle(client, { schema });
+	const migrationSql = await readFile(
+		fileURLToPath(new URL('../db/migrations/0001_us001_access_materials.sql', import.meta.url)),
+		'utf8'
+	);
+
+	await client.exec(migrationSql);
+
+	return { client, db };
+}
+
+async function seedPersistedUs001Scenario(db: Us001TestDatabase) {
+	await db.insert(schema.membershipCampaignMemberships).values({
+		personId: 'person-member',
+		campaignId: 'campaign-m001',
+		status: 'active'
+	});
+	await db.insert(schema.campaignRecordCampaigns).values({
+		id: 'campaign-m001',
+		title: 'M001 Campaign'
+	});
+	await db.insert(schema.campaignRecordSessions).values({
+		campaignId: 'campaign-m001',
+		id: 'session-001',
+		title: 'Session 1'
+	});
+	await db.insert(schema.campaignRecordSessionMaterials).values([
+		{
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			materialType: 'raw_audio',
+			rawAudioReferenceId: 'raw-audio-session-001',
+			rawAudioFileName: 'session-001.webm',
+			rawAudioContentType: 'audio/webm',
+			rawAudioDurationSeconds: 7200
+		},
+		{
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			materialType: 'draft_transcript',
+			transcriptContent: 'A draft transcript for the table.',
+			transcriptLanguage: 'fr',
+			transcriptUpdatedAt: '2026-06-06T18:30:00.000Z'
+		},
+		{
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			materialType: 'draft_campaign_log',
+			campaignLogTitle: 'The ambush at dawn',
+			campaignLogContent: 'The party crossed the old bridge.',
+			campaignLogUpdatedAt: '2026-06-06T19:00:00.000Z'
+		},
+		{
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			materialType: 'published_session_record'
+		}
+	]);
+	await db.insert(schema.campaignRecordPublishedSessionRecords).values([
+		{
+			id: 'published-session-record-001',
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			versionNumber: 1,
+			title: 'The first account',
+			body: 'Earlier official account.',
+			publishedAt: '2026-06-06T19:00:00.000Z'
+		},
+		{
+			id: 'published-session-record-002',
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			versionNumber: 2,
+			title: 'The ambush at dawn',
+			body: 'Latest official account.',
+			publishedAt: '2026-06-06T19:30:00.000Z'
+		}
+	]);
+
+	const nonMemberDecision = await createMembershipAndAccessServiceApi({
+		campaignMemberships: new DrizzleCampaignMembershipReader(db)
+	}).authorizeCampaignMaterialAccess({
+		person: authenticatedPerson(authenticatedPersonId('person-non-member')),
+		material: {
+			campaignId: campaignId('campaign-m001'),
+			sessionId: campaignSessionId('session-001'),
+			materialType: 'draft_campaign_log'
+		},
+		action: 'read'
+	});
+
+	expect(nonMemberDecision).toMatchObject({
+		allowed: false,
+		reason: 'not_campaign_member',
+		denialBehavior: 'conceal_resource'
+	});
+}

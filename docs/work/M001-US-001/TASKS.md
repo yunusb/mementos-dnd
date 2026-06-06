@@ -17,8 +17,8 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-05.
 - Verdict: ready for implementation.
-- Latest completed task: `US001-T003`.
-- Next implementation task: `US001-T004`.
+- Latest completed task: `US001-T004`.
+- Next implementation task: `US001-T005`.
 
 ## Task Overview
 
@@ -27,7 +27,7 @@
 | US001-T001 | Bootstrap SvelteKit hexagonal workspace for M001 | sveltekit | Completed | - | typecheck, lint, unit/application test command, integration test command, Playwright E2E command, build, import-boundary smoke |
 | US001-T002 | Define Membership and Access authorization core | Hexagonal core implementation | Completed | US001-T001 | unit tests |
 | US001-T003 | Define access-gated Campaign Record query contracts | Hexagonal application queries | Completed | US001-T002 | application tests |
-| US001-T004 | Add membership and session-material persistence adapters | Persistence adapter implementation | Planned | US001-T002, US001-T003 | migration check, repository integration tests |
+| US001-T004 | Add membership and session-material persistence adapters | Persistence adapter implementation | Completed | US001-T002, US001-T003 | migration check, repository integration tests |
 | US001-T005 | Expose US-001 remote functions and server wiring | sveltekit | Planned | US001-T003, US001-T004 | remote-function adapter integration tests |
 | US001-T006 | Build minimal member-facing campaign/session views | shadcn-svelte | Planned | US001-T005 | component, accessibility, and UI smoke checks |
 | US001-T007 | Add US-001 acceptance, security, and observability validation | Validation and security evidence | Planned | US001-T005, US001-T006 | Playwright acceptance tests, redaction checks, import-boundary checks |
@@ -286,7 +286,7 @@ Define Campaign Record service API queries that expose session materials only af
 
 ### US001-T004 - Add Membership and Session-Material Persistence Adapters
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-001
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Persistence adapter implementation
@@ -327,8 +327,42 @@ Persist the minimum records needed to prove membership-controlled access to seed
 - US-001 can be validated against persisted records and against fake adapters.
 - Persistence adapters remain server-only and satisfy the core SPI contracts.
 
+**Implementation Result (2026-06-06):**
+- Added Drizzle schema definitions and a reviewed SQL migration for explicit context-owned tables:
+  `membership_campaign_memberships`, `campaign_record_campaigns`, `campaign_record_sessions`,
+  `campaign_record_session_materials`, and `campaign_record_published_session_records`.
+- Added server-only Drizzle repository adapters for Membership and Access membership lookup and Campaign Record material/latest published record lookup.
+- Added fake Membership and Access and Campaign Record adapters for deterministic local and core-contract tests.
+- Added a server-side cross-context adapter that lets Campaign Record ask the Membership and Access service API for material access and visible session filtering without reading membership persistence directly.
+- Added Drizzle/PGlite tooling for local migration validation and repository integration tests.
+- Added package scripts for `db:generate` and `db:migrate:check`.
+
+**TDD Evidence (2026-06-06):**
+- Red: Added `src/lib/server/modules/us001-persistence.integration.spec.ts` first and ran `npm run test:integration -- src/lib/server/modules/us001-persistence.integration.spec.ts`; it failed because `$lib/server/db/schema` did not exist yet.
+- Green: Implemented the migration, schema, Drizzle adapters, fake adapters, and cross-context adapter, then reran `npm run test:integration -- src/lib/server/modules/us001-persistence.integration.spec.ts`; it passed 3 tests.
+- Refactor: Formatted the new persistence files, added focused migration tooling, and ran the full validation path.
+
+**Validation Evidence (2026-06-06):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us001-persistence.integration.spec.ts` (3 tests).
+- Passed: `npm run db:migrate:check` (3 tests).
+- Passed: `npm run test:unit` (3 files, 22 tests).
+- Passed: `npm run test:coverage` (statements 95.61%, branches 97.43%, functions 96.15%, lines 95.61%).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+- Passed: `npm audit --omit=dev --audit-level=moderate` with 0 production vulnerabilities.
+- Passed: `git diff --check`.
+- Blocked for real local Postgres: no local `DATABASE_URL`/Postgres service was available in the current environment, so migration validation used in-memory PGlite for deterministic Postgres-dialect coverage.
+
+**Implementation Review (2026-06-06):**
+- Verdict: Pass.
+- Scope: the diff stays within `US001-T004` persistence tooling, server-only infrastructure adapters, fake adapters, integration tests, and lifecycle docs; it does not implement remote functions, UI, or later upload/processing workflows.
+- Boundaries: context cores remain framework-free and do not import Drizzle, PGlite, SvelteKit, `$lib/server/**`, provider SDKs, or UI modules. Drizzle and fake infrastructure live under `$lib/server/**`.
+- TDD: adapter behavior was driven from a failing integration spec first; later refactoring preserved the same contract and added tooling.
+- Validation: fresh migration, repository, coverage, import-boundary, lint, typecheck, build, and production audit evidence is recorded above.
+- Cleanup: no dev server, preview server, watch process, or generated coverage artifact remains active or required for this task.
+
 **Risks / Assumptions:**
 - Backup/restore expectations can remain task-breakdown constraints for later persistence hardening; US-001 only needs migration correctness and table ownership.
+- Real local Postgres/Neon validation remains a follow-up when an environment is available; PGlite covers the current migration/repository contract locally.
 
 ### US001-T005 - Expose US-001 Remote Functions and Server Wiring
 
@@ -499,4 +533,4 @@ Prove US-001 end to end and preserve security evidence before moving to later M0
 
 ## Recommended Next Step
 
-Commit the completed `US001-T003` implementation if not already committed, then continue implementation with `US001-T004`.
+Commit the completed `US001-T004` implementation if not already committed, then continue implementation with `US001-T005`.
