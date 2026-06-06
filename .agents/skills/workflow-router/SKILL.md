@@ -16,6 +16,7 @@ Choose the next workflow. Do not create milestones, user stories, tasks, archite
 - Load the smallest useful workflow, not every skill.
 - Continue active work when repo state shows a current milestone/story/task, unless the user changes priority.
 - Treat `Recommended Next Skill` sections inside discovery, milestone, context, or review artifacts as phase-local unless they explicitly say they are current. If they conflict with `docs/STATE.md`, surface the drift and route to `review-and-retrospective` or `handoff-writer` before continuing.
+- Treat each Task as a closed unit of work: after implementation, route through `review-and-retrospective`, then `handoff-writer`, then commit, then clean runtime/context before starting the next Task.
 
 ## Cheap context check
 
@@ -57,6 +58,7 @@ If the docs disagree, do not silently choose one. Say which docs conflict, use `
 - No implementation before Tasks, architecture constraints, and validation expectations are clear.
 - No major technical direction before domain language, boundaries, and business forces are understood.
 - No final handoff after state-changing work without recording decisions, open questions, and next action.
+- Do not advance `active_task` to the next Task until the completed Task has fresh validation evidence, a review pass or recorded follow-ups, updated lifecycle docs, a commit, and no required local servers or long-running commands left open.
 
 ## Depth signal
 

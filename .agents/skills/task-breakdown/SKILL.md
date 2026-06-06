@@ -78,6 +78,7 @@ A good Task has:
 - validation method;
 - Definition of Done;
 - known risks or assumptions.
+- an explicit completion workflow: implementation review, handoff/state update, commit, and context cleanup before the next Task starts.
 
 Reject or split Tasks that are broad, multi-owner, untestable, unclear, or mix unrelated concerns.
 
@@ -90,7 +91,7 @@ Prefer this order unless the repo or risk profile says otherwise:
 3. Add persistence or integration adapters when required.
 4. Add interface/API/UI behavior when required.
 5. Add validation: tests, checks, fixtures, contracts, observability, or manual verification.
-6. Add documentation and handoff updates.
+6. Add implementation review, documentation/handoff updates, commit, and runtime/context cleanup before advancing to the next Task.
 
 When uncertainty blocks safe planning, create a spike Task. A spike must define the decision output and stop condition.
 

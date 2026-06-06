@@ -22,6 +22,7 @@ This skill checks whether the work is coherent, validated, and aligned with disc
 - Do not create a large audit when a small review is enough.
 - Do not invent missing evidence; mark it as missing.
 - Do not update handoff records; route to `handoff-writer` after accepted findings or retrospective outcomes.
+- Do not let implementation proceed to commit without an implementation/validation review when a Task was completed or materially changed.
 
 ## First actions
 
@@ -43,6 +44,19 @@ If the target is unclear, ask one clarifying question before reviewing.
 6. Identify missing evidence, unsafe assumptions, scope creep, overengineering, and unowned risks.
 7. Classify findings by severity.
 8. Recommend the next workflow.
+
+## Task completion review
+
+For completed implementation Tasks, perform a focused self-review before handoff or commit:
+
+1. Inspect the task definition, relevant architecture constraints, and changed files.
+2. Check scope: confirm the diff only does the Task and does not silently start the next Task.
+3. Check boundaries: core stays framework-free, adapters stay at boundaries, and generated or server-only files do not leak into UI/domain code.
+4. Check validation evidence: fresh commands must match the Task's Definition of Done; mark browser, provider, migration, or external checks as passed, blocked, or not applicable.
+5. Check cleanup: no dev servers, watch processes, local preview servers, or temporary artifacts required for the Task should remain active before commit.
+6. Report findings first. If findings require fixes, route back to implementation before `handoff-writer`.
+
+Passing review means "safe to hand off and commit", not "future Tasks are done".
 
 Read `references/review-and-retro-contracts.md` before creating review/retro docs or when the review needs a deeper rubric.
 

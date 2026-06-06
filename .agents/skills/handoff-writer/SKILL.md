@@ -22,6 +22,7 @@ This skill writes continuity. It does not create new product, architecture, task
 - Do not convert guesses into facts.
 - Do not overwrite domain language or decisions without preserving the conflict and source.
 - Do not create a huge transcript summary; record only durable continuity.
+- Do not move the active Task forward after implementation until review findings and validation evidence have been recorded.
 
 ## First actions
 
@@ -132,7 +133,19 @@ Never imply validation happened if no evidence was provided.
 7. If implementation happened, include changed areas and validation status.
 8. If planning or decisions changed, update traceability from Milestone -> User Story -> Task where applicable.
 9. Run the lifecycle consistency sweep when state, readiness, recommended next skill, blockers, or next action changed.
-10. Return a summary of docs updated and remaining risks.
+10. For completed implementation Tasks, record whether review passed, which validation commands passed/failed/not run, whether a commit is still pending, and whether runtime/context cleanup is done.
+11. Return a summary of docs updated and remaining risks.
+
+## Task transition handoff
+
+When one Task finishes and the next Task is ready:
+
+- update `docs/STATE.md` with the next `active_task` only after review and validation evidence exist;
+- update the relevant work doc task status and validation notes;
+- update milestone/story task pointers if they have current-looking next-task text;
+- leave `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` as compatibility pointers unless they contain real current state;
+- explicitly state that a commit must be created before starting the next Task when the Task changed files;
+- confirm local dev servers, preview servers, watch processes, and temporary task artifacts are stopped or intentionally documented.
 
 ## Output contract
 
