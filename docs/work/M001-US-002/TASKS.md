@@ -17,8 +17,8 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-07.
 - Verdict: ready for implementation.
-- Latest completed task: `US002-T002`.
-- Next implementation task: `US002-T003`.
+- Latest completed task: `US002-T003`.
+- Next implementation task: `US002-T004`.
 
 ## Task Overview
 
@@ -26,7 +26,7 @@
 |---|---|---|---|---|---|
 | US002-T001 | Define Campaign Record upload core contracts and policy | tdd | Completed | US-001 | core/application tests |
 | US002-T002 | Add upload persistence, guardrail, and operational records | Persistence adapter implementation | Completed | US002-T001 | migration and repository integration tests |
-| US002-T003 | Add private multipart object-storage and media-validation adapters | Storage adapter implementation | Planned | US002-T001 | fake adapter contract and integration tests |
+| US002-T003 | Add private multipart object-storage and media-validation adapters | Storage adapter implementation | Completed | US002-T001 | fake adapter contract and integration tests |
 | US002-T004 | Expose US-002 remote functions and server wiring | sveltekit | Planned | US002-T001, US002-T002, US002-T003 | remote-function adapter integration tests |
 | US002-T005 | Build minimal member-facing upload UI | sveltekit | Planned | US002-T004 | component/UI and Playwright smoke checks |
 | US002-T006 | Add US-002 acceptance, security, observability, and cleanup validation | Validation and security evidence | Planned | US002-T002, US002-T003, US002-T004, US002-T005 | Playwright acceptance, redaction, guardrail, cleanup, boundary checks |
@@ -229,7 +229,7 @@ Persist upload attempts, retained raw-audio references, session upload state, ac
 
 ### US002-T003 - Add Private Multipart Object-Storage and Media-Validation Adapters
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-002
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Storage adapter implementation
@@ -275,8 +275,33 @@ Provide driven adapters for multipart upload orchestration and media validation 
 - Core upload service can complete all accepted/rejected US-002 scenarios with deterministic fake storage and media validation.
 - Production storage boundary is represented by an adapter seam suitable for R2.
 
+**Implementation Result (2026-06-07):**
+- Added `FakeLocalMultipartObjectStorageAdapter` for deterministic local multipart initiation, part upload recording, completion, abort, private retained-object references, and abandoned-upload cleanup signals.
+- Added `FakeMediaValidationAdapter` for deterministic accepted metadata and media-failure mapping to core upload rejection reasons: `unsupported_format`, `file_too_large`, and `duration_too_long`.
+- Added shared private raw-audio storage naming helpers so fake/local and R2-shaped adapters return consistent private descriptors.
+- Added `R2MultipartObjectStorageAdapter` with app-owned upload tokens, an injected `R2BucketLike`, and an injected pending multipart upload state store. Default tests use fake bindings only and make no real R2 calls.
+- Kept browser chunk upload UI, SvelteKit remote functions, real Cloudflare binding configuration, and real media probing out of scope for later Tasks.
+
+**TDD Evidence (2026-06-07):**
+- Red: `npm run test:integration -- src/lib/server/modules/us002-storage-media.integration.spec.ts` failed because `$lib/server/modules/campaign-record/infra/object-storage-fake` did not exist.
+- Green: after adding fake/local storage, fake media validation, private naming helpers, and the R2-shaped adapter seam, `npm run test:integration -- src/lib/server/modules/us002-storage-media.integration.spec.ts` passed with 6 tests.
+- Refactor: tightened the abort test to prove part uploads cannot continue after abort and removed an unused R2 adapter time hook after green; full validation stayed green.
+
+**Validation Evidence (2026-06-07):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us002-storage-media.integration.spec.ts` (6 tests).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+- Coverage from `npm run validate`: statements/lines 87.78%, branches 78.06%, functions 81.52%.
+- Cleanup: generated `coverage/` was removed after validation; no dev server or preview process was left running.
+
+**Implementation Review (2026-06-07):**
+- Verdict: Pass.
+- Scope: changes are limited to Campaign Record server-side storage/media adapters, shared private object naming, and adapter contract tests; no remote function, route handler, upload UI, processing queue, real R2 call, or real media-probing implementation was started.
+- Boundaries: core remains framework-free and does not import storage adapters, Cloudflare/R2 bindings, or `$lib/server/**`; new adapters live under `$lib/server/modules/campaign-record/infra/**`; `npm run check:boundaries` passed.
+- Validation: fake/local multipart initiation, strict completion, abort, cleanup, private object descriptors, fake media metadata/failures, core service compatibility, and R2-shaped seam behavior all have automated integration evidence.
+
 **Risks / Assumptions:**
 - Exact real multipart upload URL/signing behavior can be refined when Cloudflare binding details are wired; core and UI should depend on app-owned upload instructions only.
+- The R2-shaped adapter requires a durable pending multipart upload state store when wired for production; the current in-memory store is for deterministic local tests and fake bindings only.
 
 ### US002-T004 - Expose US-002 Remote Functions and Server Wiring
 
@@ -466,4 +491,4 @@ Prove US-002 end to end and preserve security/operational evidence before moving
 
 ## Recommended Next Step
 
-Start `US002-T003` with fake/local multipart object-storage and media-validation adapter contracts.
+Start `US002-T004` with SvelteKit remote functions and server wiring for US-002 upload initiation, completion, abort, and state reads.

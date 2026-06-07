@@ -8,7 +8,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-002
-active_task: US002-T003
+active_task: US002-T004
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -20,7 +20,7 @@ last_updated: 2026-06-07
 
 ## Current Focus
 
-US-001 implementation for M001 is complete. `US002-T001` and `US002-T002` are complete. The current lifecycle focus is `US002-T003`: add private multipart object-storage and media-validation adapters.
+US-001 implementation for M001 is complete. `US002-T001`, `US002-T002`, and `US002-T003` are complete. The current lifecycle focus is `US002-T004`: expose US-002 remote functions and server wiring.
 
 ## Stable Product Direction
 
@@ -60,6 +60,7 @@ US-001 implementation for M001 is complete. `US002-T001` and `US002-T002` are co
 - `US002-T001` through `US002-T006` are reviewed and ready for implementation in `docs/work/M001-US-002/TASKS.md`. The plan covers upload core policy/contracts, persistence and operational records, multipart object-storage/media-validation adapters, SvelteKit remote functions, minimal upload UI, and final acceptance/security/cleanup validation.
 - `US002-T001` is complete. Campaign Record now exposes framework-free upload service API operations for initiating, completing, aborting, and reading session audio upload state. It defines core-owned upload lifecycle/value types, multipart/media/guardrail/processing/observability/clock/ID SPIs, compressed-audio policy, 6-hour and 1 GB limits, accepted-upload guardrail behavior, admin/billing-exempt bypass, and TDD-backed fake-SPI application tests.
 - `US002-T002` is complete. Campaign Record now has explicit Drizzle/Postgres upload persistence for upload attempts, retained raw-audio references, durable accepted-upload counts, and redacted upload operational records. The accepted upload transition writes the uploaded attempt state, retained raw-audio reference, accepted-upload count, and accepted operational record transactionally. Pragmatic TDD/integration tests prove migration application, persisted lifecycle mapping, guardrail denial using durable counts, admin/billing-exempt bypass, invalid/rejected non-counting behavior, and operational-record redaction.
+- `US002-T003` is complete. Campaign Record now has deterministic fake/local multipart object-storage and fake media-validation adapters, plus an R2-shaped multipart storage seam with an injected state store and no default real-provider calls. Contract tests prove bounded upload instructions, private retained-object references, strict multipart completion, abort prevention, abandoned-upload cleanup signals, accepted media metadata, unsupported/oversized/over-duration media failures, core upload-service compatibility, and the R2-shaped seam through fake bindings.
 - The default validation path now includes `npm run test:coverage`, using Vitest V8 coverage with initial thresholds for framework-free context core modules.
 - Implementation workflow now defaults behavior work to TDD when applicable, especially framework-free core/domain/application behavior; task evidence should record red-green-refactor or why TDD was not applicable.
 - Accepted ADR-001 splits `Membership and Access` from `Campaign Record` for M001, making campaign membership and access decisions a separate current bounded context.
@@ -79,7 +80,7 @@ US-001 implementation for M001 is complete. `US002-T001` and `US002-T002` are co
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 task set is complete, `US002-T001` and `US002-T002` are complete, and implementation should continue with `US002-T003`.
+- Product/domain architecture and concrete technical direction are stable. The US-001 task set is complete, `US002-T001`, `US002-T002`, and `US002-T003` are complete, and implementation should continue with `US002-T004`.
 
 ## Open Questions
 
@@ -87,8 +88,8 @@ US-001 implementation for M001 is complete. `US002-T001` and `US002-T002` are co
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before implementation of `US002-T003`.
+- None blocking before implementation of `US002-T004`.
 
 ## Next Action
 
-Start `US002-T003`: add private multipart object-storage and media-validation adapters with fake/local adapter contracts.
+Start `US002-T004`: expose US-002 remote functions and server wiring for initiate, complete, abort, and upload-state reads.
