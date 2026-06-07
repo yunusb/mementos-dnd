@@ -14,6 +14,16 @@ export function createFakeUs001MembershipAndAccessServiceApi(): MembershipAndAcc
 				personId: authenticatedPersonId('person-member'),
 				campaignId: campaignId('campaign-m001'),
 				status: 'active'
+			},
+			{
+				personId: authenticatedPersonId('person-guardrail'),
+				campaignId: campaignId('campaign-m001'),
+				status: 'active'
+			},
+			{
+				personId: authenticatedPersonId('person-cancel'),
+				campaignId: campaignId('campaign-m001'),
+				status: 'active'
 			}
 		])
 	});

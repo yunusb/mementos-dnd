@@ -1,14 +1,14 @@
 ---
-stage: implementation
+stage: task-breakdown
 depth: D3
-recommended_next_skill: review-and-retrospective
+recommended_next_skill: task-breakdown
 discovery_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
 active_milestone: M001
-active_user_story: US-002
-active_task: US002-T006
+active_user_story: US-003
+active_task: null
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -20,7 +20,7 @@ last_updated: 2026-06-07
 
 ## Current Focus
 
-US-001 implementation for M001 is complete. `US002-T001`, `US002-T002`, `US002-T003`, `US002-T004`, and `US002-T005` are complete. The current lifecycle focus is `US002-T006`: add US-002 acceptance, security, observability, and cleanup validation.
+US-001 and US-002 implementation for M001 are complete. The current lifecycle focus is task breakdown for `US-003`: maintain campaign vocabulary hints.
 
 ## Stable Product Direction
 
@@ -63,6 +63,7 @@ US-001 implementation for M001 is complete. `US002-T001`, `US002-T002`, `US002-T
 - `US002-T003` is complete. Campaign Record now has deterministic fake/local multipart object-storage and fake media-validation adapters, plus an R2-shaped multipart storage seam with an injected state store and no default real-provider calls. Contract tests prove bounded upload instructions, private retained-object references, strict multipart completion, abort prevention, abandoned-upload cleanup signals, accepted media metadata, unsupported/oversized/over-duration media failures, core upload-service compatibility, and the R2-shaped seam through fake bindings.
 - `US002-T004` is complete. Campaign Record now exposes US-002 SvelteKit remote functions for initiating, completing, aborting, and reading session audio upload attempts. The remote driver validates transport input, extracts the fake/local authenticated caller through the existing seam, calls the Campaign Record service API through server-only wiring, maps upload failures to UI-safe codes, and keeps storage keys/private raw-audio details out of remote responses. Server wiring now composes fake/local upload persistence, multipart storage, media validation, Membership and Access authorization, processing-start, observability, clock, and ID adapters.
 - `US002-T005` is complete. The session page now includes a minimal member-facing upload panel with accessible file input constraints, fake/local multipart start/complete/cancel controls, clear failure states, accepted upload state, and revisit behavior through a stored upload attempt id. The browser flow uses the US-002 remote functions plus a local-only, authorized fake part-upload remote helper that shares the fake object-storage runtime without exposing raw audio content, object URLs, storage keys, or upload tokens in persistent browser state.
+- `US002-T006` is complete. US-002 now has final acceptance/security evidence for accepted upload and revisit, unsupported upload rejection, guardrail denial, canceled upload no-usable-session behavior, non-member denial, browser no-leak checks, redacted upload operational records, cleanup signals, import boundaries, coverage, integration tests, browser tests, and build.
 - The default validation path now includes `npm run test:coverage`, using Vitest V8 coverage with initial thresholds for framework-free context core modules.
 - Implementation workflow now defaults behavior work to TDD when applicable, especially framework-free core/domain/application behavior; task evidence should record red-green-refactor or why TDD was not applicable.
 - Accepted ADR-001 splits `Membership and Access` from `Campaign Record` for M001, making campaign membership and access decisions a separate current bounded context.
@@ -82,7 +83,7 @@ US-001 implementation for M001 is complete. `US002-T001`, `US002-T002`, `US002-T
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 task set is complete, `US002-T001`, `US002-T002`, `US002-T003`, `US002-T004`, and `US002-T005` are complete, and implementation should continue with `US002-T006`.
+- Product/domain architecture and concrete technical direction are stable. The US-001 and US-002 task sets are complete. `US-003` has accepted User Story scope but does not yet have executable Tasks.
 
 ## Open Questions
 
@@ -90,8 +91,8 @@ US-001 implementation for M001 is complete. `US002-T001`, `US002-T002`, `US002-T
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before implementation of `US002-T006`.
+- None blocking before task breakdown for `US-003`.
 
 ## Next Action
 
-Start `US002-T006`: add US-002 acceptance, security, observability, and cleanup validation.
+Start task breakdown for `US-003`: maintain campaign vocabulary hints.

@@ -132,10 +132,56 @@ describe('US-002 upload persistence adapters', () => {
 		).resolves.toBe(1);
 
 		const records = await db.select().from(schema.campaignRecordUploadOperationalRecords);
+		expect(records).toEqual([
+			expect.objectContaining({
+				eventType: 'upload_attempt_created',
+				personId: 'person-member',
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				uploadAttemptId: 'upload-attempt-001',
+				uploadState: 'pending_multipart_upload',
+				fileName: 'session-001.webm',
+				contentType: 'audio/webm',
+				sizeBytes: 50_000_000,
+				durationSeconds: null,
+				failureClass: null,
+				failureReason: null
+			}),
+			expect.objectContaining({
+				eventType: 'upload_accepted',
+				personId: 'person-member',
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				uploadAttemptId: 'upload-attempt-001',
+				uploadState: 'uploaded',
+				fileName: 'session-001.webm',
+				contentType: 'audio/webm',
+				sizeBytes: 50_000_000,
+				durationSeconds: 7200,
+				failureClass: null,
+				failureReason: null
+			})
+		]);
 		expect(records.map((record) => record.eventType)).toStrictEqual([
 			'upload_attempt_created',
 			'upload_accepted'
 		]);
+		const retained = await db.select().from(schema.campaignRecordRetainedRawAudioReferences);
+		expect(retained).toEqual([
+			expect.objectContaining({
+				referenceId: 'raw-audio-upload-attempt-001',
+				storageKey: 'private/raw-audio/upload-attempt-001',
+				fileName: 'session-001.webm',
+				contentType: 'audio/webm',
+				sizeBytes: 50_000_000,
+				durationSeconds: 7200
+			})
+		]);
+		for (const record of records) {
+			expect(Object.keys(record)).not.toContain('storageKey');
+			expect(Object.keys(record)).not.toContain('rawAudioStorageKey');
+			expect(Object.keys(record)).not.toContain('objectUrl');
+		}
 		expect(JSON.stringify(records)).not.toContain('private/raw-audio/upload-attempt-001');
 		expect(JSON.stringify(records)).not.toContain('downloadUrl');
 		expect(JSON.stringify(records)).not.toContain('raw audio bytes');
@@ -184,11 +230,23 @@ describe('US-002 upload persistence adapters', () => {
 		).resolves.toBe(3);
 
 		const records = await db.select().from(schema.campaignRecordUploadOperationalRecords);
-		expect(records.at(-1)).toMatchObject({
+		const guardrailRecord = records.at(-1);
+		expect(guardrailRecord).toMatchObject({
 			eventType: 'upload_guardrail_denied',
+			personId: 'person-member',
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			uploadAttemptId: 'upload-attempt-001',
+			uploadState: 'rejected',
+			fileName: 'session-001.webm',
+			contentType: 'audio/webm',
+			sizeBytes: 50_000_000,
+			durationSeconds: null,
 			failureClass: 'guardrail_denied',
 			failureReason: 'upload_limit_exceeded'
 		});
+		expect(JSON.stringify(guardrailRecord)).not.toContain('private/raw-audio');
+		expect(JSON.stringify(guardrailRecord)).not.toContain('downloadUrl');
 	});
 
 	it('lets an admin or billing-exempt actor bypass persisted guardrail count', async () => {

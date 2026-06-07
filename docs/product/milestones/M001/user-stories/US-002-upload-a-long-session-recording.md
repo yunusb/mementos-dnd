@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+implemented
 
 ## Story
 
@@ -31,8 +31,8 @@ As an `Invited Table Member`, I want to upload a long DnD session audio recordin
 ## Execution Tasks
 
 - Detailed task plan: [US-002 TASKS.md](../../../../work/M001-US-002/TASKS.md)
-- Current task status: `US002-T001`, `US002-T002`, `US002-T003`, `US002-T004`, and `US002-T005` complete; implementation continues.
-- Current implementation task: `US002-T006`.
+- Current task status: `US002-T001` through `US002-T006` complete.
+- Current implementation task: none; US-002 is complete.
 
 ## Non-goals
 

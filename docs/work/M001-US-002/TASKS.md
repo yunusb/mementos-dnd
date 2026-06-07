@@ -17,8 +17,8 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-07.
 - Verdict: ready for implementation.
-- Latest completed task: `US002-T005`.
-- Next implementation task: `US002-T006`.
+- Latest completed task: `US002-T006`.
+- Next implementation task: none for US-002; this User Story task set is complete.
 
 ## Task Overview
 
@@ -29,7 +29,7 @@
 | US002-T003 | Add private multipart object-storage and media-validation adapters | Storage adapter implementation | Completed | US002-T001 | fake adapter contract and integration tests |
 | US002-T004 | Expose US-002 remote functions and server wiring | sveltekit | Completed | US002-T001, US002-T002, US002-T003 | remote-function adapter integration tests |
 | US002-T005 | Build minimal member-facing upload UI | sveltekit | Completed | US002-T004 | component/UI and Playwright smoke checks |
-| US002-T006 | Add US-002 acceptance, security, observability, and cleanup validation | Validation and security evidence | Planned | US002-T002, US002-T003, US002-T004, US002-T005 | Playwright acceptance, redaction, guardrail, cleanup, boundary checks |
+| US002-T006 | Add US-002 acceptance, security, observability, and cleanup validation | Validation and security evidence | Completed | US002-T002, US002-T003, US002-T004, US002-T005 | Playwright acceptance, redaction, guardrail, cleanup, boundary checks |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -467,7 +467,7 @@ Provide the smallest usable member-facing flow to start a session upload, show c
 
 ### US002-T006 - Add US-002 Acceptance, Security, Observability, and Cleanup Validation
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-002
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -517,6 +517,28 @@ Prove US-002 end to end and preserve security/operational evidence before moving
 - Upload constraints, guardrail behavior, durable retention, cleanup, and no-leakage rules are validated.
 - Validation output is fresh enough to support a completion claim for US-002 implementation.
 
+**Implementation Result (2026-06-07):**
+- Added Playwright evidence for the fourth non-admin accepted upload being denied by the upload guardrail.
+- Added Playwright evidence that a canceled multipart upload does not create an accepted upload state after leaving and reopening the session page.
+- Strengthened browser no-leak checks for accepted, rejected, guardrail, and canceled upload paths: no `private/raw-audio`, `storageKey`, `downloadUrl`, raw-audio links, or upload-token links appear in the rendered page.
+- Added fake/local campaign memberships for isolated validation actors `person-guardrail` and `person-cancel` so guardrail and canceled-upload browser tests do not depend on other tests' server-side fake state.
+- Strengthened Postgres operational-record tests to prove upload operational records include IDs, state, file metadata, duration where relevant, and failure class/reason, while private storage keys remain only in retained raw-audio records and not in operational records.
+
+**TDD / Validation Evidence (2026-06-07):**
+- Red: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` failed on the new guardrail and canceled-upload browser tests because the new fake validation actors could not see the upload path before fake memberships were seeded.
+- Green: after adding those fake/local memberships, `npm run test:e2e -- src/routes/campaign-session.e2e.ts` passed with 8 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us002-upload-persistence.integration.spec.ts` (5 tests).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+- Passed: `npm run validate:browser` (`test:component` with no component files found, then `test:e2e` with 8 tests).
+- Coverage in validation: 42 unit tests, statements/lines 87.78%, branches 78.06%, functions 81.52%.
+
+**Implementation / Validation Review (2026-06-07):**
+- Traceability is complete for US-002 AC1 through accepted upload, retained raw-audio persistence, and revisit browser evidence.
+- Traceability is complete for US-002 AC2 through unsupported upload, guardrail denial, incomplete/canceled upload no-usable-session behavior, durable rejected/failed/aborted persistence, and redacted operational-record checks.
+- Traceability is complete for US-002 AC3 through accepted upload revisit behavior and processing-start SPI evidence from core/persistence tests.
+- Hexagonal boundaries still hold: UI and remote functions remain driver adapters; core upload rules remain in Campaign Record core; Drizzle, fake storage, and fake membership stay server-side.
+- Real R2, real WorkOS, real Mistral, and performance/load validation remain outside the default local task scope by accepted ADRs and task non-goals.
+
 **Risks / Assumptions:**
 - Later Session Processing tasks will consume accepted `Uploaded` sessions; US-002 should expose a stable start-processing signal but not implement processing jobs.
 
@@ -545,4 +567,4 @@ Prove US-002 end to end and preserve security/operational evidence before moving
 
 ## Recommended Next Step
 
-Start `US002-T006` with final US-002 acceptance, security, observability, cleanup, and redaction validation.
+US-002 is complete. Start task breakdown for `US-003`: maintain campaign vocabulary hints.
