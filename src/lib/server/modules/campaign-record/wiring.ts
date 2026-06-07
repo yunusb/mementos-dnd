@@ -39,6 +39,13 @@ export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001Campaign
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 }
 
+export interface FakeUs002CampaignRecordRuntime {
+	campaignRecord: CampaignRecordServiceApi;
+	localObjectStorage: FakeLocalMultipartObjectStorageAdapter;
+}
+
+let defaultFakeUs002Runtime: FakeUs002CampaignRecordRuntime | null = null;
+
 export function createFakeUs001CampaignRecordServiceApi(
 	options: FakeUs001CampaignRecordServiceOptions = {}
 ): CampaignRecordServiceApi {
@@ -103,8 +110,32 @@ export function createFakeUs002CampaignRecordServiceApi(
 	});
 }
 
+export function createFakeUs002CampaignRecordRuntime(
+	options: FakeUs002CampaignRecordServiceOptions = {}
+): FakeUs002CampaignRecordRuntime {
+	const localObjectStorage =
+		options.objectStorage instanceof FakeLocalMultipartObjectStorageAdapter
+			? options.objectStorage
+			: new FakeLocalMultipartObjectStorageAdapter({
+					now: options.clock?.now
+				});
+
+	return {
+		campaignRecord: createFakeUs002CampaignRecordServiceApi({
+			...options,
+			objectStorage: localObjectStorage
+		}),
+		localObjectStorage
+	};
+}
+
+export function getCampaignRecordUploadRuntime(): FakeUs002CampaignRecordRuntime {
+	defaultFakeUs002Runtime ??= createFakeUs002CampaignRecordRuntime();
+	return defaultFakeUs002Runtime;
+}
+
 export function getCampaignRecordServiceApi(): CampaignRecordServiceApi {
-	return createFakeUs002CampaignRecordServiceApi();
+	return getCampaignRecordUploadRuntime().campaignRecord;
 }
 
 export function createCampaignRecordWiring() {

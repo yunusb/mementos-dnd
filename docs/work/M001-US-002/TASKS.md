@@ -17,8 +17,8 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-07.
 - Verdict: ready for implementation.
-- Latest completed task: `US002-T004`.
-- Next implementation task: `US002-T005`.
+- Latest completed task: `US002-T005`.
+- Next implementation task: `US002-T006`.
 
 ## Task Overview
 
@@ -28,7 +28,7 @@
 | US002-T002 | Add upload persistence, guardrail, and operational records | Persistence adapter implementation | Completed | US002-T001 | migration and repository integration tests |
 | US002-T003 | Add private multipart object-storage and media-validation adapters | Storage adapter implementation | Completed | US002-T001 | fake adapter contract and integration tests |
 | US002-T004 | Expose US-002 remote functions and server wiring | sveltekit | Completed | US002-T001, US002-T002, US002-T003 | remote-function adapter integration tests |
-| US002-T005 | Build minimal member-facing upload UI | sveltekit | Planned | US002-T004 | component/UI and Playwright smoke checks |
+| US002-T005 | Build minimal member-facing upload UI | sveltekit | Completed | US002-T004 | component/UI and Playwright smoke checks |
 | US002-T006 | Add US-002 acceptance, security, observability, and cleanup validation | Validation and security evidence | Planned | US002-T002, US002-T003, US002-T004, US002-T005 | Playwright acceptance, redaction, guardrail, cleanup, boundary checks |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -385,7 +385,7 @@ Expose internal app upload reads/commands through SvelteKit remote functions tha
 
 ### US002-T005 - Build Minimal Member-Facing Upload UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-002
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -433,8 +433,37 @@ Provide the smallest usable member-facing flow to start a session upload, show c
 - US-002 has a user-facing path that exercises remote functions and core upload acceptance/rejection behavior.
 - The UI can be expanded later into richer upload progress without weakening core enforcement.
 
+**Implementation Result (2026-06-07):**
+- Added a minimal `SessionAudioUpload` presentation component to the member session page.
+- The UI shows the accepted compressed formats, max duration, and max file size; lets members choose one audio file; starts a fake/local multipart upload; completes it through the US-002 remote functions; and exposes a cancel path through the abort remote function.
+- Added an authorized local fake part-upload remote helper so the browser can exercise multipart completion against the same in-memory fake object-storage runtime used by the core service. This remains local/fake infrastructure and does not change core upload policy.
+- Accepted uploads render an `Upload accepted` state with the retained raw-audio filename/size and a processing-continuity message.
+- The accepted upload state is restored after leaving and reopening the session page by storing only the upload attempt id in browser storage and re-reading upload state through the remote query.
+- Unsupported audio uploads show a clear `Unsupported audio format` failure.
+- Non-members continue to receive the existing session-unavailable denial state and cannot see or use the upload panel.
+
+**TDD Evidence (2026-06-07):**
+- Red: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` failed on the new US-002 Playwright tests because the session page had no `Session audio upload` heading or file input.
+- Green: after adding the upload component, shared fake upload runtime, local fake part-upload remote helper, and page integration, `npm run test:e2e -- src/routes/campaign-session.e2e.ts` passed with 6 tests.
+- Refactor: formatted the component and kept multipart simulation behind the remote/server wiring boundary; the UI stores only the upload attempt id and never stores upload tokens, object URLs, storage keys, or raw audio content.
+
+**Validation Evidence (2026-06-07):**
+- Passed: `npm run check`.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-upload.integration.spec.ts` (9 tests).
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` (6 tests).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+- Passed: `npm run validate:browser` (`test:component` with no component files found, then `test:e2e` with 6 tests).
+- Coverage in validation: 42 unit tests, statements/lines 87.78%, branches 78.06%, functions 81.52%.
+
+**Implementation Review (2026-06-07):**
+- The UI only presents hints and states; upload acceptance, rejection, guardrails, and lifecycle transitions still run through the Campaign Record service API.
+- Svelte/shadcn imports remain in presentation code; no UI imports were added to core, application services, persistence adapters, or server infrastructure.
+- The local fake part-upload helper is authorized through the service API before it touches fake storage, and exists to keep browser tests deterministic until real direct-to-object-storage upload wiring is introduced.
+- Private raw-audio storage keys, object URLs, and raw audio content are not rendered, logged, or persisted by the UI.
+
 **Risks / Assumptions:**
 - Browser-level multipart simulation should stay deterministic and cheap in Playwright; real provider upload testing remains opt-in.
+- The revisit behavior stores an upload attempt id in browser storage for the fake/local flow; production durability remains owned by the persisted upload state and later real storage wiring.
 
 ### US002-T006 - Add US-002 Acceptance, Security, Observability, and Cleanup Validation
 
@@ -516,4 +545,4 @@ Prove US-002 end to end and preserve security/operational evidence before moving
 
 ## Recommended Next Step
 
-Start `US002-T005` with the minimal member-facing upload UI using the US-002 remote functions.
+Start `US002-T006` with final US-002 acceptance, security, observability, cleanup, and redaction validation.

@@ -3,6 +3,7 @@
 	import { ArrowLeft, BadgeCheck, FileText, Mic, ScrollText } from '@lucide/svelte';
 
 	import { Button } from '$lib/components/ui/button';
+	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
 	import type {
 		RemoteCampaignSessionMaterial,
 		RemoteCampaignSessionView
@@ -79,6 +80,8 @@
 		</div>
 
 		<div class="space-y-4">
+			<SessionAudioUpload campaignId={session.campaignId} sessionId={session.sessionId} />
+
 			{#if materials.rawAudio?.materialType === 'raw_audio'}
 				{@render MaterialSection({
 					title: 'Raw audio',

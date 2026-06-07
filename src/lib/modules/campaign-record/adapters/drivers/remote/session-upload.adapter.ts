@@ -18,7 +18,8 @@ import {
 	authenticatedPersonId,
 	campaignId,
 	campaignSessionId,
-	sessionAudioUploadAttemptId
+	sessionAudioUploadAttemptId,
+	type SessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 import { InvalidCampaignRecordValueError } from '$lib/modules/campaign-record/core/domain/errors';
 import type { CompletedUploadPart } from '$lib/modules/campaign-record/core/spi';
@@ -126,6 +127,11 @@ export interface RemoteMultipartUploadInstructions {
 	expiresAt: string;
 }
 
+export interface UploadLocalSessionAudioPartRemoteResult {
+	ok: true;
+	part: CompletedUploadPart;
+}
+
 export type InitiateSessionAudioUploadRemoteResult =
 	| {
 			ok: true;
@@ -148,15 +154,30 @@ export type ReadSessionAudioUploadStateRemoteResult =
 	  }
 	| UploadRemoteFailureResult;
 
+export type LocalSessionAudioPartUploadRemoteResult =
+	| UploadLocalSessionAudioPartRemoteResult
+	| UploadRemoteFailureResult;
+
 export interface CampaignRecordUploadRemoteHandlers {
 	initiateSessionAudioUpload(input: unknown): Promise<InitiateSessionAudioUploadRemoteResult>;
+	uploadLocalSessionAudioPart(input: unknown): Promise<LocalSessionAudioPartUploadRemoteResult>;
 	completeSessionAudioUpload(input: unknown): Promise<SessionAudioUploadMutationRemoteResult>;
 	abortSessionAudioUpload(input: unknown): Promise<SessionAudioUploadMutationRemoteResult>;
 	readSessionAudioUploadState(input: unknown): Promise<ReadSessionAudioUploadStateRemoteResult>;
 }
 
+export interface LocalSessionAudioPartUploader {
+	uploadPart(input: {
+		uploadAttemptId: SessionAudioUploadAttemptId;
+		partNumber: number;
+		uploadToken: string;
+		sizeBytes: number;
+	}): Promise<CompletedUploadPart>;
+}
+
 export interface CampaignRecordUploadRemoteHandlerDependencies {
 	campaignRecord: CampaignRecordServiceApi;
+	localPartUploader?: LocalSessionAudioPartUploader;
 	getCaller(): Promise<AuthenticatedUploadCaller | null> | AuthenticatedUploadCaller | null;
 }
 
@@ -184,6 +205,54 @@ export function createCampaignRecordUploadRemoteHandlers(
 			}
 
 			return mapInitiateResult(result);
+		},
+		uploadLocalSessionAudioPart: async (input) => {
+			const parsed = parseLocalUploadPartInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const readState = await tryMapInvalidInput(() =>
+				dependencies.campaignRecord.readSessionAudioUploadState({
+					person,
+					campaignId: campaignId(parsed.campaignId),
+					sessionId: campaignSessionId(parsed.sessionId),
+					uploadAttemptId: sessionAudioUploadAttemptId(parsed.uploadAttemptId)
+				})
+			);
+			if (readState === null) {
+				return invalidInput();
+			}
+
+			if (!readState.ok) {
+				return readState.reason === 'not_found'
+					? { ok: false, code: 'UPLOAD_NOT_FOUND' }
+					: accessDenied(readState);
+			}
+
+			if (readState.upload.state === 'aborted') {
+				return { ok: false, code: 'UPLOAD_ABORTED' };
+			}
+
+			if (readState.upload.state !== 'pending_multipart_upload') {
+				return { ok: false, code: 'UPLOAD_NOT_PENDING' };
+			}
+
+			try {
+				const part = await dependencies.localPartUploader?.uploadPart({
+					uploadAttemptId: sessionAudioUploadAttemptId(parsed.uploadAttemptId),
+					partNumber: parsed.partNumber,
+					uploadToken: parsed.uploadToken,
+					sizeBytes: parsed.sizeBytes
+				});
+
+				return part === undefined
+					? { ok: false, code: 'INCOMPLETE_MULTIPART_UPLOAD' }
+					: { ok: true, part };
+			} catch {
+				return { ok: false, code: 'INCOMPLETE_MULTIPART_UPLOAD' };
+			}
 		},
 		completeSessionAudioUpload: async (input) => {
 			const parsed = parseCompleteInput(input);
@@ -476,6 +545,35 @@ function parseCompleteInput(input: unknown): {
 	return {
 		...attempt,
 		completedParts
+	};
+}
+
+function parseLocalUploadPartInput(input: unknown): {
+	campaignId: string;
+	sessionId: string;
+	uploadAttemptId: string;
+	partNumber: number;
+	uploadToken: string;
+	sizeBytes: number;
+} | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const attempt = parseUploadAttemptInput(input);
+	const partNumber = positiveSafeInteger(input.partNumber);
+	const uploadToken = nonEmptyString(input.uploadToken);
+	const sizeBytes = nonNegativeSafeInteger(input.sizeBytes);
+
+	if (attempt === null || partNumber === null || uploadToken === null || sizeBytes === null) {
+		return null;
+	}
+
+	return {
+		...attempt,
+		partNumber,
+		uploadToken,
+		sizeBytes
 	};
 }
 

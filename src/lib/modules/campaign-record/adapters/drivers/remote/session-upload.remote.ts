@@ -1,12 +1,14 @@
 import { command, getRequestEvent, query } from '$app/server';
 
 import { getAuthenticatedCallerFromEvent } from '$lib/server/auth/fake-local';
-import { getCampaignRecordServiceApi } from '$lib/server/modules/campaign-record/wiring';
+import { getCampaignRecordUploadRuntime } from '$lib/server/modules/campaign-record/wiring';
 
 import { createCampaignRecordUploadRemoteHandlers } from './session-upload.adapter';
 
+const runtime = getCampaignRecordUploadRuntime();
 const defaultHandlers = createCampaignRecordUploadRemoteHandlers({
-	campaignRecord: getCampaignRecordServiceApi(),
+	campaignRecord: runtime.campaignRecord,
+	localPartUploader: runtime.localObjectStorage,
 	getCaller: () => getAuthenticatedCallerFromEvent(getRequestEvent())
 });
 
@@ -16,6 +18,10 @@ export const initiateSessionAudioUpload = command('unchecked', (input: unknown) 
 
 export const completeSessionAudioUpload = command('unchecked', (input: unknown) =>
 	defaultHandlers.completeSessionAudioUpload(input)
+);
+
+export const uploadLocalSessionAudioPart = command('unchecked', (input: unknown) =>
+	defaultHandlers.uploadLocalSessionAudioPart(input)
 );
 
 export const abortSessionAudioUpload = command('unchecked', (input: unknown) =>

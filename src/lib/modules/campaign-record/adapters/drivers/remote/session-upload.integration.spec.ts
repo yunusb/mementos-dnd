@@ -20,7 +20,8 @@ import {
 	abortSessionAudioUpload,
 	completeSessionAudioUpload,
 	initiateSessionAudioUpload,
-	readSessionAudioUploadState
+	readSessionAudioUploadState,
+	uploadLocalSessionAudioPart
 } from './session-upload.remote';
 
 describe('Campaign Record upload remote driver adapter', () => {
@@ -28,6 +29,7 @@ describe('Campaign Record upload remote driver adapter', () => {
 		expect.hasAssertions();
 
 		expect(remoteTypeOf(initiateSessionAudioUpload)).toBe('command');
+		expect(remoteTypeOf(uploadLocalSessionAudioPart)).toBe('command');
 		expect(remoteTypeOf(completeSessionAudioUpload)).toBe('command');
 		expect(remoteTypeOf(abortSessionAudioUpload)).toBe('command');
 		expect(remoteTypeOf(readSessionAudioUploadState)).toBe('query');
@@ -93,16 +95,25 @@ describe('Campaign Record upload remote driver adapter', () => {
 		expect(JSON.stringify(initiated)).not.toMatch(/https?:\/\//);
 		expect(JSON.stringify(initiated)).not.toContain('private/raw-audio');
 
-		const completedParts = await Promise.all(
+		const uploadedPartResults = await Promise.all(
 			initiated.uploadInstructions.parts.map((part) =>
-				storage.uploadPart({
-					uploadAttemptId: sessionAudioUploadAttemptId(initiated.upload.uploadAttemptId),
+				handlers.uploadLocalSessionAudioPart({
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId,
+					uploadAttemptId: initiated.upload.uploadAttemptId,
 					partNumber: part.partNumber,
 					uploadToken: part.uploadToken,
 					sizeBytes: 10_000_000
 				})
 			)
 		);
+		const completedParts = uploadedPartResults.map((result) => {
+			expect(result.ok).toBe(true);
+			if (!result.ok) {
+				throw new Error(`Expected local part upload to succeed with ${result.code}`);
+			}
+			return result.part;
+		});
 		const completed = await handlers.completeSessionAudioUpload({
 			campaignId: ids.campaignId,
 			sessionId: ids.sessionId,
@@ -381,6 +392,7 @@ function createHandlers(input: {
 	};
 	const handlers = createCampaignRecordUploadRemoteHandlers({
 		campaignRecord: createFakeUs002CampaignRecordServiceApi(serviceOptions),
+		localPartUploader: storage,
 		getCaller: input.getCaller
 	});
 
