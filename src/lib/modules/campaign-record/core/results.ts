@@ -1,5 +1,7 @@
+import type { SessionAudioUploadRejectionReason, SessionAudioUploadState } from './domain/entities';
 import type {
 	CampaignSessionView,
+	MultipartUploadInstructionsView,
 	OfficialPublishedSessionRecordSummaryView,
 	VisibleCampaignSessionView
 } from './views';
@@ -41,7 +43,52 @@ export type ReadLatestPublishedSessionRecordResult =
 	| ReadLatestPublishedSessionRecordSuccessResult
 	| CampaignRecordAccessDeniedResult;
 
+export interface SessionAudioUploadFailureResult {
+	ok: false;
+	reason: SessionAudioUploadRejectionReason;
+}
+
+export interface InitiateSessionAudioUploadSuccessResult {
+	ok: true;
+	upload: SessionAudioUploadState;
+	uploadInstructions: MultipartUploadInstructionsView;
+}
+
+export type InitiateSessionAudioUploadResult =
+	| InitiateSessionAudioUploadSuccessResult
+	| SessionAudioUploadFailureResult
+	| CampaignRecordAccessDeniedResult;
+
+export interface CompleteSessionAudioUploadSuccessResult {
+	ok: true;
+	upload: SessionAudioUploadState;
+}
+
+export type CompleteSessionAudioUploadResult =
+	| CompleteSessionAudioUploadSuccessResult
+	| SessionAudioUploadFailureResult
+	| CampaignRecordAccessDeniedResult;
+
+export type AbortSessionAudioUploadResult =
+	| CompleteSessionAudioUploadSuccessResult
+	| SessionAudioUploadFailureResult
+	| CampaignRecordAccessDeniedResult;
+
+export interface ReadSessionAudioUploadStateSuccessResult {
+	ok: true;
+	upload: SessionAudioUploadState;
+}
+
+export type ReadSessionAudioUploadStateResult =
+	| ReadSessionAudioUploadStateSuccessResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
 export type CampaignRecordResult =
 	| OpenCampaignSessionResult
 	| ListVisibleCampaignSessionsResult
-	| ReadLatestPublishedSessionRecordResult;
+	| ReadLatestPublishedSessionRecordResult
+	| InitiateSessionAudioUploadResult
+	| CompleteSessionAudioUploadResult
+	| AbortSessionAudioUploadResult
+	| ReadSessionAudioUploadStateResult;

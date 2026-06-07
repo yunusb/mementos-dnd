@@ -1,23 +1,66 @@
 import type { CampaignRecordServiceApi } from './api';
-import type { CampaignRecordMaterial, PublishedSessionRecord } from './domain/entities';
+import type {
+	CampaignRecordMaterial,
+	CampaignRecordUploadActor,
+	PendingMultipartSessionAudioUpload,
+	PublishedSessionRecord,
+	RetainedRawAudioReference,
+	SessionAudioFileCandidate,
+	SessionAudioUploadRejectionReason,
+	SessionAudioUploadState,
+	UploadedSessionAudioUpload
+} from './domain/entities';
 import { campaignMaterial } from './domain/entities';
+import type {
+	AbortSessionAudioUploadCommand,
+	CompleteSessionAudioUploadCommand,
+	InitiateSessionAudioUploadCommand
+} from './commands';
 import type {
 	ListVisibleCampaignSessionsQuery,
 	OpenCampaignSessionQuery,
-	ReadLatestPublishedSessionRecordQuery
+	ReadLatestPublishedSessionRecordQuery,
+	ReadSessionAudioUploadStateQuery
 } from './queries';
 import type {
+	AbortSessionAudioUploadResult,
 	CampaignRecordAccessDeniedResult,
+	CompleteSessionAudioUploadResult,
+	InitiateSessionAudioUploadResult,
 	ListVisibleCampaignSessionsResult,
 	OpenCampaignSessionResult,
-	ReadLatestPublishedSessionRecordResult
+	ReadLatestPublishedSessionRecordResult,
+	ReadSessionAudioUploadStateResult,
+	SessionAudioUploadFailureResult
 } from './results';
-import type { CampaignRecordAccessDeniedDecision, CampaignRecordSpi } from './spi';
-import { denyAllCampaignRecordSpi, noopCampaignRecordObservabilityPort } from './spi';
+import type {
+	CampaignRecordAccessDeniedDecision,
+	CampaignRecordAccessDecision,
+	CampaignRecordSpi,
+	ClockPort,
+	MultipartObjectStoragePort,
+	SessionAudioUploadRepository
+} from './spi';
+import {
+	denyAllCampaignRecordSpi,
+	deterministicCampaignRecordIdPort,
+	emptySessionAudioUploadRepository,
+	noopCampaignRecordObservabilityPort,
+	noopCampaignRecordUploadObservabilityPort,
+	noopSessionProcessingStartPort,
+	systemClock,
+	unavailableMediaValidationPort,
+	unavailableMultipartObjectStoragePort,
+	zeroAcceptedUploadCounter
+} from './spi';
 import type {
 	CampaignSessionMaterialView,
 	OfficialPublishedSessionRecordSummaryView
 } from './views';
+
+const maxAudioFileSizeBytes = 1_073_741_824;
+const maxAudioDurationSeconds = 21_600;
+const maxAcceptedUploadsPerUserPerCampaign = 3;
 
 export function createCampaignRecordServiceApi(
 	spi: CampaignRecordSpi = denyAllCampaignRecordSpi
@@ -25,7 +68,11 @@ export function createCampaignRecordServiceApi(
 	return {
 		openCampaignSession: async (query) => openCampaignSession(spi, query),
 		listVisibleCampaignSessions: async (query) => listVisibleCampaignSessions(spi, query),
-		readLatestPublishedSessionRecord: async (query) => readLatestPublishedSessionRecord(spi, query)
+		readLatestPublishedSessionRecord: async (query) => readLatestPublishedSessionRecord(spi, query),
+		initiateSessionAudioUpload: async (command) => initiateSessionAudioUpload(spi, command),
+		completeSessionAudioUpload: async (command) => completeSessionAudioUpload(spi, command),
+		abortSessionAudioUpload: async (command) => abortSessionAudioUpload(spi, command),
+		readSessionAudioUploadState: async (query) => readSessionAudioUploadState(spi, query)
 	};
 }
 
@@ -151,6 +198,276 @@ async function readLatestPublishedSessionRecord(
 	};
 }
 
+async function initiateSessionAudioUpload(
+	spi: CampaignRecordSpi,
+	command: InitiateSessionAudioUploadCommand
+): Promise<InitiateSessionAudioUploadResult> {
+	const decision = await authorizeSessionUpload(
+		spi,
+		command.actor,
+		command.campaignId,
+		command.sessionId
+	);
+
+	if (!decision.allowed) {
+		await recordUploadAccessDenied(spi, command, decision);
+		return accessDeniedResult(decision);
+	}
+
+	const actorPersonId = command.actor.person?.personId;
+	if (actorPersonId === undefined) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+
+	const invalidReason = validateAudioFileCandidate(command.file);
+	if (invalidReason !== null) {
+		return uploadFailure(invalidReason);
+	}
+
+	const clock = spi.clock ?? systemClock;
+	const uploadAttemptId = (
+		spi.ids ?? deterministicCampaignRecordIdPort
+	).nextSessionAudioUploadAttemptId();
+	const initiatedAt = clock.now();
+	const upload: PendingMultipartSessionAudioUpload = {
+		state: 'pending_multipart_upload',
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		uploadAttemptId,
+		file: { ...command.file },
+		initiatedBy: actorPersonId,
+		initiatedAt
+	};
+
+	await uploadRepository(spi).createPendingUpload(upload);
+	const uploadInstructions = await objectStorage(spi).initiateMultipartUpload({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		uploadAttemptId,
+		file: { ...command.file },
+		initiatedAt
+	});
+
+	return {
+		ok: true,
+		upload,
+		uploadInstructions: {
+			uploadAttemptId: uploadInstructions.uploadAttemptId,
+			parts: uploadInstructions.parts.map((part) => ({ ...part })),
+			expiresAt: uploadInstructions.expiresAt
+		}
+	};
+}
+
+async function completeSessionAudioUpload(
+	spi: CampaignRecordSpi,
+	command: CompleteSessionAudioUploadCommand
+): Promise<CompleteSessionAudioUploadResult> {
+	const decision = await authorizeSessionUpload(
+		spi,
+		command.actor,
+		command.campaignId,
+		command.sessionId
+	);
+
+	if (!decision.allowed) {
+		await recordUploadAccessDenied(spi, command, decision);
+		return accessDeniedResult(decision);
+	}
+
+	const existing = await getUploadAttempt(spi, command);
+	if (existing === null) {
+		return uploadFailure('upload_attempt_not_found');
+	}
+
+	if (existing.state === 'aborted') {
+		return uploadFailure('upload_aborted');
+	}
+
+	if (existing.state !== 'pending_multipart_upload') {
+		return uploadFailure('upload_not_pending');
+	}
+
+	const guardrailFailure = await checkAcceptedUploadGuardrail(
+		spi,
+		command.actor,
+		command.campaignId
+	);
+	if (guardrailFailure !== null) {
+		const rejected = rejectUpload(existing, guardrailFailure, spi.clock ?? systemClock);
+		await uploadRepository(spi).markUploadRejected(rejected);
+		return uploadFailure(guardrailFailure);
+	}
+
+	const completed = await objectStorage(spi).completeMultipartUpload({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		uploadAttemptId: command.uploadAttemptId,
+		completedParts: command.completedParts
+	});
+
+	if (!completed.ok) {
+		return uploadFailure(completed.reason);
+	}
+
+	const validation = await (
+		spi.mediaValidation ?? unavailableMediaValidationPort
+	).validateRetainedAudio({
+		retainedObject: completed.retainedObject,
+		expectedFile: existing.file
+	});
+
+	if (!validation.ok) {
+		const failed = failUploadValidation(existing, validation.reason, spi.clock ?? systemClock);
+		await uploadRepository(spi).markUploadFailedValidation(failed);
+		return uploadFailure(validation.reason);
+	}
+
+	if (validation.metadata.durationSeconds > maxAudioDurationSeconds) {
+		const failed = failUploadValidation(existing, 'duration_too_long', spi.clock ?? systemClock);
+		await uploadRepository(spi).markUploadFailedValidation(failed);
+		return uploadFailure('duration_too_long');
+	}
+
+	if (validation.metadata.sizeBytes > maxAudioFileSizeBytes) {
+		const failed = failUploadValidation(existing, 'file_too_large', spi.clock ?? systemClock);
+		await uploadRepository(spi).markUploadFailedValidation(failed);
+		return uploadFailure('file_too_large');
+	}
+
+	const actorPersonId = command.actor.person?.personId;
+	if (actorPersonId === undefined) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+
+	const rawAudio: RetainedRawAudioReference = {
+		...completed.retainedObject,
+		contentType: validation.metadata.contentType,
+		sizeBytes: validation.metadata.sizeBytes,
+		durationSeconds: validation.metadata.durationSeconds
+	};
+	const upload: UploadedSessionAudioUpload = {
+		state: 'uploaded',
+		campaignId: existing.campaignId,
+		sessionId: existing.sessionId,
+		uploadAttemptId: existing.uploadAttemptId,
+		file: existing.file,
+		rawAudio,
+		uploadedBy: actorPersonId,
+		uploadedAt: (spi.clock ?? systemClock).now()
+	};
+
+	await uploadRepository(spi).markUploadAccepted(upload);
+	await (spi.sessionProcessing ?? noopSessionProcessingStartPort).startProcessing(upload);
+
+	return {
+		ok: true,
+		upload
+	};
+}
+
+async function abortSessionAudioUpload(
+	spi: CampaignRecordSpi,
+	command: AbortSessionAudioUploadCommand
+): Promise<AbortSessionAudioUploadResult> {
+	const decision = await authorizeSessionUpload(
+		spi,
+		command.actor,
+		command.campaignId,
+		command.sessionId
+	);
+
+	if (!decision.allowed) {
+		await recordUploadAccessDenied(spi, command, decision);
+		return accessDeniedResult(decision);
+	}
+
+	const existing = await getUploadAttempt(spi, command);
+	if (existing === null) {
+		return uploadFailure('upload_attempt_not_found');
+	}
+
+	if (existing.state === 'aborted') {
+		return {
+			ok: true,
+			upload: existing
+		};
+	}
+
+	if (existing.state !== 'pending_multipart_upload') {
+		return uploadFailure('upload_not_pending');
+	}
+
+	const actorPersonId = command.actor.person?.personId;
+	if (actorPersonId === undefined) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+
+	await objectStorage(spi).abortMultipartUpload({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		uploadAttemptId: command.uploadAttemptId
+	});
+
+	const aborted: SessionAudioUploadState = {
+		state: 'aborted',
+		campaignId: existing.campaignId,
+		sessionId: existing.sessionId,
+		uploadAttemptId: existing.uploadAttemptId,
+		file: existing.file,
+		abortedBy: actorPersonId,
+		abortedAt: (spi.clock ?? systemClock).now()
+	};
+
+	await uploadRepository(spi).markUploadAborted(aborted);
+
+	return {
+		ok: true,
+		upload: aborted
+	};
+}
+
+async function readSessionAudioUploadState(
+	spi: CampaignRecordSpi,
+	query: ReadSessionAudioUploadStateQuery
+): Promise<ReadSessionAudioUploadStateResult> {
+	const sessionDecision = await spi.access.authorizeSessionRead({
+		person: query.person,
+		campaignId: query.campaignId,
+		sessionId: query.sessionId,
+		action: 'read'
+	});
+
+	if (!sessionDecision.allowed) {
+		return accessDeniedResult(sessionDecision);
+	}
+
+	const upload = await uploadRepository(spi).getUploadAttempt(query);
+	if (upload === null) {
+		return {
+			ok: false,
+			reason: 'not_found'
+		};
+	}
+
+	return {
+		ok: true,
+		upload
+	};
+}
+
 async function recordSessionAccessDenied(
 	spi: CampaignRecordSpi,
 	query: OpenCampaignSessionQuery,
@@ -187,6 +504,27 @@ async function recordMaterialAccessDenied(
 	});
 }
 
+async function recordUploadAccessDenied(
+	spi: CampaignRecordSpi,
+	command:
+		| InitiateSessionAudioUploadCommand
+		| CompleteSessionAudioUploadCommand
+		| AbortSessionAudioUploadCommand,
+	decision: CampaignRecordAccessDeniedDecision
+): Promise<void> {
+	await (
+		spi.uploadObservability ?? noopCampaignRecordUploadObservabilityPort
+	).recordUploadAccessDenied({
+		personId: command.actor.person?.personId ?? null,
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		action: 'upload',
+		accessReason: decision.reason,
+		denialBehavior: decision.denialBehavior,
+		failureClass: 'authorization_denied'
+	});
+}
+
 function accessDeniedResult(
 	decision: CampaignRecordAccessDeniedDecision
 ): CampaignRecordAccessDeniedResult {
@@ -195,6 +533,159 @@ function accessDeniedResult(
 		reason: 'access_denied',
 		accessReason: decision.reason,
 		denialBehavior: decision.denialBehavior
+	};
+}
+
+function uploadFailure(reason: SessionAudioUploadRejectionReason): SessionAudioUploadFailureResult {
+	return {
+		ok: false,
+		reason
+	};
+}
+
+async function authorizeSessionUpload(
+	spi: CampaignRecordSpi,
+	actor: CampaignRecordUploadActor,
+	campaignId: InitiateSessionAudioUploadCommand['campaignId'],
+	sessionId: InitiateSessionAudioUploadCommand['sessionId']
+): Promise<CampaignRecordAccessDecision> {
+	return (
+		(await spi.access.authorizeSessionUpload?.({
+			person: actor.person,
+			campaignId,
+			sessionId,
+			action: 'upload'
+		})) ?? {
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		}
+	);
+}
+
+function uploadRepository(spi: CampaignRecordSpi): SessionAudioUploadRepository {
+	return spi.uploads ?? emptySessionAudioUploadRepository;
+}
+
+function objectStorage(spi: CampaignRecordSpi): MultipartObjectStoragePort {
+	return spi.objectStorage ?? unavailableMultipartObjectStoragePort;
+}
+
+async function getUploadAttempt(
+	spi: CampaignRecordSpi,
+	lookup: {
+		campaignId: InitiateSessionAudioUploadCommand['campaignId'];
+		sessionId: InitiateSessionAudioUploadCommand['sessionId'];
+		uploadAttemptId: CompleteSessionAudioUploadCommand['uploadAttemptId'];
+	}
+): Promise<SessionAudioUploadState | null> {
+	const upload = await uploadRepository(spi).getUploadAttempt(lookup);
+
+	if (
+		upload === null ||
+		upload.campaignId !== lookup.campaignId ||
+		upload.sessionId !== lookup.sessionId ||
+		upload.uploadAttemptId !== lookup.uploadAttemptId
+	) {
+		return null;
+	}
+
+	return upload;
+}
+
+function validateAudioFileCandidate(
+	file: SessionAudioFileCandidate
+): SessionAudioUploadRejectionReason | null {
+	if (file.sizeBytes > maxAudioFileSizeBytes) {
+		return 'file_too_large';
+	}
+
+	if (file.partCount < 1) {
+		return 'incomplete_multipart_upload';
+	}
+
+	if (!isAcceptedAudioFormat(file)) {
+		return 'unsupported_format';
+	}
+
+	return null;
+}
+
+function isAcceptedAudioFormat(file: SessionAudioFileCandidate): boolean {
+	const fileName = file.fileName.toLowerCase();
+	const contentType = file.contentType.toLowerCase();
+
+	if (fileName.endsWith('.mp3')) {
+		return contentType === 'audio/mpeg' || contentType === 'audio/mp3';
+	}
+
+	if (fileName.endsWith('.m4a') || fileName.endsWith('.mp4')) {
+		return contentType === 'audio/mp4' || contentType === 'audio/x-m4a';
+	}
+
+	if (fileName.endsWith('.webm')) {
+		return contentType === 'audio/webm';
+	}
+
+	if (fileName.endsWith('.ogg') || fileName.endsWith('.opus')) {
+		return contentType === 'audio/ogg' || contentType === 'audio/opus';
+	}
+
+	return false;
+}
+
+async function checkAcceptedUploadGuardrail(
+	spi: CampaignRecordSpi,
+	actor: CampaignRecordUploadActor,
+	campaignId: InitiateSessionAudioUploadCommand['campaignId']
+): Promise<'upload_limit_exceeded' | null> {
+	if (actor.uploadLimitExempt) {
+		return null;
+	}
+
+	if (actor.person === null) {
+		return null;
+	}
+
+	const acceptedCount = await (
+		spi.acceptedUploads ?? zeroAcceptedUploadCounter
+	).countAcceptedUploads({
+		personId: actor.person.personId,
+		campaignId
+	});
+
+	return acceptedCount >= maxAcceptedUploadsPerUserPerCampaign ? 'upload_limit_exceeded' : null;
+}
+
+function rejectUpload(
+	upload: PendingMultipartSessionAudioUpload,
+	rejectionReason: SessionAudioUploadRejectionReason,
+	clock: ClockPort
+): SessionAudioUploadState {
+	return {
+		state: 'rejected',
+		campaignId: upload.campaignId,
+		sessionId: upload.sessionId,
+		uploadAttemptId: upload.uploadAttemptId,
+		file: upload.file,
+		rejectionReason,
+		rejectedAt: clock.now()
+	};
+}
+
+function failUploadValidation(
+	upload: PendingMultipartSessionAudioUpload,
+	validationFailureReason: SessionAudioUploadRejectionReason,
+	clock: ClockPort
+): SessionAudioUploadState {
+	return {
+		state: 'failed_validation',
+		campaignId: upload.campaignId,
+		sessionId: upload.sessionId,
+		uploadAttemptId: upload.uploadAttemptId,
+		file: upload.file,
+		validationFailureReason,
+		failedAt: clock.now()
 	};
 }
 

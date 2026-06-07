@@ -17,14 +17,14 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-07.
 - Verdict: ready for implementation.
-- Latest completed task: none for US-002.
-- Next implementation task: `US002-T001`.
+- Latest completed task: `US002-T001`.
+- Next implementation task: `US002-T002`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US002-T001 | Define Campaign Record upload core contracts and policy | tdd | Planned | US-001 | core/application tests |
+| US002-T001 | Define Campaign Record upload core contracts and policy | tdd | Completed | US-001 | core/application tests |
 | US002-T002 | Add upload persistence, guardrail, and operational records | Persistence adapter implementation | Planned | US002-T001 | migration and repository integration tests |
 | US002-T003 | Add private multipart object-storage and media-validation adapters | Storage adapter implementation | Planned | US002-T001 | fake adapter contract and integration tests |
 | US002-T004 | Expose US-002 remote functions and server wiring | sveltekit | Planned | US002-T001, US002-T002, US002-T003 | remote-function adapter integration tests |
@@ -63,13 +63,14 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 - Real R2 multipart signing mechanics and real media probing technology remain adapter-owned implementation details and should not leak into core contracts.
 - Admin/billing-exempt guardrail input must stay app-owned and must not introduce WorkOS-specific types into the core.
 
-**Recommended next step:** Start `US002-T001` with TDD, then review, hand off, commit, and clean runtime/artifacts before advancing to `US002-T002`.
+**Historical recommended next step:** Start `US002-T001` with TDD, then review, hand off, commit, and clean runtime/artifacts before advancing to `US002-T002`.
+`US002-T001` is now complete; the current next step is recorded in the final Recommended Next Step section.
 
 ## Tasks
 
 ### US002-T001 - Define Campaign Record Upload Core Contracts and Policy
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-002
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -119,6 +120,31 @@ Define the Campaign Record service API, commands/results, value objects, policy,
 **Definition of Done:**
 - Campaign Record has stable framework-free upload commands/results, policies, and SPIs for later adapters.
 - Tests prove acceptance, rejection, guardrail, admin exemption, and processing-start conditions without infrastructure.
+
+**Implementation Result (2026-06-07):**
+- Added Campaign Record core upload commands/results for initiate, complete, abort, and read-state service API operations.
+- Added upload lifecycle/value types for pending multipart upload, uploaded, rejected, aborted, and failed-validation states.
+- Added core-owned SPIs for upload authorization, upload attempt persistence, multipart object storage, media validation, accepted-upload counting, Session Processing start, upload observability, clock, and IDs.
+- Enforced compressed audio metadata constraints in core policy: `mp3`, `m4a/mp4 audio`, `webm`, and `ogg/opus`; `wav`/unknown formats rejected; max file size 1 GB; media validation enforces max 6 hours.
+- Enforced non-admin accepted-upload guardrail at completion time: count is checked before multipart completion; admin/billing-exempt actors bypass it.
+- Ensured `Uploaded` is reached only after authorization, pending attempt lookup, guardrail allowance, multipart completion, media validation, retained private raw-audio reference creation, accepted-state persistence, and processing-start dispatch.
+
+**TDD Evidence (2026-06-07):**
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/upload.service.spec.ts` failed with 9 failing tests because `service.initiateSessionAudioUpload` did not exist.
+- Green: after adding core contracts/service behavior, `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts src/lib/modules/campaign-record/core/upload.service.spec.ts` passed with 30 tests.
+- Refactor: tightened upload observability into a separate SPI and restricted the Session Processing start SPI to uploaded states only; focused tests stayed green.
+
+**Validation Evidence (2026-06-07):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts src/lib/modules/campaign-record/core/upload.service.spec.ts` (30 tests).
+- Passed: `npm run test:coverage` (42 tests; statements 87.78%, branches 78.06%, functions 81.52%, lines 87.78%).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+- Cleanup: generated `coverage/` was removed after validation.
+
+**Implementation Review (2026-06-07):**
+- Verdict: Pass.
+- Scope: changes are limited to Campaign Record framework-free core contracts/service behavior and core tests; no Drizzle schema, R2 adapter, remote function, UI, or processing job implementation was started.
+- Boundaries: core imports no SvelteKit, `$lib/server/**`, Drizzle, Cloudflare bindings, provider SDKs, or UI/shadcn modules; `npm run check:boundaries` passed.
+- Risk: real R2 multipart signing and real media probing remain adapter-owned details for `US002-T003`; persistence and durable guardrail records remain `US002-T002`.
 
 **Risks / Assumptions:**
 - Media duration validation will be implemented behind an SPI; exact probing technology belongs to an adapter task.
@@ -414,4 +440,4 @@ Prove US-002 end to end and preserve security/operational evidence before moving
 
 ## Recommended Next Step
 
-Start `US002-T001` with TDD. After completion, run a focused implementation review, record handoff evidence, commit, and clean runtime/artifacts before advancing to `US002-T002`.
+Start `US002-T002` with pragmatic TDD/contract tests for persistence adapters, guardrail durability, and redacted upload operational records.

@@ -1,5 +1,9 @@
 import type { AuthenticatedPerson } from './domain/entities';
-import type { CampaignId, CampaignSessionId } from './domain/value-objects';
+import type {
+	CampaignId,
+	CampaignSessionId,
+	SessionAudioUploadAttemptId
+} from './domain/value-objects';
 
 export interface OpenCampaignSessionQuery {
 	person: AuthenticatedPerson | null;
@@ -18,7 +22,15 @@ export interface ReadLatestPublishedSessionRecordQuery {
 	sessionId: CampaignSessionId;
 }
 
+export interface ReadSessionAudioUploadStateQuery {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	uploadAttemptId: SessionAudioUploadAttemptId;
+}
+
 export type CampaignRecordQuery =
 	| OpenCampaignSessionQuery
 	| ListVisibleCampaignSessionsQuery
-	| ReadLatestPublishedSessionRecordQuery;
+	| ReadLatestPublishedSessionRecordQuery
+	| ReadSessionAudioUploadStateQuery;

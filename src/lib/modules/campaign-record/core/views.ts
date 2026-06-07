@@ -5,6 +5,7 @@ import type {
 	PublishedSessionRecordId
 } from './domain/value-objects';
 import type { RawAudioPrivateReference } from './domain/entities';
+import type { SessionAudioUploadAttemptId } from './domain/value-objects';
 
 export interface RawAudioMaterialView {
 	materialType: 'raw_audio';
@@ -66,8 +67,21 @@ export interface VisibleCampaignSessionView {
 	latestPublishedRecord: OfficialPublishedSessionRecordSummaryView | null;
 }
 
+export interface MultipartUploadPartInstructionView {
+	partNumber: number;
+	uploadToken: string;
+	expiresAt: string;
+}
+
+export interface MultipartUploadInstructionsView {
+	uploadAttemptId: SessionAudioUploadAttemptId;
+	parts: MultipartUploadPartInstructionView[];
+	expiresAt: string;
+}
+
 export type CampaignRecordView =
 	| CampaignSessionView
 	| CampaignSessionMaterialView
 	| VisibleCampaignSessionView
-	| OfficialPublishedSessionRecordSummaryView;
+	| OfficialPublishedSessionRecordSummaryView
+	| MultipartUploadInstructionsView;

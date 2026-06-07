@@ -7,6 +7,7 @@ type Brand<TName extends string, TValue extends string | number = string> = TVal
 export type AuthenticatedPersonId = Brand<'AuthenticatedPersonId'>;
 export type CampaignId = Brand<'CampaignId'>;
 export type CampaignSessionId = Brand<'CampaignSessionId'>;
+export type SessionAudioUploadAttemptId = Brand<'SessionAudioUploadAttemptId'>;
 export type PublishedSessionRecordId = Brand<'PublishedSessionRecordId'>;
 export type CampaignRecordVersionNumber = Brand<'CampaignRecordVersionNumber', number>;
 
@@ -32,6 +33,10 @@ export function campaignSessionId(value: string): CampaignSessionId {
 	return nonEmptyIdentifier('campaignSessionId', value);
 }
 
+export function sessionAudioUploadAttemptId(value: string): SessionAudioUploadAttemptId {
+	return nonEmptyIdentifier('sessionAudioUploadAttemptId', value);
+}
+
 export function publishedSessionRecordId(value: string): PublishedSessionRecordId {
 	return nonEmptyIdentifier('publishedSessionRecordId', value);
 }
@@ -48,5 +53,6 @@ export type CampaignRecordValueObject =
 	| AuthenticatedPersonId
 	| CampaignId
 	| CampaignSessionId
+	| SessionAudioUploadAttemptId
 	| PublishedSessionRecordId
 	| CampaignRecordVersionNumber;
