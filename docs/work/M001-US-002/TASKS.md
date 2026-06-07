@@ -17,15 +17,15 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-07.
 - Verdict: ready for implementation.
-- Latest completed task: `US002-T001`.
-- Next implementation task: `US002-T002`.
+- Latest completed task: `US002-T002`.
+- Next implementation task: `US002-T003`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US002-T001 | Define Campaign Record upload core contracts and policy | tdd | Completed | US-001 | core/application tests |
-| US002-T002 | Add upload persistence, guardrail, and operational records | Persistence adapter implementation | Planned | US002-T001 | migration and repository integration tests |
+| US002-T002 | Add upload persistence, guardrail, and operational records | Persistence adapter implementation | Completed | US002-T001 | migration and repository integration tests |
 | US002-T003 | Add private multipart object-storage and media-validation adapters | Storage adapter implementation | Planned | US002-T001 | fake adapter contract and integration tests |
 | US002-T004 | Expose US-002 remote functions and server wiring | sveltekit | Planned | US002-T001, US002-T002, US002-T003 | remote-function adapter integration tests |
 | US002-T005 | Build minimal member-facing upload UI | sveltekit | Planned | US002-T004 | component/UI and Playwright smoke checks |
@@ -152,7 +152,7 @@ Define the Campaign Record service API, commands/results, value objects, policy,
 
 ### US002-T002 - Add Upload Persistence, Guardrail, and Operational Records
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-002
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Persistence adapter implementation
@@ -197,6 +197,32 @@ Persist upload attempts, retained raw-audio references, session upload state, ac
 **Definition of Done:**
 - US-002 core can run against persisted local records and fake adapters.
 - Migration and repository tests prove guardrail and `Uploaded` persistence semantics.
+
+**Implementation Result (2026-06-07):**
+- Added Campaign Record owned Drizzle schema and migration `0003_us002_uploads.sql` for upload attempts, retained raw-audio references, accepted-upload counts, and upload operational records.
+- Added `DrizzleSessionAudioUploadRepository` as a server-only driven adapter satisfying `SessionAudioUploadRepository` and `AcceptedUploadCounter`.
+- Persisted pending, rejected, failed-validation, aborted, and uploaded lifecycle states and mapped them back to core-owned upload contracts.
+- Made the accepted upload transition transactional across the uploaded attempt state, retained raw-audio reference, accepted-upload guardrail count, and accepted operational record.
+- Recorded redacted operational records for upload attempt creation, validation failure, accepted upload, abort, and guardrail denial. Operational records store identifiers, state, file metadata, duration where relevant, and failure class/reason, not private storage keys, object URLs, raw audio content, transcript content, or campaign-log content.
+- Kept storage, media probing, remote functions, UI, and processing queue behavior out of scope for later US-002 Tasks.
+
+**TDD Evidence (2026-06-07):**
+- Red: `npm run test:integration -- src/lib/server/modules/us002-upload-persistence.integration.spec.ts` failed because `$lib/server/modules/campaign-record/infra/repo-upload-drizzle` did not exist.
+- Green: after adding the migration, schema, and Drizzle upload repository, `npm run test:integration -- src/lib/server/modules/us002-upload-persistence.integration.spec.ts` passed with 5 tests.
+- Refactor: tightened fake media-validation typing and removed unused integration-test scaffolding after green; focused integration tests and full validation stayed green.
+
+**Validation Evidence (2026-06-07):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us002-upload-persistence.integration.spec.ts` (5 tests).
+- Passed: `npm run db:migrate:check` (US-001 persistence integration suite now also applies `0003_us002_uploads.sql`; 4 tests).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+- Coverage from `npm run validate`: statements/lines 87.78%, branches 78.06%, functions 81.52%.
+- Cleanup: generated `coverage/` was removed after validation; no dev server or preview process was left running.
+
+**Implementation Review (2026-06-07):**
+- Verdict: Pass.
+- Scope: changes are limited to Campaign Record persistence schema/migration, the server-only upload persistence adapter, migration test coverage, and integration tests for `US002-T002`; no object-storage adapter, media-probing adapter, SvelteKit remote function, UI, or queue worker work was started.
+- Boundaries: core remains framework-free and does not import Drizzle or `$lib/server/**`; the new Drizzle adapter lives under `$lib/server/modules/campaign-record/infra/**`; `npm run check:boundaries` passed.
+- Validation: pragmatic TDD was applied through adapter integration tests; migration, guardrail durability, admin exemption, rejected/non-counting attempts, accepted lifecycle persistence, processing-start compatibility, and operational-record redaction all have automated evidence.
 
 **Risks / Assumptions:**
 - Real local Postgres may not be available in every workspace; PGlite or equivalent deterministic Postgres-dialect checks may be used until local Postgres service is configured.
@@ -440,4 +466,4 @@ Prove US-002 end to end and preserve security/operational evidence before moving
 
 ## Recommended Next Step
 
-Start `US002-T002` with pragmatic TDD/contract tests for persistence adapters, guardrail durability, and redacted upload operational records.
+Start `US002-T003` with fake/local multipart object-storage and media-validation adapter contracts.

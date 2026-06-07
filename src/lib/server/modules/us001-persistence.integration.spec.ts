@@ -236,7 +236,8 @@ async function createMigratedDatabase() {
 	const db = drizzle(client, { schema });
 	const migrationFiles = [
 		'../db/migrations/0001_us001_access_materials.sql',
-		'../db/migrations/0002_campaign_record_access_denial_events.sql'
+		'../db/migrations/0002_campaign_record_access_denial_events.sql',
+		'../db/migrations/0003_us002_uploads.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

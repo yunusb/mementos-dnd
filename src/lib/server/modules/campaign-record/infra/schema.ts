@@ -23,6 +23,25 @@ export const campaignRecordAccessDenialTargetType = pgEnum(
 	['campaign_session', 'campaign_material']
 );
 
+export const campaignRecordUploadAttemptState = pgEnum('campaign_record_upload_attempt_state', [
+	'pending_multipart_upload',
+	'uploaded',
+	'rejected',
+	'aborted',
+	'failed_validation'
+]);
+
+export const campaignRecordUploadOperationalEventType = pgEnum(
+	'campaign_record_upload_operational_event_type',
+	[
+		'upload_attempt_created',
+		'upload_validation_failed',
+		'upload_accepted',
+		'upload_aborted',
+		'upload_guardrail_denied'
+	]
+);
+
 export const campaignRecordCampaigns = pgTable('campaign_record_campaigns', {
 	id: text('id').primaryKey(),
 	title: text('title').notNull(),
@@ -146,6 +165,123 @@ export const campaignRecordAccessDenialEvents = pgTable(
 	]
 );
 
+export const campaignRecordUploadAttempts = pgTable(
+	'campaign_record_upload_attempts',
+	{
+		id: text('id').primaryKey(),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		state: campaignRecordUploadAttemptState('state').notNull(),
+		fileName: text('file_name').notNull(),
+		contentType: text('content_type').notNull(),
+		sizeBytes: integer('size_bytes').notNull(),
+		partCount: integer('part_count').notNull(),
+		initiatedBy: text('initiated_by'),
+		initiatedAt: text('initiated_at'),
+		uploadedBy: text('uploaded_by'),
+		uploadedAt: text('uploaded_at'),
+		abortedBy: text('aborted_by'),
+		abortedAt: text('aborted_at'),
+		rejectionReason: text('rejection_reason'),
+		rejectedAt: text('rejected_at'),
+		validationFailureReason: text('validation_failure_reason'),
+		failedAt: text('failed_at'),
+		rawAudioReferenceId: text('raw_audio_reference_id'),
+		rawAudioStorageKey: text('raw_audio_storage_key'),
+		rawAudioFileName: text('raw_audio_file_name'),
+		rawAudioContentType: text('raw_audio_content_type'),
+		rawAudioSizeBytes: integer('raw_audio_size_bytes'),
+		rawAudioDurationSeconds: integer('raw_audio_duration_seconds'),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`),
+		updatedAt: text('updated_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		index('campaign_record_upload_attempts_by_session_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.createdAt
+		),
+		index('campaign_record_upload_attempts_by_state_idx').on(table.state, table.createdAt)
+	]
+);
+
+export const campaignRecordRetainedRawAudioReferences = pgTable(
+	'campaign_record_retained_raw_audio_references',
+	{
+		referenceId: text('reference_id').primaryKey(),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		uploadAttemptId: text('upload_attempt_id').notNull(),
+		storageKey: text('storage_key').notNull(),
+		fileName: text('file_name').notNull(),
+		contentType: text('content_type').notNull(),
+		sizeBytes: integer('size_bytes').notNull(),
+		durationSeconds: integer('duration_seconds'),
+		retainedAt: text('retained_at').notNull(),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		uniqueIndex('campaign_record_retained_raw_audio_upload_unique').on(table.uploadAttemptId),
+		index('campaign_record_retained_raw_audio_by_session_idx').on(table.campaignId, table.sessionId)
+	]
+);
+
+export const campaignRecordAcceptedUploads = pgTable(
+	'campaign_record_accepted_uploads',
+	{
+		uploadAttemptId: text('upload_attempt_id').primaryKey(),
+		personId: text('person_id').notNull(),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		rawAudioReferenceId: text('raw_audio_reference_id').notNull(),
+		acceptedAt: text('accepted_at').notNull(),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		index('campaign_record_accepted_uploads_by_person_campaign_idx').on(
+			table.personId,
+			table.campaignId,
+			table.acceptedAt
+		)
+	]
+);
+
+export const campaignRecordUploadOperationalRecords = pgTable(
+	'campaign_record_upload_operational_records',
+	{
+		id: text('id').primaryKey(),
+		eventType: campaignRecordUploadOperationalEventType('event_type').notNull(),
+		personId: text('person_id'),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		uploadAttemptId: text('upload_attempt_id').notNull(),
+		uploadState: campaignRecordUploadAttemptState('upload_state').notNull(),
+		fileName: text('file_name'),
+		contentType: text('content_type'),
+		sizeBytes: integer('size_bytes'),
+		durationSeconds: integer('duration_seconds'),
+		failureClass: text('failure_class'),
+		failureReason: text('failure_reason'),
+		createdAt: text('created_at').notNull()
+	},
+	(table) => [
+		index('campaign_record_upload_operational_by_attempt_idx').on(table.uploadAttemptId),
+		index('campaign_record_upload_operational_by_campaign_session_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.createdAt
+		)
+	]
+);
+
 export type CampaignRecordSessionRecord = typeof campaignRecordSessions.$inferSelect;
 export type CampaignRecordSessionMaterialRecord =
 	typeof campaignRecordSessionMaterials.$inferSelect;
@@ -153,3 +289,6 @@ export type CampaignRecordPublishedSessionRecord =
 	typeof campaignRecordPublishedSessionRecords.$inferSelect;
 export type CampaignRecordAccessDenialEventRecord =
 	typeof campaignRecordAccessDenialEvents.$inferSelect;
+export type CampaignRecordUploadAttemptRecord = typeof campaignRecordUploadAttempts.$inferSelect;
+export type CampaignRecordUploadOperationalRecord =
+	typeof campaignRecordUploadOperationalRecords.$inferSelect;
