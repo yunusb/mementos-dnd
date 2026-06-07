@@ -8,6 +8,7 @@ import type {
 	CampaignRecordAccessDecision,
 	CampaignRecordAccessPort,
 	CampaignSessionReadAuthorization,
+	CampaignSessionUploadAuthorization,
 	VisibleCampaignSessionsAuthorization
 } from '$lib/modules/campaign-record/core/spi';
 import type { MembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/api';
@@ -65,6 +66,20 @@ export class MembershipAndAccessCampaignRecordAccessPort implements CampaignReco
 			reason: decision.reason,
 			denialBehavior: decision.denialBehavior
 		};
+	}
+
+	async authorizeSessionUpload(
+		query: CampaignSessionUploadAuthorization
+	): Promise<CampaignRecordAccessDecision> {
+		return this.authorizeMaterialRead({
+			person: query.person,
+			material: {
+				campaignId: query.campaignId,
+				sessionId: query.sessionId,
+				materialType: 'raw_audio'
+			},
+			action: 'read'
+		});
 	}
 
 	async filterVisibleSessions(

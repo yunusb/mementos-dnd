@@ -17,8 +17,8 @@
 
 - Reviewed for product, architecture, validation, and lifecycle consistency on 2026-06-07.
 - Verdict: ready for implementation.
-- Latest completed task: `US002-T003`.
-- Next implementation task: `US002-T004`.
+- Latest completed task: `US002-T004`.
+- Next implementation task: `US002-T005`.
 
 ## Task Overview
 
@@ -27,7 +27,7 @@
 | US002-T001 | Define Campaign Record upload core contracts and policy | tdd | Completed | US-001 | core/application tests |
 | US002-T002 | Add upload persistence, guardrail, and operational records | Persistence adapter implementation | Completed | US002-T001 | migration and repository integration tests |
 | US002-T003 | Add private multipart object-storage and media-validation adapters | Storage adapter implementation | Completed | US002-T001 | fake adapter contract and integration tests |
-| US002-T004 | Expose US-002 remote functions and server wiring | sveltekit | Planned | US002-T001, US002-T002, US002-T003 | remote-function adapter integration tests |
+| US002-T004 | Expose US-002 remote functions and server wiring | sveltekit | Completed | US002-T001, US002-T002, US002-T003 | remote-function adapter integration tests |
 | US002-T005 | Build minimal member-facing upload UI | sveltekit | Planned | US002-T004 | component/UI and Playwright smoke checks |
 | US002-T006 | Add US-002 acceptance, security, observability, and cleanup validation | Validation and security evidence | Planned | US002-T002, US002-T003, US002-T004, US002-T005 | Playwright acceptance, redaction, guardrail, cleanup, boundary checks |
 
@@ -305,7 +305,7 @@ Provide driven adapters for multipart upload orchestration and media validation 
 
 ### US002-T004 - Expose US-002 Remote Functions and Server Wiring
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-002
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -354,6 +354,31 @@ Expose internal app upload reads/commands through SvelteKit remote functions tha
 **Definition of Done:**
 - UI has stable internal upload commands/reads for US-002.
 - Upload behavior remains enforced by core service APIs and driven adapters, not remote-function logic.
+
+**Implementation Result (2026-06-07):**
+- Added testable Campaign Record upload remote handlers plus SvelteKit remote exports for `initiateSessionAudioUpload`, `completeSessionAudioUpload`, `abortSessionAudioUpload`, and `readSessionAudioUploadState`.
+- Kept `.remote.ts` as a thin SvelteKit driver adapter: it uses remote `command` for mutations, remote `query` for state reads, extracts the fake/local caller through the existing auth seam, and calls server-only Campaign Record wiring.
+- Added transport validation and UI-safe result mapping for accepted uploads, invalid input, unsupported format, oversized file, over-duration media, incomplete multipart upload, upload-limit denial, access denial, not found, aborted upload, and non-pending upload states.
+- Added fake/local upload persistence, multipart storage, media validation, processing-start, clock, ID, and observability wiring for the US-002 service API.
+- Extended the Membership and Access backed Campaign Record authorization adapter to authorize session upload attempts without querying membership persistence directly.
+- Preserved raw-audio privacy at the remote boundary by omitting storage keys, object URLs, and raw audio content from UI-facing responses.
+
+**TDD Evidence (2026-06-07):**
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-upload.integration.spec.ts` failed during collection because the fake session upload repository/wiring did not exist yet.
+- Green: after adding remote handlers, SvelteKit remote exports, server wiring, and fake/local adapters, the focused integration command passed with 9 tests.
+- Refactor: split testable remote translation into `session-upload.adapter.ts`, kept `session-upload.remote.ts` limited to SvelteKit remote exports, and tightened fake accepted-upload counter keys before final validation.
+
+**Validation Evidence (2026-06-07):**
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-upload.integration.spec.ts` (9 tests).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, `build`).
+- Coverage in validation: 42 unit tests, statements/lines 87.78%, branches 78.06%, functions 81.52%.
+- Integration validation in `npm run validate`: 5 files, 30 tests.
+
+**Implementation Review (2026-06-07):**
+- No business upload policy was added to remote functions; acceptance, rejection, guardrail, and lifecycle behavior remain in the Campaign Record core service API.
+- Remote functions do not call Drizzle, R2, media validators, or persistence directly; those remain behind server-only wiring and driven adapters.
+- Core modules still avoid SvelteKit, server-only imports, provider SDKs, database rows, and transport DTOs.
+- The member-facing browser upload flow is intentionally not implemented here and remains the scope of `US002-T005`.
 
 **Risks / Assumptions:**
 - Remote function ergonomics for multipart/file flows may require a small app-owned upload instruction DTO rather than passing `File` objects through core.
@@ -491,4 +516,4 @@ Prove US-002 end to end and preserve security/operational evidence before moving
 
 ## Recommended Next Step
 
-Start `US002-T004` with SvelteKit remote functions and server wiring for US-002 upload initiation, completion, abort, and state reads.
+Start `US002-T005` with the minimal member-facing upload UI using the US-002 remote functions.

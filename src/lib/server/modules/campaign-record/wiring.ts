@@ -1,15 +1,42 @@
 import type { MembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/api';
 import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
 import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/core/service';
-import type { CampaignRecordObservabilityPort } from '$lib/modules/campaign-record/core/spi';
+import {
+	sessionAudioUploadAttemptId,
+	type SessionAudioUploadAttemptId
+} from '$lib/modules/campaign-record/core/domain/value-objects';
+import type { UploadedSessionAudioUpload } from '$lib/modules/campaign-record/core/domain/entities';
+import type {
+	CampaignRecordObservabilityPort,
+	CampaignRecordUploadObservabilityPort,
+	ClockPort,
+	MediaValidationPort,
+	MultipartObjectStoragePort,
+	SessionAudioUploadRepository,
+	SessionProcessingStartPort,
+	AcceptedUploadCounter
+} from '$lib/modules/campaign-record/core/spi';
 import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
 
 import { FakeCampaignSessionMaterialRepository } from './infra/fake-session-material-repository';
+import { FakeMediaValidationAdapter } from './infra/media-validation-fake';
 import { MembershipAndAccessCampaignRecordAccessPort } from './infra/membership-access-port';
+import { FakeLocalMultipartObjectStorageAdapter } from './infra/object-storage-fake';
+import { FakeSessionAudioUploadRepository } from './infra/fake-session-audio-upload-repository';
 
 export interface FakeUs001CampaignRecordServiceOptions {
 	membershipAndAccess?: MembershipAndAccessServiceApi;
 	observability?: CampaignRecordObservabilityPort;
+}
+
+export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001CampaignRecordServiceOptions {
+	uploadObservability?: CampaignRecordUploadObservabilityPort;
+	uploads?: SessionAudioUploadRepository & AcceptedUploadCounter;
+	objectStorage?: MultipartObjectStoragePort;
+	mediaValidation?: MediaValidationPort;
+	sessionProcessing?: SessionProcessingStartPort;
+	clock?: ClockPort;
+	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 }
 
 export function createFakeUs001CampaignRecordServiceApi(
@@ -31,12 +58,63 @@ export function createFakeUs001CampaignRecordServiceApi(
 	});
 }
 
+export class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
+	readonly starts: UploadedSessionAudioUpload[] = [];
+
+	async startProcessing(upload: UploadedSessionAudioUpload): Promise<void> {
+		this.starts.push(upload);
+	}
+}
+
+export function createFakeUs002CampaignRecordServiceApi(
+	options: FakeUs002CampaignRecordServiceOptions = {}
+): CampaignRecordServiceApi {
+	const membershipAndAccess =
+		options.membershipAndAccess ?? createFakeUs001MembershipAndAccessServiceApi();
+	const materials = FakeCampaignSessionMaterialRepository.withSeededSession({
+		campaignId: 'campaign-m001',
+		sessionId: 'session-001',
+		title: 'Session 1'
+	});
+	const uploads = options.uploads ?? new FakeSessionAudioUploadRepository();
+	const clock = options.clock ?? {
+		now: () => new Date().toISOString()
+	};
+
+	return createCampaignRecordServiceApi({
+		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
+		sessionMaterials: materials,
+		publishedRecords: materials,
+		observability: options.observability,
+		uploadObservability: options.uploadObservability,
+		uploads,
+		acceptedUploads: uploads,
+		objectStorage:
+			options.objectStorage ??
+			new FakeLocalMultipartObjectStorageAdapter({
+				now: clock.now
+			}),
+		mediaValidation: options.mediaValidation ?? new FakeMediaValidationAdapter(),
+		sessionProcessing: options.sessionProcessing ?? new FakeSessionProcessingStartPort(),
+		clock,
+		ids: {
+			nextSessionAudioUploadAttemptId: options.nextUploadAttemptId ?? createSequentialUploadId()
+		}
+	});
+}
+
 export function getCampaignRecordServiceApi(): CampaignRecordServiceApi {
-	return createFakeUs001CampaignRecordServiceApi();
+	return createFakeUs002CampaignRecordServiceApi();
 }
 
 export function createCampaignRecordWiring() {
 	return {
 		campaignRecord: getCampaignRecordServiceApi()
 	};
+}
+
+function createSequentialUploadId(): () => SessionAudioUploadAttemptId {
+	let nextId = 1;
+
+	return () => sessionAudioUploadAttemptId(`upload-attempt-${String(nextId++).padStart(3, '0')}`);
 }
