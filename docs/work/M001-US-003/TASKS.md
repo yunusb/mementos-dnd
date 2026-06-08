@@ -25,7 +25,8 @@
 - `US003-T004` completed on 2026-06-08.
 - `US003-T005` completed on 2026-06-08.
 - `US003-T006` completed on 2026-06-08.
-- Recommended next step: implement `US003-T007`.
+- `US003-T007` completed on 2026-06-08.
+- Recommended next step: run `task-breakdown` for `US-004`.
 
 ## Task Overview
 
@@ -37,7 +38,7 @@
 | US003-T004 | Add vocabulary-hints persistence adapters | Persistence adapter implementation | Completed | US003-T003 | Migration and adapter integration tests |
 | US003-T005 | Expose vocabulary-hints remote functions and server wiring | sveltekit | Completed | US003-T004 | Remote adapter integration tests, boundary checks |
 | US003-T006 | Build member-facing vocabulary-hints UI | sveltekit | Completed | US003-T005 | Component/browser tests, route markup audit |
-| US003-T007 | Add US-003 acceptance, security, and validation evidence | Validation and security evidence | Planned | US003-T006 | Playwright acceptance, redaction, full validation |
+| US003-T007 | Add US-003 acceptance, security, and validation evidence | Validation and security evidence | Completed | US003-T006 | Playwright acceptance, redaction, full validation |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -561,7 +562,7 @@ Provide a minimal invited-table-member UI for viewing, adding, editing, and remo
 
 ### US003-T007 - Add US-003 Acceptance, Security, and Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-003
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -621,7 +622,48 @@ Prove US-003 end to end and preserve completion evidence before moving to the ne
 **Risks / Assumptions:**
 - This task should not become a catch-all for missing feature work; if acceptance fails because earlier tasks are incomplete, route back to that implementation task.
 
+**Implementation Result (2026-06-08):**
+- Added focused remote-adapter security assertions proving non-members cannot list, add, edit, or remove campaign vocabulary hints through direct remote handlers.
+- Strengthened denied-response redaction checks so vocabulary-hints denial payloads do not include raw audio, transcript content, campaign-log content, published-record material identifiers, private storage references, URLs, or seeded private material text.
+- Confirmed Playwright coverage already proves invited-member empty/add/edit/remove flows, blank-input feedback, and non-member UI denial.
+- Confirmed vocabulary-hints access denial does not currently emit a dedicated observability event; observability redaction is therefore not applicable for US-003 beyond existing response/no-leak checks and US-001 access-denial operational-record coverage.
+
+**TDD / Validation Evidence (2026-06-08):**
+- TDD not applicable: this task added validation/security evidence and documentation only; no new product behavior or core/application behavior was implemented.
+- Passed: focused `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/vocabulary-hints.integration.spec.ts` with 8 tests.
+- Passed: `npm run db:migrate:check` with 4 tests.
+- Passed: `npm run validate:browser` (`test:component` found no component specs; `test:e2e` passed 11 tests).
+- Passed: route markup audit with `rg -n "class=|<div|<section|<form|<ul|<li|<button|<input" src/routes`; only the root favicon `<link>` was reported.
+- Passed: UI import leakage audit with `rg -n "\\$lib/components/(ui|campaign-record|common)" src/lib/modules src/lib/server`; no matches.
+- Passed: server/core leakage audit with `rg -n "\\$lib/server|Drizzle|Prisma|@sveltejs/kit|\\$app/server|\\$app/environment" src/lib/modules/*/core src/lib/components`; no matches.
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, and `build`).
+- `npm run validate` boundary coverage: 114 modules and 76 dependencies checked.
+- `npm run validate` integration coverage: 7 files, 43 tests.
+- `npm run validate` coverage: 50 unit tests; 87.65% statements/lines, 75.89% branches, and 81.51% functions.
+
+**Implementation / Validation Review:**
+- Verdict: Pass.
+- Traceability is complete for US-003 AC1 through core, persistence, remote, and browser evidence for adding campaign vocabulary hints.
+- Traceability is complete for US-003 AC2 through core, persistence, remote, and browser evidence for editing/removing saved campaign vocabulary hints.
+- Traceability is complete for US-003 AC3 through core and browser evidence that empty vocabulary hints leave the campaign usable.
+- Security/privacy: non-members are denied in UI and direct remote list/add/edit/remove paths; denied responses conceal resources and do not include private campaign material, provider, storage, URL, or seeded private content.
+- Boundaries: route files remain composition-only, shadcn UI stays in presentation components, core remains framework/server/provider free, and import-boundary validation passed.
+- Cleanup: generated `coverage/` and `test-results/` were removed before commit.
+
 ## Deferred Work
 
 - Feeding vocabulary hints into Session Processing prompts or provider-request snapshots remains deferred until the processing story that consumes hints.
 - Snapshot timing for processing use of hints remains a non-blocking open question in `docs/STATE.md`.
+
+## Critical Path
+
+1. US003-T001 and US003-T002 prepared the Svelte route/component structure for vocabulary hints.
+2. US003-T003 defined Campaign Record vocabulary-hints core contracts and access policy.
+3. US003-T004 persisted vocabulary hints through fake/local and Drizzle adapters.
+4. US003-T005 exposed vocabulary-hints remote driver adapters.
+5. US003-T006 added member-facing vocabulary-hints UI.
+6. US003-T007 proved US-003 with acceptance, security, redaction, route, boundary, migration, browser, coverage, integration, and build evidence.
+
+## Recommended Next Step
+
+US-003 is complete. Run `task-breakdown` for `US-004`, which consumes saved vocabulary hints during Session Processing.

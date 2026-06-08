@@ -157,6 +157,40 @@ describe('Campaign Record vocabulary-hints remote driver adapter', () => {
 		});
 	});
 
+	it('denies every non-member vocabulary-hints remote operation without leaking private materials', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const handlers = createHandlers({
+			getCaller: async () => ({ personId: 'person-non-member' })
+		});
+
+		const deniedResults = await Promise.all([
+			handlers.listCampaignVocabularyHints({ campaignId: ids.campaignId }),
+			handlers.addCampaignVocabularyHint({
+				campaignId: ids.campaignId,
+				text: 'Barovie'
+			}),
+			handlers.editCampaignVocabularyHint({
+				campaignId: ids.campaignId,
+				hintId: ids.firstHintId,
+				text: 'Comte Strahd von Zarovich'
+			}),
+			handlers.removeCampaignVocabularyHint({
+				campaignId: ids.campaignId,
+				hintId: ids.firstHintId
+			})
+		]);
+
+		expect(deniedResults).toStrictEqual([
+			accessDeniedForNonMember(),
+			accessDeniedForNonMember(),
+			accessDeniedForNonMember(),
+			accessDeniedForNonMember()
+		]);
+		expectNoPrivateCampaignMaterialLeak(deniedResults);
+	});
+
 	it('maps blank and missing-hint mutations to UI-safe failure codes', async () => {
 		expect.hasAssertions();
 
@@ -278,6 +312,31 @@ function createHandlers(input: {
 		}),
 		getCaller: input.getCaller
 	});
+}
+
+function accessDeniedForNonMember() {
+	return {
+		ok: false,
+		code: 'ACCESS_DENIED',
+		accessReason: 'not_campaign_member',
+		denialBehavior: 'conceal_resource'
+	} as const;
+}
+
+function expectNoPrivateCampaignMaterialLeak(value: unknown) {
+	const serialized = JSON.stringify(value);
+
+	expect(serialized).not.toContain('raw_audio');
+	expect(serialized).not.toContain('draft_transcript');
+	expect(serialized).not.toContain('draft_campaign_log');
+	expect(serialized).not.toContain('published_session_record');
+	expect(serialized).not.toContain('private/raw-audio');
+	expect(serialized).not.toContain('downloadUrl');
+	expect(serialized).not.toMatch(/https?:\/\//);
+	expect(serialized).not.toContain('raw audio bytes');
+	expect(serialized).not.toContain('A draft transcript for the table.');
+	expect(serialized).not.toContain('The party crossed the old bridge.');
+	expect(serialized).not.toContain('Latest official account.');
 }
 
 function createSequentialHintId() {
