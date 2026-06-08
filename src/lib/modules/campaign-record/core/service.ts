@@ -1,7 +1,9 @@
 import type { CampaignRecordServiceApi } from './api';
 import type {
+	AuthenticatedPerson,
 	CampaignRecordMaterial,
 	CampaignRecordUploadActor,
+	CampaignVocabularyHint,
 	PendingMultipartSessionAudioUpload,
 	PublishedSessionRecord,
 	RetainedRawAudioReference,
@@ -13,10 +15,14 @@ import type {
 import { campaignMaterial } from './domain/entities';
 import type {
 	AbortSessionAudioUploadCommand,
+	AddCampaignVocabularyHintCommand,
 	CompleteSessionAudioUploadCommand,
-	InitiateSessionAudioUploadCommand
+	EditCampaignVocabularyHintCommand,
+	InitiateSessionAudioUploadCommand,
+	RemoveCampaignVocabularyHintCommand
 } from './commands';
 import type {
+	ListCampaignVocabularyHintsQuery,
 	ListVisibleCampaignSessionsQuery,
 	OpenCampaignSessionQuery,
 	ReadLatestPublishedSessionRecordQuery,
@@ -24,11 +30,15 @@ import type {
 } from './queries';
 import type {
 	AbortSessionAudioUploadResult,
+	AddCampaignVocabularyHintResult,
 	CampaignRecordAccessDeniedResult,
 	CompleteSessionAudioUploadResult,
+	EditCampaignVocabularyHintResult,
 	InitiateSessionAudioUploadResult,
+	ListCampaignVocabularyHintsResult,
 	ListVisibleCampaignSessionsResult,
 	OpenCampaignSessionResult,
+	RemoveCampaignVocabularyHintResult,
 	ReadLatestPublishedSessionRecordResult,
 	ReadSessionAudioUploadStateResult,
 	SessionAudioUploadFailureResult
@@ -38,12 +48,14 @@ import type {
 	CampaignRecordAccessDecision,
 	CampaignRecordSpi,
 	ClockPort,
+	CampaignVocabularyHintRepository,
 	MultipartObjectStoragePort,
 	SessionAudioUploadRepository
 } from './spi';
 import {
 	denyAllCampaignRecordSpi,
 	deterministicCampaignRecordIdPort,
+	emptyCampaignVocabularyHintRepository,
 	emptySessionAudioUploadRepository,
 	noopCampaignRecordObservabilityPort,
 	noopCampaignRecordUploadObservabilityPort,
@@ -54,6 +66,7 @@ import {
 	zeroAcceptedUploadCounter
 } from './spi';
 import type {
+	CampaignVocabularyHintView,
 	CampaignSessionMaterialView,
 	OfficialPublishedSessionRecordSummaryView
 } from './views';
@@ -72,7 +85,11 @@ export function createCampaignRecordServiceApi(
 		initiateSessionAudioUpload: async (command) => initiateSessionAudioUpload(spi, command),
 		completeSessionAudioUpload: async (command) => completeSessionAudioUpload(spi, command),
 		abortSessionAudioUpload: async (command) => abortSessionAudioUpload(spi, command),
-		readSessionAudioUploadState: async (query) => readSessionAudioUploadState(spi, query)
+		readSessionAudioUploadState: async (query) => readSessionAudioUploadState(spi, query),
+		listCampaignVocabularyHints: async (query) => listCampaignVocabularyHints(spi, query),
+		addCampaignVocabularyHint: async (command) => addCampaignVocabularyHint(spi, command),
+		editCampaignVocabularyHint: async (command) => editCampaignVocabularyHint(spi, command),
+		removeCampaignVocabularyHint: async (command) => removeCampaignVocabularyHint(spi, command)
 	};
 }
 
@@ -468,6 +485,163 @@ async function readSessionAudioUploadState(
 	};
 }
 
+async function listCampaignVocabularyHints(
+	spi: CampaignRecordSpi,
+	query: ListCampaignVocabularyHintsQuery
+): Promise<ListCampaignVocabularyHintsResult> {
+	const decision = await authorizeCampaignVocabularyHints(spi, {
+		person: query.person,
+		campaignId: query.campaignId,
+		action: 'read'
+	});
+
+	if (!decision.allowed) {
+		return accessDeniedResult(decision);
+	}
+
+	const hints = await vocabularyHintRepository(spi).listCampaignVocabularyHints({
+		campaignId: query.campaignId
+	});
+
+	return {
+		ok: true,
+		hints: hints.map(toVocabularyHintView)
+	};
+}
+
+async function addCampaignVocabularyHint(
+	spi: CampaignRecordSpi,
+	command: AddCampaignVocabularyHintCommand
+): Promise<AddCampaignVocabularyHintResult> {
+	const decision = await authorizeCampaignVocabularyHints(spi, {
+		person: command.person,
+		campaignId: command.campaignId,
+		action: 'maintain'
+	});
+
+	if (!decision.allowed) {
+		return accessDeniedResult(decision);
+	}
+
+	const actorPersonId = authenticatedPersonIdOrDenied(command.person);
+	if (actorPersonId === null) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+
+	const text = normalizeVocabularyHintText(command.text);
+	if (text === null) {
+		return invalidVocabularyHintTextResult();
+	}
+
+	const now = (spi.clock ?? systemClock).now();
+	const hint: CampaignVocabularyHint = {
+		hintId: (spi.ids ?? deterministicCampaignRecordIdPort).nextCampaignVocabularyHintId(),
+		campaignId: command.campaignId,
+		text,
+		createdBy: actorPersonId,
+		createdAt: now,
+		updatedBy: actorPersonId,
+		updatedAt: now
+	};
+
+	await vocabularyHintRepository(spi).saveCampaignVocabularyHint(hint);
+
+	return {
+		ok: true,
+		hint: toVocabularyHintView(hint)
+	};
+}
+
+async function editCampaignVocabularyHint(
+	spi: CampaignRecordSpi,
+	command: EditCampaignVocabularyHintCommand
+): Promise<EditCampaignVocabularyHintResult> {
+	const decision = await authorizeCampaignVocabularyHints(spi, {
+		person: command.person,
+		campaignId: command.campaignId,
+		action: 'maintain'
+	});
+
+	if (!decision.allowed) {
+		return accessDeniedResult(decision);
+	}
+
+	const actorPersonId = authenticatedPersonIdOrDenied(command.person);
+	if (actorPersonId === null) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+
+	const text = normalizeVocabularyHintText(command.text);
+	if (text === null) {
+		return invalidVocabularyHintTextResult();
+	}
+
+	const existing = await vocabularyHintRepository(spi).getCampaignVocabularyHint({
+		campaignId: command.campaignId,
+		hintId: command.hintId
+	});
+
+	if (existing === null) {
+		return notFoundResult();
+	}
+
+	const updated: CampaignVocabularyHint = {
+		...existing,
+		text,
+		updatedBy: actorPersonId,
+		updatedAt: (spi.clock ?? systemClock).now()
+	};
+
+	await vocabularyHintRepository(spi).saveCampaignVocabularyHint(updated);
+
+	return {
+		ok: true,
+		hint: toVocabularyHintView(updated)
+	};
+}
+
+async function removeCampaignVocabularyHint(
+	spi: CampaignRecordSpi,
+	command: RemoveCampaignVocabularyHintCommand
+): Promise<RemoveCampaignVocabularyHintResult> {
+	const decision = await authorizeCampaignVocabularyHints(spi, {
+		person: command.person,
+		campaignId: command.campaignId,
+		action: 'maintain'
+	});
+
+	if (!decision.allowed) {
+		return accessDeniedResult(decision);
+	}
+
+	const existing = await vocabularyHintRepository(spi).getCampaignVocabularyHint({
+		campaignId: command.campaignId,
+		hintId: command.hintId
+	});
+
+	if (existing === null) {
+		return notFoundResult();
+	}
+
+	await vocabularyHintRepository(spi).deleteCampaignVocabularyHint({
+		campaignId: command.campaignId,
+		hintId: command.hintId
+	});
+
+	return {
+		ok: true,
+		hintId: command.hintId
+	};
+}
+
 async function recordSessionAccessDenied(
 	spi: CampaignRecordSpi,
 	query: OpenCampaignSessionQuery,
@@ -543,6 +717,20 @@ function uploadFailure(reason: SessionAudioUploadRejectionReason): SessionAudioU
 	};
 }
 
+function invalidVocabularyHintTextResult() {
+	return {
+		ok: false,
+		reason: 'invalid_hint_text'
+	} as const;
+}
+
+function notFoundResult() {
+	return {
+		ok: false,
+		reason: 'not_found'
+	} as const;
+}
+
 async function authorizeSessionUpload(
 	spi: CampaignRecordSpi,
 	actor: CampaignRecordUploadActor,
@@ -563,8 +751,25 @@ async function authorizeSessionUpload(
 	);
 }
 
+async function authorizeCampaignVocabularyHints(
+	spi: CampaignRecordSpi,
+	query: Parameters<NonNullable<CampaignRecordSpi['access']['authorizeCampaignVocabularyHints']>>[0]
+): Promise<CampaignRecordAccessDecision> {
+	return (
+		(await spi.access.authorizeCampaignVocabularyHints?.(query)) ?? {
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		}
+	);
+}
+
 function uploadRepository(spi: CampaignRecordSpi): SessionAudioUploadRepository {
 	return spi.uploads ?? emptySessionAudioUploadRepository;
+}
+
+function vocabularyHintRepository(spi: CampaignRecordSpi): CampaignVocabularyHintRepository {
+	return spi.vocabularyHints ?? emptyCampaignVocabularyHintRepository;
 }
 
 function objectStorage(spi: CampaignRecordSpi): MultipartObjectStoragePort {
@@ -741,4 +946,17 @@ function toRequiredOfficialPublishedRecordSummary(
 		publishedAt: record.publishedAt,
 		isOfficial: true
 	};
+}
+
+function toVocabularyHintView(hint: CampaignVocabularyHint): CampaignVocabularyHintView {
+	return { ...hint };
+}
+
+function normalizeVocabularyHintText(text: string): string | null {
+	const normalized = text.trim();
+	return normalized.length > 0 ? normalized : null;
+}
+
+function authenticatedPersonIdOrDenied(person: AuthenticatedPerson | null) {
+	return person?.personId ?? null;
 }

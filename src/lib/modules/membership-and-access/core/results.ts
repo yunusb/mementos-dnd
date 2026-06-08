@@ -1,7 +1,12 @@
 import type { CampaignSessionReference } from './domain/entities';
-import type { CampaignMaterialAccessDecision } from './domain/policies';
+import type {
+	CampaignMaterialAccessDecision,
+	CampaignScopedMaterialAccessDecision
+} from './domain/policies';
 
-export type AccessDecisionResult = CampaignMaterialAccessDecision;
+export type AccessDecisionResult =
+	| CampaignMaterialAccessDecision
+	| CampaignScopedMaterialAccessDecision;
 
 export interface VisibleCampaignSessionsResult {
 	visibleSessions: CampaignSessionReference[];

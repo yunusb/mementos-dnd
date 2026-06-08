@@ -1,9 +1,11 @@
 import type {
 	CampaignRecordVersionNumber,
 	CampaignId,
+	CampaignVocabularyHintId,
 	CampaignSessionId,
 	PublishedSessionRecordId
 } from './domain/value-objects';
+import type { AuthenticatedPersonId } from './domain/value-objects';
 import type { RawAudioPrivateReference } from './domain/entities';
 import type { SessionAudioUploadAttemptId } from './domain/value-objects';
 
@@ -67,6 +69,16 @@ export interface VisibleCampaignSessionView {
 	latestPublishedRecord: OfficialPublishedSessionRecordSummaryView | null;
 }
 
+export interface CampaignVocabularyHintView {
+	hintId: CampaignVocabularyHintId;
+	campaignId: CampaignId;
+	text: string;
+	createdBy: AuthenticatedPersonId;
+	createdAt: string;
+	updatedBy: AuthenticatedPersonId;
+	updatedAt: string;
+}
+
 export interface MultipartUploadPartInstructionView {
 	partNumber: number;
 	uploadToken: string;
@@ -83,5 +95,6 @@ export type CampaignRecordView =
 	| CampaignSessionView
 	| CampaignSessionMaterialView
 	| VisibleCampaignSessionView
+	| CampaignVocabularyHintView
 	| OfficialPublishedSessionRecordSummaryView
 	| MultipartUploadInstructionsView;

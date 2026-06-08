@@ -14,6 +14,7 @@ import {
 import {
 	authenticatedPersonId,
 	campaignId,
+	campaignVocabularyHintId,
 	campaignSessionId,
 	sessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
@@ -393,7 +394,8 @@ function createUploadService(input: {
 		clock: { now: () => '2026-06-07T12:00:00.000Z' },
 		ids: {
 			nextSessionAudioUploadAttemptId: () =>
-				input.idsPortValue ?? sessionAudioUploadAttemptId('upload-attempt-001')
+				input.idsPortValue ?? sessionAudioUploadAttemptId('upload-attempt-001'),
+			nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unused')
 		}
 	});
 }

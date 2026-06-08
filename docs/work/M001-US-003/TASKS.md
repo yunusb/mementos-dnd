@@ -21,7 +21,8 @@
 - `US003-T002` completed on 2026-06-08.
 - Full US-003 task breakdown completed on 2026-06-08.
 - Task breakdown reviewed on 2026-06-08; verdict: pass.
-- Recommended next step: implement `US003-T003`.
+- `US003-T003` completed on 2026-06-08.
+- Recommended next step: implement `US003-T004`.
 
 ## Task Overview
 
@@ -29,7 +30,7 @@
 |---|---|---|---|---|---|
 | US003-T001 | Normalize existing Svelte UI foundations before vocabulary hints | svelte-5 | Completed | US-001, US-002 | UI characterization, browser checks, import-boundary checks |
 | US003-T002 | Extract route-level presentation markup into components | sveltekit | Completed | US003-T001 | UI characterization, route markup audit, browser checks |
-| US003-T003 | Define vocabulary-hints core contracts and access policy | tdd | Planned | US003-T002 | Core unit/application tests, coverage |
+| US003-T003 | Define vocabulary-hints core contracts and access policy | tdd | Completed | US003-T002 | Core unit/application tests, coverage |
 | US003-T004 | Add vocabulary-hints persistence adapters | Persistence adapter implementation | Planned | US003-T003 | Migration and adapter integration tests |
 | US003-T005 | Expose vocabulary-hints remote functions and server wiring | sveltekit | Planned | US003-T004 | Remote adapter integration tests, boundary checks |
 | US003-T006 | Build member-facing vocabulary-hints UI | sveltekit | Planned | US003-T005 | Component/browser tests, route markup audit |
@@ -212,7 +213,7 @@ Make SvelteKit route files composition-only by moving remaining raw HTML plus Ta
 
 ### US003-T003 - Define Vocabulary-Hints Core Contracts and Access Policy
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-003
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -275,6 +276,33 @@ Expose framework-free core service API operations for listing, adding, editing, 
 **Risks / Assumptions:**
 - Extending Membership and Access from session-material reads to campaign-level hint maintenance may require a small service API addition; if that reveals a broader permission model decision, route to `architecture-direction` before implementing.
 - Hint text length, ordering, and duplicate handling are not yet product-significant; keep the first implementation conservative and avoid glossary-level rules.
+
+**Implementation Result (2026-06-08):**
+- Added Campaign Record vocabulary-hints value objects, entity/view types, list/add/edit/remove command and query/result contracts, service API operations, and vocabulary-hint repository and ID SPIs.
+- Implemented Campaign Record core behavior for successful empty lists, add/edit/remove mutations, member access checks, default-deny behavior when vocabulary-hints access is not wired, blank-text rejection, and not-found edit/remove outcomes.
+- Added Membership and Access campaign-scoped material authorization for `vocabulary_hints` with `read` and `maintain` actions.
+- Updated the server-side Campaign Record access adapter so vocabulary-hints authorization goes through the Membership and Access service API instead of direct membership persistence.
+- Kept persistence, remote functions, and UI out of scope for this task.
+
+**TDD Evidence:**
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/vocabulary-hints.service.spec.ts` initially failed with 6 failing tests because `campaignVocabularyHintId` was not implemented.
+- Red: `npm run test:unit -- src/lib/modules/membership-and-access/core/service.spec.ts` initially failed during suite collection because `campaignScopedMaterialTypes` was not implemented.
+- Green: `npm run test:unit -- src/lib/modules/campaign-record/core/vocabulary-hints.service.spec.ts` passed with 6 tests.
+- Green: `npm run test:unit -- src/lib/modules/membership-and-access/core/service.spec.ts` passed with 13 tests.
+- Refactor/review: removed an unnecessary single-hint read query from the core query surface and made `nextCampaignVocabularyHintId` a required ID-port method so typecheck catches missing vocabulary-hints wiring.
+
+**Validation Evidence:**
+- Passed: `npm run check` with 0 errors and 0 warnings.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with 106 modules and 67 dependencies checked.
+- Passed: `npm run test:coverage` with 5 unit files, 50 tests, 87.65% statements/lines, 75.89% branches, and 81.51% functions.
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, and `build`).
+
+**Implementation Review:**
+- Scope: changes stayed within Campaign Record core contracts/service behavior, Membership and Access core authorization policy, existing server access-adapter translation, and existing fake/test ID-provider wiring. Persistence, remote functions, and UI remain for later tasks.
+- Boundaries: core code still imports no SvelteKit, Drizzle, server-only modules, provider SDKs, shadcn/Svelte UI, or browser code; `npm run check:boundaries` passed.
+- Access behavior: vocabulary-hints operations authorize through a Campaign Record access SPI and the server adapter delegates to the Membership and Access service API for campaign-scoped `vocabulary_hints` decisions.
+- Cleanup: generated validation artifacts must be removed before commit.
 
 ### US003-T004 - Add Vocabulary-Hints Persistence Adapters
 

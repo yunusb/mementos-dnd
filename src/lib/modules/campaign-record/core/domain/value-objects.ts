@@ -8,6 +8,7 @@ export type AuthenticatedPersonId = Brand<'AuthenticatedPersonId'>;
 export type CampaignId = Brand<'CampaignId'>;
 export type CampaignSessionId = Brand<'CampaignSessionId'>;
 export type SessionAudioUploadAttemptId = Brand<'SessionAudioUploadAttemptId'>;
+export type CampaignVocabularyHintId = Brand<'CampaignVocabularyHintId'>;
 export type PublishedSessionRecordId = Brand<'PublishedSessionRecordId'>;
 export type CampaignRecordVersionNumber = Brand<'CampaignRecordVersionNumber', number>;
 
@@ -37,6 +38,10 @@ export function sessionAudioUploadAttemptId(value: string): SessionAudioUploadAt
 	return nonEmptyIdentifier('sessionAudioUploadAttemptId', value);
 }
 
+export function campaignVocabularyHintId(value: string): CampaignVocabularyHintId {
+	return nonEmptyIdentifier('campaignVocabularyHintId', value);
+}
+
 export function publishedSessionRecordId(value: string): PublishedSessionRecordId {
 	return nonEmptyIdentifier('publishedSessionRecordId', value);
 }
@@ -54,5 +59,6 @@ export type CampaignRecordValueObject =
 	| CampaignId
 	| CampaignSessionId
 	| SessionAudioUploadAttemptId
+	| CampaignVocabularyHintId
 	| PublishedSessionRecordId
 	| CampaignRecordVersionNumber;

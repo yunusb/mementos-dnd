@@ -1,10 +1,12 @@
 import type { CampaignRecordUploadActor, SessionAudioFileCandidate } from './domain/entities';
 import type {
+	CampaignVocabularyHintId,
 	CampaignId,
 	CampaignSessionId,
 	SessionAudioUploadAttemptId
 } from './domain/value-objects';
 import type { CompletedUploadPart } from './spi';
+import type { AuthenticatedPerson } from './domain/entities';
 
 export interface InitiateSessionAudioUploadCommand {
 	actor: CampaignRecordUploadActor;
@@ -28,7 +30,29 @@ export interface AbortSessionAudioUploadCommand {
 	uploadAttemptId: SessionAudioUploadAttemptId;
 }
 
+export interface AddCampaignVocabularyHintCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	text: string;
+}
+
+export interface EditCampaignVocabularyHintCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	hintId: CampaignVocabularyHintId;
+	text: string;
+}
+
+export interface RemoveCampaignVocabularyHintCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	hintId: CampaignVocabularyHintId;
+}
+
 export type CampaignRecordCommand =
 	| InitiateSessionAudioUploadCommand
 	| CompleteSessionAudioUploadCommand
-	| AbortSessionAudioUploadCommand;
+	| AbortSessionAudioUploadCommand
+	| AddCampaignVocabularyHintCommand
+	| EditCampaignVocabularyHintCommand
+	| RemoveCampaignVocabularyHintCommand;

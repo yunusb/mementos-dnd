@@ -3,6 +3,7 @@ import type {
 	CampaignId,
 	CampaignRecordVersionNumber,
 	CampaignSessionId,
+	CampaignVocabularyHintId,
 	SessionAudioUploadAttemptId,
 	PublishedSessionRecordId
 } from './value-objects';
@@ -17,6 +18,8 @@ export const campaignMaterialTypes = [
 export type CampaignRecordMaterialType = (typeof campaignMaterialTypes)[number];
 
 export type CampaignRecordMaterialAction = 'read';
+
+export type CampaignVocabularyHintsAction = 'read' | 'maintain';
 
 export interface AuthenticatedPerson {
 	personId: AuthenticatedPersonId;
@@ -96,6 +99,16 @@ export interface CampaignSessionMaterials extends CampaignSessionReference {
 
 export interface CampaignSessionSummary extends CampaignSessionReference {
 	title: string;
+}
+
+export interface CampaignVocabularyHint {
+	hintId: CampaignVocabularyHintId;
+	campaignId: CampaignId;
+	text: string;
+	createdBy: AuthenticatedPersonId;
+	createdAt: string;
+	updatedBy: AuthenticatedPersonId;
+	updatedAt: string;
 }
 
 export interface SessionAudioFileCandidate {
@@ -205,6 +218,7 @@ export type CampaignRecordEntity =
 	| CampaignMaterialReference
 	| CampaignRecordUploadActor
 	| CampaignSessionSummary
+	| CampaignVocabularyHint
 	| CampaignSessionMaterials
 	| CampaignRecordMaterial
 	| PublishedSessionRecord

@@ -1,11 +1,16 @@
 import type { MembershipAndAccessServiceApi } from './api';
 import type {
 	AuthorizeCampaignMaterialAccessQuery,
+	AuthorizeCampaignScopedMaterialAccessQuery,
 	FilterVisibleCampaignSessionsQuery
 } from './queries';
 import type { AccessDecisionResult, VisibleCampaignSessionsResult } from './results';
 import type { MembershipAndAccessSpi } from './spi';
-import { canAccessCampaign, decideCampaignMaterialAccess } from './domain/policies';
+import {
+	canAccessCampaign,
+	decideCampaignMaterialAccess,
+	decideCampaignScopedMaterialAccess
+} from './domain/policies';
 import { denyAllMembershipAndAccessSpi } from './spi';
 
 export function createMembershipAndAccessServiceApi(
@@ -13,6 +18,8 @@ export function createMembershipAndAccessServiceApi(
 ): MembershipAndAccessServiceApi {
 	return {
 		authorizeCampaignMaterialAccess: async (query) => authorizeCampaignMaterialAccess(spi, query),
+		authorizeCampaignScopedMaterialAccess: async (query) =>
+			authorizeCampaignScopedMaterialAccess(spi, query),
 		filterVisibleCampaignSessions: async (query) => filterVisibleCampaignSessions(spi, query)
 	};
 }
@@ -30,6 +37,26 @@ async function authorizeCampaignMaterialAccess(
 				});
 
 	return decideCampaignMaterialAccess({
+		person: query.person,
+		membership,
+		material: query.material,
+		action: query.action
+	});
+}
+
+async function authorizeCampaignScopedMaterialAccess(
+	spi: MembershipAndAccessSpi,
+	query: AuthorizeCampaignScopedMaterialAccessQuery
+): Promise<AccessDecisionResult> {
+	const membership =
+		query.person === null
+			? null
+			: await spi.campaignMemberships.findCampaignMembership({
+					personId: query.person.personId,
+					campaignId: query.material.campaignId
+				});
+
+	return decideCampaignScopedMaterialAccess({
 		person: query.person,
 		membership,
 		material: query.material,

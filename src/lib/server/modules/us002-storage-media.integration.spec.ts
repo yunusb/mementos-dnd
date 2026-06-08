@@ -10,6 +10,7 @@ import {
 import {
 	authenticatedPersonId,
 	campaignId,
+	campaignVocabularyHintId,
 	campaignSessionId,
 	sessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
@@ -435,7 +436,10 @@ function createUploadService(input: {
 		acceptedUploads: { countAcceptedUploads: async () => 0 },
 		sessionProcessing: input.processing,
 		clock: { now: () => '2026-06-07T12:00:00.000Z' },
-		ids: { nextSessionAudioUploadAttemptId: () => input.ids.uploadAttemptId }
+		ids: {
+			nextSessionAudioUploadAttemptId: () => input.ids.uploadAttemptId,
+			nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unused')
+		}
 	});
 }
 

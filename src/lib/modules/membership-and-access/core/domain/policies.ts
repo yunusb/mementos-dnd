@@ -2,6 +2,8 @@ import type {
 	AuthenticatedPerson,
 	CampaignMaterialAction,
 	CampaignMaterialReference,
+	CampaignScopedMaterialAction,
+	CampaignScopedMaterialReference,
 	CampaignMembership
 } from './entities';
 import { isActiveCampaignMember } from './entities';
@@ -32,6 +34,25 @@ export type CampaignMaterialAccessDecision =
 	| CampaignMaterialAccessAllowed
 	| CampaignMaterialAccessDenied;
 
+export interface CampaignScopedMaterialAccessAllowed {
+	allowed: true;
+	reason: AccessAllowedReason;
+	action: CampaignScopedMaterialAction;
+	material: CampaignScopedMaterialReference;
+}
+
+export interface CampaignScopedMaterialAccessDenied {
+	allowed: false;
+	reason: AccessDeniedReason;
+	denialBehavior: AccessDenialBehavior;
+	action: CampaignScopedMaterialAction;
+	material: CampaignScopedMaterialReference;
+}
+
+export type CampaignScopedMaterialAccessDecision =
+	| CampaignScopedMaterialAccessAllowed
+	| CampaignScopedMaterialAccessDenied;
+
 export function decideCampaignMaterialAccess(input: {
 	person: AuthenticatedPerson | null;
 	membership: CampaignMembership | null;
@@ -50,6 +71,34 @@ export function decideCampaignMaterialAccess(input: {
 		})
 	) {
 		return denyCampaignMaterialAccess('not_campaign_member', input.material, input.action);
+	}
+
+	return {
+		allowed: true,
+		reason: 'campaign_member',
+		action: input.action,
+		material: input.material
+	};
+}
+
+export function decideCampaignScopedMaterialAccess(input: {
+	person: AuthenticatedPerson | null;
+	membership: CampaignMembership | null;
+	material: CampaignScopedMaterialReference;
+	action: CampaignScopedMaterialAction;
+}): CampaignScopedMaterialAccessDecision {
+	if (input.person === null) {
+		return denyCampaignScopedMaterialAccess('unauthenticated', input.material, input.action);
+	}
+
+	if (
+		!isActiveCampaignMember({
+			person: input.person,
+			campaignId: input.material.campaignId,
+			membership: input.membership
+		})
+	) {
+		return denyCampaignScopedMaterialAccess('not_campaign_member', input.material, input.action);
 	}
 
 	return {
@@ -89,6 +138,21 @@ function denyCampaignMaterialAccess(
 	};
 }
 
+function denyCampaignScopedMaterialAccess(
+	reason: AccessDeniedReason,
+	material: CampaignScopedMaterialReference,
+	action: CampaignScopedMaterialAction
+): CampaignScopedMaterialAccessDenied {
+	return {
+		allowed: false,
+		reason,
+		denialBehavior: 'conceal_resource',
+		action,
+		material
+	};
+}
+
 export type MembershipAndAccessPolicy =
 	| typeof decideCampaignMaterialAccess
+	| typeof decideCampaignScopedMaterialAccess
 	| typeof canAccessCampaign;

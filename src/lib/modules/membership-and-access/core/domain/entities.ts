@@ -11,6 +11,12 @@ export type CampaignMaterialType = (typeof campaignMaterialTypes)[number];
 
 export type CampaignMaterialAction = 'read';
 
+export const campaignScopedMaterialTypes = ['vocabulary_hints'] as const;
+
+export type CampaignScopedMaterialType = (typeof campaignScopedMaterialTypes)[number];
+
+export type CampaignScopedMaterialAction = 'read' | 'maintain';
+
 export type CampaignMembershipStatus = 'active';
 
 export interface AuthenticatedPerson {
@@ -30,6 +36,11 @@ export interface CampaignSessionReference {
 
 export interface CampaignMaterialReference extends CampaignSessionReference {
 	materialType: CampaignMaterialType;
+}
+
+export interface CampaignScopedMaterialReference {
+	campaignId: CampaignId;
+	materialType: CampaignScopedMaterialType;
 }
 
 export function authenticatedPerson(personId: AuthenticatedPersonId): AuthenticatedPerson {
@@ -69,6 +80,16 @@ export function campaignMaterial(input: {
 	};
 }
 
+export function campaignScopedMaterial(input: {
+	campaignId: CampaignId;
+	materialType: CampaignScopedMaterialType;
+}): CampaignScopedMaterialReference {
+	return {
+		campaignId: input.campaignId,
+		materialType: input.materialType
+	};
+}
+
 export function isActiveCampaignMember(input: {
 	person: AuthenticatedPerson;
 	campaignId: CampaignId;
@@ -85,4 +106,5 @@ export type MembershipAndAccessEntity =
 	| AuthenticatedPerson
 	| CampaignMembership
 	| CampaignSessionReference
-	| CampaignMaterialReference;
+	| CampaignMaterialReference
+	| CampaignScopedMaterialReference;

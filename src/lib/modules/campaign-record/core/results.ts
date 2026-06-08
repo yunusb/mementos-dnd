@@ -1,5 +1,7 @@
 import type { SessionAudioUploadRejectionReason, SessionAudioUploadState } from './domain/entities';
+import type { CampaignVocabularyHintId } from './domain/value-objects';
 import type {
+	CampaignVocabularyHintView,
 	CampaignSessionView,
 	MultipartUploadInstructionsView,
 	OfficialPublishedSessionRecordSummaryView,
@@ -84,6 +86,46 @@ export type ReadSessionAudioUploadStateResult =
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
+export interface ListCampaignVocabularyHintsSuccessResult {
+	ok: true;
+	hints: CampaignVocabularyHintView[];
+}
+
+export type ListCampaignVocabularyHintsResult =
+	| ListCampaignVocabularyHintsSuccessResult
+	| CampaignRecordAccessDeniedResult;
+
+export interface CampaignVocabularyHintMutationSuccessResult {
+	ok: true;
+	hint: CampaignVocabularyHintView;
+}
+
+export interface RemoveCampaignVocabularyHintSuccessResult {
+	ok: true;
+	hintId: CampaignVocabularyHintId;
+}
+
+export interface InvalidCampaignVocabularyHintTextResult {
+	ok: false;
+	reason: 'invalid_hint_text';
+}
+
+export type AddCampaignVocabularyHintResult =
+	| CampaignVocabularyHintMutationSuccessResult
+	| InvalidCampaignVocabularyHintTextResult
+	| CampaignRecordAccessDeniedResult;
+
+export type EditCampaignVocabularyHintResult =
+	| CampaignVocabularyHintMutationSuccessResult
+	| InvalidCampaignVocabularyHintTextResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
+export type RemoveCampaignVocabularyHintResult =
+	| RemoveCampaignVocabularyHintSuccessResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
 export type CampaignRecordResult =
 	| OpenCampaignSessionResult
 	| ListVisibleCampaignSessionsResult
@@ -91,4 +133,8 @@ export type CampaignRecordResult =
 	| InitiateSessionAudioUploadResult
 	| CompleteSessionAudioUploadResult
 	| AbortSessionAudioUploadResult
-	| ReadSessionAudioUploadStateResult;
+	| ReadSessionAudioUploadStateResult
+	| ListCampaignVocabularyHintsResult
+	| AddCampaignVocabularyHintResult
+	| EditCampaignVocabularyHintResult
+	| RemoveCampaignVocabularyHintResult;

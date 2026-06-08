@@ -1,9 +1,13 @@
 import type {
 	AbortSessionAudioUploadCommand,
+	AddCampaignVocabularyHintCommand,
 	CompleteSessionAudioUploadCommand,
-	InitiateSessionAudioUploadCommand
+	EditCampaignVocabularyHintCommand,
+	InitiateSessionAudioUploadCommand,
+	RemoveCampaignVocabularyHintCommand
 } from './commands';
 import type {
+	ListCampaignVocabularyHintsQuery,
 	ListVisibleCampaignSessionsQuery,
 	OpenCampaignSessionQuery,
 	ReadLatestPublishedSessionRecordQuery,
@@ -11,9 +15,13 @@ import type {
 } from './queries';
 import type {
 	AbortSessionAudioUploadResult,
+	AddCampaignVocabularyHintResult,
 	CompleteSessionAudioUploadResult,
+	EditCampaignVocabularyHintResult,
 	InitiateSessionAudioUploadResult,
+	ListCampaignVocabularyHintsResult,
 	ListVisibleCampaignSessionsResult,
+	RemoveCampaignVocabularyHintResult,
 	OpenCampaignSessionResult,
 	ReadLatestPublishedSessionRecordResult,
 	ReadSessionAudioUploadStateResult
@@ -41,6 +49,18 @@ export interface CampaignRecordServiceApi {
 	readSessionAudioUploadState(
 		query: ReadSessionAudioUploadStateQuery
 	): Promise<ReadSessionAudioUploadStateResult>;
+	listCampaignVocabularyHints(
+		query: ListCampaignVocabularyHintsQuery
+	): Promise<ListCampaignVocabularyHintsResult>;
+	addCampaignVocabularyHint(
+		command: AddCampaignVocabularyHintCommand
+	): Promise<AddCampaignVocabularyHintResult>;
+	editCampaignVocabularyHint(
+		command: EditCampaignVocabularyHintCommand
+	): Promise<EditCampaignVocabularyHintResult>;
+	removeCampaignVocabularyHint(
+		command: RemoveCampaignVocabularyHintCommand
+	): Promise<RemoveCampaignVocabularyHintResult>;
 }
 
 export type {
@@ -50,6 +70,7 @@ export type {
 	CampaignRecordMaterialAction,
 	CampaignRecordMaterialType,
 	CampaignRecordUploadActor,
+	CampaignVocabularyHint,
 	CampaignSessionMaterials,
 	CampaignSessionReference,
 	CampaignSessionSummary,
@@ -64,6 +85,7 @@ export type {
 	AuthenticatedPersonId,
 	CampaignId,
 	CampaignRecordVersionNumber,
+	CampaignVocabularyHintId,
 	CampaignSessionId,
 	SessionAudioUploadAttemptId,
 	PublishedSessionRecordId

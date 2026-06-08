@@ -5,6 +5,8 @@ import {
 	authenticatedPerson,
 	campaignMaterial,
 	campaignMaterialTypes,
+	campaignScopedMaterial,
+	campaignScopedMaterialTypes,
 	campaignSession,
 	type CampaignMembership
 } from './domain/entities';
@@ -29,6 +31,63 @@ class FakeCampaignMembershipReader implements CampaignMembershipReader {
 }
 
 describe('Membership and Access authorization core', () => {
+	it.each(campaignScopedMaterialTypes)(
+		'allows an invited table member to maintain campaign-scoped %s',
+		async (materialType) => {
+			expect.hasAssertions();
+
+			const ids = testIds();
+			const person = authenticatedPerson(ids.memberId);
+			const service = createMembershipAndAccessServiceApi({
+				campaignMemberships: new FakeCampaignMembershipReader([
+					activeCampaignMembership({ personId: ids.memberId, campaignId: ids.campaignId })
+				])
+			});
+
+			const decision = await service.authorizeCampaignScopedMaterialAccess({
+				person,
+				material: campaignScopedMaterial({
+					campaignId: ids.campaignId,
+					materialType
+				}),
+				action: 'maintain'
+			});
+
+			expect(decision).toMatchObject({
+				allowed: true,
+				reason: 'campaign_member',
+				action: 'maintain',
+				material: { campaignId: ids.campaignId, materialType }
+			});
+		}
+	);
+
+	it('denies non-member campaign-scoped material access', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const service = createMembershipAndAccessServiceApi({
+			campaignMemberships: new FakeCampaignMembershipReader([
+				activeCampaignMembership({ personId: ids.memberId, campaignId: ids.campaignId })
+			])
+		});
+
+		const decision = await service.authorizeCampaignScopedMaterialAccess({
+			person: authenticatedPerson(ids.nonMemberId),
+			material: campaignScopedMaterial({
+				campaignId: ids.campaignId,
+				materialType: 'vocabulary_hints'
+			}),
+			action: 'read'
+		});
+
+		expect(decision).toMatchObject({
+			allowed: false,
+			reason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+	});
+
 	it.each(campaignMaterialTypes)(
 		'allows an invited table member to read %s',
 		async (materialType) => {

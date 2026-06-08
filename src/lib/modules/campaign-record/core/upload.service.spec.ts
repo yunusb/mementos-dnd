@@ -10,6 +10,7 @@ import {
 import {
 	authenticatedPersonId,
 	campaignId,
+	campaignVocabularyHintId,
 	campaignSessionId,
 	sessionAudioUploadAttemptId
 } from './domain/value-objects';
@@ -195,7 +196,8 @@ describe('Campaign Record upload core', () => {
 			sessionProcessing: processing,
 			clock: fixedClock,
 			ids: {
-				nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-attempt-001')
+				nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-attempt-001'),
+				nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unused')
 			}
 		});
 
@@ -277,7 +279,8 @@ describe('Campaign Record upload core', () => {
 			sessionProcessing: new FakeSessionProcessingStartPort(),
 			clock: fixedClock,
 			ids: {
-				nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-attempt-denied')
+				nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-attempt-denied'),
+				nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unused')
 			}
 		});
 
@@ -411,7 +414,8 @@ describe('Campaign Record upload core', () => {
 				clock: fixedClock,
 				ids: {
 					nextSessionAudioUploadAttemptId: () =>
-						sessionAudioUploadAttemptId('upload-attempt-invalid')
+						sessionAudioUploadAttemptId('upload-attempt-invalid'),
+					nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unused')
 				}
 			});
 
@@ -632,7 +636,8 @@ function uploadService(input: {
 		sessionProcessing: input.processing ?? new FakeSessionProcessingStartPort(),
 		clock: fixedClock,
 		ids: {
-			nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-attempt-001')
+			nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-attempt-001'),
+			nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unused')
 		}
 	});
 }

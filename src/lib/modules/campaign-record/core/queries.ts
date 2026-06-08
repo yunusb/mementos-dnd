@@ -29,8 +29,14 @@ export interface ReadSessionAudioUploadStateQuery {
 	uploadAttemptId: SessionAudioUploadAttemptId;
 }
 
+export interface ListCampaignVocabularyHintsQuery {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+}
+
 export type CampaignRecordQuery =
 	| OpenCampaignSessionQuery
 	| ListVisibleCampaignSessionsQuery
 	| ReadLatestPublishedSessionRecordQuery
-	| ReadSessionAudioUploadStateQuery;
+	| ReadSessionAudioUploadStateQuery
+	| ListCampaignVocabularyHintsQuery;

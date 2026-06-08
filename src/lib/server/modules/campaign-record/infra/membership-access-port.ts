@@ -9,12 +9,14 @@ import type {
 	CampaignRecordAccessPort,
 	CampaignSessionReadAuthorization,
 	CampaignSessionUploadAuthorization,
+	CampaignVocabularyHintsAuthorization,
 	VisibleCampaignSessionsAuthorization
 } from '$lib/modules/campaign-record/core/spi';
 import type { MembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/api';
 import {
 	authenticatedPerson as membershipPerson,
 	campaignMaterial,
+	campaignScopedMaterial,
 	campaignSession,
 	type CampaignMaterialType
 } from '$lib/modules/membership-and-access/core/domain/entities';
@@ -50,6 +52,32 @@ export class MembershipAndAccessCampaignRecordAccessPort implements CampaignReco
 				campaignId: campaignId(String(query.material.campaignId)),
 				sessionId: campaignSessionId(String(query.material.sessionId)),
 				materialType: toMembershipMaterialType(query.material.materialType)
+			}),
+			action: query.action
+		});
+
+		if (decision.allowed) {
+			return {
+				allowed: true,
+				reason: 'campaign_member'
+			};
+		}
+
+		return {
+			allowed: false,
+			reason: decision.reason,
+			denialBehavior: decision.denialBehavior
+		};
+	}
+
+	async authorizeCampaignVocabularyHints(
+		query: CampaignVocabularyHintsAuthorization
+	): Promise<CampaignRecordAccessDecision> {
+		const decision = await this.membershipAndAccess.authorizeCampaignScopedMaterialAccess({
+			person: toMembershipPerson(query.person),
+			material: campaignScopedMaterial({
+				campaignId: campaignId(String(query.campaignId)),
+				materialType: 'vocabulary_hints'
 			}),
 			action: query.action
 		});

@@ -3,6 +3,8 @@ import type {
 	CampaignMaterialReference,
 	CampaignRecordMaterialAction,
 	CampaignRecordMaterialType,
+	CampaignVocabularyHint,
+	CampaignVocabularyHintsAction,
 	RetainedRawAudioReference,
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
@@ -15,6 +17,7 @@ import type {
 import type {
 	AuthenticatedPersonId,
 	CampaignId,
+	CampaignVocabularyHintId,
 	CampaignSessionId,
 	SessionAudioUploadAttemptId
 } from './domain/value-objects';
@@ -38,6 +41,12 @@ export interface CampaignSessionUploadAuthorization {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
 	action: 'upload';
+}
+
+export interface CampaignVocabularyHintsAuthorization {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	action: CampaignVocabularyHintsAction;
 }
 
 export interface VisibleCampaignSessionsAuthorization {
@@ -71,6 +80,9 @@ export interface CampaignRecordAccessPort {
 	authorizeSessionUpload?(
 		query: CampaignSessionUploadAuthorization
 	): Promise<CampaignRecordAccessDecision>;
+	authorizeCampaignVocabularyHints?(
+		query: CampaignVocabularyHintsAuthorization
+	): Promise<CampaignRecordAccessDecision>;
 	filterVisibleSessions(
 		query: VisibleCampaignSessionsAuthorization
 	): Promise<{ visibleSessions: CampaignSessionSummary[] }>;
@@ -99,6 +111,25 @@ export interface LatestPublishedSessionRecordReader {
 	getLatestPublishedSessionRecord(
 		lookup: LatestPublishedSessionRecordLookup
 	): Promise<PublishedSessionRecord | null>;
+}
+
+export interface CampaignVocabularyHintsLookup {
+	campaignId: CampaignId;
+}
+
+export interface CampaignVocabularyHintLookup extends CampaignVocabularyHintsLookup {
+	hintId: CampaignVocabularyHintId;
+}
+
+export interface CampaignVocabularyHintRepository {
+	listCampaignVocabularyHints(
+		lookup: CampaignVocabularyHintsLookup
+	): Promise<CampaignVocabularyHint[]>;
+	getCampaignVocabularyHint(
+		lookup: CampaignVocabularyHintLookup
+	): Promise<CampaignVocabularyHint | null>;
+	saveCampaignVocabularyHint(hint: CampaignVocabularyHint): Promise<void>;
+	deleteCampaignVocabularyHint(lookup: CampaignVocabularyHintLookup): Promise<void>;
 }
 
 export interface UploadAttemptLookup {
@@ -206,6 +237,7 @@ export interface ClockPort {
 
 export interface CampaignRecordIdPort {
 	nextSessionAudioUploadAttemptId(): SessionAudioUploadAttemptId;
+	nextCampaignVocabularyHintId(): CampaignVocabularyHintId;
 }
 
 interface CampaignRecordAccessDeniedEventBase {
@@ -249,6 +281,7 @@ export interface CampaignRecordSpi {
 	access: CampaignRecordAccessPort;
 	sessionMaterials: SessionMaterialReader;
 	publishedRecords: LatestPublishedSessionRecordReader;
+	vocabularyHints?: CampaignVocabularyHintRepository;
 	observability?: CampaignRecordObservabilityPort;
 	uploadObservability?: CampaignRecordUploadObservabilityPort;
 	uploads?: SessionAudioUploadRepository;
@@ -270,6 +303,7 @@ export const denyAllCampaignRecordAccessPort: CampaignRecordAccessPort = {
 	authorizeSessionRead: async () => denyAllDecision,
 	authorizeMaterialRead: async () => denyAllDecision,
 	authorizeSessionUpload: async () => denyAllDecision,
+	authorizeCampaignVocabularyHints: async () => denyAllDecision,
 	filterVisibleSessions: async () => ({ visibleSessions: [] })
 };
 
@@ -280,6 +314,13 @@ export const emptySessionMaterialReader: SessionMaterialReader = {
 
 export const emptyLatestPublishedSessionRecordReader: LatestPublishedSessionRecordReader = {
 	getLatestPublishedSessionRecord: async () => null
+};
+
+export const emptyCampaignVocabularyHintRepository: CampaignVocabularyHintRepository = {
+	listCampaignVocabularyHints: async () => [],
+	getCampaignVocabularyHint: async () => null,
+	saveCampaignVocabularyHint: async () => {},
+	deleteCampaignVocabularyHint: async () => {}
 };
 
 export const noopCampaignRecordObservabilityPort: CampaignRecordObservabilityPort = {
@@ -327,13 +368,15 @@ export const systemClock: ClockPort = {
 
 export const deterministicCampaignRecordIdPort: CampaignRecordIdPort = {
 	nextSessionAudioUploadAttemptId: () =>
-		'upload-attempt-unconfigured' as SessionAudioUploadAttemptId
+		'upload-attempt-unconfigured' as SessionAudioUploadAttemptId,
+	nextCampaignVocabularyHintId: () => 'vocabulary-hint-unconfigured' as CampaignVocabularyHintId
 };
 
 export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	access: denyAllCampaignRecordAccessPort,
 	sessionMaterials: emptySessionMaterialReader,
 	publishedRecords: emptyLatestPublishedSessionRecordReader,
+	vocabularyHints: emptyCampaignVocabularyHintRepository,
 	observability: noopCampaignRecordObservabilityPort,
 	uploadObservability: noopCampaignRecordUploadObservabilityPort,
 	uploads: emptySessionAudioUploadRepository,

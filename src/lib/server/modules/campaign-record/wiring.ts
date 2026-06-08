@@ -2,6 +2,7 @@ import type { MembershipAndAccessServiceApi } from '$lib/modules/membership-and-
 import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
 import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/core/service';
 import {
+	campaignVocabularyHintId,
 	sessionAudioUploadAttemptId,
 	type SessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
@@ -105,7 +106,8 @@ export function createFakeUs002CampaignRecordServiceApi(
 		sessionProcessing: options.sessionProcessing ?? new FakeSessionProcessingStartPort(),
 		clock,
 		ids: {
-			nextSessionAudioUploadAttemptId: options.nextUploadAttemptId ?? createSequentialUploadId()
+			nextSessionAudioUploadAttemptId: options.nextUploadAttemptId ?? createSequentialUploadId(),
+			nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unconfigured')
 		}
 	});
 }
