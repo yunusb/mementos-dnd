@@ -1,14 +1,14 @@
 ---
 stage: implementation
 depth: D3
-recommended_next_skill: sveltekit
+recommended_next_skill: review-and-retrospective
 discovery_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-003
-active_task: US003-T006
+active_task: US003-T007
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -20,7 +20,7 @@ last_updated: 2026-06-08
 
 ## Current Focus
 
-US-001, US-002, `US003-T001`, `US003-T002`, `US003-T003`, `US003-T004`, and `US003-T005` are complete. The remaining `US-003` vocabulary-hints Tasks are broken down and reviewed as `US003-T006` through `US003-T007`. The current lifecycle focus is implementing `US003-T006`.
+US-001, US-002, `US003-T001`, `US003-T002`, `US003-T003`, `US003-T004`, `US003-T005`, and `US003-T006` are complete. The remaining `US-003` vocabulary-hints Task is `US003-T007`. The current lifecycle focus is adding US-003 acceptance, security, and validation evidence.
 
 ## Stable Product Direction
 
@@ -83,10 +83,11 @@ US-001, US-002, `US003-T001`, `US003-T002`, `US003-T003`, `US003-T004`, and `US0
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 and US-002 task sets are complete. `US003-T001`, `US003-T002`, `US003-T003`, `US003-T004`, and `US003-T005` are complete. The remaining vocabulary-hints UI/final-validation Tasks are planned and reviewed as `US003-T006` and `US003-T007`.
+- Product/domain architecture and concrete technical direction are stable. The US-001 and US-002 task sets are complete. `US003-T001`, `US003-T002`, `US003-T003`, `US003-T004`, `US003-T005`, and `US003-T006` are complete. The remaining vocabulary-hints final-validation Task is planned and reviewed as `US003-T007`.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
+- `US003-T006` is complete. The campaign page now composes a shadcn-backed Campaign Record vocabulary-hints panel where invited table members can view the empty state, add hints, edit hints, remove hints, and see accessible validation/feedback states. Non-members receive an unavailable state with no mutation controls, route files remain composition-only, and browser coverage proves existing US-001/US-002 journeys still pass.
 
 ## Open Questions
 
@@ -98,4 +99,4 @@ US-001, US-002, `US003-T001`, `US003-T002`, `US003-T003`, `US003-T004`, and `US0
 
 ## Next Action
 
-Implement `US003-T006`: build member-facing vocabulary-hints UI.
+Implement `US003-T007`: add US-003 acceptance, security, and validation evidence.

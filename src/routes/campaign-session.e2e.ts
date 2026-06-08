@@ -176,6 +176,60 @@ test.describe('US-002 member-facing upload UI', () => {
 	});
 });
 
+test.describe('US-003 member-facing vocabulary hints UI', () => {
+	test('an invited table member can add, edit, and remove campaign vocabulary hints', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001`);
+
+		await expect(page.getByRole('heading', { name: 'Vocabulary hints' })).toBeVisible();
+		await expect(page.getByText('No vocabulary hints yet')).toBeVisible();
+
+		await page.getByRole('textbox', { name: 'Vocabulary hint' }).fill('Barovie');
+		await page.getByRole('button', { name: 'Add hint' }).click();
+
+		await expect(page.getByText('Barovie')).toBeVisible();
+		await expect(page.getByText('No vocabulary hints yet')).not.toBeVisible();
+
+		await page.getByLabel('Edit vocabulary hint Barovie').fill('Comte Strahd von Zarovich');
+		await page.getByRole('button', { name: 'Save Barovie' }).click();
+
+		await expect(page.getByText('Comte Strahd von Zarovich')).toBeVisible();
+		await expect(page.getByText('Barovie')).not.toBeVisible();
+
+		await page.getByRole('button', { name: 'Remove Comte Strahd von Zarovich' }).click();
+
+		await expect(page.getByText('Comte Strahd von Zarovich')).not.toBeVisible();
+		await expect(page.getByText('No vocabulary hints yet')).toBeVisible();
+	});
+
+	test('blank vocabulary hint submissions show an accessible error state', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001`);
+		await page.getByRole('button', { name: 'Add hint' }).click();
+
+		await expect(page.getByRole('alert')).toContainText('Enter a vocabulary hint before saving.');
+	});
+
+	test('a non-member cannot see or mutate campaign vocabulary hints', async ({ context, page }) => {
+		await authenticateAs(context, 'person-non-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001`);
+
+		await expect(page.getByRole('heading', { name: 'Vocabulary hints unavailable' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Vocabulary hint' })).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Add hint' })).not.toBeVisible();
+		await expect(page.getByText('Comte Strahd von Zarovich')).not.toBeVisible();
+	});
+});
+
 async function completeFakeUpload(page: Page, fileName: string) {
 	await page.getByLabel('Session audio file').setInputFiles({
 		name: fileName,

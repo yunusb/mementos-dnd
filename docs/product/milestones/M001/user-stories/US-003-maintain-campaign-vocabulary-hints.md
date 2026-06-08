@@ -32,7 +32,7 @@ As an `Invited Table Member`, I want to maintain campaign-level vocabulary hints
 - Completed: `US003-T003` - defined framework-free vocabulary-hints core contracts and access policy.
 - Completed: `US003-T004` - added vocabulary-hints persistence adapters.
 - Completed: `US003-T005` - exposed vocabulary-hints remote functions and server wiring.
-- Planned: `US003-T006` - build member-facing vocabulary-hints UI.
+- Completed: `US003-T006` - built member-facing vocabulary-hints UI.
 - Planned: `US003-T007` - add US-003 acceptance, security, and validation evidence.
 
 ## Non-goals

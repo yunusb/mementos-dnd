@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PageShell from '$lib/components/campaign-record/page-shell.svelte';
-	import SessionList from '$lib/components/campaign-record/session-list.svelte';
+	import CampaignOverview from '$lib/components/campaign-record/campaign-overview.svelte';
 	import RouteLoadingState from '$lib/components/common/route-loading-state.svelte';
 	import RouteMessageCard from '$lib/components/common/route-message-card.svelte';
 	import { listVisibleCampaignSessions } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
@@ -27,7 +27,7 @@
 	{:else if sessionsQuery.ready}
 		{@const result = sessionsQuery.current}
 		{#if result.ok}
-			<SessionList campaignId={data.campaignId} sessions={result.sessions} />
+			<CampaignOverview campaignId={data.campaignId} sessions={result.sessions} />
 		{:else}
 			<RouteMessageCard
 				title="Campaign unavailable"

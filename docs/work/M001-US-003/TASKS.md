@@ -24,7 +24,8 @@
 - `US003-T003` completed on 2026-06-08.
 - `US003-T004` completed on 2026-06-08.
 - `US003-T005` completed on 2026-06-08.
-- Recommended next step: implement `US003-T006`.
+- `US003-T006` completed on 2026-06-08.
+- Recommended next step: implement `US003-T007`.
 
 ## Task Overview
 
@@ -35,7 +36,7 @@
 | US003-T003 | Define vocabulary-hints core contracts and access policy | tdd | Completed | US003-T002 | Core unit/application tests, coverage |
 | US003-T004 | Add vocabulary-hints persistence adapters | Persistence adapter implementation | Completed | US003-T003 | Migration and adapter integration tests |
 | US003-T005 | Expose vocabulary-hints remote functions and server wiring | sveltekit | Completed | US003-T004 | Remote adapter integration tests, boundary checks |
-| US003-T006 | Build member-facing vocabulary-hints UI | sveltekit | Planned | US003-T005 | Component/browser tests, route markup audit |
+| US003-T006 | Build member-facing vocabulary-hints UI | sveltekit | Completed | US003-T005 | Component/browser tests, route markup audit |
 | US003-T007 | Add US-003 acceptance, security, and validation evidence | Validation and security evidence | Planned | US003-T006 | Playwright acceptance, redaction, full validation |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
@@ -473,7 +474,7 @@ Expose internal SvelteKit remote functions for campaign vocabulary-hints reads a
 
 ### US003-T006 - Build Member-Facing Vocabulary-Hints UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-003
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -529,6 +530,34 @@ Provide a minimal invited-table-member UI for viewing, adding, editing, and remo
 
 **Risks / Assumptions:**
 - A compact panel on the campaign page is likely sufficient for M001; a dedicated route can be introduced only if the UI becomes too dense.
+
+**Implementation Result (2026-06-08):**
+- Added `CampaignVocabularyHints`, a shadcn-backed Campaign Record product component for listing the empty state, adding hints, editing hints, removing hints, and showing accessible feedback/error states.
+- Added `CampaignOverview` so the campaign route remains composition-only while combining the existing session list with the vocabulary-hints panel.
+- Used the US-003 remote query/commands from the presentation layer and refreshed the vocabulary-hints query after successful mutations.
+- Kept non-member behavior UI-safe: denied callers see `Vocabulary hints unavailable` and receive no add/edit/remove controls.
+
+**TDD / Browser-First Evidence:**
+- Red: `npm run test:e2e` passed the existing 8 US-001/US-002 browser tests, then failed the 3 new US-003 browser tests because the vocabulary-hints panel did not exist.
+- Green: after adding the product component and campaign route composition, `npm run test:e2e` passed 11 tests, including the US-003 add/edit/remove, blank-validation, and non-member-denial paths.
+- Refactor: selector ambiguity from the labelled card container was corrected by targeting the `textbox` role in browser tests; no product behavior changed.
+
+**Validation Evidence:**
+- Passed: `npm run check`.
+- Passed: `npm run test:e2e` with 11 browser tests.
+- Passed: `npm run validate:browser` (`test:component` found no component specs; `test:e2e` passed 11 tests).
+- Passed: route markup audit with `rg -n "class=|<div|<section|<form|<ul|<li|<button|<input" src/routes`; only the root favicon `<link>` was reported.
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, and `build`).
+- `npm run validate` boundary coverage: 114 modules and 76 dependencies checked.
+- `npm run validate` integration coverage: 7 files, 42 tests.
+- `npm run validate` coverage: 50 unit tests; 87.65% statements/lines, 75.89% branches, and 81.51% functions.
+
+**Implementation Review:**
+- Scope: changes stayed within the member-facing campaign page composition, Campaign Record presentation components, and Playwright coverage. No core, persistence, remote-driver, or processing behavior was changed.
+- UI layering: shadcn-svelte primitives remain under `$lib/components/ui/**`; product behavior lives under `$lib/components/campaign-record/**`; route files compose components without raw presentation markup.
+- Accessibility: add/edit controls use labelled textboxes, buttons use action semantics, blank submissions report through an alert, and non-member denial exposes no mutation controls.
+- Privacy/security: no raw audio, transcript, campaign-log, provider, storage-key, or URL content is introduced in vocabulary-hints responses or UI.
+- Cleanup: generated `coverage/` and `test-results/` were removed before commit.
 
 ### US003-T007 - Add US-003 Acceptance, Security, and Validation Evidence
 
