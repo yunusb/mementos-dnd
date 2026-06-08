@@ -1,14 +1,14 @@
 ---
-stage: task-breakdown
+stage: implementation
 depth: D3
-recommended_next_skill: task-breakdown
+recommended_next_skill: tdd
 discovery_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-003
-active_task: null
+active_task: US003-T003
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -20,7 +20,7 @@ last_updated: 2026-06-08
 
 ## Current Focus
 
-US-001, US-002, `US003-T001`, and `US003-T002` are complete. The current lifecycle focus is breaking down the remaining `US-003` vocabulary-hints Tasks for core behavior, persistence, remote functions, UI controls, and final validation.
+US-001, US-002, `US003-T001`, and `US003-T002` are complete. The remaining `US-003` vocabulary-hints Tasks are broken down and reviewed as `US003-T003` through `US003-T007`. The current lifecycle focus is implementing `US003-T003`.
 
 ## Stable Product Direction
 
@@ -83,7 +83,7 @@ US-001, US-002, `US003-T001`, and `US003-T002` are complete. The current lifecyc
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 and US-002 task sets are complete. `US003-T001` and `US003-T002` are complete. The remaining vocabulary-hints domain/persistence/remote/UI Tasks still need breakdown.
+- Product/domain architecture and concrete technical direction are stable. The US-001 and US-002 task sets are complete. `US003-T001` and `US003-T002` are complete. The remaining vocabulary-hints domain/persistence/remote/UI/final-validation Tasks are planned and reviewed as `US003-T003` through `US003-T007`.
 
 ## Open Questions
 
@@ -95,4 +95,4 @@ US-001, US-002, `US003-T001`, and `US003-T002` are complete. The current lifecyc
 
 ## Next Action
 
-Break down the remaining `US-003` Tasks for framework-free Campaign Record vocabulary-hints core behavior, persistence adapters, SvelteKit remote functions/server wiring, member-facing add/edit/remove UI, and final acceptance/security validation.
+Implement `US003-T003`: define vocabulary-hints core contracts and access policy using TDD.

@@ -19,8 +19,9 @@
 - `US003-T001` completed on 2026-06-08.
 - `US003-T002` added on 2026-06-08 to enforce the route composition boundary before vocabulary-hints UI work.
 - `US003-T002` completed on 2026-06-08.
-- Full US-003 task breakdown is still pending.
-- Recommended next step: break down the remaining vocabulary-hints Tasks for core behavior, persistence, remote functions, UI controls, and final validation.
+- Full US-003 task breakdown completed on 2026-06-08.
+- Task breakdown reviewed on 2026-06-08; verdict: pass.
+- Recommended next step: implement `US003-T003`.
 
 ## Task Overview
 
@@ -28,6 +29,11 @@
 |---|---|---|---|---|---|
 | US003-T001 | Normalize existing Svelte UI foundations before vocabulary hints | svelte-5 | Completed | US-001, US-002 | UI characterization, browser checks, import-boundary checks |
 | US003-T002 | Extract route-level presentation markup into components | sveltekit | Completed | US003-T001 | UI characterization, route markup audit, browser checks |
+| US003-T003 | Define vocabulary-hints core contracts and access policy | tdd | Planned | US003-T002 | Core unit/application tests, coverage |
+| US003-T004 | Add vocabulary-hints persistence adapters | Persistence adapter implementation | Planned | US003-T003 | Migration and adapter integration tests |
+| US003-T005 | Expose vocabulary-hints remote functions and server wiring | sveltekit | Planned | US003-T004 | Remote adapter integration tests, boundary checks |
+| US003-T006 | Build member-facing vocabulary-hints UI | sveltekit | Planned | US003-T005 | Component/browser tests, route markup audit |
+| US003-T007 | Add US-003 acceptance, security, and validation evidence | Validation and security evidence | Planned | US003-T006 | Playwright acceptance, redaction, full validation |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -204,6 +210,306 @@ Make SvelteKit route files composition-only by moving remaining raw HTML plus Ta
 - TDD: explicitly not applicable because this was behavior-preserving presentation extraction with no new business behavior.
 - Cleanup: generated `coverage/` and `test-results/` were removed before commit.
 
-## Deferred Task Breakdown
+### US003-T003 - Define Vocabulary-Hints Core Contracts and Access Policy
 
-The remaining US-003 Tasks still need full breakdown. Expected later areas include framework-free Campaign Record vocabulary-hints core behavior, persistence adapters, SvelteKit remote functions/server wiring, member-facing add/edit/remove UI, and final acceptance/security validation.
+**Status:** Planned
+**Linked User Story:** US-003
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** tdd
+**Relevant Installed Skills:** workflow-router, review-and-retrospective
+**Additional Concerns:** hexagonal boundaries, authorization, campaign-level material access, domain terminology
+**Context / Area:** `src/lib/modules/campaign-record/core/**`, `src/lib/modules/membership-and-access/core/**`, Campaign Record access SPI
+
+**Goal:**
+Expose framework-free core service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, guarded by campaign membership access.
+
+**Scope:**
+- Add core-owned vocabulary-hint value objects, views, commands, queries, and results in Campaign Record.
+- Add Campaign Record service API operations for:
+  - listing campaign vocabulary hints;
+  - adding one lightweight campaign-level vocabulary hint;
+  - editing a saved campaign vocabulary hint;
+  - removing a saved campaign vocabulary hint.
+- Add or extend access contracts so Campaign Record can ask Membership and Access whether an authenticated person may read or maintain campaign-level vocabulary hints.
+- Keep vocabulary hints campaign-level and optional; an empty saved-hints list must return a successful empty result.
+- Define core SPI contracts for vocabulary-hint persistence, ID generation, clock, and redacted observability only as needed.
+- Add default-deny behavior for unauthenticated or non-member access.
+- Add typed result/error codes for access denial, not found, invalid/blank hint text, and successful changes.
+
+**Non-goals:**
+- Drizzle/Postgres persistence.
+- SvelteKit remote functions.
+- Member-facing UI.
+- Feeding hints into Session Processing provider prompts.
+- Full glossary management, aliases, relationships, rules references, or session-specific hints.
+
+**Dependencies:**
+- `US003-T002`.
+- Existing Membership and Access campaign membership policy from US-001.
+- ADR-010 and ADR-011 hexagonal architecture and import-boundary rules.
+
+**Implementation Notes:**
+- Treat vocabulary hints as lightweight text terms/names owned by Campaign Record, not as managed glossary entries.
+- Prefer a small core-owned view such as hint id, campaign id, text, created/updated metadata, and ordering metadata if needed.
+- Reject blank or whitespace-only hint text, while allowing zero saved hints for a campaign.
+- Do not add SvelteKit, Drizzle, shadcn, server-only, or provider imports to core.
+- Cross-context access must go through the Membership and Access service API or explicit target-context contract, not direct membership persistence queries.
+
+**Validation:**
+- TDD required:
+  - red test for member adding a hint;
+  - red test for member editing and removing a hint;
+  - red test for empty campaign hints returning an empty list;
+  - red tests for non-member/unauthenticated denial;
+  - red tests for blank hint rejection and missing hint update/remove behavior.
+- Run focused core tests, then `npm run test:coverage`.
+- Run `npm run check:boundaries`.
+
+**Definition of Done:**
+- Campaign Record core exposes service API operations for US-003 vocabulary hints.
+- Membership access is enforced through core ports/contracts with default-deny behavior.
+- Core tests prove AC1, AC2, AC3, denial behavior, and invalid input handling without SvelteKit or persistence adapters.
+- No framework, database, server-only, provider, or UI imports leak into core modules.
+- Implementation review, handoff/state update, commit, and cleanup happen before the next Task starts.
+
+**Risks / Assumptions:**
+- Extending Membership and Access from session-material reads to campaign-level hint maintenance may require a small service API addition; if that reveals a broader permission model decision, route to `architecture-direction` before implementing.
+- Hint text length, ordering, and duplicate handling are not yet product-significant; keep the first implementation conservative and avoid glossary-level rules.
+
+### US003-T004 - Add Vocabulary-Hints Persistence Adapters
+
+**Status:** Planned
+**Linked User Story:** US-003
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Persistence adapter implementation
+**Additional Concerns:** Drizzle schema, migration validation, fake/local adapters, transactional consistency
+**Context / Area:** `src/lib/server/modules/campaign-record/infra/**`, `src/lib/server/modules/**.integration.spec.ts`
+
+**Goal:**
+Persist Campaign Record vocabulary hints through explicit Campaign Record-owned Postgres tables and deterministic fake adapters.
+
+**Scope:**
+- Add a Campaign Record-owned vocabulary-hints table to the Drizzle schema and migration path.
+- Implement a server-only Drizzle repository that satisfies the Campaign Record vocabulary-hints SPI.
+- Implement or extend fake/local vocabulary-hints adapters for deterministic local tests and browser flows.
+- Persist add, edit, remove, list, created/updated metadata, and stable hint IDs.
+- Keep persistence adapter mapping explicit between database rows and core-owned domain/view types.
+- Add migration and adapter integration tests for empty list, add, edit, remove, not-found, campaign scoping, and ordering.
+
+**Non-goals:**
+- Remote functions or UI.
+- Session Processing prompt integration.
+- Backfill or production rollout beyond local migration validation.
+- Broad database redesign or glossary tables.
+
+**Dependencies:**
+- `US003-T003`.
+- Existing Campaign Record Drizzle schema and migration conventions.
+
+**Implementation Notes:**
+- Table ownership should be explicit, for example a `campaign_record_*` table name.
+- Prefer preserving insertion order or deterministic created-time ordering for UI display.
+- Do not persist transcript, campaign-log, prompt, or provider content in vocabulary-hint operational records.
+- Use PGlite/current integration-test approach already present in the repo unless local Postgres infrastructure has been added.
+
+**Validation:**
+- TDD/pragmatic adapter-first validation:
+  - red migration/integration test for missing vocabulary-hints table or repository;
+  - green tests for create/list/update/delete behavior;
+  - campaign scoping and not-found handling;
+  - empty campaign returns an empty list;
+  - fake adapter contract matches Drizzle behavior for core service compatibility.
+- Run focused integration tests, `npm run check:boundaries`, and `npm run validate` before completion.
+
+**Definition of Done:**
+- Vocabulary hints are durably persisted and mapped through server-only adapters.
+- Fake/local adapters allow deterministic default tests and browser flows without external providers.
+- Migration checks prove the table shape can be applied locally.
+- Core remains independent of Drizzle, database rows, and `$lib/server/**`.
+- Implementation review, handoff/state update, commit, and cleanup happen before the next Task starts.
+
+**Risks / Assumptions:**
+- Duplicate hint handling is not specified; do not add uniqueness constraints unless the core task explicitly accepted them.
+- Metadata should be useful enough for ordering/audit, but avoid overbuilding admin audit features for this story.
+
+### US003-T005 - Expose Vocabulary-Hints Remote Functions and Server Wiring
+
+**Status:** Planned
+**Linked User Story:** US-003
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** sveltekit
+**Relevant Installed Skills:** svelte-5
+**Additional Concerns:** remote adapter validation, fake/local auth, error mapping, privacy, import boundaries
+**Context / Area:** `src/lib/modules/campaign-record/adapters/drivers/remote/**`, `src/lib/server/modules/campaign-record/wiring.ts`
+
+**Goal:**
+Expose internal SvelteKit remote functions for campaign vocabulary-hints reads and mutations as driver adapters over the Campaign Record service API.
+
+**Scope:**
+- Add remote `query` for listing campaign vocabulary hints.
+- Add remote `command` or `form` functions for adding, editing, and removing vocabulary hints.
+- Validate transport input at the adapter boundary and map to core-owned commands/queries.
+- Extract the authenticated caller using the existing fake/local auth seam.
+- Wire Campaign Record service API with fake/local and Drizzle-backed vocabulary-hints adapters through server-only composition.
+- Map core results to UI-safe remote responses for success, access denied, not found, invalid input, and validation failures.
+- Keep remote functions as thin driver adapters; no business rules, direct Drizzle calls, or direct membership persistence queries.
+
+**Non-goals:**
+- Public HTTP API.
+- UI controls.
+- WorkOS production auth integration.
+- Session Processing prompt consumption.
+
+**Dependencies:**
+- `US003-T004`.
+
+**Implementation Notes:**
+- Follow the existing `session-materials.adapter.ts` / `.remote.ts` split: testable handler factory plus thin SvelteKit remote exports.
+- Remote responses must not expose private transcript, raw audio, campaign-log content, provider prompts, storage keys, or stable unauthenticated URLs.
+- Use `query` for reads and `command`/`form` for mutations according to SvelteKit fit.
+
+**Validation:**
+- Remote adapter integration tests:
+  - invalid transport input rejected before core call;
+  - member can list empty hints;
+  - member can add, edit, and remove hints;
+  - non-member/unauthenticated caller receives UI-safe denial;
+  - missing hint edit/remove maps to UI-safe not-found;
+  - blank hint maps to UI-safe invalid input;
+  - no private campaign materials leak in remote responses.
+- Run `npm run check`, `npm run check:boundaries`, focused integration tests, and `npm run validate`.
+
+**Definition of Done:**
+- UI has stable internal remote reads/mutations for US-003.
+- Core owns vocabulary-hints behavior and access decisions; remote functions only translate.
+- Server-only wiring composes concrete adapters without leaking into browser or core modules.
+- Implementation review, handoff/state update, commit, and cleanup happen before the next Task starts.
+
+**Risks / Assumptions:**
+- If remote `form` ergonomics fit the add/edit/remove UI better than `command`, choose it in implementation while keeping validation and core mapping equivalent.
+
+### US003-T006 - Build Member-Facing Vocabulary-Hints UI
+
+**Status:** Planned
+**Linked User Story:** US-003
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** sveltekit
+**Relevant Installed Skills:** svelte-5, shadcn-svelte
+**Additional Concerns:** accessibility, route composition boundary, component reuse, browser characterization
+**Context / Area:** `src/routes/campaigns/[campaignId]/**`, `src/lib/components/campaign-record/**`, `src/lib/components/ui/**`
+
+**Goal:**
+Provide a minimal invited-table-member UI for viewing, adding, editing, and removing campaign-level vocabulary hints.
+
+**Scope:**
+- Add a Campaign Record presentation component for vocabulary hints, backed by shadcn-svelte primitives and existing app-owned component patterns.
+- Compose the vocabulary-hints component from the campaign page or another minimal campaign-scoped route that fits the existing navigation.
+- Use the US-003 remote functions for list/add/edit/remove flows.
+- Show the empty state without blocking campaign/session use.
+- Show accessible form labels, validation/error messages, loading states, and save/remove controls.
+- Preserve the route composition boundary: route files wire remote state and compose product components; non-trivial HTML plus Tailwind lives under `$lib/components/**`.
+- Ensure non-members cannot see or mutate vocabulary hints.
+
+**Non-goals:**
+- Rich glossary management.
+- Aliases, categories, relationships, DnD rules references, or session-specific hints.
+- Drag-and-drop reordering.
+- Session Processing prompt consumption or processing-start snapshot behavior.
+
+**Dependencies:**
+- `US003-T005`.
+- `US003-T001` and `US003-T002` frontend boundary cleanup.
+
+**Implementation Notes:**
+- Check existing campaign-record components and shadcn primitives before adding new UI primitives.
+- Use button/link semantics correctly: buttons for add/edit/remove actions, links only for navigation.
+- Keep client-side validation as UX help only; core/remote functions must enforce blank/invalid input and access.
+- If component branching becomes meaningful, add component tests first; otherwise use Playwright acceptance as characterization.
+
+**Validation:**
+- Component or browser tests for:
+  - empty hints state;
+  - add hint flow;
+  - edit hint flow;
+  - remove hint flow;
+  - validation/error state for blank hint;
+  - denied/non-member visibility or mutation behavior.
+- Route markup audit showing route files do not contain raw HTML plus Tailwind presentation structures.
+- Run `npm run check`, `npm run lint`, `npm run check:boundaries`, focused Playwright tests, `npm run validate:browser`, and `npm run validate`.
+
+**Definition of Done:**
+- Invited table members can maintain campaign vocabulary hints through the app UI.
+- Campaigns with no vocabulary hints still remain usable.
+- UI imports stay in presentation layers only and do not leak into core/server infrastructure.
+- Existing campaign/session/upload journeys still pass.
+- Implementation review, handoff/state update, commit, and cleanup happen before the next Task starts.
+
+**Risks / Assumptions:**
+- A compact panel on the campaign page is likely sufficient for M001; a dedicated route can be introduced only if the UI becomes too dense.
+
+### US003-T007 - Add US-003 Acceptance, Security, and Validation Evidence
+
+**Status:** Planned
+**Linked User Story:** US-003
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Validation and security evidence
+**Relevant Installed Skills:** review-and-retrospective
+**Additional Concerns:** Playwright E2E, access denial, redaction, migration checks, import boundaries, route markup audit
+**Context / Area:** Tests, docs, validation scripts, Campaign Record vocabulary-hints workflow
+
+**Goal:**
+Prove US-003 end to end and preserve completion evidence before moving to the next product story.
+
+**Scope:**
+- Add or complete Playwright acceptance coverage for invited-member add/edit/remove flows and empty-state campaign usability.
+- Add security coverage proving non-members cannot list, add, edit, or remove campaign vocabulary hints.
+- Add remote/adapter checks proving denied responses and observability do not expose raw audio, transcript content, campaign-log content, prompts, provider responses, storage keys, or stable unauthenticated URLs.
+- Run migration checks where schema changed.
+- Run typecheck, lint, import-boundary checks, unit/application tests, coverage, integration tests, component/UI checks where relevant, Playwright E2E tests, and build.
+- Run the route markup audit introduced by `US003-T002`.
+- Produce a focused implementation review and lifecycle handoff before the story is considered complete.
+
+**Non-goals:**
+- Real WorkOS, Cloudflare, Mistral, PostHog, or provider calls.
+- Session Processing prompt usage of vocabulary hints.
+- Processing snapshot/retry-start vocabulary-hints policy.
+- Product decisions beyond US-003 acceptance criteria.
+
+**Dependencies:**
+- `US003-T003`.
+- `US003-T004`.
+- `US003-T005`.
+- `US003-T006`.
+
+**Implementation Notes:**
+- Keep default validation local/fake and deterministic.
+- If a validation gap reveals missing product or architecture scope, record it and route to the appropriate lifecycle skill rather than expanding the implementation silently.
+- Review should confirm no raw route markup drift, no UI/core import leakage, no access-policy bypass, and no uncommitted generated artifacts.
+
+**Validation:**
+- Full local validation gates from ADR-014:
+  - `npm run check`;
+  - `npm run lint`;
+  - `npm run check:boundaries`;
+  - `npm run test:coverage`;
+  - `npm run test:integration`;
+  - `npm run validate:browser`;
+  - `npm run validate`.
+- Focused Playwright acceptance/security tests for US-003.
+- Migration checks for vocabulary-hints schema.
+- Route markup audit for `src/routes/**/*.svelte`.
+
+**Definition of Done:**
+- All US-003 acceptance criteria have fresh automated evidence.
+- Access control and no-leakage rules are validated for vocabulary hints.
+- Core/application coverage remains above the configured threshold.
+- Lifecycle docs record validation evidence, review outcome, and the next product action.
+- Implementation review, handoff/state update, commit, and cleanup happen before the next Task starts.
+
+**Risks / Assumptions:**
+- This task should not become a catch-all for missing feature work; if acceptance fails because earlier tasks are incomplete, route back to that implementation task.
+
+## Deferred Work
+
+- Feeding vocabulary hints into Session Processing prompts or provider-request snapshots remains deferred until the processing story that consumes hints.
+- Snapshot timing for processing use of hints remains a non-blocking open question in `docs/STATE.md`.

@@ -29,7 +29,11 @@ As an `Invited Table Member`, I want to maintain campaign-level vocabulary hints
 
 - Completed: `US003-T001` - normalized existing Svelte UI foundations before vocabulary hints, so the add/edit/remove UI can reuse shadcn-svelte primitives and app-owned product components instead of extending duplicated Tailwind markup.
 - Completed: `US003-T002` - extracted route-level presentation markup into app-owned components, so route files remain composition-only before vocabulary-hints UI controls are added.
-- Remaining executable Tasks for vocabulary-hints domain behavior, persistence, remote functions, UI controls, and final validation still need full task breakdown.
+- Planned: `US003-T003` - define framework-free vocabulary-hints core contracts and access policy.
+- Planned: `US003-T004` - add vocabulary-hints persistence adapters.
+- Planned: `US003-T005` - expose vocabulary-hints remote functions and server wiring.
+- Planned: `US003-T006` - build member-facing vocabulary-hints UI.
+- Planned: `US003-T007` - add US-003 acceptance, security, and validation evidence.
 
 ## Non-goals
 
