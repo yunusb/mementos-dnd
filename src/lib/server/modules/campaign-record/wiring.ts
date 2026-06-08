@@ -1,4 +1,5 @@
 import type { MembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/api';
+import { createMembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/service';
 import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
 import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/core/service';
 import {
@@ -20,6 +21,7 @@ import type {
 	AcceptedUploadCounter
 } from '$lib/modules/campaign-record/core/spi';
 import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
+import type { Us001DrizzleDatabase } from '$lib/server/db/types';
 
 import { FakeCampaignSessionMaterialRepository } from './infra/fake-session-material-repository';
 import { FakeMediaValidationAdapter } from './infra/media-validation-fake';
@@ -27,6 +29,10 @@ import { MembershipAndAccessCampaignRecordAccessPort } from './infra/membership-
 import { FakeLocalMultipartObjectStorageAdapter } from './infra/object-storage-fake';
 import { FakeSessionAudioUploadRepository } from './infra/fake-session-audio-upload-repository';
 import { FakeCampaignVocabularyHintRepository } from './infra/fake-vocabulary-hint-repository';
+import { DrizzleCampaignSessionMaterialRepository } from './infra/repo-drizzle';
+import { DrizzleSessionAudioUploadRepository } from './infra/repo-upload-drizzle';
+import { DrizzleCampaignVocabularyHintRepository } from './infra/repo-vocabulary-hints-drizzle';
+import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/repo-drizzle';
 
 export interface FakeUs001CampaignRecordServiceOptions {
 	membershipAndAccess?: MembershipAndAccessServiceApi;
@@ -43,6 +49,19 @@ export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001Campaign
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
+}
+
+export interface DrizzleCampaignRecordServiceOptions {
+	membershipAndAccess?: MembershipAndAccessServiceApi;
+	observability?: CampaignRecordObservabilityPort;
+	uploadObservability?: CampaignRecordUploadObservabilityPort;
+	objectStorage?: MultipartObjectStoragePort;
+	mediaValidation?: MediaValidationPort;
+	sessionProcessing?: SessionProcessingStartPort;
+	clock?: ClockPort;
+	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
+	nextVocabularyHintId?: () => CampaignVocabularyHintId;
+	createUploadOperationalRecordId?: () => string;
 }
 
 export interface FakeUs002CampaignRecordRuntime {
@@ -116,6 +135,46 @@ export function createFakeUs002CampaignRecordServiceApi(
 			nextSessionAudioUploadAttemptId: options.nextUploadAttemptId ?? createSequentialUploadId(),
 			nextCampaignVocabularyHintId:
 				options.nextVocabularyHintId ?? createSequentialVocabularyHintId()
+		}
+	});
+}
+
+export function createDrizzleCampaignRecordServiceApi(
+	db: Us001DrizzleDatabase,
+	options: DrizzleCampaignRecordServiceOptions = {}
+): CampaignRecordServiceApi {
+	const clock = options.clock ?? {
+		now: () => new Date().toISOString()
+	};
+	const membershipAndAccess =
+		options.membershipAndAccess ??
+		createMembershipAndAccessServiceApi({
+			campaignMemberships: new DrizzleCampaignMembershipReader(db)
+		});
+	const materials = new DrizzleCampaignSessionMaterialRepository(db);
+	const uploads = new DrizzleSessionAudioUploadRepository(db, {
+		createOperationalRecordId: options.createUploadOperationalRecordId,
+		now: clock.now
+	});
+
+	return createCampaignRecordServiceApi({
+		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
+		sessionMaterials: materials,
+		publishedRecords: materials,
+		observability: options.observability,
+		uploadObservability: options.uploadObservability,
+		uploads,
+		acceptedUploads: uploads,
+		vocabularyHints: new DrizzleCampaignVocabularyHintRepository(db),
+		objectStorage: options.objectStorage,
+		mediaValidation: options.mediaValidation,
+		sessionProcessing: options.sessionProcessing,
+		clock,
+		ids: {
+			nextSessionAudioUploadAttemptId:
+				options.nextUploadAttemptId ?? (() => sessionAudioUploadAttemptId(crypto.randomUUID())),
+			nextCampaignVocabularyHintId:
+				options.nextVocabularyHintId ?? (() => campaignVocabularyHintId(crypto.randomUUID()))
 		}
 	});
 }

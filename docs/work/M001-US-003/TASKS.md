@@ -23,7 +23,8 @@
 - Task breakdown reviewed on 2026-06-08; verdict: pass.
 - `US003-T003` completed on 2026-06-08.
 - `US003-T004` completed on 2026-06-08.
-- Recommended next step: implement `US003-T005`.
+- `US003-T005` completed on 2026-06-08.
+- Recommended next step: implement `US003-T006`.
 
 ## Task Overview
 
@@ -33,7 +34,7 @@
 | US003-T002 | Extract route-level presentation markup into components | sveltekit | Completed | US003-T001 | UI characterization, route markup audit, browser checks |
 | US003-T003 | Define vocabulary-hints core contracts and access policy | tdd | Completed | US003-T002 | Core unit/application tests, coverage |
 | US003-T004 | Add vocabulary-hints persistence adapters | Persistence adapter implementation | Completed | US003-T003 | Migration and adapter integration tests |
-| US003-T005 | Expose vocabulary-hints remote functions and server wiring | sveltekit | Planned | US003-T004 | Remote adapter integration tests, boundary checks |
+| US003-T005 | Expose vocabulary-hints remote functions and server wiring | sveltekit | Completed | US003-T004 | Remote adapter integration tests, boundary checks |
 | US003-T006 | Build member-facing vocabulary-hints UI | sveltekit | Planned | US003-T005 | Component/browser tests, route markup audit |
 | US003-T007 | Add US-003 acceptance, security, and validation evidence | Validation and security evidence | Planned | US003-T006 | Playwright acceptance, redaction, full validation |
 
@@ -390,7 +391,7 @@ Persist Campaign Record vocabulary hints through explicit Campaign Record-owned 
 
 ### US003-T005 - Expose Vocabulary-Hints Remote Functions and Server Wiring
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-003
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -443,6 +444,32 @@ Expose internal SvelteKit remote functions for campaign vocabulary-hints reads a
 
 **Risks / Assumptions:**
 - If remote `form` ergonomics fit the add/edit/remove UI better than `command`, choose it in implementation while keeping validation and core mapping equivalent.
+
+**Implementation Result (2026-06-08):**
+- Added a testable `vocabulary-hints.adapter.ts` remote driver that validates transport input, extracts the authenticated caller, calls Campaign Record core service API operations, and maps typed core results to UI-safe remote responses.
+- Added `vocabulary-hints.remote.ts` with SvelteKit remote `query` for listing and remote `command` functions for add, edit, and remove mutations.
+- Added a Drizzle-backed Campaign Record server composition factory so vocabulary-hints remote handlers can run through server-only Drizzle repositories when a database is provided.
+- Kept business rules in core and persistence in driven adapters; the remote driver only translates input/output and caller context.
+
+**TDD / Adapter-First Evidence:**
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/vocabulary-hints.integration.spec.ts` failed because `./vocabulary-hints.adapter` did not exist.
+- Green: after adding the adapter, remote exports, and Drizzle-backed wiring factory, the focused integration test passed with 7 tests.
+
+**Validation Evidence:**
+- Passed: focused `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/vocabulary-hints.integration.spec.ts` with 7 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with 112 modules and 76 dependencies checked.
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, and `build`).
+- `npm run validate` integration coverage: 7 files, 42 tests.
+- `npm run validate` coverage: 50 unit tests; 87.65% statements/lines, 75.89% branches, and 81.51% functions.
+
+**Implementation Review:**
+- Scope: changes stayed within SvelteKit remote driver adapters, server-only Campaign Record wiring, and integration tests. UI controls and Session Processing prompt consumption remain for later tasks.
+- Boundaries: core code was not changed and remote functions remain driver adapters outside `$lib/server`; server-only Drizzle composition stays under `$lib/server/**`; `npm run check:boundaries` passed.
+- Error mapping: invalid transport input is rejected before caller extraction; access denial, blank hint text, and missing hint edit/remove map to UI-safe codes.
+- Privacy: remote responses exclude raw audio storage keys, URLs, transcript content, campaign-log content, provider prompts, and unrelated campaign material payloads.
+- Cleanup: generated `coverage/` was removed before commit.
 
 ### US003-T006 - Build Member-Facing Vocabulary-Hints UI
 
