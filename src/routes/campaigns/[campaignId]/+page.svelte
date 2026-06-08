@@ -1,8 +1,8 @@
 <script lang="ts">
 	import PageShell from '$lib/components/campaign-record/page-shell.svelte';
 	import SessionList from '$lib/components/campaign-record/session-list.svelte';
-	import { Card, CardDescription, CardHeader, CardTitle } from '$lib/components/ui/card';
-	import { Skeleton } from '$lib/components/ui/skeleton';
+	import RouteLoadingState from '$lib/components/common/route-loading-state.svelte';
+	import RouteMessageCard from '$lib/components/common/route-message-card.svelte';
 	import { listVisibleCampaignSessions } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
 
 	import type { PageData } from './$types';
@@ -18,32 +18,21 @@
 
 <PageShell>
 	{#if sessionsQuery.loading && !sessionsQuery.ready}
-		<section class="space-y-3" aria-busy="true">
-			<p class="text-sm font-medium text-muted-foreground">Loading campaign</p>
-			<Skeleton class="h-24 rounded-md" />
-		</section>
+		<RouteLoadingState label="Loading campaign" />
 	{:else if sessionsQuery.error}
-		<Card>
-			<CardHeader>
-				<CardTitle>Campaign load failed</CardTitle>
-				<CardDescription>
-					The campaign sessions could not be opened for this request.
-				</CardDescription>
-			</CardHeader>
-		</Card>
+		<RouteMessageCard
+			title="Campaign load failed"
+			description="The campaign sessions could not be opened for this request."
+		/>
 	{:else if sessionsQuery.ready}
 		{@const result = sessionsQuery.current}
 		{#if result.ok}
 			<SessionList campaignId={data.campaignId} sessions={result.sessions} />
 		{:else}
-			<Card>
-				<CardHeader>
-					<CardTitle>Campaign unavailable</CardTitle>
-					<CardDescription>
-						The campaign sessions could not be opened for this request.
-					</CardDescription>
-				</CardHeader>
-			</Card>
+			<RouteMessageCard
+				title="Campaign unavailable"
+				description="The campaign sessions could not be opened for this request."
+			/>
 		{/if}
 	{/if}
 </PageShell>

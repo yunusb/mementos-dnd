@@ -18,15 +18,16 @@
 - Initial frontend foundation task added on 2026-06-08.
 - `US003-T001` completed on 2026-06-08.
 - `US003-T002` added on 2026-06-08 to enforce the route composition boundary before vocabulary-hints UI work.
+- `US003-T002` completed on 2026-06-08.
 - Full US-003 task breakdown is still pending.
-- Recommended next step: review `US003-T002`, then implement it before adding vocabulary-hints UI controls.
+- Recommended next step: break down the remaining vocabulary-hints Tasks for core behavior, persistence, remote functions, UI controls, and final validation.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US003-T001 | Normalize existing Svelte UI foundations before vocabulary hints | svelte-5 | Completed | US-001, US-002 | UI characterization, browser checks, import-boundary checks |
-| US003-T002 | Extract route-level presentation markup into components | sveltekit | Planned | US003-T001 | UI characterization, route markup audit, browser checks |
+| US003-T002 | Extract route-level presentation markup into components | sveltekit | Completed | US003-T001 | UI characterization, route markup audit, browser checks |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -119,7 +120,7 @@ Clean up the existing committed campaign/session frontend so new vocabulary-hint
 
 ### US003-T002 - Extract Route-Level Presentation Markup Into Components
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-003
 **Acceptance Criteria Covered:** Supports AC1, AC2, and AC3 by ensuring upcoming vocabulary-hints pages compose reusable components instead of embedding raw route markup.
 **Primary Skill / Focus:** sveltekit
@@ -177,6 +178,32 @@ Make SvelteKit route files composition-only by moving remaining raw HTML plus Ta
 - Some route-level Svelte control flow is expected and acceptable.
 - The extraction should stay small; if it starts designing a full component catalog, split that work.
 
+**Implementation Result (2026-06-08):**
+- Added common presentation components for the landing page, route loading state, and route message cards.
+- Added a Campaign Record-specific `SessionUnavailableState` component for denied/unavailable direct session links.
+- Refactored `src/routes/+page.svelte`, `src/routes/campaigns/[campaignId]/+page.svelte`, and `src/routes/campaigns/[campaignId]/sessions/[sessionId]/+page.svelte` so route files compose components and remote query states instead of owning raw HTML plus Tailwind presentation structures.
+- Preserved existing campaign/session/upload copy, access-denial behavior, and browser-visible states.
+
+**TDD / Characterization Evidence:**
+- TDD not applicable for behavior-preserving route presentation extraction. No new component behavior or business branching was introduced.
+- Characterization coverage used existing Playwright campaign/session/upload browser flows.
+- Route markup audit passed: `rg -n "class=|<div|<section|<main|<header|<nav|<article|<aside|<p|<h[1-6]|<a|<button|<form|<label|<input|<span" src/routes -g '*.svelte'` returned no matches.
+
+**Validation Evidence:**
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 8 tests.
+- Passed: `npm run validate:browser` (`test:component` found no component test files, then `test:e2e` passed with 8 tests).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, and `build`).
+- Coverage in `npm run validate`: 87.78% statements/lines, 78.06% branches, 81.52% functions for the configured framework-free unit coverage target.
+
+**Implementation Review:**
+- Scope: changes stayed within route composition and app-owned presentation components; no vocabulary-hints feature behavior, core, remote, persistence, upload policy, or access policy was changed.
+- Boundaries: route files now avoid raw HTML plus Tailwind presentation markup; no shadcn/Svelte/UI imports were added to core, application, server infrastructure, or adapters; `npm run check:boundaries` passed.
+- TDD: explicitly not applicable because this was behavior-preserving presentation extraction with no new business behavior.
+- Cleanup: generated `coverage/` and `test-results/` were removed before commit.
+
 ## Deferred Task Breakdown
 
-The remaining US-003 Tasks still need full breakdown after `US003-T002`. Expected later areas include framework-free Campaign Record vocabulary-hints core behavior, persistence adapters, SvelteKit remote functions/server wiring, member-facing add/edit/remove UI, and final acceptance/security validation.
+The remaining US-003 Tasks still need full breakdown. Expected later areas include framework-free Campaign Record vocabulary-hints core behavior, persistence adapters, SvelteKit remote functions/server wiring, member-facing add/edit/remove UI, and final acceptance/security validation.
