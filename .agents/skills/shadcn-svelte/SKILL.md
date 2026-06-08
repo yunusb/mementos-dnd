@@ -35,6 +35,14 @@ Before adding or changing Svelte UI:
 
 Raw HTML elements with Tailwind classes are fine for local layout. Repeated hand-rolled cards, alerts, badges, form controls, loading states, empty states, or button-like links should be replaced with a shadcn primitive or an app-owned product component.
 
+## Atomic-Inspired Layering
+
+- Use shadcn-svelte primitives as the lowest UI layer under `$lib/components/ui/**`.
+- Put app-owned reusable wrappers and shared presentation components outside `ui`, for example under `$lib/components/common/**` when they are generic.
+- Put product/context-specific components under `$lib/components/<context>/**`.
+- Keep route files as composition only. They may import shadcn-backed components, but should not hand-roll raw HTML plus Tailwind utility structures directly.
+- Prefer this responsibility split over rigid `atoms/molecules/organisms` folder names unless the project has enough components to justify that taxonomy.
+
 ## Tailwind v4 Rules
 
 - Prefer Tailwind v4 CSS-first configuration and shadcn-svelte defaults for new projects.
@@ -63,6 +71,7 @@ Raw HTML elements with Tailwind classes are fine for local layout. Repeated hand
 - [ ] Existing product components and UI primitives were checked before adding new markup.
 - [ ] Repeated Tailwind structures were extracted, reused, or replaced with suitable shadcn primitives.
 - [ ] Button-like links, form controls, cards, alerts, badges, loading states, and empty states use existing primitives/components unless there is a clear reason not to.
+- [ ] Route files compose shadcn-backed or product components instead of containing raw HTML with Tailwind classes for reusable presentation.
 - [ ] No shadcn-svelte import leaks into core, application, persistence, provider, or server-only infrastructure.
 - [ ] Tailwind v4 tokens are centralized and reusable.
 - [ ] UI states remain accessible and responsive.

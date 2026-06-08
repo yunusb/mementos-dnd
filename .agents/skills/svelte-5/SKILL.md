@@ -41,6 +41,17 @@ Before creating or materially expanding a `.svelte` file:
 4. Use raw `<div>` and Tailwind classes for layout, not for repeated semantic patterns that should be components.
 5. Keep product behavior enforceable outside the component; the UI may present state and affordances, but domain/application code owns rules.
 
+## Route vs Component Markup
+
+- Treat SvelteKit route files as composition adapters, even though they are `.svelte` files.
+- Raw HTML plus Tailwind utilities should live in generated shadcn primitives or app-owned presentation components under `$lib/components/**`, not directly in `+page.svelte`.
+- Use a lightweight Atomic Design style of layering:
+  - shadcn primitives under `$lib/components/ui/**`;
+  - generic app components under `$lib/components/common/**` or another shared component folder when they are not domain-specific;
+  - context/product components under `$lib/components/<context>/**`;
+  - route files compose those components and wire route state.
+- Do not introduce `atoms`, `molecules`, or `organisms` folders unless the project already uses them or the component catalog grows enough to justify the taxonomy.
+
 ## Review Checklist
 
 - [ ] New state uses Svelte 5 runes correctly.
@@ -49,6 +60,7 @@ Before creating or materially expanding a `.svelte` file:
 - [ ] Existing components/patterns were checked before adding new local markup.
 - [ ] Repeated UI structures were extracted or routed through product/shadcn components.
 - [ ] Route pages stay thin and product components own non-trivial presentation behavior.
+- [ ] Route files do not contain raw HTML with Tailwind classes for reusable presentation.
 - [ ] Business rules remain outside UI components.
 - [ ] Accessibility warnings from Svelte/SvelteKit checks are handled or intentionally justified.
 

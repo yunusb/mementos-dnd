@@ -17,14 +17,16 @@
 
 - Initial frontend foundation task added on 2026-06-08.
 - `US003-T001` completed on 2026-06-08.
+- `US003-T002` added on 2026-06-08 to enforce the route composition boundary before vocabulary-hints UI work.
 - Full US-003 task breakdown is still pending.
-- Recommended next step: continue the remaining US-003 task breakdown for vocabulary-hints domain behavior, persistence, remote functions, UI controls, and final validation.
+- Recommended next step: review `US003-T002`, then implement it before adding vocabulary-hints UI controls.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US003-T001 | Normalize existing Svelte UI foundations before vocabulary hints | svelte-5 | Completed | US-001, US-002 | UI characterization, browser checks, import-boundary checks |
+| US003-T002 | Extract route-level presentation markup into components | sveltekit | Planned | US003-T001 | UI characterization, route markup audit, browser checks |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -115,6 +117,66 @@ Clean up the existing committed campaign/session frontend so new vocabulary-hint
 - Boundaries: no shadcn/Svelte/UI imports were added to core, application, server infrastructure, or adapters; `npm run check:boundaries` passed.
 - Cleanup: generated `coverage/` and `test-results/` were removed after validation.
 
+### US003-T002 - Extract Route-Level Presentation Markup Into Components
+
+**Status:** Planned
+**Linked User Story:** US-003
+**Acceptance Criteria Covered:** Supports AC1, AC2, and AC3 by ensuring upcoming vocabulary-hints pages compose reusable components instead of embedding raw route markup.
+**Primary Skill / Focus:** sveltekit
+**Relevant Installed Skills:** svelte-5, shadcn-svelte
+**Additional Concerns:** accessibility, route composition boundary, component reuse, behavior-preserving refactor
+**Context / Area:** `src/routes/**`, `src/lib/components/common/**`, `src/lib/components/campaign-record/**`
+
+**Goal:**
+Make SvelteKit route files composition-only by moving remaining raw HTML plus Tailwind presentation markup from `+page.svelte` files into app-owned Svelte components backed by shadcn primitives where useful.
+
+**Scope:**
+- Audit route files for raw HTML elements with Tailwind classes.
+- Extract home/workspace landing markup from `src/routes/+page.svelte` into a presentation component.
+- Extract route-level campaign/session loading, unavailable, denied, and navigation state markup into reusable common or Campaign Record components.
+- Keep route files responsible for `<svelte:head>`, remote/query invocation, Svelte control flow, and component composition only.
+- Use shadcn primitives for cards, alerts, skeletons, buttons, badges, and similar standard UI where they fit.
+- Preserve current member/non-member, upload, rejection, guardrail, cancel, and no-leak browser behavior.
+
+**Non-goals:**
+- Implement vocabulary-hints domain behavior, persistence, remote functions, or UI controls.
+- Change existing campaign/session/upload behavior or copy beyond what extraction requires.
+- Introduce rigid `atoms`, `molecules`, or `organisms` folders.
+- Add custom lint automation for route markup in this task.
+
+**Dependencies:**
+- `US003-T001` is complete.
+- The local SvelteKit/Svelte/shadcn skills now define route files as composition adapters and place raw HTML plus Tailwind in app-owned components.
+
+**Implementation Notes:**
+- Use lightweight Atomic Design responsibility layering without adopting formal folder names prematurely:
+  - shadcn primitives under `$lib/components/ui/**`;
+  - generic app presentation under `$lib/components/common/**` when not domain-specific;
+  - Campaign Record presentation under `$lib/components/campaign-record/**`;
+  - route files compose components.
+- Some Svelte control flow can remain in routes when it only chooses which component to render for query states.
+- If component extraction introduces meaningful state or branching, add component tests first; otherwise use existing Playwright as behavior characterization.
+
+**Validation:**
+- TDD: not applicable for pure behavior-preserving route presentation extraction; use existing browser tests as characterization. If new component behavior is introduced, add component tests first.
+- Run a route markup audit command showing no raw HTML with Tailwind classes remains in `src/routes/**/*.svelte` except `<svelte:head>` and component composition.
+- Run Svelte typecheck and lint.
+- Run import-boundary checks.
+- Run focused Playwright coverage for existing campaign/session/upload journeys.
+- Run `npm run validate:browser`.
+- Run `npm run validate`.
+
+**Definition of Done:**
+- `+page.svelte` route files no longer contain reusable raw HTML plus Tailwind presentation structures.
+- Existing route states are rendered through app-owned common or Campaign Record components.
+- shadcn/Svelte/UI imports remain presentation-only and do not leak into core/application/server infrastructure.
+- Existing browser characterization tests pass.
+- Implementation review records any route-markup exceptions before vocabulary-hints UI work starts.
+
+**Risks / Assumptions:**
+- Some route-level Svelte control flow is expected and acceptable.
+- The extraction should stay small; if it starts designing a full component catalog, split that work.
+
 ## Deferred Task Breakdown
 
-The remaining US-003 Tasks still need full breakdown after `US003-T001`. Expected later areas include framework-free Campaign Record vocabulary-hints core behavior, persistence adapters, SvelteKit remote functions/server wiring, member-facing add/edit/remove UI, and final acceptance/security validation.
+The remaining US-003 Tasks still need full breakdown after `US003-T002`. Expected later areas include framework-free Campaign Record vocabulary-hints core behavior, persistence adapters, SvelteKit remote functions/server wiring, member-facing add/edit/remove UI, and final acceptance/security validation.
