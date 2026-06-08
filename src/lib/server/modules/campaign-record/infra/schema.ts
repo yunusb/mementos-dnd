@@ -282,6 +282,30 @@ export const campaignRecordUploadOperationalRecords = pgTable(
 	]
 );
 
+export const campaignRecordVocabularyHints = pgTable(
+	'campaign_record_vocabulary_hints',
+	{
+		campaignId: text('campaign_id')
+			.notNull()
+			.references(() => campaignRecordCampaigns.id, { onDelete: 'cascade' }),
+		id: text('id').notNull(),
+		text: text('hint_text').notNull(),
+		createdBy: text('created_by').notNull(),
+		createdAt: text('created_at').notNull(),
+		updatedBy: text('updated_by').notNull(),
+		updatedAt: text('updated_at').notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.id] }),
+		check('campaign_record_vocabulary_hint_text_not_blank', sql`length(btrim(${table.text})) > 0`),
+		index('campaign_record_vocabulary_hints_by_campaign_created_idx').on(
+			table.campaignId,
+			table.createdAt,
+			table.id
+		)
+	]
+);
+
 export type CampaignRecordSessionRecord = typeof campaignRecordSessions.$inferSelect;
 export type CampaignRecordSessionMaterialRecord =
 	typeof campaignRecordSessionMaterials.$inferSelect;
@@ -292,3 +316,5 @@ export type CampaignRecordAccessDenialEventRecord =
 export type CampaignRecordUploadAttemptRecord = typeof campaignRecordUploadAttempts.$inferSelect;
 export type CampaignRecordUploadOperationalRecord =
 	typeof campaignRecordUploadOperationalRecords.$inferSelect;
+export type CampaignRecordVocabularyHintRecord = typeof campaignRecordVocabularyHints.$inferSelect;
+export type CampaignRecordVocabularyHintInsert = typeof campaignRecordVocabularyHints.$inferInsert;

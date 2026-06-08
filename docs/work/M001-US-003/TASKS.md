@@ -22,7 +22,8 @@
 - Full US-003 task breakdown completed on 2026-06-08.
 - Task breakdown reviewed on 2026-06-08; verdict: pass.
 - `US003-T003` completed on 2026-06-08.
-- Recommended next step: implement `US003-T004`.
+- `US003-T004` completed on 2026-06-08.
+- Recommended next step: implement `US003-T005`.
 
 ## Task Overview
 
@@ -31,7 +32,7 @@
 | US003-T001 | Normalize existing Svelte UI foundations before vocabulary hints | svelte-5 | Completed | US-001, US-002 | UI characterization, browser checks, import-boundary checks |
 | US003-T002 | Extract route-level presentation markup into components | sveltekit | Completed | US003-T001 | UI characterization, route markup audit, browser checks |
 | US003-T003 | Define vocabulary-hints core contracts and access policy | tdd | Completed | US003-T002 | Core unit/application tests, coverage |
-| US003-T004 | Add vocabulary-hints persistence adapters | Persistence adapter implementation | Planned | US003-T003 | Migration and adapter integration tests |
+| US003-T004 | Add vocabulary-hints persistence adapters | Persistence adapter implementation | Completed | US003-T003 | Migration and adapter integration tests |
 | US003-T005 | Expose vocabulary-hints remote functions and server wiring | sveltekit | Planned | US003-T004 | Remote adapter integration tests, boundary checks |
 | US003-T006 | Build member-facing vocabulary-hints UI | sveltekit | Planned | US003-T005 | Component/browser tests, route markup audit |
 | US003-T007 | Add US-003 acceptance, security, and validation evidence | Validation and security evidence | Planned | US003-T006 | Playwright acceptance, redaction, full validation |
@@ -306,7 +307,7 @@ Expose framework-free core service API operations for listing, adding, editing, 
 
 ### US003-T004 - Add Vocabulary-Hints Persistence Adapters
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-003
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Persistence adapter implementation
@@ -359,6 +360,33 @@ Persist Campaign Record vocabulary hints through explicit Campaign Record-owned 
 **Risks / Assumptions:**
 - Duplicate hint handling is not specified; do not add uniqueness constraints unless the core task explicitly accepted them.
 - Metadata should be useful enough for ordering/audit, but avoid overbuilding admin audit features for this story.
+
+**Implementation Result (2026-06-08):**
+- Added migration `0004_us003_vocabulary_hints.sql` with Campaign Record-owned `campaign_record_vocabulary_hints`.
+- Added the Drizzle schema table with campaign-scoped composite primary key, campaign foreign key, non-blank text check, and campaign/created-time index.
+- Added mapper functions between persistence records and core-owned `CampaignVocabularyHint`.
+- Added `DrizzleCampaignVocabularyHintRepository` for list/get/save/delete behavior through the core `CampaignVocabularyHintRepository` SPI.
+- Added `FakeCampaignVocabularyHintRepository` with deterministic campaign scoping and created-time ordering.
+- Updated fake/local Campaign Record service wiring so default local services can persist vocabulary hints without real infrastructure.
+- Added integration tests proving migration shape, empty list behavior, add/edit/remove persistence, campaign scoping, deterministic ordering, not-found behavior, and core-service compatibility for both Drizzle and fake repositories.
+
+**TDD / Adapter-First Evidence:**
+- Red: `npm run test:integration -- src/lib/server/modules/us003-vocabulary-hints-persistence.integration.spec.ts` failed because `$lib/server/modules/campaign-record/infra/fake-vocabulary-hint-repository` did not exist.
+- Green: after adding migration, repositories, mappers, and fake/local wiring, `npm run test:integration -- src/lib/server/modules/us003-vocabulary-hints-persistence.integration.spec.ts` passed with 5 tests.
+- Refactor/review: tightened the migration test to verify table columns, not only table existence.
+
+**Validation Evidence:**
+- Passed: focused `npm run test:integration -- src/lib/server/modules/us003-vocabulary-hints-persistence.integration.spec.ts` with 5 tests.
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, and `build`).
+- `npm run validate` integration coverage: 6 files, 35 tests.
+- `npm run validate` coverage: 50 unit tests; 87.65% statements/lines, 75.89% branches, and 81.51% functions.
+- Import boundaries passed with 109 modules and 70 dependencies checked.
+
+**Implementation Review:**
+- Scope: changes stayed within Campaign Record persistence schema/migration, server-only repositories/mappers/fakes, local wiring, and integration tests. Remote functions, UI, and Session Processing prompt use remain for later tasks.
+- Boundaries: core code was not changed and still has no Drizzle, database-row, `$lib/server/**`, provider, or UI imports; `npm run check:boundaries` passed.
+- Persistence: vocabulary hints are campaign-scoped, preserve created/updated metadata, list in deterministic created-time order, and are removed by campaign/hint lookup.
+- Cleanup: generated `coverage/` was removed before commit.
 
 ### US003-T005 - Expose Vocabulary-Hints Remote Functions and Server Wiring
 

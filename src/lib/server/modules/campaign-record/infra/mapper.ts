@@ -1,5 +1,6 @@
 import type {
 	CampaignRecordMaterial,
+	CampaignVocabularyHint,
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
 	PublishedSessionRecord
@@ -8,12 +9,16 @@ import { campaignSession } from '$lib/modules/campaign-record/core/domain/entiti
 import {
 	campaignId,
 	campaignRecordVersionNumber,
+	campaignVocabularyHintId,
 	campaignSessionId,
+	authenticatedPersonId,
 	publishedSessionRecordId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 
 import type {
 	CampaignRecordPublishedSessionRecord,
+	CampaignRecordVocabularyHintInsert,
+	CampaignRecordVocabularyHintRecord,
 	CampaignRecordSessionMaterialRecord,
 	CampaignRecordSessionRecord
 } from './schema';
@@ -69,6 +74,34 @@ export function publishedRecordToDomain(
 		title: record.title,
 		body: record.body,
 		publishedAt: record.publishedAt
+	};
+}
+
+export function vocabularyHintRecordToDomain(
+	record: CampaignRecordVocabularyHintRecord
+): CampaignVocabularyHint {
+	return {
+		hintId: campaignVocabularyHintId(record.id),
+		campaignId: campaignId(record.campaignId),
+		text: record.text,
+		createdBy: authenticatedPersonId(record.createdBy),
+		createdAt: record.createdAt,
+		updatedBy: authenticatedPersonId(record.updatedBy),
+		updatedAt: record.updatedAt
+	};
+}
+
+export function vocabularyHintToRecord(
+	hint: CampaignVocabularyHint
+): CampaignRecordVocabularyHintInsert {
+	return {
+		id: hint.hintId,
+		campaignId: hint.campaignId,
+		text: hint.text,
+		createdBy: hint.createdBy,
+		createdAt: hint.createdAt,
+		updatedBy: hint.updatedBy,
+		updatedAt: hint.updatedAt
 	};
 }
 

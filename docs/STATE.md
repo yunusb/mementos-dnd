@@ -1,14 +1,14 @@
 ---
 stage: implementation
 depth: D3
-recommended_next_skill: workflow-router
+recommended_next_skill: sveltekit
 discovery_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-003
-active_task: US003-T004
+active_task: US003-T005
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -20,7 +20,7 @@ last_updated: 2026-06-08
 
 ## Current Focus
 
-US-001, US-002, `US003-T001`, `US003-T002`, and `US003-T003` are complete. The remaining `US-003` vocabulary-hints Tasks are broken down and reviewed as `US003-T004` through `US003-T007`. The current lifecycle focus is implementing `US003-T004`.
+US-001, US-002, `US003-T001`, `US003-T002`, `US003-T003`, and `US003-T004` are complete. The remaining `US-003` vocabulary-hints Tasks are broken down and reviewed as `US003-T005` through `US003-T007`. The current lifecycle focus is implementing `US003-T005`.
 
 ## Stable Product Direction
 
@@ -83,8 +83,9 @@ US-001, US-002, `US003-T001`, `US003-T002`, and `US003-T003` are complete. The r
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 and US-002 task sets are complete. `US003-T001`, `US003-T002`, and `US003-T003` are complete. The remaining vocabulary-hints persistence/remote/UI/final-validation Tasks are planned and reviewed as `US003-T004` through `US003-T007`.
+- Product/domain architecture and concrete technical direction are stable. The US-001 and US-002 task sets are complete. `US003-T001`, `US003-T002`, `US003-T003`, and `US003-T004` are complete. The remaining vocabulary-hints remote/UI/final-validation Tasks are planned and reviewed as `US003-T005` through `US003-T007`.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
+- `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 
 ## Open Questions
 
@@ -96,4 +97,4 @@ US-001, US-002, `US003-T001`, `US003-T002`, and `US003-T003` are complete. The r
 
 ## Next Action
 
-Implement `US003-T004`: add vocabulary-hints persistence adapters.
+Implement `US003-T005`: expose vocabulary-hints remote functions and server wiring.

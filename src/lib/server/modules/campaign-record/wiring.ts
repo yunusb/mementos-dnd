@@ -4,10 +4,12 @@ import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/cor
 import {
 	campaignVocabularyHintId,
 	sessionAudioUploadAttemptId,
+	type CampaignVocabularyHintId,
 	type SessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 import type { UploadedSessionAudioUpload } from '$lib/modules/campaign-record/core/domain/entities';
 import type {
+	CampaignVocabularyHintRepository,
 	CampaignRecordObservabilityPort,
 	CampaignRecordUploadObservabilityPort,
 	ClockPort,
@@ -24,6 +26,7 @@ import { FakeMediaValidationAdapter } from './infra/media-validation-fake';
 import { MembershipAndAccessCampaignRecordAccessPort } from './infra/membership-access-port';
 import { FakeLocalMultipartObjectStorageAdapter } from './infra/object-storage-fake';
 import { FakeSessionAudioUploadRepository } from './infra/fake-session-audio-upload-repository';
+import { FakeCampaignVocabularyHintRepository } from './infra/fake-vocabulary-hint-repository';
 
 export interface FakeUs001CampaignRecordServiceOptions {
 	membershipAndAccess?: MembershipAndAccessServiceApi;
@@ -33,11 +36,13 @@ export interface FakeUs001CampaignRecordServiceOptions {
 export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001CampaignRecordServiceOptions {
 	uploadObservability?: CampaignRecordUploadObservabilityPort;
 	uploads?: SessionAudioUploadRepository & AcceptedUploadCounter;
+	vocabularyHints?: CampaignVocabularyHintRepository;
 	objectStorage?: MultipartObjectStoragePort;
 	mediaValidation?: MediaValidationPort;
 	sessionProcessing?: SessionProcessingStartPort;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
+	nextVocabularyHintId?: () => CampaignVocabularyHintId;
 }
 
 export interface FakeUs002CampaignRecordRuntime {
@@ -85,6 +90,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 		title: 'Session 1'
 	});
 	const uploads = options.uploads ?? new FakeSessionAudioUploadRepository();
+	const vocabularyHints = options.vocabularyHints ?? new FakeCampaignVocabularyHintRepository();
 	const clock = options.clock ?? {
 		now: () => new Date().toISOString()
 	};
@@ -97,6 +103,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 		uploadObservability: options.uploadObservability,
 		uploads,
 		acceptedUploads: uploads,
+		vocabularyHints,
 		objectStorage:
 			options.objectStorage ??
 			new FakeLocalMultipartObjectStorageAdapter({
@@ -107,7 +114,8 @@ export function createFakeUs002CampaignRecordServiceApi(
 		clock,
 		ids: {
 			nextSessionAudioUploadAttemptId: options.nextUploadAttemptId ?? createSequentialUploadId(),
-			nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unconfigured')
+			nextCampaignVocabularyHintId:
+				options.nextVocabularyHintId ?? createSequentialVocabularyHintId()
 		}
 	});
 }
@@ -150,4 +158,10 @@ function createSequentialUploadId(): () => SessionAudioUploadAttemptId {
 	let nextId = 1;
 
 	return () => sessionAudioUploadAttemptId(`upload-attempt-${String(nextId++).padStart(3, '0')}`);
+}
+
+function createSequentialVocabularyHintId(): () => CampaignVocabularyHintId {
+	let nextId = 1;
+
+	return () => campaignVocabularyHintId(`vocabulary-hint-${String(nextId++).padStart(3, '0')}`);
 }
