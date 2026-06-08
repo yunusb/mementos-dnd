@@ -1,26 +1,26 @@
 ---
-stage: task-breakdown
-depth: D3
-recommended_next_skill: task-breakdown
+stage: review
+depth: D2
+recommended_next_skill: review-and-retrospective
 discovery_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-003
-active_task: null
+active_task: US003-T001
 active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-06-07
+last_updated: 2026-06-08
 ---
 
 # State
 
 ## Current Focus
 
-US-001 and US-002 implementation for M001 are complete. The current lifecycle focus is task breakdown for `US-003`: maintain campaign vocabulary hints.
+US-001 and US-002 implementation for M001 are complete. The current lifecycle focus is reviewing `US003-T001`, a behavior-preserving frontend foundation cleanup before vocabulary-hints UI work. The remaining `US-003` vocabulary-hints Tasks still need full task breakdown.
 
 ## Stable Product Direction
 
@@ -83,7 +83,7 @@ US-001 and US-002 implementation for M001 are complete. The current lifecycle fo
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 and US-002 task sets are complete. `US-003` has accepted User Story scope but does not yet have executable Tasks.
+- Product/domain architecture and concrete technical direction are stable. The US-001 and US-002 task sets are complete. `US-003` has accepted User Story scope, and `US003-T001` is planned as a frontend foundation cleanup before the remaining vocabulary-hints Tasks are broken down.
 
 ## Open Questions
 
@@ -95,4 +95,4 @@ US-001 and US-002 implementation for M001 are complete. The current lifecycle fo
 
 ## Next Action
 
-Start task breakdown for `US-003`: maintain campaign vocabulary hints.
+Review `US003-T001`: normalize existing Svelte UI foundations before vocabulary hints, then continue the remaining `US-003` task breakdown.

@@ -560,11 +560,11 @@ Prove US-002 end to end and preserve security/operational evidence before moving
 
 ## Risks / Assumptions / Open Questions
 
-- US-002 is ready for task planning with no blocking product questions.
+- US-002 is complete with no remaining blocking product questions.
 - Exact real R2 multipart URL/signing mechanics can be refined inside the storage adapter without changing core upload contracts.
 - Exact media probing implementation can remain adapter-owned; core only needs validated metadata and failure reasons.
 - Upload guardrail admin exemption should use app-owned command input or allowance contracts, not WorkOS-specific types in core.
 
 ## Recommended Next Step
 
-US-002 is complete. Start task breakdown for `US-003`: maintain campaign vocabulary hints.
+US-002 is complete. Historical next step was to start task breakdown for `US-003`; current lifecycle state and next action live in [STATE.md](../../STATE.md).

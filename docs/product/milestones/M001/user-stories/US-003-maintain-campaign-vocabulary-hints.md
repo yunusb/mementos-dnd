@@ -25,6 +25,11 @@ As an `Invited Table Member`, I want to maintain campaign-level vocabulary hints
 - Campaign membership access from US-001 is required in production.
 - For independent validation, use a seeded campaign and invited table member; upload and processing stories are not required.
 
+## Task Mapping
+
+- Planned: `US003-T001` - normalize existing Svelte UI foundations before vocabulary hints, so the add/edit/remove UI can reuse shadcn-svelte primitives and app-owned product components instead of extending duplicated Tailwind markup.
+- Remaining executable Tasks for vocabulary-hints domain behavior, persistence, remote functions, UI controls, and final validation still need full task breakdown.
+
 ## Non-goals
 
 - Full glossary management.
