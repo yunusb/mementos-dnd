@@ -2,7 +2,9 @@
 	import { resolve } from '$app/paths';
 	import { ArrowLeft, BadgeCheck, FileText, Mic, ScrollText } from '@lucide/svelte';
 
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
+	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
 	import type {
 		RemoteCampaignSessionMaterial,
@@ -114,11 +116,8 @@
 	icon: typeof BadgeCheck;
 	material: RemoteCampaignSessionMaterial;
 })}
-	<section
-		class="rounded-md border border-border bg-card p-4 shadow-xs"
-		aria-labelledby={`material-${tone}`}
-	>
-		<div class="mb-3 flex items-center gap-2">
+	<Card aria-labelledby={`material-${tone}`}>
+		<CardHeader class="flex flex-row items-center gap-2">
 			<span
 				class={[
 					'inline-flex size-8 items-center justify-center rounded-md border',
@@ -130,46 +129,49 @@
 			>
 				<Icon class="size-4" aria-hidden="true" />
 			</span>
-			<h2 id={`material-${tone}`} class="text-base font-semibold">{title}</h2>
-		</div>
+			<CardTitle id={`material-${tone}`} role="heading" aria-level={2}>{title}</CardTitle>
+		</CardHeader>
 
-		{#if material.materialType === 'raw_audio'}
-			<dl class="grid gap-2 text-sm">
-				<div>
-					<dt class="text-muted-foreground">File</dt>
-					<dd class="font-medium">{material.rawAudio.fileName ?? material.rawAudio.referenceId}</dd>
-				</div>
-				<div class="grid grid-cols-2 gap-3">
+		<CardContent>
+			{#if material.materialType === 'raw_audio'}
+				<dl class="grid gap-2 text-sm">
 					<div>
-						<dt class="text-muted-foreground">Type</dt>
-						<dd>{material.rawAudio.contentType ?? 'Private audio reference'}</dd>
+						<dt class="text-muted-foreground">File</dt>
+						<dd class="font-medium">
+							{material.rawAudio.fileName ?? material.rawAudio.referenceId}
+						</dd>
 					</div>
-					<div>
-						<dt class="text-muted-foreground">Duration</dt>
-						<dd>{formatDuration(material.rawAudio.durationSeconds)}</dd>
+					<div class="grid grid-cols-2 gap-3">
+						<div>
+							<dt class="text-muted-foreground">Type</dt>
+							<dd>{material.rawAudio.contentType ?? 'Private audio reference'}</dd>
+						</div>
+						<div>
+							<dt class="text-muted-foreground">Duration</dt>
+							<dd>{formatDuration(material.rawAudio.durationSeconds)}</dd>
+						</div>
 					</div>
-				</div>
-			</dl>
-		{:else if material.materialType === 'draft_transcript'}
-			<p class="text-sm leading-6 text-foreground">{material.transcript.content}</p>
-			{#if material.transcript.language || material.transcript.updatedAt}
-				<p class="mt-3 text-xs text-muted-foreground">
-					{material.transcript.language ?? 'Draft'} · {material.transcript.updatedAt ?? 'not dated'}
-				</p>
+				</dl>
+			{:else if material.materialType === 'draft_transcript'}
+				<p class="text-sm leading-6 text-foreground">{material.transcript.content}</p>
+				{#if material.transcript.language || material.transcript.updatedAt}
+					<p class="mt-3 text-xs text-muted-foreground">
+						{material.transcript.language ?? 'Draft'} · {material.transcript.updatedAt ??
+							'not dated'}
+					</p>
+				{/if}
+			{:else if material.materialType === 'draft_campaign_log'}
+				{#if material.campaignLog.title}
+					<h3 class="mb-2 text-sm font-medium">{material.campaignLog.title}</h3>
+				{/if}
+				<p class="text-sm leading-6 text-foreground">{material.campaignLog.content}</p>
+			{:else if material.materialType === 'published_session_record'}
+				<Badge variant="outline" class="mb-3 border-emerald-200 bg-emerald-50 text-emerald-800">
+					Official v{material.publishedRecord.versionNumber}
+				</Badge>
+				<h3 class="mb-2 text-sm font-medium">{material.publishedRecord.title}</h3>
+				<p class="text-sm leading-6 text-foreground">{material.publishedRecord.body}</p>
 			{/if}
-		{:else if material.materialType === 'draft_campaign_log'}
-			{#if material.campaignLog.title}
-				<h3 class="mb-2 text-sm font-medium">{material.campaignLog.title}</h3>
-			{/if}
-			<p class="text-sm leading-6 text-foreground">{material.campaignLog.content}</p>
-		{:else if material.materialType === 'published_session_record'}
-			<div
-				class="mb-3 inline-flex items-center rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800"
-			>
-				Official v{material.publishedRecord.versionNumber}
-			</div>
-			<h3 class="mb-2 text-sm font-medium">{material.publishedRecord.title}</h3>
-			<p class="text-sm leading-6 text-foreground">{material.publishedRecord.body}</p>
-		{/if}
-	</section>
+		</CardContent>
+	</Card>
 {/snippet}

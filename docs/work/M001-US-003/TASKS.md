@@ -16,14 +16,15 @@
 ## Review Status
 
 - Initial frontend foundation task added on 2026-06-08.
+- `US003-T001` completed on 2026-06-08.
 - Full US-003 task breakdown is still pending.
-- Recommended next step: review `US003-T001`, then implement it before adding the vocabulary-hints UI.
+- Recommended next step: continue the remaining US-003 task breakdown for vocabulary-hints domain behavior, persistence, remote functions, UI controls, and final validation.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US003-T001 | Normalize existing Svelte UI foundations before vocabulary hints | svelte-5 | Planned | US-001, US-002 | UI characterization, browser checks, import-boundary checks |
+| US003-T001 | Normalize existing Svelte UI foundations before vocabulary hints | svelte-5 | Completed | US-001, US-002 | UI characterization, browser checks, import-boundary checks |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -31,7 +32,7 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 
 ### US003-T001 - Normalize Existing Svelte UI Foundations Before Vocabulary Hints
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-003
 **Acceptance Criteria Covered:** Supports AC1, AC2, and AC3 by preparing reusable UI structure before vocabulary-hints controls are added.
 **Primary Skill / Focus:** svelte-5
@@ -89,6 +90,31 @@ Clean up the existing committed campaign/session frontend so new vocabulary-hint
 - Some markup may remain raw HTML/Tailwind when it is only local layout and not a reusable semantic pattern.
 - This task intentionally delays vocabulary-hints feature UI slightly to reduce repeated UI cleanup during later stories.
 
+**Implementation Result (2026-06-08):**
+- Added shadcn-svelte primitives for `alert`, `badge`, `card`, `input`, `label`, and `skeleton`, plus the generated dependency updates required by current shadcn-svelte components.
+- Added a small `PageShell` product component and refactored campaign/session route pages to use it for repeated page layout.
+- Replaced repeated hand-rolled route loading/error cards, material cards, upload status alerts, official-version badges, file input, label, and button-like link markup with shadcn primitives or app-owned product components.
+- Preserved heading semantics on shadcn `CardTitle` usages where browser tests rely on accessible headings.
+- Kept raw Tailwind markup only for local layout and tone styling.
+
+**TDD / Characterization Evidence:**
+- TDD not applicable for the behavior-preserving UI refactor. Existing Playwright browser tests were used as characterization coverage.
+- Red characterization: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` initially failed because `CardTitle` rendered non-heading elements for material/upload headings.
+- Green characterization: after restoring explicit heading semantics, `npm run test:e2e -- src/routes/campaign-session.e2e.ts` passed with 8 tests.
+
+**Validation Evidence:**
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts`.
+- Passed: `npm run validate:browser` (`test:component` found no component test files, then `test:e2e` passed with 8 tests).
+- Passed: `npm run validate` (`check`, `lint`, `check:boundaries`, `test:coverage`, `test:integration`, and `build`).
+
+**Implementation Review:**
+- Scope: changes stayed within frontend presentation files, generated shadcn UI primitives, and package metadata for generated dependencies; no vocabulary-hints feature behavior, core, remote, persistence, upload policy, or access policy was changed.
+- Boundaries: no shadcn/Svelte/UI imports were added to core, application, server infrastructure, or adapters; `npm run check:boundaries` passed.
+- Cleanup: generated `coverage/` and `test-results/` were removed after validation.
+
 ## Deferred Task Breakdown
 
-The remaining US-003 Tasks still need full breakdown after `US003-T001` is reviewed or implemented. Expected later areas include framework-free Campaign Record vocabulary-hints core behavior, persistence adapters, SvelteKit remote functions/server wiring, member-facing add/edit/remove UI, and final acceptance/security validation.
+The remaining US-003 Tasks still need full breakdown after `US003-T001`. Expected later areas include framework-free Campaign Record vocabulary-hints core behavior, persistence adapters, SvelteKit remote functions/server wiring, member-facing add/edit/remove UI, and final acceptance/security validation.

@@ -2,7 +2,17 @@
 	import { browser } from '$app/environment';
 	import { AlertCircle, CheckCircle2, UploadCloud, XCircle } from '@lucide/svelte';
 
+	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
+	import {
+		Card,
+		CardContent,
+		CardDescription,
+		CardHeader,
+		CardTitle
+	} from '$lib/components/ui/card';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
 	import {
 		abortSessionAudioUpload,
 		completeSessionAudioUpload,
@@ -299,101 +309,86 @@
 	}
 </script>
 
-<section
-	class="rounded-md border border-border bg-card p-4 shadow-xs"
-	aria-labelledby="upload-heading"
->
-	<div class="mb-4 flex items-center gap-2">
+<Card aria-labelledby="upload-heading">
+	<CardHeader class="flex flex-row items-center gap-2">
 		<span
 			class="inline-flex size-8 items-center justify-center rounded-md border border-violet-200 bg-violet-50 text-violet-700"
 		>
 			<UploadCloud class="size-4" aria-hidden="true" />
 		</span>
 		<div>
-			<h2 id="upload-heading" class="text-base font-semibold">Session audio upload</h2>
-			<p class="text-xs text-muted-foreground">MP3, M4A, WebM, or Ogg. 6h and 1 GB max.</p>
+			<CardTitle id="upload-heading" role="heading" aria-level={2}>Session audio upload</CardTitle>
+			<CardDescription class="text-xs">MP3, M4A, WebM, or Ogg. 6h and 1 GB max.</CardDescription>
 		</div>
-	</div>
+	</CardHeader>
 
-	<form class="space-y-3" onsubmit={startUpload}>
-		<div class="space-y-1.5">
-			<label for="session-audio-file" class="text-sm font-medium">Session audio file</label>
-			<input
-				id="session-audio-file"
-				bind:this={fileInput}
-				type="file"
-				accept=".mp3,.m4a,.mp4,.webm,.ogg,audio/mpeg,audio/mp4,audio/webm,audio/ogg"
-				disabled={isBusy}
-				aria-describedby="session-audio-file-help"
-				class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-2.5 file:py-1.5 file:text-sm file:font-medium file:text-secondary-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-				onchange={selectFile}
-			/>
-			<p id="session-audio-file-help" class="text-xs leading-5 text-muted-foreground">
-				One compressed recording. WAV is not supported for this milestone.
-			</p>
-		</div>
+	<CardContent>
+		<form class="space-y-3" onsubmit={startUpload}>
+			<div class="space-y-1.5">
+				<Label for="session-audio-file">Session audio file</Label>
+				<Input
+					id="session-audio-file"
+					bind:ref={fileInput}
+					type="file"
+					accept=".mp3,.m4a,.mp4,.webm,.ogg,audio/mpeg,audio/mp4,audio/webm,audio/ogg"
+					disabled={isBusy}
+					aria-describedby="session-audio-file-help"
+					onchange={selectFile}
+				/>
+				<p id="session-audio-file-help" class="text-xs leading-5 text-muted-foreground">
+					One compressed recording. WAV is not supported for this milestone.
+				</p>
+			</div>
 
-		<div class="flex flex-wrap gap-2">
-			<Button type="submit" disabled={selectedFile === null || isBusy}>
-				<UploadCloud data-icon="inline-start" class="size-4" aria-hidden="true" />
-				<span>Start upload</span>
-			</Button>
-			{#if status === 'ready_to_upload' && upload?.state === 'pending_multipart_upload'}
-				<Button type="button" variant="secondary" onclick={completeUpload}>
-					<CheckCircle2 data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>Complete upload</span>
+			<div class="flex flex-wrap gap-2">
+				<Button type="submit" disabled={selectedFile === null || isBusy}>
+					<UploadCloud data-icon="inline-start" class="size-4" aria-hidden="true" />
+					<span>Start upload</span>
 				</Button>
-				<Button type="button" variant="outline" onclick={cancelUpload}>
-					<XCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>Cancel upload</span>
-				</Button>
-			{/if}
-		</div>
-	</form>
+				{#if status === 'ready_to_upload' && upload?.state === 'pending_multipart_upload'}
+					<Button type="button" variant="secondary" onclick={completeUpload}>
+						<CheckCircle2 data-icon="inline-start" class="size-4" aria-hidden="true" />
+						<span>Complete upload</span>
+					</Button>
+					<Button type="button" variant="outline" onclick={cancelUpload}>
+						<XCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+						<span>Cancel upload</span>
+					</Button>
+				{/if}
+			</div>
+		</form>
 
-	{#if status === 'starting' || status === 'uploading' || status === 'restoring'}
-		<div class="mt-4 rounded-md border border-border bg-muted/35 p-3 text-sm" role="status">
-			{message ?? 'Preparing upload.'}
-		</div>
-	{:else if status === 'ready_to_upload' && upload?.state === 'pending_multipart_upload'}
-		<div
-			class="mt-4 rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900"
-			role="status"
-		>
-			<p class="font-medium">Multipart upload ready</p>
-			<p class="mt-1 text-sky-800">
-				{upload.file.fileName} · {formatBytes(upload.file.sizeBytes)}
-			</p>
-		</div>
-	{:else if status === 'accepted' && upload?.state === 'uploaded'}
-		<div
-			class="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"
-			role="status"
-		>
-			<div class="flex items-start gap-2">
+		{#if status === 'starting' || status === 'uploading' || status === 'restoring'}
+			<Alert class="mt-4 bg-muted/35" role="status">
+				<AlertDescription>{message ?? 'Preparing upload.'}</AlertDescription>
+			</Alert>
+		{:else if status === 'ready_to_upload' && upload?.state === 'pending_multipart_upload'}
+			<Alert class="mt-4 border-sky-200 bg-sky-50 text-sky-900" role="status">
+				<AlertTitle>Multipart upload ready</AlertTitle>
+				<AlertDescription class="text-sky-800">
+					{upload.file.fileName} · {formatBytes(upload.file.sizeBytes)}
+				</AlertDescription>
+			</Alert>
+		{:else if status === 'accepted' && upload?.state === 'uploaded'}
+			<Alert class="mt-4 border-emerald-200 bg-emerald-50 text-emerald-900" role="status">
 				<CheckCircle2 class="mt-0.5 size-4 text-emerald-700" aria-hidden="true" />
-				<div>
-					<p class="font-medium">Upload accepted</p>
-					<p class="mt-1 text-emerald-800">{message}</p>
-					<p class="mt-2 text-emerald-900">
+				<AlertTitle>Upload accepted</AlertTitle>
+				<AlertDescription class="space-y-2 text-emerald-800">
+					<span>{message}</span>
+					<span class="block text-emerald-900">
 						{upload.rawAudio.fileName} · {formatBytes(upload.rawAudio.sizeBytes)}
-					</p>
-				</div>
-			</div>
-		</div>
-	{:else if status === 'failed' && message !== null}
-		<div
-			class="mt-4 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-			role="alert"
-		>
-			<div class="flex items-start gap-2">
+					</span>
+				</AlertDescription>
+			</Alert>
+		{:else if status === 'failed' && message !== null}
+			<Alert class="mt-4" variant="destructive">
 				<AlertCircle class="mt-0.5 size-4" aria-hidden="true" />
-				<p>{message}</p>
-			</div>
-		</div>
-	{:else if status === 'aborted' && message !== null}
-		<div class="mt-4 rounded-md border border-border bg-muted/35 p-3 text-sm" role="status">
-			{message}
-		</div>
-	{/if}
-</section>
+				<AlertDescription>{message}</AlertDescription>
+			</Alert>
+		{:else if status === 'aborted' && message !== null}
+			<Alert class="mt-4 bg-muted/35" role="status">
+				<AlertDescription>{message}</AlertDescription>
+			</Alert>
+		{/if}
+	</CardContent>
+</Card>

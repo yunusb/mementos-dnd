@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+
+	import { Button } from '$lib/components/ui/button';
 </script>
 
 <svelte:head>
@@ -14,12 +16,12 @@
 			<p class="max-w-xl text-base leading-7 text-muted-foreground">
 				Campaign session records for invited table members.
 			</p>
-			<a
+			<Button
 				href={resolve('/campaigns/[campaignId]', { campaignId: 'campaign-m001' })}
-				class="inline-flex h-9 items-center justify-center rounded-md border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
+				variant="outline"
 			>
 				Open Campaign Record
-			</a>
+			</Button>
 		</div>
 	</section>
 </main>

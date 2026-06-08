@@ -27,7 +27,7 @@ As an `Invited Table Member`, I want to maintain campaign-level vocabulary hints
 
 ## Task Mapping
 
-- Planned: `US003-T001` - normalize existing Svelte UI foundations before vocabulary hints, so the add/edit/remove UI can reuse shadcn-svelte primitives and app-owned product components instead of extending duplicated Tailwind markup.
+- Completed: `US003-T001` - normalized existing Svelte UI foundations before vocabulary hints, so the add/edit/remove UI can reuse shadcn-svelte primitives and app-owned product components instead of extending duplicated Tailwind markup.
 - Remaining executable Tasks for vocabulary-hints domain behavior, persistence, remote functions, UI controls, and final validation still need full task breakdown.
 
 ## Non-goals
