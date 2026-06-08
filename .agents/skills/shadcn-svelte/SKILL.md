@@ -24,6 +24,17 @@ The checked site exposes `llms.txt`. A `llms-full.txt` endpoint was not availabl
 - Add only the components needed for the current task.
 - If a component needs product-specific behavior, wrap it in a product component outside `$lib/components/ui/**`.
 
+## Reuse and Primitive Selection
+
+Before adding or changing Svelte UI:
+
+1. Search existing product components and `$lib/components/ui/**` for a matching pattern.
+2. Reuse an existing product component when the structure or behavior already exists.
+3. Use shadcn-svelte primitives for standard UI patterns such as buttons, cards, alerts, badges, empty states, skeletons, spinners, inputs, labels, fields, dialogs, navigation, tables, and menus.
+4. Create a product wrapper outside `$lib/components/ui/**` when a primitive needs product-specific state, copy, composition, or behavior.
+
+Raw HTML elements with Tailwind classes are fine for local layout. Repeated hand-rolled cards, alerts, badges, form controls, loading states, empty states, or button-like links should be replaced with a shadcn primitive or an app-owned product component.
+
 ## Tailwind v4 Rules
 
 - Prefer Tailwind v4 CSS-first configuration and shadcn-svelte defaults for new projects.
@@ -49,6 +60,9 @@ The checked site exposes `llms.txt`. A `llms-full.txt` endpoint was not availabl
 
 - [ ] shadcn-svelte primitives live under `$lib/components/ui/**`.
 - [ ] Product components wrap primitives outside the `ui` folder when behavior becomes domain-specific.
+- [ ] Existing product components and UI primitives were checked before adding new markup.
+- [ ] Repeated Tailwind structures were extracted, reused, or replaced with suitable shadcn primitives.
+- [ ] Button-like links, form controls, cards, alerts, badges, loading states, and empty states use existing primitives/components unless there is a clear reason not to.
 - [ ] No shadcn-svelte import leaks into core, application, persistence, provider, or server-only infrastructure.
 - [ ] Tailwind v4 tokens are centralized and reusable.
 - [ ] UI states remain accessible and responsive.

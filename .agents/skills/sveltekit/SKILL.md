@@ -19,6 +19,7 @@ Prefer these over memory when setup, remote functions, server-only modules, adap
 
 - Use SvelteKit as the full-stack app framework.
 - Keep routes, layouts, and pages focused on presentation and transport concerns.
+- Keep `+page.svelte` files thin: compose product components, render route-level loading/error/denied states, and avoid growing repeated feature UI directly in route files.
 - Keep server-only clients, environment secrets, database code, provider SDKs, and concrete adapters in server-only modules.
 - Use `+server.ts` for public HTTP APIs and third-party webhooks.
 - Use `+page.server.ts` when page-local server behavior is the best fit.
