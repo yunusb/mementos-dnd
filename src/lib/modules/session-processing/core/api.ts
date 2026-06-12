@@ -1,13 +1,43 @@
 import type {
+	MarkCampaignLogGenerationStartedCommand,
+	MarkCampaignLogGenerationSucceededCommand,
+	MarkTranscriptionStartedCommand,
+	MarkTranscriptionSucceededCommand,
+	RecordProcessingStepFailureCommand,
 	RunCampaignLogGenerationStepCommand,
 	RunTranscriptionStepCommand,
-	RetryProcessingStepCommand
+	RetryProcessingStepCommand,
+	StartProcessingJobCommand
 } from './commands';
-import type { SessionProcessingStepResult } from './results';
+import type { InspectProcessingStatusQuery } from './queries';
+import type {
+	InspectProcessingStatusResult,
+	ProcessingStatusChangeResult,
+	SessionProcessingStepResult
+} from './results';
 
 export const sessionProcessingContextName = 'session-processing' as const;
 
 export interface SessionProcessingServiceApi {
+	startProcessingJob(command: StartProcessingJobCommand): Promise<ProcessingStatusChangeResult>;
+	markTranscriptionStarted(
+		command: MarkTranscriptionStartedCommand
+	): Promise<ProcessingStatusChangeResult>;
+	markTranscriptionSucceeded(
+		command: MarkTranscriptionSucceededCommand
+	): Promise<ProcessingStatusChangeResult>;
+	markCampaignLogGenerationStarted(
+		command: MarkCampaignLogGenerationStartedCommand
+	): Promise<ProcessingStatusChangeResult>;
+	markCampaignLogGenerationSucceeded(
+		command: MarkCampaignLogGenerationSucceededCommand
+	): Promise<ProcessingStatusChangeResult>;
+	recordProcessingStepFailure(
+		command: RecordProcessingStepFailureCommand
+	): Promise<ProcessingStatusChangeResult>;
+	inspectProcessingStatus(
+		query: InspectProcessingStatusQuery
+	): Promise<InspectProcessingStatusResult>;
 	runTranscriptionStep(command: RunTranscriptionStepCommand): Promise<SessionProcessingStepResult>;
 	runCampaignLogGenerationStep(
 		command: RunCampaignLogGenerationStepCommand
@@ -18,7 +48,9 @@ export interface SessionProcessingServiceApi {
 export type {
 	ProcessingAttemptReference,
 	ProcessingJobReference,
+	ProcessingJobStatus,
 	ProcessingRawAudioReference,
+	ProcessingStatusCode,
 	ProcessingStep,
 	PreferredVocabularyTerm,
 	TranscriptProcessingReference,

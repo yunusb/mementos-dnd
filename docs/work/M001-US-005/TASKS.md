@@ -21,13 +21,15 @@
 - Task breakdown drafted on 2026-06-12.
 - Task breakdown reviewed on 2026-06-12.
 - Verdict: pass after correcting dependency and final-validation ownership wording.
-- Recommended next step: start `US005-T001` with TDD.
+- `US005-T001` completed on 2026-06-12.
+- Implementation review passed on 2026-06-12.
+- Recommended next step: start `US005-T002` with pragmatic test-first persistence work.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US005-T001 | Define Session Processing status core contracts and lifecycle | tdd | Planned | US-004 | Session Processing core tests |
+| US005-T001 | Define Session Processing status core contracts and lifecycle | tdd | Completed | US-004 | Session Processing core tests |
 | US005-T002 | Persist durable processing status and redacted operational records | Database implementation focus | Planned | US005-T001 | Migration and repository integration tests |
 | US005-T003 | Wire fake/local processing status transitions | Backend integration focus | Planned | US005-T001, US005-T002 | Server wiring and fake/local integration tests |
 | US005-T004 | Expose processing status through Campaign Record reads | Backend integration focus | Planned | US005-T001, US005-T002, US005-T003 | Core, remote-driver, and integration tests |
@@ -76,7 +78,7 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 
 ### US005-T001 - Define Session Processing Status Core Contracts And Lifecycle
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-005
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** tdd
@@ -128,6 +130,29 @@ Create framework-free Session Processing status contracts and use cases for dura
 - Session Processing exposes stable framework-free status lifecycle contracts.
 - Core tests prove every US-005 status and failed-step path.
 - No framework, provider, persistence, UI, or server-only imports leak into core.
+
+**Implementation Result (2026-06-12):**
+- Added framework-free Session Processing status types for `transcribing`, `generating_campaign_log`, `ready_for_review`, and `failed`, with failed-step vocabulary for transcription and campaign-log generation.
+- Added core-owned status commands, status inspection query, status result types, `ProcessingStatusRepository`, and `ClockPort` SPI contracts.
+- Extended `createSessionProcessingServiceApi` with processing start, transcription start/success, campaign-log generation start/success, step failure recording, and latest-status inspection use cases.
+- Kept status data limited to identifiers, product status, failed step, failure class/reason, and timestamps; no raw audio, transcript, campaign-log, prompt, provider payload, or storage URL fields were introduced.
+
+**TDD Evidence (2026-06-12):**
+- Red: `npm run test:unit -- src/lib/modules/session-processing/core/status.service.spec.ts` failed with 5 failing tests because `startProcessingJob` and `inspectProcessingStatus` were not yet implemented.
+- Green: `npm run test:unit -- src/lib/modules/session-processing/core/status.service.spec.ts` passed after implementing the core status lifecycle.
+- Refactor/validation: added explicit transcription-success and terminal-state idempotency coverage after green; `npm run test:unit -- src/lib/modules/session-processing/core/service.spec.ts src/lib/modules/session-processing/core/status.service.spec.ts` passed with 2 files and 10 tests.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:unit -- src/lib/modules/session-processing/core/service.spec.ts src/lib/modules/session-processing/core/status.service.spec.ts`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 7 unit test files, 62 tests passed; all-files coverage 87.62% statements, 76.54% branches, 83.12% functions, 87.62% lines.
+- Integration in final validation: 8 integration test files, 46 tests passed.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass.
+- Scope stayed inside `src/lib/modules/session-processing/core/**` plus the core status spec.
+- Core remained framework-free with no SvelteKit, Cloudflare, Drizzle, provider SDK, `$lib/server/**`, UI, or route imports.
+- Product-surface/browser validation was not applicable because this task changed only framework-free core contracts and service behavior.
 
 **Risks / Assumptions:**
 - Full retry behavior remains owned by US-008; this task only makes failed-step status clear enough for later retry affordances.

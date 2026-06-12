@@ -7,6 +7,11 @@ import type {
 } from './value-objects';
 
 export type ProcessingStep = 'transcription' | 'campaign_log_generation';
+export type ProcessingStatusCode =
+	| 'transcribing'
+	| 'generating_campaign_log'
+	| 'ready_for_review'
+	| 'failed';
 
 export interface ProcessingJobReference {
 	jobId: ProcessingJobId;
@@ -16,6 +21,14 @@ export interface ProcessingJobReference {
 
 export interface ProcessingAttemptReference extends ProcessingJobReference {
 	attemptId: ProcessingAttemptId;
+}
+
+export interface ProcessingJobStatus extends ProcessingJobReference {
+	status: ProcessingStatusCode;
+	updatedAt: string;
+	failedStep?: ProcessingStep;
+	failureClass?: string;
+	failureReason?: string;
 }
 
 export interface PreferredVocabularyTerm {
@@ -44,6 +57,7 @@ export interface TranscriptProcessingReference {
 export type SessionProcessingEntity =
 	| ProcessingJobReference
 	| ProcessingAttemptReference
+	| ProcessingJobStatus
 	| PreferredVocabularyTerm
 	| VocabularyContext
 	| ProcessingRawAudioReference
