@@ -28,7 +28,9 @@
 - `US005-T004` implementation review passed on 2026-06-12.
 - `US005-T005` completed on 2026-06-12.
 - `US005-T005` implementation and product-surface review passed on 2026-06-12.
-- Recommended next step: start `US005-T006` with final acceptance, security, and validation evidence.
+- `US005-T006` completed on 2026-06-12.
+- US-005 is implemented.
+- Recommended next step: run `design-direction` for `US-006`.
 
 ## Task Overview
 
@@ -39,7 +41,7 @@
 | US005-T003 | Wire fake/local processing status transitions | Backend integration focus | Completed | US005-T001, US005-T002 | Server wiring and fake/local integration tests |
 | US005-T004 | Expose processing status through Campaign Record reads | Backend integration focus | Completed | US005-T001, US005-T002, US005-T003 | Core, remote-driver, and integration tests |
 | US005-T005 | Build member-facing processing status UI | svelte-5 | Completed | US005-T004, DESIGN.md | Component/browser validation |
-| US005-T006 | Add US-005 acceptance, security, and validation evidence | Validation and security evidence | Planned | US005-T005 | Focused acceptance, boundary, coverage, integration, browser, build validation |
+| US005-T006 | Add US-005 acceptance, security, and validation evidence | Validation and security evidence | Completed | US005-T005 | Focused acceptance, boundary, coverage, integration, browser, build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -485,7 +487,7 @@ Render durable processing status on the session workspace and compact status cue
 
 ### US005-T006 - Add US-005 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-005
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** Validation and security evidence
@@ -532,6 +534,35 @@ Prove US-005 end to end and preserve validation evidence before moving to transc
 - Security/redaction evidence is recorded.
 - Product-surface review evidence exists for mobile and desktop states.
 - Lifecycle docs point to the next User Story or Task before implementation advances.
+
+**TDD Applicability (2026-06-12):**
+- Not applicable. This task aggregated final validation/security evidence and lifecycle documentation after the implementation tasks were complete; no new production behavior was added.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:unit -- src/lib/modules/session-processing/core/status.service.spec.ts src/lib/modules/campaign-record/core/service.spec.ts` with 2 files and 22 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us005-processing-status-persistence.integration.spec.ts src/lib/server/modules/us005-processing-wiring.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 3 files and 14 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-processing-status.svelte.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run test:e2e -- --grep "US-005"` with 2 Playwright tests.
+- Passed: no-real-provider scan `rg -n "mistral|voxtral|google|speech|@mistral|@google|openai|fetch\\(" src/lib/server/modules/session-processing src/lib/modules/session-processing src/lib/server/modules/campaign-record src/lib/modules/campaign-record/adapters/drivers/remote || true` with no matches.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Passed: `npm run validate:browser`, including 1 component test file with 7 tests and 13 Playwright E2E tests.
+- Coverage in final validation: 7 unit test files, 67 tests passed; all-files coverage 88.08% statements, 77.91% branches, 83.63% functions, 88.08% lines.
+- Integration in final validation: 10 integration test files, 54 tests passed.
+
+**Acceptance / Security Evidence (2026-06-12):**
+- `Transcribing`, `Generating Campaign Log`, `Ready for Review`, failed transcription, and failed campaign-log generation states are covered by Session Processing core tests and Campaign Record component tests.
+- Durable status visibility after fresh reads is covered by persistence, fake/local server wiring, Campaign Record remote mapping, and Playwright upload/reopen coverage.
+- Non-member direct links and campaign listings do not expose processing status; Campaign Record core tests prove denied/list-filtered paths do not perform status lookups, remote-driver tests prove typed denials, and Playwright proves the unavailable state contains no processing status.
+- Remote responses and UI surfaces expose UI-safe status, labels, failed step, failed-step label, and timestamp only; provider names, provider payloads, prompts, raw-audio storage keys, transcript content, campaign-log content, and operational records are not exposed.
+- Session Processing operational-record validation remains redacted for status records and excludes raw audio content, transcript content, campaign-log content, prompts, provider responses, storage URLs, and vocabulary hint text.
+- Product-surface evidence from `US005-T005` desktop/mobile screenshots showed first-screen status visibility, mobile ordering before upload/material sections, and no visible overlap or truncation; temporary screenshot files were removed.
+
+**Final Review (2026-06-12):**
+- Verdict: pass.
+- US-005 acceptance criteria have automated evidence across core, persistence, wiring, remote driver, component, and browser layers.
+- Boundary checks passed; no shadcn/Svelte/UI imports leaked into core, server infrastructure, persistence, or provider layers.
+- No real provider, queue, PostHog, or external fetch path was introduced by default validation.
+- Local dev server remains intentionally running at `http://localhost:56000/` for preview.
 
 **Risks / Assumptions:**
 - If processing-status implementation exposes unresolved queue/worker architecture questions, route to `architecture-direction` instead of silently choosing real queue behavior.
