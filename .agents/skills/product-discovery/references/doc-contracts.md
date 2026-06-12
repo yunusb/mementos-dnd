@@ -6,11 +6,12 @@ Use these contracts when product discovery creates or restructures docs. Keep `S
 
 ```markdown
 ---
-stage: product-discovery | milestone-planner | architecture-direction | task-breakdown | implementation | review | handoff
+stage: product-discovery | design-direction | architecture-direction | milestone-planner | task-breakdown | implementation | review | retrospective | handoff
 depth: D0 | D1 | D2 | D3 | D4
-recommended_next_skill: product-discovery | milestone-planner | architecture-direction | task-breakdown | review-and-retrospective | handoff-writer
+recommended_next_skill: product-discovery | design-direction | architecture-direction | milestone-planner | task-breakdown | review | retrospective | handoff-writer
 discovery_ready: false
 milestone_ready: false
+design_ready: false
 architecture_ready: false
 tasks_ready: false
 active_contexts: []

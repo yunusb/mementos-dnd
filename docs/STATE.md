@@ -3,6 +3,7 @@ stage: task-breakdown
 depth: D3
 recommended_next_skill: task-breakdown
 discovery_ready: true
+design_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: false
@@ -13,7 +14,7 @@ active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-06-08
+last_updated: 2026-06-11
 ---
 
 # State
@@ -47,7 +48,9 @@ US-001, US-002, and US-003 are implemented. The current lifecycle focus is task 
 - Milestone M001 has been drafted with 19 indexed User Stories, individual story files, and acceptance criteria.
 - User Stories have been reviewed, split, and renumbered for INVEST-style independence, smaller validation surfaces, observable BDD criteria, and explicit dependency notes.
 - Project-level agent instructions now live in `AGENTS.md`; future Codex sessions should read it before changing docs or code.
+- Product-level design direction now lives in `docs/DESIGN_DIRECTION.md`. It is the library-neutral look-and-feel and product-surface direction that sits after product discovery and before architecture direction. UI-facing User Stories should get a per-story `docs/work/<milestone-story>/DESIGN.md` before frontend task breakdown, unless design is explicitly not applicable.
 - Architecture and technical direction are consolidated in `docs/ARCHITECTURE_DIRECTION.md`; the former separate technical direction document was removed to avoid competing architecture sources.
+- The CDLC now separates `review` and `retrospective`: `review` is the quality gate for plans, implementations, validation, lifecycle drift, and product surfaces; `retrospective` is reserved for learning after completed work, incidents, failed workflows, user-reported process failures, or significant drift.
 - Architecture direction is ready for task breakdown.
 - US-001 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-001/TASKS.md` with seven Tasks from workspace bootstrap through acceptance/security/observability validation, using explicit unit/application, integration, component/UI, and Playwright E2E validation layers.
 - `US001-T001` is complete. The repository now has the Svelte 5/SvelteKit Cloudflare scaffold, Tailwind v4, shadcn-svelte initialized under `$lib/components/ui/**`, initial context module skeletons for `Campaign Record` and `Membership and Access`, server wiring/infra placeholders, fake/local adapter conventions, validation scripts, and dependency-cruiser/ESLint import-boundary guards.
@@ -96,7 +99,7 @@ US-001, US-002, and US-003 are implemented. The current lifecycle focus is task 
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before continuing `US-003` implementation.
+- None blocking before continuing `US-004` task breakdown.
 
 ## Next Action
 

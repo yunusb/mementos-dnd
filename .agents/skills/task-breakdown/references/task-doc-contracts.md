@@ -16,6 +16,7 @@ Recommended structure:
 - Milestone: <name/link>
 - User Stories: <name/link>
 - Acceptance Criteria: <summary or links>
+- Design Direction: <global link and story DESIGN.md link, or not applicable>
 - Architecture Direction: <link>
 - ADRs: <links or none>
 
@@ -94,7 +95,7 @@ Recommended fields:
 **Milestone:** <name or none>
 **User Story:** <name or none>
 **Task:** <task ID/title or none>
-**Stage:** Discovery | Milestone Planning | Architecture Direction | Task Breakdown | Implementation | Review | Handoff
+**Stage:** Discovery | Design Direction | Architecture Direction | Milestone Planning | Task Breakdown | Implementation | Review | Retrospective | Handoff
 **Status:** Planned | In Progress | Blocked | Done | Deferred
 
 ## Current Next Action
@@ -109,6 +110,7 @@ Recommended fields:
 ## Documentation rules
 
 - Do not duplicate full User Stories in Task docs; link or summarize.
+- Do not invent frontend design inside Task docs. Link the per-story `DESIGN.md`, or state that design is not applicable.
 - Do not duplicate architecture direction; copy only constraints that directly affect Tasks.
 - Mark assumptions explicitly.
 - Record unresolved decisions as blockers, not hidden implementation notes.

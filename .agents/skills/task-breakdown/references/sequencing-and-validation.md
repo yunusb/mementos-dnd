@@ -60,11 +60,13 @@ Use installed skill names when one exists. Otherwise, record the value as a focu
 | Task concern | Recommended routing |
 |---|---|
 | Domain concepts, invariants, context language | `product-discovery` or DDD/domain skill |
+| Product-surface direction, story design, wireframe, state matrix | `design-direction` |
 | Architecture trade-off or ADR | `architecture-direction` |
 | Backend use case, ports, adapters, domain/application code | backend implementation focus |
 | Frontend behavior, forms, UX states, accessibility | installed frontend/UI skill, or frontend implementation focus |
 | Database schema, migration, indexing, consistency, concurrency | database implementation focus |
 | CI/CD, infrastructure, environments, secrets, rollback | operations/DevOps focus |
 | Test strategy, coverage, validation design | validation concern |
-| Plan/code critique | `review-and-retrospective` |
+| Plan/code critique | `review` |
+| Lessons from completed work, incident, or process drift | `retrospective` |
 | Continuity after accepted changes | `handoff-writer` |

@@ -61,7 +61,7 @@ Recommended structure:
 
 ## Lifecycle
 
-- Stage: Discovery | Milestone Planning | Architecture Direction | Task Breakdown | Implementation | Review | Handoff
+- Stage: Discovery | Design Direction | Architecture Direction | Milestone Planning | Task Breakdown | Implementation | Review | Retrospective | Handoff
 - Depth: D0 | D1 | D2 | D3 | D4
 - Last updated:
 - Recommended next skill:
@@ -78,6 +78,7 @@ Recommended structure:
 
 - Discovery ready: Yes | No | Not applicable
 - Milestone ready: Yes | No | Not applicable
+- Design ready: Yes | No | Not applicable
 - Architecture ready: Yes | No | Not applicable
 - Tasks ready: Yes | No | Not applicable
 - Implementation ready: Yes | No | Not applicable
@@ -177,6 +178,49 @@ Rules:
 - Do not move concepts between contexts without accepted discovery or architecture direction.
 - Mark unstable language as candidate language.
 
+## `docs/DESIGN_DIRECTION.md`
+
+Purpose: current product-level design direction.
+
+Recommended structure:
+
+```markdown
+# Design Direction
+
+## Purpose
+
+## Product Experience Thesis
+
+## Design Principles
+
+## Visual Direction
+
+## Information Architecture Direction
+
+## Interaction Direction
+
+## State Design
+
+## Responsive Direction
+
+## Accessibility Baseline
+
+## Content Tone
+
+## Anti-Patterns
+
+## Relationship To Other Direction Docs
+
+## Readiness
+```
+
+Rules:
+
+- Keep this document implementation-agnostic.
+- Do not name UI component libraries, frontend frameworks, providers, route structure, or file paths.
+- Tailwind CSS may be referenced only as a styling-token compatibility constraint.
+- Route technical choices to `architecture-direction`.
+
 ## `docs/ARCHITECTURE_DIRECTION.md`
 
 Purpose: current architecture and technical direction before or beside ADRs.
@@ -267,8 +311,10 @@ Route conflicts to:
 
 - `product-discovery` for terminology, actor, outcome, domain ownership, or business-rule conflicts;
 - `milestone-planner` for Milestone/User Story/scope conflicts;
+- `design-direction` for product-surface, look and feel, state design, or story-design conflicts;
 - `architecture-direction` for technical decision or boundary conflicts;
-- `review-and-retrospective` when evidence is disputed or work quality is uncertain.
+- `review` when evidence is disputed or work quality is uncertain;
+- `retrospective` when a completed effort, incident, or process failure needs lessons learned.
 
 ## Status vocabulary
 

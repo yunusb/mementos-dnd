@@ -1,6 +1,6 @@
 ---
 name: product-discovery
-description: Product/domain discovery before milestone planning, architecture direction, task breakdown, or coding. Use for vague or complex needs, new capabilities, domain-heavy features, stakeholder outcomes, Impact Mapping, EventStorming-lite, ubiquitous language, bounded contexts, domain events, business rules, or "grill me with docs". Ask one question at a time, challenge assumptions against docs/code, and update DDD docs only as understanding stabilizes. May create a lightweight candidate Milestone shell, but not User Stories, Tasks, architecture plans, or implementation plans.
+description: Product/domain discovery before design direction, architecture direction, milestone planning, task breakdown, or coding. Use for vague or complex needs, new capabilities, domain-heavy features, stakeholder outcomes, Impact Mapping, EventStorming-lite, ubiquitous language, bounded contexts, domain events, business rules, or "grill me with docs". Ask one question at a time, challenge assumptions against docs/code, and update DDD docs only as understanding stabilizes. May create a lightweight candidate Milestone shell, but not design direction, User Stories, Tasks, architecture plans, or implementation plans.
 ---
 
 # Product Discovery
@@ -10,7 +10,7 @@ Create shared understanding before planning or engineering. Interview the user, 
 ## Non-goals
 
 - Do not write production code.
-- Do not create proposed Milestones, User Stories, Tasks, tickets, architecture plans, or ADRs.
+- Do not create proposed Milestones, User Stories, Tasks, tickets, design direction, architecture plans, or ADRs.
 - Only create or update a lightweight `discovering` Milestone shell when needed to anchor discovery.
 - Do not ask a large questionnaire.
 - Do not document guesses as facts.
@@ -76,7 +76,7 @@ Use stable folder IDs such as `M001`; keep the evolving Milestone name in `docs/
 
 ## Consolidation gate
 
-Do not route to `milestone-planner` until all are true:
+Do not route to `design-direction`, `architecture-direction`, or `milestone-planner` until all are true:
 
 - `CHECKPOINT.md` states the product outcome without naming a technical solution.
 - Primary actors and desired behavior changes are known.
@@ -90,7 +90,7 @@ Do not route to `milestone-planner` until all are true:
 - Remaining open questions are explicit and non-blocking for planning.
 - `STATE.md` says `discovery_ready: true` and names the next skill.
 
-If product value or domain language is still unclear, continue discovery. If roadmap shape is next, route to `milestone-planner`. If technical trade-offs or boundaries are next, route to `architecture-direction`.
+If product value or domain language is still unclear, continue discovery. If product-surface direction is next, route to `design-direction`. If technical trade-offs or boundaries are next, route to `architecture-direction`. If roadmap shape is next, route to `milestone-planner`.
 
 ## Output
 

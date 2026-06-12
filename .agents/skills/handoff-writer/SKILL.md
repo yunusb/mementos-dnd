@@ -1,6 +1,6 @@
 ---
 name: handoff-writer
-description: Preserve continuity after discovery, milestone planning, architecture direction, task breakdown, implementation, review, or retrospective. Use when accepted decisions, docs, plans, tasks, code changes, validation results, risks, or next actions must be recorded for future Codex sessions. Write concise HANDOFF/WORKFLOW_STATE/domain/work docs from accepted facts only. Do not discover, plan, review, make architecture decisions, create tasks, or write production code.
+description: Preserve continuity after discovery, design direction, milestone planning, architecture direction, task breakdown, implementation, review, or retrospective. Use when accepted decisions, docs, plans, tasks, code changes, validation results, risks, or next actions must be recorded for future Codex sessions. Write concise HANDOFF/WORKFLOW_STATE/domain/work docs from accepted facts only. Do not discover, plan, review, make design or architecture decisions, create tasks, or write production code.
 ---
 
 # Handoff Writer
@@ -16,8 +16,9 @@ This skill writes continuity. It does not create new product, architecture, task
 ## Non-goals
 
 - Do not write production code.
-- Do not create new Milestones, User Stories, Tasks, ADRs, or architecture direction.
-- Do not perform review or retrospective; use `review-and-retrospective`.
+- Do not create new Milestones, User Stories, Tasks, ADRs, design direction, or architecture direction.
+- Do not perform review; use `review`.
+- Do not perform retrospective; use `retrospective`.
 - Do not invent validation evidence, decision rationale, or user approval.
 - Do not convert guesses into facts.
 - Do not overwrite domain language or decisions without preserving the conflict and source.
@@ -28,7 +29,7 @@ This skill writes continuity. It does not create new product, architecture, task
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
 2. Identify the source event: discovery checkpoint, accepted Milestone/User Stories, architecture direction, Task breakdown, implementation result, review report, retrospective, incident, or user decision.
-3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/**`, `docs/contexts/**`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/decisions/**`, `docs/work/**`, `docs/reviews/**`, and `docs/retrospectives/**`.
+3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/**`, `docs/contexts/**`, `docs/DESIGN_DIRECTION.md`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/decisions/**`, `docs/work/**`, `docs/reviews/**`, and `docs/retrospectives/**`.
 4. Inspect changed files, diffs, tests, command output, or validation artifacts only when implementation or validation occurred.
 5. Choose the smallest doc update that preserves continuity.
 
@@ -68,6 +69,7 @@ Choose the mode that matches the source event.
 |---|---|
 | Discovery handoff | goal, actors, desired impacts, canonical terms, candidate bounded contexts, events/commands/policies, rules, assumptions, open questions, docs touched, next workflow |
 | Milestone handoff | accepted/draft Milestone, User Stories, acceptance criteria, success signals, affected contexts, scope boundaries, open product questions |
+| Design handoff | accepted product-surface direction, story design docs, state matrices, wireframe decisions, open UX questions, design constraints |
 | Architecture handoff | accepted direction, ADRs/candidates, technical constraints, trade-offs, rejected options, risks, implementation implications |
 | Task handoff | accepted Tasks, dependencies, owner skills, validation expectations, sequencing, blocked/unblocked status |
 | Implementation handoff | Task/User Story worked on, changed files, behavior changed, validation run/not run, failed checks, remaining risks, next Task |
@@ -82,6 +84,7 @@ Read `references/handoff-doc-contracts.md` when creating or significantly changi
 - `docs/WORKFLOW_STATE.md` — lifecycle stage, active Milestone/User Story/Task, blockers, and next skill.
 - `docs/MILESTONES.md` or `docs/product/milestones/**` — accepted Milestone/User Story state.
 - `docs/contexts/<context>/CONTEXT.md` — stable ubiquitous language, rules, events, boundaries, invariants.
+- `docs/DESIGN_DIRECTION.md` — accepted product-level design direction.
 - `docs/ARCHITECTURE_DIRECTION.md` — accepted architecture and technical direction.
 - `docs/decisions/ADR-*.md` — durable architecture decisions when accepted.
 - `docs/work/**` — Task execution state, validation notes, changed areas, and next step.
@@ -154,13 +157,13 @@ When writing docs, finish with:
 ```markdown
 ## Handoff Update
 
-**Source event:** <discovery | milestone | architecture | task-breakdown | implementation | review | retrospective | recovery>
+**Source event:** <discovery | design | milestone | architecture | task-breakdown | implementation | review | retrospective | recovery>
 **Docs updated:** <paths>
 **Current state:** <brief factual summary>
 **Validation status:** <Passed | Failed | Not run | Manual only | Blocked | Not applicable>
 **Open questions / risks:** <bullets>
 **Next action:** <one concrete action>
-**Recommended next skill:** <workflow-router | product-discovery | milestone-planner | architecture-direction | task-breakdown | implementation skill | review-and-retrospective>
+**Recommended next skill:** <workflow-router | product-discovery | design-direction | milestone-planner | architecture-direction | task-breakdown | implementation skill | review | retrospective>
 ```
 
 When no doc update is safe, return:

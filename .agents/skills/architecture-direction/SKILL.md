@@ -1,14 +1,14 @@
 ---
 name: architecture-direction
-description: Define technical direction after product discovery and milestone planning are stable enough. Use for architecture options, trade-offs, option matrices, bounded-context technical boundaries, integrations, persistence, security, deployment, cost, cloud/runtime shape, ADRs, and constraints for later task-breakdown. Ask one technical decision question at a time when needed. Do not create Milestones, User Stories, Tasks, production code, schemas, migrations, or deployment changes.
+description: Define technical direction after product discovery and design direction are stable enough. Use for architecture options, trade-offs, option matrices, bounded-context technical boundaries, integrations, persistence, security, deployment, cost, cloud/runtime shape, ADRs, and constraints for later milestone planning or task-breakdown. Ask one technical decision question at a time when needed. Do not create design direction, Milestones, User Stories, Tasks, production code, schemas, migrations, or deployment changes.
 ---
 
 # Architecture Direction
 
-Translate stable product/domain intent into technical direction that later work can execute safely.
+Translate stable product/domain and design intent into technical direction that later work can execute safely.
 
 ```text
-Discovery + Milestone/User Stories -> Architecture Direction -> Task Breakdown
+Product Discovery + Design Direction -> Architecture Direction -> Milestone/User Story Planning -> Task Breakdown
 ```
 
 This skill decides **how the system should evolve**, not the implementation checklist.
@@ -18,7 +18,8 @@ This skill decides **how the system should evolve**, not the implementation chec
 - Do not write production code.
 - Do not create Tasks, tickets, implementation steps, schemas, migrations, or deployment plans.
 - Do not create Milestones or User Stories; use `milestone-planner`.
-- Do not perform code review; use `review-and-retrospective`.
+- Do not define look and feel, product-surface direction, state design, or wireframes; use `design-direction`.
+- Do not perform code review; use `review`.
 - Do not invent product/domain intent; return to `product-discovery` or `milestone-planner`.
 - Do not force a new architecture when the existing one is sufficient.
 - Do not create ADRs for trivial or easily reversible choices.
@@ -26,7 +27,7 @@ This skill decides **how the system should evolve**, not the implementation chec
 ## First actions
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
-2. Inspect relevant memory only: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/CONTEXT_MAP.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, and `docs/decisions/**`.
+2. Inspect relevant memory only: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/CONTEXT_MAP.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/DESIGN_DIRECTION.md`, `docs/ARCHITECTURE_DIRECTION.md`, and `docs/decisions/**`.
 3. Find the accepted discovery checkpoint, Milestone, and User Stories that this architecture direction must support.
 4. Inspect code/repo topology only when needed to understand existing architecture.
 5. Check architecture readiness before proposing direction.
@@ -36,6 +37,7 @@ This skill decides **how the system should evolve**, not the implementation chec
 Architecture direction is ready only when most are true:
 
 - desired product outcome is clear enough;
+- relevant design direction is clear enough, or the technical question is intentionally independent of product-surface direction;
 - primary actors and affected bounded contexts are known;
 - relevant domain language is stable enough;
 - main business rules, constraints, and non-goals are explicit;
@@ -48,7 +50,7 @@ If readiness fails, ask one missing discovery/planning question and recommend th
 
 Repeat until the direction is stable enough for `task-breakdown`:
 
-1. Summarize the current product/domain intent in 3-5 bullets.
+1. Summarize the current product/domain and design intent in 3-5 bullets.
 2. State the highest-risk technical force or ambiguity.
 3. Construct 2-3 viable solution options from the accepted answers, constraints, and open questions.
 4. Compare those options in a matrix when the choice is non-trivial.
@@ -88,6 +90,7 @@ Do not treat stack selection alone as complete architecture direction when deplo
 Before declaring architecture ready for `task-breakdown`, update or flag every current-looking lifecycle pointer touched by the architecture work:
 
 - `docs/STATE.md` must carry the canonical `stage`, readiness flags, `recommended_next_skill`, open blockers, and next action.
+- `docs/DESIGN_DIRECTION.md` must carry the canonical product-surface direction when a technical choice depends on look and feel, UX direction, state design, or responsive behavior.
 - `docs/ARCHITECTURE_DIRECTION.md` must carry the canonical architecture and technical direction, including whether architecture is ready.
 - Milestone or discovery docs should not carry stale current instructions. If they keep a workflow recommendation from their own phase, label it as historical/phase-local and point readers to `docs/STATE.md` for current state.
 - Context and User Story open questions that architecture has resolved must be updated or reclassified as future/non-blocking work.
@@ -131,11 +134,12 @@ Read `references/architecture-doc-contracts.md` before writing architecture docs
 ## Route next
 
 - `product-discovery` when product outcome, actors, terms, domain rules, or context ownership are unclear.
+- `design-direction` when product-surface direction, state design, or UX expectations are unclear.
 - `milestone-planner` when architecture work reveals missing or unstable Milestone/User Story boundaries.
 - `architecture-direction` when a technical trade-off still needs user alignment.
 - `task-breakdown` when technical direction is stable enough to create concrete Tasks.
 - implementation skills when Tasks already exist and only specialist implementation guidance is needed.
-- `review-and-retrospective` when a plan or implementation needs critique.
+- `review` when a plan or implementation needs critique.
 - `handoff-writer` when accepted decisions or changed direction must be preserved.
 
 ## Output contract
@@ -152,7 +156,7 @@ Return either:
 **Comparison matrix:** <cost/effort/risk/reversibility/etc. when useful>
 **Recommended answer:** <recommendation and rationale>
 **Consequence if accepted:** <what this enables/excludes>
-**Recommended next skill:** product-discovery | milestone-planner | architecture-direction
+**Recommended next skill:** product-discovery | design-direction | milestone-planner | architecture-direction
 ```
 
 or:
@@ -161,7 +165,7 @@ or:
 ## Architecture Direction Checkpoint
 
 **Readiness:** Ready | Not ready
-**Source product plan:** <discovery/milestone/story docs used>
+**Source product/design plan:** <discovery/design/milestone/story docs used>
 **Affected contexts:** <bounded contexts>
 **Technical forces:** <summary>
 **Accepted direction:** <key decisions and constraints>
@@ -170,5 +174,5 @@ or:
 **Non-goals:** <technical boundaries>
 **Risks / assumptions / open questions:** <summary>
 **Docs to update:** <minimal list>
-**Recommended next skill:** product-discovery | milestone-planner | task-breakdown | review-and-retrospective | handoff-writer
+**Recommended next skill:** product-discovery | design-direction | milestone-planner | task-breakdown | review | handoff-writer
 ```

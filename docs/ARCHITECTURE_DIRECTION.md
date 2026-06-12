@@ -10,6 +10,8 @@ Each bounded-context module follows hexagonal architecture. Context cores expose
 
 This file is the canonical architecture and technical direction for M001. ADRs preserve durable decision rationale, alternatives, consequences, and validation notes; this file preserves the current executable direction for task breakdown.
 
+Architecture direction follows product and design direction. `docs/DESIGN_DIRECTION.md` owns the implementation-agnostic product-surface vision; this document owns the technical choices, boundaries, and runtime constraints that support it.
+
 ## Product / Domain Forces
 
 - Raw audio, draft transcripts, draft campaign logs, and published session records are sensitive table materials.

@@ -83,7 +83,7 @@ Use `references/user-story-template.md` in the `milestone-planner` skill for new
 
 Current lifecycle state and next action live in `docs/STATE.md`.
 
-At milestone-planning time, the recommended next workflow was: `architecture-direction` | `task-breakdown` | `handoff-writer`.
+At milestone-planning time, the recommended next workflow was: `design-direction` | `architecture-direction` | `task-breakdown` | `handoff-writer`.
 
 Reason at that time: <one or two sentences>
 ```

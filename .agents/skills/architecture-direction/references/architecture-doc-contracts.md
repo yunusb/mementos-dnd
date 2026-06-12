@@ -13,6 +13,10 @@ Use for the canonical system-level architecture and technical direction.
 
 <short summary of the accepted direction>
 
+## Relationship To Design Direction
+
+<how the technical direction supports docs/DESIGN_DIRECTION.md without redefining look and feel>
+
 ## Product / Domain Forces
 
 - <force>
