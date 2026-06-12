@@ -21,14 +21,16 @@
 - Verdict: pass.
 - `US006-T001` completed on 2026-06-12.
 - `US006-T001` implementation review passed on 2026-06-12.
-- Recommended next step: start `US006-T002`.
+- `US006-T002` completed on 2026-06-12.
+- `US006-T002` implementation review passed on 2026-06-12.
+- Recommended next step: start `US006-T003`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US006-T001 | Define draft transcript outcome and material contracts | tdd | Completed | US-005, DESIGN.md | Session Processing and Campaign Record core tests |
-| US006-T002 | Persist draft transcript materials | Database implementation focus | Planned | US006-T001 | Migration and repository integration tests |
+| US006-T002 | Persist draft transcript materials | Database implementation focus | Completed | US006-T001 | Migration and repository integration tests |
 | US006-T003 | Store transcript outcomes from fake/local processing | Backend integration focus | Planned | US006-T001, US006-T002 | Server wiring and fake/local integration tests |
 | US006-T004 | Expose draft transcript through Campaign Record reads | Backend integration focus | Planned | US006-T001, US006-T002, US006-T003 | Core, remote-driver, and access-control integration tests |
 | US006-T005 | Build member-facing draft transcript UI | svelte-5 | Planned | US006-T004, DESIGN.md | Component and browser validation |
@@ -157,7 +159,7 @@ Create framework-free contracts for a successful transcription outcome and the C
 
 ### US006-T002 - Persist Draft Transcript Materials
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-006
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Database implementation focus
@@ -209,6 +211,32 @@ Persist Campaign Record-owned draft transcript materials with segment text and b
 
 **Risks / Assumptions:**
 - Future transcript correction stories may add revisioning; this task should avoid over-modeling edit history before US-010.
+
+**Implementation Result (2026-06-12):**
+- Added Campaign Record-owned migration `0006_us006_draft_transcripts.sql` with `campaign_record_draft_transcripts` and `campaign_record_draft_transcript_segments`.
+- Added Drizzle schema for draft transcript metadata and ordered transcript segments with constraints for nonblank content, nonnegative ordered offsets, and named/placeholder speaker label integrity.
+- Extended `DrizzleCampaignSessionMaterialRepository` to implement `DraftTranscriptMaterialWriter`, upserting the draft transcript material row, transcript metadata, and replacement segment set transactionally.
+- Extended Campaign Record persistence mapping so structured transcript rows read back with ordered segments, source raw-audio reference, best-effort/unavailable speaker-label state, and legacy content-only transcript rows remain readable.
+- Extended `FakeCampaignSessionMaterialRepository` to satisfy the same writer contract without a database.
+- Updated integration-test migration fixtures to use the current shared schema chain through US-006.
+
+**Pragmatic Test-First Evidence (2026-06-12):**
+- Red: `npm run test:integration -- src/lib/server/modules/us006-draft-transcript-persistence.integration.spec.ts` failed with 4 failing tests because the US-006 migration and draft transcript writer implementations did not exist.
+- Green: the same focused command passed after adding the migration, schema, Drizzle/fake writer behavior, and mapper support.
+- Regression fix: full integration initially failed in older PGlite fixtures that used the Campaign Record material repository without the new migration; updating their migration chains fixed the failures.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us006-draft-transcript-persistence.integration.spec.ts` with 1 file and 4 tests.
+- Passed: `npm run test:integration` with 11 files and 58 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 9 unit test files, 73 tests passed; all-files coverage 88.95% statements, 78.62% branches, 85.24% functions, 88.91% lines.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass.
+- Scope stayed in Campaign Record persistence infrastructure, migration/test fixtures, and fake persistence adapter behavior.
+- Core, remote adapters, routes, and UI were not changed.
+- Transcript text and speaker labels are stored as Campaign Record material content, not operational records; existing upload/access/processing operational records remain redacted.
+- Legacy simple transcript materials remain readable for compatibility until all fixtures and UI paths move to structured segments.
 
 ### US006-T003 - Store Transcript Outcomes From Fake/Local Processing
 

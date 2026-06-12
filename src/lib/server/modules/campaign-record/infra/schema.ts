@@ -97,6 +97,97 @@ export const campaignRecordSessionMaterials = pgTable(
 	]
 );
 
+export const campaignRecordDraftTranscripts = pgTable(
+	'campaign_record_draft_transcripts',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		content: text('content').notNull(),
+		language: text('language'),
+		sourceRawAudioReferenceId: text('source_raw_audio_reference_id'),
+		speakerLabelState: text('speaker_label_state').notNull(),
+		updatedAt: text('updated_at'),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.sessionId] }),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId],
+			foreignColumns: [campaignRecordSessions.campaignId, campaignRecordSessions.id]
+		}).onDelete('cascade'),
+		check(
+			'campaign_record_draft_transcript_content_not_blank',
+			sql`length(btrim(${table.content})) > 0`
+		),
+		check(
+			'campaign_record_draft_transcript_speaker_label_state_check',
+			sql`${table.speakerLabelState} IN ('best_effort', 'unavailable')`
+		)
+	]
+);
+
+export const campaignRecordDraftTranscriptSegments = pgTable(
+	'campaign_record_draft_transcript_segments',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		segmentIndex: integer('segment_index').notNull(),
+		text: text('segment_text').notNull(),
+		startOffsetMilliseconds: integer('start_offset_milliseconds'),
+		endOffsetMilliseconds: integer('end_offset_milliseconds'),
+		speakerLabelKind: text('speaker_label_kind'),
+		speakerLabel: text('speaker_label'),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.sessionId, table.segmentIndex] }),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId],
+			foreignColumns: [
+				campaignRecordDraftTranscripts.campaignId,
+				campaignRecordDraftTranscripts.sessionId
+			]
+		}).onDelete('cascade'),
+		index('campaign_record_draft_transcript_segments_order_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.segmentIndex
+		),
+		check('campaign_record_draft_transcript_segment_index_check', sql`${table.segmentIndex} >= 0`),
+		check(
+			'campaign_record_draft_transcript_segment_text_not_blank',
+			sql`length(btrim(${table.text})) > 0`
+		),
+		check(
+			'campaign_record_draft_transcript_segment_offsets_check',
+			sql`(
+				(${table.startOffsetMilliseconds} IS NULL OR ${table.startOffsetMilliseconds} >= 0)
+				AND (${table.endOffsetMilliseconds} IS NULL OR ${table.endOffsetMilliseconds} >= 0)
+				AND (
+					${table.startOffsetMilliseconds} IS NULL
+					OR ${table.endOffsetMilliseconds} IS NULL
+					OR ${table.endOffsetMilliseconds} >= ${table.startOffsetMilliseconds}
+				)
+			)`
+		),
+		check(
+			'campaign_record_draft_transcript_segment_speaker_label_check',
+			sql`(
+				(${table.speakerLabelKind} IS NULL AND ${table.speakerLabel} IS NULL)
+				OR (
+					${table.speakerLabelKind} IN ('named', 'placeholder')
+					AND ${table.speakerLabel} IS NOT NULL
+					AND length(btrim(${table.speakerLabel})) > 0
+				)
+			)`
+		)
+	]
+);
+
 export const campaignRecordPublishedSessionRecords = pgTable(
 	'campaign_record_published_session_records',
 	{
@@ -309,6 +400,10 @@ export const campaignRecordVocabularyHints = pgTable(
 export type CampaignRecordSessionRecord = typeof campaignRecordSessions.$inferSelect;
 export type CampaignRecordSessionMaterialRecord =
 	typeof campaignRecordSessionMaterials.$inferSelect;
+export type CampaignRecordDraftTranscriptRecord =
+	typeof campaignRecordDraftTranscripts.$inferSelect;
+export type CampaignRecordDraftTranscriptSegmentRecord =
+	typeof campaignRecordDraftTranscriptSegments.$inferSelect;
 export type CampaignRecordPublishedSessionRecord =
 	typeof campaignRecordPublishedSessionRecords.$inferSelect;
 export type CampaignRecordAccessDenialEventRecord =

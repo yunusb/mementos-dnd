@@ -1,5 +1,7 @@
 import type {
 	CampaignRecordMaterial,
+	DraftTranscriptSegment,
+	DraftTranscriptSpeakerLabelState,
 	CampaignVocabularyHint,
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
@@ -17,6 +19,8 @@ import {
 
 import type {
 	CampaignRecordPublishedSessionRecord,
+	CampaignRecordDraftTranscriptRecord,
+	CampaignRecordDraftTranscriptSegmentRecord,
 	CampaignRecordVocabularyHintInsert,
 	CampaignRecordVocabularyHintRecord,
 	CampaignRecordSessionMaterialRecord,
@@ -43,6 +47,8 @@ export function sessionRecordToSummary(
 export function sessionRecordToMaterials(input: {
 	session: CampaignRecordSessionRecord;
 	materials: readonly CampaignRecordSessionMaterialRecord[];
+	draftTranscript: CampaignRecordDraftTranscriptRecord | null;
+	draftTranscriptSegments: readonly CampaignRecordDraftTranscriptSegmentRecord[];
 	latestPublishedRecord: PublishedSessionRecord | null;
 }): CampaignSessionMaterials {
 	return {
@@ -56,6 +62,8 @@ export function sessionRecordToMaterials(input: {
 			.map((material) =>
 				materialRecordToDomain({
 					record: material,
+					draftTranscript: input.draftTranscript,
+					draftTranscriptSegments: input.draftTranscriptSegments,
 					latestPublishedRecord: input.latestPublishedRecord
 				})
 			)
@@ -107,6 +115,8 @@ export function vocabularyHintToRecord(
 
 function materialRecordToDomain(input: {
 	record: CampaignRecordSessionMaterialRecord;
+	draftTranscript: CampaignRecordDraftTranscriptRecord | null;
+	draftTranscriptSegments: readonly CampaignRecordDraftTranscriptSegmentRecord[];
 	latestPublishedRecord: PublishedSessionRecord | null;
 }): CampaignRecordMaterial | null {
 	switch (input.record.materialType) {
@@ -123,11 +133,26 @@ function materialRecordToDomain(input: {
 		case 'draft_transcript':
 			return {
 				materialType: 'draft_transcript',
-				transcript: {
-					content: requireRecordField(input.record.transcriptContent, 'transcriptContent'),
-					language: input.record.transcriptLanguage ?? undefined,
-					updatedAt: input.record.transcriptUpdatedAt ?? undefined
-				}
+				transcript:
+					input.draftTranscript === null
+						? {
+								content: requireRecordField(input.record.transcriptContent, 'transcriptContent'),
+								language: input.record.transcriptLanguage ?? undefined,
+								updatedAt: input.record.transcriptUpdatedAt ?? undefined
+							}
+						: {
+								content: input.draftTranscript.content,
+								language:
+									input.draftTranscript.language ?? input.record.transcriptLanguage ?? undefined,
+								updatedAt:
+									input.draftTranscript.updatedAt ?? input.record.transcriptUpdatedAt ?? undefined,
+								sourceRawAudioReferenceId:
+									input.draftTranscript.sourceRawAudioReferenceId ?? undefined,
+								speakerLabelState: transcriptSpeakerLabelState(
+									input.draftTranscript.speakerLabelState
+								),
+								segments: input.draftTranscriptSegments.map(transcriptSegmentRecordToDomain)
+							}
 			};
 		case 'draft_campaign_log':
 			return {
@@ -146,6 +171,43 @@ function materialRecordToDomain(input: {
 						publishedRecord: input.latestPublishedRecord
 					};
 	}
+}
+
+function transcriptSegmentRecordToDomain(
+	record: CampaignRecordDraftTranscriptSegmentRecord
+): DraftTranscriptSegment {
+	return {
+		text: record.text,
+		startOffsetSeconds: millisecondsToSeconds(record.startOffsetMilliseconds),
+		endOffsetSeconds: millisecondsToSeconds(record.endOffsetMilliseconds),
+		speakerLabel:
+			record.speakerLabelKind === null || record.speakerLabel === null
+				? undefined
+				: {
+						kind: transcriptSpeakerLabelKind(record.speakerLabelKind),
+						label: record.speakerLabel
+					}
+	};
+}
+
+function transcriptSpeakerLabelState(value: string): DraftTranscriptSpeakerLabelState {
+	if (value === 'best_effort' || value === 'unavailable') {
+		return value;
+	}
+
+	throw new Error(`Invalid Campaign Record transcript speaker label state: ${value}`);
+}
+
+function transcriptSpeakerLabelKind(value: string): 'named' | 'placeholder' {
+	if (value === 'named' || value === 'placeholder') {
+		return value;
+	}
+
+	throw new Error(`Invalid Campaign Record transcript speaker label kind: ${value}`);
+}
+
+function millisecondsToSeconds(value: number | null): number | undefined {
+	return value === null ? undefined : value / 1000;
 }
 
 function requireRecordField(value: string | null, fieldName: string): string {

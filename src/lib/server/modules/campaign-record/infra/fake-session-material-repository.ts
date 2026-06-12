@@ -2,9 +2,11 @@ import type {
 	CampaignRecordMaterial,
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
+	DraftTranscriptMaterialWrite,
 	PublishedSessionRecord
 } from '$lib/modules/campaign-record/core/domain/entities';
 import type {
+	DraftTranscriptMaterialWriter,
 	CampaignSessionsLookup,
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
@@ -19,12 +21,22 @@ import {
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 
 export class FakeCampaignSessionMaterialRepository
-	implements SessionMaterialReader, LatestPublishedSessionRecordReader
+	implements
+		SessionMaterialReader,
+		LatestPublishedSessionRecordReader,
+		DraftTranscriptMaterialWriter
 {
+	private readonly sessions: CampaignSessionMaterials[];
+
 	constructor(
-		private readonly sessions: readonly CampaignSessionMaterials[] = [],
+		sessions: readonly CampaignSessionMaterials[] = [],
 		private readonly publishedRecords: readonly PublishedSessionRecord[] = []
-	) {}
+	) {
+		this.sessions = sessions.map((session) => ({
+			...session,
+			materials: [...session.materials]
+		}));
+	}
 
 	static withSeededSession(input: {
 		campaignId: string;
@@ -86,6 +98,36 @@ export class FakeCampaignSessionMaterialRepository
 				(record) => record.campaignId === lookup.campaignId && record.sessionId === lookup.sessionId
 			) ?? null
 		);
+	}
+
+	async saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
+		const sessionIndex = this.sessions.findIndex(
+			(session) => session.campaignId === write.campaignId && session.sessionId === write.sessionId
+		);
+
+		if (sessionIndex < 0) {
+			throw new Error('Cannot save draft transcript for an unknown campaign session');
+		}
+
+		const session = this.sessions[sessionIndex];
+		const material: CampaignRecordMaterial = {
+			materialType: 'draft_transcript',
+			transcript: write.transcript
+		};
+		const materialIndex = session.materials.findIndex(
+			(existingMaterial) => existingMaterial.materialType === 'draft_transcript'
+		);
+		const materials =
+			materialIndex < 0
+				? [...session.materials, material]
+				: session.materials.map((existingMaterial, index) =>
+						index === materialIndex ? material : existingMaterial
+					);
+
+		this.sessions[sessionIndex] = {
+			...session,
+			materials
+		};
 	}
 }
 
