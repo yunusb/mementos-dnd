@@ -1,4 +1,8 @@
-import type { CampaignRecordUploadActor, SessionAudioFileCandidate } from './domain/entities';
+import type {
+	CampaignRecordUploadActor,
+	StructuredDraftTranscript,
+	SessionAudioFileCandidate
+} from './domain/entities';
 import type {
 	CampaignVocabularyHintId,
 	CampaignId,
@@ -49,10 +53,17 @@ export interface RemoveCampaignVocabularyHintCommand {
 	hintId: CampaignVocabularyHintId;
 }
 
+export interface StoreDraftTranscriptCommand {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	transcript: StructuredDraftTranscript;
+}
+
 export type CampaignRecordCommand =
 	| InitiateSessionAudioUploadCommand
 	| CompleteSessionAudioUploadCommand
 	| AbortSessionAudioUploadCommand
 	| AddCampaignVocabularyHintCommand
 	| EditCampaignVocabularyHintCommand
-	| RemoveCampaignVocabularyHintCommand;
+	| RemoveCampaignVocabularyHintCommand
+	| StoreDraftTranscriptCommand;

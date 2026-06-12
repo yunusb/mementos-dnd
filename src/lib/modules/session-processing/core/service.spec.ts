@@ -7,6 +7,7 @@ import type {
 	TranscriptionProviderPort,
 	TranscriptionProviderRequest
 } from './spi';
+import { draftTranscriptOutcome, type DraftTranscriptOutcome } from './domain/entities';
 import {
 	campaignId,
 	campaignSessionId,
@@ -19,8 +20,11 @@ import type { RunCampaignLogGenerationStepCommand, RunTranscriptionStepCommand }
 class FakeTranscriptionProvider implements TranscriptionProviderPort {
 	readonly requests: TranscriptionProviderRequest[] = [];
 
-	async startTranscription(request: TranscriptionProviderRequest): Promise<void> {
+	constructor(private readonly outcome: DraftTranscriptOutcome = defaultTranscriptOutcome()) {}
+
+	async startTranscription(request: TranscriptionProviderRequest): Promise<DraftTranscriptOutcome> {
 		this.requests.push(request);
+		return this.outcome;
 	}
 }
 
@@ -39,7 +43,7 @@ describe('Session Processing vocabulary context', () => {
 
 		const result = await service.runTranscriptionStep(transcriptionCommand());
 
-		expect(result).toStrictEqual({ ok: true });
+		expect(result).toMatchObject({ ok: true });
 		expect(transcription.requests).toStrictEqual([
 			expect.objectContaining({
 				attemptKind: 'initial',
@@ -81,7 +85,7 @@ describe('Session Processing vocabulary context', () => {
 			campaignLogCommand(emptyVocabularyContext())
 		);
 
-		expect(transcriptionResult).toStrictEqual({ ok: true });
+		expect(transcriptionResult).toMatchObject({ ok: true });
 		expect(campaignLogResult).toStrictEqual({ ok: true });
 		expect(transcription.requests[0]?.vocabularyContext.preferredVocabulary).toStrictEqual([]);
 		expect(campaignLogGeneration.requests[0]?.vocabularyContext.preferredVocabulary).toStrictEqual(
@@ -172,4 +176,25 @@ function emptyVocabularyContext() {
 		primaryLanguage: 'fr',
 		preferredVocabulary: []
 	};
+}
+
+function defaultTranscriptOutcome(): DraftTranscriptOutcome {
+	return draftTranscriptOutcome({
+		jobId: processingJobId('processing-job-001'),
+		attemptId: processingAttemptId('processing-attempt-001'),
+		campaignId: campaignId('campaign-m001'),
+		sessionId: campaignSessionId('session-001'),
+		transcriptReferenceId: transcriptDraftReferenceId('transcript-draft-001'),
+		sourceRawAudioReferenceId: 'raw-audio-001',
+		language: 'fr',
+		producedAt: '2026-06-12T15:00:00.000Z',
+		segments: [
+			{
+				startOffsetSeconds: 0,
+				endOffsetSeconds: 4,
+				speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+				text: 'A draft transcript for the table.'
+			}
+		]
+	});
 }

@@ -1,7 +1,16 @@
-import type { ProcessingJobStatus, ProcessingStep } from './domain/entities';
+import type {
+	DraftTranscriptOutcome,
+	ProcessingJobStatus,
+	ProcessingStep
+} from './domain/entities';
 
 export interface SessionProcessingStepSuccessResult {
 	ok: true;
+}
+
+export interface SessionProcessingTranscriptionSuccessResult {
+	ok: true;
+	transcript: DraftTranscriptOutcome;
 }
 
 export interface SessionProcessingProviderUnavailableResult {
@@ -12,6 +21,7 @@ export interface SessionProcessingProviderUnavailableResult {
 
 export type SessionProcessingStepResult =
 	| SessionProcessingStepSuccessResult
+	| SessionProcessingTranscriptionSuccessResult
 	| SessionProcessingProviderUnavailableResult;
 
 export interface ProcessingStatusChangeSuccessResult {

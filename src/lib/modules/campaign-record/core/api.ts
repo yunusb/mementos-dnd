@@ -4,7 +4,8 @@ import type {
 	CompleteSessionAudioUploadCommand,
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
-	RemoveCampaignVocabularyHintCommand
+	RemoveCampaignVocabularyHintCommand,
+	StoreDraftTranscriptCommand
 } from './commands';
 import type {
 	ListCampaignVocabularyHintsQuery,
@@ -24,7 +25,8 @@ import type {
 	RemoveCampaignVocabularyHintResult,
 	OpenCampaignSessionResult,
 	ReadLatestPublishedSessionRecordResult,
-	ReadSessionAudioUploadStateResult
+	ReadSessionAudioUploadStateResult,
+	StoreDraftTranscriptResult
 } from './results';
 
 export const campaignRecordContextName = 'campaign-record' as const;
@@ -61,6 +63,7 @@ export interface CampaignRecordServiceApi {
 	removeCampaignVocabularyHint(
 		command: RemoveCampaignVocabularyHintCommand
 	): Promise<RemoveCampaignVocabularyHintResult>;
+	storeDraftTranscript(command: StoreDraftTranscriptCommand): Promise<StoreDraftTranscriptResult>;
 }
 
 export type {
@@ -71,6 +74,12 @@ export type {
 	CampaignRecordMaterialType,
 	CampaignRecordUploadActor,
 	CampaignVocabularyHint,
+	DraftTranscript,
+	DraftTranscriptMaterialWrite,
+	DraftTranscriptSegment,
+	DraftTranscriptSpeakerLabel,
+	DraftTranscriptSpeakerLabelState,
+	StructuredDraftTranscript,
 	CampaignSessionMaterials,
 	CampaignSessionReference,
 	CampaignSessionSummary,
@@ -80,7 +89,7 @@ export type {
 	SessionAudioUploadState,
 	PublishedSessionRecord
 } from './domain/entities';
-export { campaignMaterialTypes } from './domain/entities';
+export { campaignMaterialTypes, draftTranscriptMaterial } from './domain/entities';
 export type {
 	AuthenticatedPersonId,
 	CampaignId,

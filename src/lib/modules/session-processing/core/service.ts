@@ -185,9 +185,9 @@ async function runTranscriptionStep(
 		vocabularyContext: copyVocabularyContext(command.vocabularyContext)
 	};
 
-	await spi.transcription.startTranscription(request);
+	const transcript = await spi.transcription.startTranscription(request);
 
-	return { ok: true };
+	return { ok: true, transcript };
 }
 
 async function runCampaignLogGenerationStep(

@@ -126,6 +126,12 @@ export type RemoveCampaignVocabularyHintResult =
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
+export interface StoreDraftTranscriptSuccessResult {
+	ok: true;
+}
+
+export type StoreDraftTranscriptResult = StoreDraftTranscriptSuccessResult;
+
 export type CampaignRecordResult =
 	| OpenCampaignSessionResult
 	| ListVisibleCampaignSessionsResult
@@ -137,4 +143,5 @@ export type CampaignRecordResult =
 	| ListCampaignVocabularyHintsResult
 	| AddCampaignVocabularyHintResult
 	| EditCampaignVocabularyHintResult
-	| RemoveCampaignVocabularyHintResult;
+	| RemoveCampaignVocabularyHintResult
+	| StoreDraftTranscriptResult;

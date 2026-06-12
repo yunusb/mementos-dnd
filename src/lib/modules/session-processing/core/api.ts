@@ -47,6 +47,8 @@ export interface SessionProcessingServiceApi {
 
 export type {
 	ProcessingAttemptReference,
+	DraftTranscriptOutcome,
+	DraftTranscriptSegment,
 	ProcessingJobReference,
 	ProcessingJobStatus,
 	ProcessingRawAudioReference,
@@ -54,8 +56,11 @@ export type {
 	ProcessingStep,
 	PreferredVocabularyTerm,
 	TranscriptProcessingReference,
+	TranscriptSpeakerLabel,
+	TranscriptSpeakerLabelState,
 	VocabularyContext
 } from './domain/entities';
+export { draftTranscriptOutcome } from './domain/entities';
 
 export type {
 	CampaignId,

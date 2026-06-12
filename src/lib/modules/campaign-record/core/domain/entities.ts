@@ -7,6 +7,7 @@ import type {
 	SessionAudioUploadAttemptId,
 	PublishedSessionRecordId
 } from './value-objects';
+import { InvalidCampaignRecordValueError } from './errors';
 
 export const campaignMaterialTypes = [
 	'raw_audio',
@@ -53,13 +54,46 @@ export interface RawAudioMaterial {
 	rawAudio: RawAudioPrivateReference;
 }
 
+export type DraftTranscriptSpeakerLabelState = 'best_effort' | 'unavailable';
+
+export interface DraftTranscriptSpeakerLabel {
+	kind: 'named' | 'placeholder';
+	label: string;
+}
+
+export interface DraftTranscriptSegment {
+	text: string;
+	startOffsetSeconds?: number;
+	endOffsetSeconds?: number;
+	speakerLabel?: DraftTranscriptSpeakerLabel;
+}
+
+export interface DraftTranscript {
+	content: string;
+	language?: string;
+	updatedAt?: string;
+	sourceRawAudioReferenceId?: string;
+	speakerLabelState?: DraftTranscriptSpeakerLabelState;
+	segments?: readonly DraftTranscriptSegment[];
+}
+
+export interface StructuredDraftTranscript extends DraftTranscript {
+	speakerLabelState: DraftTranscriptSpeakerLabelState;
+	segments: readonly DraftTranscriptSegment[];
+}
+
 export interface DraftTranscriptMaterial {
 	materialType: 'draft_transcript';
-	transcript: {
-		content: string;
-		language?: string;
-		updatedAt?: string;
-	};
+	transcript: DraftTranscript;
+}
+
+export interface StructuredDraftTranscriptMaterial {
+	materialType: 'draft_transcript';
+	transcript: StructuredDraftTranscript;
+}
+
+export interface DraftTranscriptMaterialWrite extends CampaignSessionReference {
+	transcript: StructuredDraftTranscript;
 }
 
 export interface DraftCampaignLogMaterial {
@@ -221,5 +255,106 @@ export type CampaignRecordEntity =
 	| CampaignVocabularyHint
 	| CampaignSessionMaterials
 	| CampaignRecordMaterial
+	| DraftTranscript
+	| StructuredDraftTranscript
+	| DraftTranscriptSegment
+	| DraftTranscriptMaterialWrite
 	| PublishedSessionRecord
 	| SessionAudioUploadState;
+
+export function draftTranscriptMaterial(input: {
+	segments: readonly DraftTranscriptSegment[];
+	language?: string;
+	updatedAt?: string;
+	sourceRawAudioReferenceId?: string;
+}): StructuredDraftTranscriptMaterial {
+	const segments = normalizeTranscriptSegments(input.segments);
+
+	return {
+		materialType: 'draft_transcript',
+		transcript: {
+			content: segments.map((segment) => segment.text).join('\n'),
+			language:
+				input.language === undefined ? undefined : nonEmptyString('language', input.language),
+			updatedAt:
+				input.updatedAt === undefined ? undefined : nonEmptyString('updatedAt', input.updatedAt),
+			sourceRawAudioReferenceId:
+				input.sourceRawAudioReferenceId === undefined
+					? undefined
+					: nonEmptyString('sourceRawAudioReferenceId', input.sourceRawAudioReferenceId),
+			speakerLabelState: speakerLabelState(segments),
+			segments
+		}
+	};
+}
+
+function normalizeTranscriptSegments(
+	segments: readonly DraftTranscriptSegment[]
+): readonly DraftTranscriptSegment[] {
+	if (segments.length === 0) {
+		throw new InvalidCampaignRecordValueError('segments');
+	}
+
+	return segments.map((segment) => {
+		const normalized: DraftTranscriptSegment = {
+			text: nonEmptyString('segment.text', segment.text)
+		};
+
+		if (segment.startOffsetSeconds !== undefined) {
+			normalized.startOffsetSeconds = nonNegativeNumber(
+				'segment.startOffsetSeconds',
+				segment.startOffsetSeconds
+			);
+		}
+
+		if (segment.endOffsetSeconds !== undefined) {
+			normalized.endOffsetSeconds = nonNegativeNumber(
+				'segment.endOffsetSeconds',
+				segment.endOffsetSeconds
+			);
+		}
+
+		if (
+			normalized.startOffsetSeconds !== undefined &&
+			normalized.endOffsetSeconds !== undefined &&
+			normalized.endOffsetSeconds < normalized.startOffsetSeconds
+		) {
+			throw new InvalidCampaignRecordValueError('segment.endOffsetSeconds');
+		}
+
+		if (segment.speakerLabel !== undefined) {
+			normalized.speakerLabel = {
+				kind: segment.speakerLabel.kind,
+				label: nonEmptyString('segment.speakerLabel.label', segment.speakerLabel.label)
+			};
+		}
+
+		return normalized;
+	});
+}
+
+function speakerLabelState(
+	segments: readonly DraftTranscriptSegment[]
+): DraftTranscriptSpeakerLabelState {
+	return segments.some((segment) => segment.speakerLabel !== undefined)
+		? 'best_effort'
+		: 'unavailable';
+}
+
+function nonEmptyString(fieldName: string, value: string): string {
+	const normalized = value.trim();
+
+	if (normalized.length === 0) {
+		throw new InvalidCampaignRecordValueError(fieldName);
+	}
+
+	return normalized;
+}
+
+function nonNegativeNumber(fieldName: string, value: number): number {
+	if (!Number.isFinite(value) || value < 0) {
+		throw new InvalidCampaignRecordValueError(fieldName);
+	}
+
+	return value;
+}

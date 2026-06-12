@@ -19,13 +19,15 @@
 - Task breakdown drafted on 2026-06-12.
 - Task breakdown reviewed on 2026-06-12.
 - Verdict: pass.
-- Recommended next step: start `US006-T001` with `tdd`.
+- `US006-T001` completed on 2026-06-12.
+- `US006-T001` implementation review passed on 2026-06-12.
+- Recommended next step: start `US006-T002`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US006-T001 | Define draft transcript outcome and material contracts | tdd | Planned | US-005, DESIGN.md | Session Processing and Campaign Record core tests |
+| US006-T001 | Define draft transcript outcome and material contracts | tdd | Completed | US-005, DESIGN.md | Session Processing and Campaign Record core tests |
 | US006-T002 | Persist draft transcript materials | Database implementation focus | Planned | US006-T001 | Migration and repository integration tests |
 | US006-T003 | Store transcript outcomes from fake/local processing | Backend integration focus | Planned | US006-T001, US006-T002 | Server wiring and fake/local integration tests |
 | US006-T004 | Expose draft transcript through Campaign Record reads | Backend integration focus | Planned | US006-T001, US006-T002, US006-T003 | Core, remote-driver, and access-control integration tests |
@@ -72,7 +74,7 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 
 ### US006-T001 - Define Draft Transcript Outcome And Material Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-006
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -126,6 +128,32 @@ Create framework-free contracts for a successful transcription outcome and the C
 
 **Risks / Assumptions:**
 - Exact real-provider diarization metadata can be adapted later as long as it maps into the core-owned best-effort speaker label model.
+
+**Implementation Result (2026-06-12):**
+- Added Session Processing draft transcript outcome contracts with normalized ordered segments, optional named or placeholder speaker labels, unavailable speaker-label state, language, source raw-audio reference, produced timestamp, and transcript draft reference.
+- Updated the Session Processing transcription provider SPI and service result so a successful transcription step returns a core-owned draft transcript outcome.
+- Added Campaign Record draft transcript material contracts with structured segment data, synthesized plain content for compatibility, best-effort/unavailable speaker-label state, and source/update metadata.
+- Added a Campaign Record `storeDraftTranscript` service API and `DraftTranscriptMaterialWriter` SPI so later processing adapters can store draft transcript material through the owning context.
+- Kept existing legacy content-only transcript materials readable by making structured segment data optional on read materials but required for write-side transcript storage.
+- Updated fake/local transcription adapter compatibility without adding real provider imports or calls.
+
+**TDD Evidence (2026-06-12):**
+- Red: `npm run test:unit -- src/lib/modules/session-processing/core/transcript-outcome.spec.ts src/lib/modules/campaign-record/core/transcript-material.service.spec.ts` failed with 2 files and 6 failing tests because `draftTranscriptOutcome` and `draftTranscriptMaterial` did not exist.
+- Green: the same focused command passed after adding the transcript contracts, factories, service result propagation, Campaign Record store command, and writer SPI.
+- Refactor: tightened the Campaign Record write-side command to require structured segment-bearing transcripts while preserving legacy content-only read compatibility; focused core tests and typecheck remained green.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:unit -- src/lib/modules/session-processing/core/service.spec.ts src/lib/modules/session-processing/core/status.service.spec.ts src/lib/modules/session-processing/core/transcript-outcome.spec.ts src/lib/modules/campaign-record/core/service.spec.ts src/lib/modules/campaign-record/core/transcript-material.service.spec.ts` with 5 files and 32 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 9 unit test files, 73 tests passed; all-files coverage 88.95% statements, 78.62% branches, 85.24% functions, 88.91% lines.
+- Integration in final validation: 10 integration test files, 54 tests passed.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass.
+- Scope stayed inside framework-free core contracts and the fake/local Session Processing adapter compatibility needed by the provider SPI change.
+- Core remained free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**` imports in core, UI imports, and route/browser code.
+- Persistence, migrations, remote read exposure, and UI rendering remain correctly deferred to later US-006 tasks.
+- Product-surface/browser review was not applicable because this task changed framework-free contracts only.
 
 ### US006-T002 - Persist Draft Transcript Materials
 

@@ -1,5 +1,5 @@
 import type { RunCampaignLogGenerationStepCommand, RunTranscriptionStepCommand } from './commands';
-import type { ProcessingJobStatus } from './domain/entities';
+import type { DraftTranscriptOutcome, ProcessingJobStatus } from './domain/entities';
 import type { CampaignId, CampaignSessionId } from './domain/value-objects';
 
 export type ProcessingAttemptKind = 'initial' | 'retry';
@@ -13,7 +13,7 @@ export interface CampaignLogGenerationProviderRequest extends RunCampaignLogGene
 }
 
 export interface TranscriptionProviderPort {
-	startTranscription(request: TranscriptionProviderRequest): Promise<void>;
+	startTranscription(request: TranscriptionProviderRequest): Promise<DraftTranscriptOutcome>;
 }
 
 export interface CampaignLogGenerationProviderPort {

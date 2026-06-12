@@ -5,6 +5,7 @@ import type {
 	CampaignRecordMaterialType,
 	CampaignVocabularyHint,
 	CampaignVocabularyHintsAction,
+	DraftTranscriptMaterialWrite,
 	RetainedRawAudioReference,
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
@@ -101,6 +102,10 @@ export interface CampaignSessionsLookup {
 export interface SessionMaterialReader {
 	getSessionMaterials(lookup: SessionMaterialsLookup): Promise<CampaignSessionMaterials | null>;
 	listCampaignSessions(lookup: CampaignSessionsLookup): Promise<CampaignSessionSummary[]>;
+}
+
+export interface DraftTranscriptMaterialWriter {
+	saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void>;
 }
 
 export interface LatestPublishedSessionRecordLookup {
@@ -313,6 +318,7 @@ export interface CampaignRecordSpi {
 	sessionMaterials: SessionMaterialReader;
 	publishedRecords: LatestPublishedSessionRecordReader;
 	processingStatuses?: SessionProcessingStatusReader;
+	draftTranscripts?: DraftTranscriptMaterialWriter;
 	vocabularyHints?: CampaignVocabularyHintRepository;
 	observability?: CampaignRecordObservabilityPort;
 	uploadObservability?: CampaignRecordUploadObservabilityPort;
@@ -350,6 +356,10 @@ export const emptyLatestPublishedSessionRecordReader: LatestPublishedSessionReco
 
 export const emptySessionProcessingStatusReader: SessionProcessingStatusReader = {
 	getLatestProcessingStatus: async () => null
+};
+
+export const noopDraftTranscriptMaterialWriter: DraftTranscriptMaterialWriter = {
+	saveDraftTranscriptMaterial: async () => {}
 };
 
 export const emptyCampaignVocabularyHintRepository: CampaignVocabularyHintRepository = {
@@ -413,6 +423,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	sessionMaterials: emptySessionMaterialReader,
 	publishedRecords: emptyLatestPublishedSessionRecordReader,
 	processingStatuses: emptySessionProcessingStatusReader,
+	draftTranscripts: noopDraftTranscriptMaterialWriter,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,
 	observability: noopCampaignRecordObservabilityPort,
 	uploadObservability: noopCampaignRecordUploadObservabilityPort,

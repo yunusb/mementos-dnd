@@ -2,6 +2,7 @@ import type { SessionProcessingStartRequest } from '$lib/modules/campaign-record
 import type { SessionProcessingStartPort } from '$lib/modules/campaign-record/core/spi';
 import type { SessionProcessingServiceApi } from '$lib/modules/session-processing/core/api';
 import type { ProcessingJobReference } from '$lib/modules/session-processing/core/domain/entities';
+import { draftTranscriptOutcome } from '$lib/modules/session-processing/core/domain/entities';
 import {
 	campaignId,
 	campaignSessionId,
@@ -15,6 +16,7 @@ import type {
 	TranscriptionProviderPort,
 	TranscriptionProviderRequest
 } from '$lib/modules/session-processing/core/spi';
+import type { DraftTranscriptOutcome } from '$lib/modules/session-processing/core/domain/entities';
 
 export type FakeLocalSessionProcessingDiagnosticStep = 'transcription' | 'campaign_log_generation';
 
@@ -36,7 +38,7 @@ export class FakeLocalTranscriptionProviderAdapter implements TranscriptionProvi
 
 	constructor(private readonly diagnosticRecords: FakeLocalSessionProcessingDiagnosticRecord[]) {}
 
-	async startTranscription(request: TranscriptionProviderRequest): Promise<void> {
+	async startTranscription(request: TranscriptionProviderRequest): Promise<DraftTranscriptOutcome> {
 		this.requests.push(cloneTranscriptionRequest(request));
 		this.diagnosticRecords.push({
 			step: 'transcription',
@@ -48,6 +50,27 @@ export class FakeLocalTranscriptionProviderAdapter implements TranscriptionProvi
 			primaryLanguage: request.vocabularyContext.primaryLanguage,
 			preferredVocabularyTermCount: request.vocabularyContext.preferredVocabulary.length,
 			rawAudioReferenceId: request.rawAudio.referenceId
+		});
+
+		return draftTranscriptOutcome({
+			jobId: request.jobId,
+			attemptId: request.attemptId,
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			transcriptReferenceId: transcriptDraftReferenceId(
+				`transcript-draft-${String(request.attemptId)}`
+			),
+			sourceRawAudioReferenceId: request.rawAudio.referenceId,
+			language: request.vocabularyContext.primaryLanguage,
+			producedAt: '2026-06-12T15:00:00.000Z',
+			segments: [
+				{
+					startOffsetSeconds: 0,
+					endOffsetSeconds: 4,
+					speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+					text: 'A draft transcript for the table.'
+				}
+			]
 		});
 	}
 }

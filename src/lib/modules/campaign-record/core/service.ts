@@ -19,7 +19,8 @@ import type {
 	CompleteSessionAudioUploadCommand,
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
-	RemoveCampaignVocabularyHintCommand
+	RemoveCampaignVocabularyHintCommand,
+	StoreDraftTranscriptCommand
 } from './commands';
 import type {
 	ListCampaignVocabularyHintsQuery,
@@ -41,7 +42,8 @@ import type {
 	RemoveCampaignVocabularyHintResult,
 	ReadLatestPublishedSessionRecordResult,
 	ReadSessionAudioUploadStateResult,
-	SessionAudioUploadFailureResult
+	SessionAudioUploadFailureResult,
+	StoreDraftTranscriptResult
 } from './results';
 import type {
 	CampaignRecordAccessDeniedDecision,
@@ -60,6 +62,7 @@ import {
 	emptyCampaignVocabularyHintRepository,
 	emptySessionAudioUploadRepository,
 	emptySessionProcessingStatusReader,
+	noopDraftTranscriptMaterialWriter,
 	noopCampaignRecordObservabilityPort,
 	noopCampaignRecordUploadObservabilityPort,
 	noopSessionProcessingStartPort,
@@ -94,8 +97,22 @@ export function createCampaignRecordServiceApi(
 		listCampaignVocabularyHints: async (query) => listCampaignVocabularyHints(spi, query),
 		addCampaignVocabularyHint: async (command) => addCampaignVocabularyHint(spi, command),
 		editCampaignVocabularyHint: async (command) => editCampaignVocabularyHint(spi, command),
-		removeCampaignVocabularyHint: async (command) => removeCampaignVocabularyHint(spi, command)
+		removeCampaignVocabularyHint: async (command) => removeCampaignVocabularyHint(spi, command),
+		storeDraftTranscript: async (command) => storeDraftTranscript(spi, command)
 	};
+}
+
+async function storeDraftTranscript(
+	spi: CampaignRecordSpi,
+	command: StoreDraftTranscriptCommand
+): Promise<StoreDraftTranscriptResult> {
+	await (spi.draftTranscripts ?? noopDraftTranscriptMaterialWriter).saveDraftTranscriptMaterial({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		transcript: command.transcript
+	});
+
+	return { ok: true };
 }
 
 async function openCampaignSession(
