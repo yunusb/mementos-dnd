@@ -6,6 +6,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
+	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type {
 		RemoteCampaignSessionMaterial,
 		RemoteCampaignSessionView
@@ -59,6 +60,8 @@
 			<span>Campaign</span>
 		</Button>
 	</div>
+
+	<SessionProcessingStatus status={session.processingStatus} />
 
 	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)]">
 		<div class="space-y-4">

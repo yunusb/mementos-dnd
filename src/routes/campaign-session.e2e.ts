@@ -176,6 +176,51 @@ test.describe('US-002 member-facing upload UI', () => {
 	});
 });
 
+test.describe('US-005 member-facing processing status UI', () => {
+	test('an invited table member sees durable transcribing status after accepted upload and revisit', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await completeFakeUpload(page, 'processing-status.webm');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001`);
+		await expect(page.getByText('Transcribing')).toBeVisible();
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		const statusRegion = page.getByRole('region', { name: 'Processing status' });
+		await expect(statusRegion).toBeVisible();
+		await expect(statusRegion.getByText('Transcribing')).toBeVisible();
+		await expect(statusRegion.getByText('Audio is retained.')).toBeVisible();
+
+		const statusBox = await statusRegion.boundingBox();
+		const uploadBox = await page
+			.getByRole('heading', { name: 'Session audio upload' })
+			.boundingBox();
+
+		expect(statusBox).not.toBeNull();
+		expect(uploadBox).not.toBeNull();
+		expect(statusBox?.y).toBeLessThan(uploadBox?.y ?? Number.POSITIVE_INFINITY);
+	});
+
+	test('a non-member direct session link does not expose processing status', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-non-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Processing status' })).not.toBeVisible();
+		await expect(page.getByText('Transcribing')).not.toBeVisible();
+	});
+});
+
 test.describe('US-003 member-facing vocabulary hints UI', () => {
 	test('an invited table member can add, edit, and remove campaign vocabulary hints', async ({
 		context,

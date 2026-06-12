@@ -5,6 +5,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
+	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type { RemoteVisibleCampaignSessionView } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 	interface Props {
@@ -68,17 +69,20 @@
 								>
 									{session.title}
 								</a>
-								{#if session.latestPublishedRecord}
-									<Badge
-										variant="outline"
-										class="border-emerald-200 bg-emerald-50 text-emerald-800"
-									>
-										<BadgeCheck class="size-3.5" aria-hidden="true" />
-										<span>Official v{session.latestPublishedRecord.versionNumber}</span>
-									</Badge>
-								{:else}
-									<p class="text-sm text-muted-foreground">No official record yet</p>
-								{/if}
+								<div class="flex flex-wrap items-center gap-2">
+									<SessionProcessingStatus status={session.processingStatus} variant="compact" />
+									{#if session.latestPublishedRecord}
+										<Badge
+											variant="outline"
+											class="border-emerald-200 bg-emerald-50 text-emerald-800"
+										>
+											<BadgeCheck class="size-3.5" aria-hidden="true" />
+											<span>Official v{session.latestPublishedRecord.versionNumber}</span>
+										</Badge>
+									{:else}
+										<span class="text-sm text-muted-foreground">No official record yet</span>
+									{/if}
+								</div>
 							</div>
 							<Button href={sessionHref(session.sessionId)} variant="outline">
 								<span>Open session</span>

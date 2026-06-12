@@ -26,7 +26,9 @@
 - `US005-T003` completed on 2026-06-12.
 - `US005-T004` completed on 2026-06-12.
 - `US005-T004` implementation review passed on 2026-06-12.
-- Recommended next step: start `US005-T005` with `svelte-5`, `sveltekit`, and `shadcn-svelte` UI work.
+- `US005-T005` completed on 2026-06-12.
+- `US005-T005` implementation and product-surface review passed on 2026-06-12.
+- Recommended next step: start `US005-T006` with final acceptance, security, and validation evidence.
 
 ## Task Overview
 
@@ -36,7 +38,7 @@
 | US005-T002 | Persist durable processing status and redacted operational records | Database implementation focus | Completed | US005-T001 | Migration and repository integration tests |
 | US005-T003 | Wire fake/local processing status transitions | Backend integration focus | Completed | US005-T001, US005-T002 | Server wiring and fake/local integration tests |
 | US005-T004 | Expose processing status through Campaign Record reads | Backend integration focus | Completed | US005-T001, US005-T002, US005-T003 | Core, remote-driver, and integration tests |
-| US005-T005 | Build member-facing processing status UI | svelte-5 | Planned | US005-T004, DESIGN.md | Component/browser validation |
+| US005-T005 | Build member-facing processing status UI | svelte-5 | Completed | US005-T004, DESIGN.md | Component/browser validation |
 | US005-T006 | Add US-005 acceptance, security, and validation evidence | Validation and security evidence | Planned | US005-T005 | Focused acceptance, boundary, coverage, integration, browser, build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -401,7 +403,7 @@ Expose processing status to invited table members through existing Campaign Reco
 
 ### US005-T005 - Build Member-Facing Processing Status UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-005
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** svelte-5
@@ -449,6 +451,34 @@ Render durable processing status on the session workspace and compact status cue
 - Processing status is first-screen visible on the session workspace.
 - Campaign session list gives compact orientation for processing state.
 - Accessibility and responsive behavior are validated for meaningful states.
+
+**Implementation Result (2026-06-12):**
+- Added an app-owned Campaign Record `SessionProcessingStatus` component with full panel and compact list variants.
+- Rendered the full processing-status panel immediately below the session heading and before upload/material sections.
+- Rendered compact processing-status cues in the campaign session list next to official-record metadata.
+- Covered no-processing, transcribing, generating-campaign-log, ready-for-review, failed transcription, and failed campaign-log generation copy without provider names, percentages, prompts, or operational diagnostics.
+- Preserved existing route composition boundaries; route files continue to delegate presentation to product components.
+
+**Pragmatic Test-First Evidence (2026-06-12):**
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-processing-status.svelte.spec.ts` failed because `session-processing-status.svelte` did not exist.
+- Green: `npm run test:component -- src/lib/components/campaign-record/session-processing-status.svelte.spec.ts` passed after adding the component and status-state copy.
+- Refactor fix: replaced dynamic Lucide component selection with explicit Svelte branches after Vitest browser mode exposed a runtime failure.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-processing-status.svelte.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run test:e2e -- --grep "US-005"` with 2 Playwright tests covering member upload/reopen status and non-member concealment.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Passed: `npm run validate:browser`, including 1 component test file with 7 tests and 13 Playwright E2E tests.
+- Coverage in final validation: 7 unit test files, 67 tests passed; all-files coverage 88.08% statements, 77.91% branches, 83.63% functions, 88.08% lines.
+- Integration in final validation: 10 integration test files, 54 tests passed.
+- Product-surface check: desktop and mobile screenshots from the local dev server showed the status panel first-screen visible, above upload/material details on mobile, with no visible overlap or truncation; temporary screenshot files were removed.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass.
+- Scope stayed inside Campaign Record product components and browser/component tests.
+- New UI imports remain in presentation components only; core, server, persistence, and provider layers were not touched.
+- Non-member direct session links continue to show the unavailable state without processing status.
+- Retry controls, live polling, provider diagnostics, and operational details remain out of scope.
 
 **Risks / Assumptions:**
 - Exact retry wording is provisional until US-008 designs retry behavior.
