@@ -6,13 +6,19 @@ import type {
 } from '$lib/modules/campaign-record/core/spi';
 import type { SessionProcessingServiceApi } from '$lib/modules/session-processing/core/api';
 import type {
+	DraftCampaignLogOutcome,
+	DraftCampaignLogSections,
 	DraftTranscriptOutcome,
 	DraftTranscriptSegment,
 	ProcessingJobReference
 } from '$lib/modules/session-processing/core/domain/entities';
-import { draftTranscriptOutcome } from '$lib/modules/session-processing/core/domain/entities';
+import {
+	draftCampaignLogOutcome,
+	draftTranscriptOutcome
+} from '$lib/modules/session-processing/core/domain/entities';
 import {
 	campaignId,
+	campaignLogDraftReferenceId,
 	campaignSessionId,
 	processingAttemptId,
 	processingJobId,
@@ -88,7 +94,9 @@ export class FakeLocalCampaignLogGenerationProviderAdapter implements CampaignLo
 
 	constructor(private readonly diagnosticRecords: FakeLocalSessionProcessingDiagnosticRecord[]) {}
 
-	async generateCampaignLog(request: CampaignLogGenerationProviderRequest): Promise<void> {
+	async generateCampaignLog(
+		request: CampaignLogGenerationProviderRequest
+	): Promise<DraftCampaignLogOutcome> {
 		this.requests.push(cloneCampaignLogGenerationRequest(request));
 		this.diagnosticRecords.push({
 			step: 'campaign_log_generation',
@@ -100,6 +108,22 @@ export class FakeLocalCampaignLogGenerationProviderAdapter implements CampaignLo
 			primaryLanguage: request.vocabularyContext.primaryLanguage,
 			preferredVocabularyTermCount: request.vocabularyContext.preferredVocabulary.length,
 			transcriptReferenceId: String(request.transcript.transcriptReferenceId)
+		});
+
+		return draftCampaignLogOutcome({
+			jobId: request.jobId,
+			attemptId: request.attemptId,
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			campaignLogReferenceId: campaignLogDraftReferenceId(
+				`campaign-log-draft-${String(request.attemptId)}`
+			),
+			sourceTranscriptReferenceId: request.transcript.transcriptReferenceId,
+			schemaVersion: 'campaign_log.v1',
+			language: request.transcript.language,
+			producedAt: '2026-06-12T16:00:00.000Z',
+			sections: defaultCampaignLogSections(),
+			uncertainties: []
 		});
 	}
 }
@@ -239,4 +263,64 @@ function defaultTranscriptSegments(): readonly DraftTranscriptSegment[] {
 			text: 'A draft transcript for the table.'
 		}
 	];
+}
+
+function defaultCampaignLogSections(): DraftCampaignLogSections {
+	return {
+		recap: {
+			description: 'The party crossed the old bridge before dawn.',
+			confidence: 'high'
+		},
+		keyEvents: [
+			{
+				title: 'Ravens above the road',
+				description: 'The ravens circled while the party approached the bridge.',
+				confidence: 'medium'
+			}
+		],
+		npcsEncountered: [
+			{
+				name: 'Ireena',
+				description: 'Helped the party interpret the warning.',
+				confidence: 'high'
+			}
+		],
+		locationsVisited: [
+			{
+				name: 'Old bridge',
+				description: 'A crossing marked by worn pillar runes.',
+				confidence: 'high'
+			}
+		],
+		questUpdates: [
+			{
+				title: 'Find the relic',
+				description: 'The runes pointed toward the chapel.',
+				confidence: 'medium'
+			}
+		],
+		lootRewards: [],
+		characterMoments: [
+			{
+				title: 'Nadia refused the bargain',
+				description: 'Nadia chose not to trade the relic map.',
+				involvedNames: ['Nadia'],
+				confidence: 'high'
+			}
+		],
+		unresolvedQuestions: [
+			{
+				title: 'Raven warning',
+				description: 'The sender of the warning remains unknown.',
+				confidence: 'low'
+			}
+		],
+		nextSessionHooks: [
+			{
+				title: 'Return to the chapel',
+				description: 'Follow the rune clue before nightfall.',
+				confidence: 'medium'
+			}
+		]
+	};
 }

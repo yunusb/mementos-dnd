@@ -6,6 +6,7 @@ import type {
 	CampaignVocabularyHint,
 	CampaignVocabularyHintsAction,
 	DraftTranscriptMaterialWrite,
+	DraftCampaignLogMaterialWrite,
 	RetainedRawAudioReference,
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
@@ -106,6 +107,10 @@ export interface SessionMaterialReader {
 
 export interface DraftTranscriptMaterialWriter {
 	saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void>;
+}
+
+export interface DraftCampaignLogMaterialWriter {
+	saveDraftCampaignLogMaterial(write: DraftCampaignLogMaterialWrite): Promise<void>;
 }
 
 export interface LatestPublishedSessionRecordLookup {
@@ -319,6 +324,7 @@ export interface CampaignRecordSpi {
 	publishedRecords: LatestPublishedSessionRecordReader;
 	processingStatuses?: SessionProcessingStatusReader;
 	draftTranscripts?: DraftTranscriptMaterialWriter;
+	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
 	vocabularyHints?: CampaignVocabularyHintRepository;
 	observability?: CampaignRecordObservabilityPort;
 	uploadObservability?: CampaignRecordUploadObservabilityPort;
@@ -360,6 +366,10 @@ export const emptySessionProcessingStatusReader: SessionProcessingStatusReader =
 
 export const noopDraftTranscriptMaterialWriter: DraftTranscriptMaterialWriter = {
 	saveDraftTranscriptMaterial: async () => {}
+};
+
+export const noopDraftCampaignLogMaterialWriter: DraftCampaignLogMaterialWriter = {
+	saveDraftCampaignLogMaterial: async () => {}
 };
 
 export const emptyCampaignVocabularyHintRepository: CampaignVocabularyHintRepository = {
@@ -424,6 +434,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	publishedRecords: emptyLatestPublishedSessionRecordReader,
 	processingStatuses: emptySessionProcessingStatusReader,
 	draftTranscripts: noopDraftTranscriptMaterialWriter,
+	draftCampaignLogs: noopDraftCampaignLogMaterialWriter,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,
 	observability: noopCampaignRecordObservabilityPort,
 	uploadObservability: noopCampaignRecordUploadObservabilityPort,

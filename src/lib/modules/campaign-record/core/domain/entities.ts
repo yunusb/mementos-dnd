@@ -98,11 +98,79 @@ export interface DraftTranscriptMaterialWrite extends CampaignSessionReference {
 
 export interface DraftCampaignLogMaterial {
 	materialType: 'draft_campaign_log';
-	campaignLog: {
-		title?: string;
-		content: string;
-		updatedAt?: string;
-	};
+	campaignLog: DraftCampaignLog;
+}
+
+export type DraftCampaignLogSchemaVersion = 'campaign_log.v1';
+export type DraftCampaignLogConfidence = 'low' | 'medium' | 'high';
+
+export interface DraftCampaignLogSourceReference {
+	transcriptSegmentId?: string;
+	startOffsetSeconds?: number;
+	endOffsetSeconds?: number;
+}
+
+export interface DraftCampaignLogRecap {
+	title?: string;
+	description: string;
+	confidence?: DraftCampaignLogConfidence;
+	sourceReferences?: readonly DraftCampaignLogSourceReference[];
+}
+
+export interface DraftCampaignLogSectionItem {
+	title?: string;
+	name?: string;
+	description: string;
+	involvedNames?: readonly string[];
+	confidence?: DraftCampaignLogConfidence;
+	sourceReferences?: readonly DraftCampaignLogSourceReference[];
+}
+
+export interface DraftCampaignLogUncertainty {
+	description: string;
+	confidence?: DraftCampaignLogConfidence;
+	sourceReferences?: readonly DraftCampaignLogSourceReference[];
+}
+
+export interface DraftCampaignLogSections {
+	recap: DraftCampaignLogRecap;
+	keyEvents: readonly DraftCampaignLogSectionItem[];
+	npcsEncountered: readonly DraftCampaignLogSectionItem[];
+	locationsVisited: readonly DraftCampaignLogSectionItem[];
+	questUpdates: readonly DraftCampaignLogSectionItem[];
+	lootRewards: readonly DraftCampaignLogSectionItem[];
+	characterMoments: readonly DraftCampaignLogSectionItem[];
+	unresolvedQuestions: readonly DraftCampaignLogSectionItem[];
+	nextSessionHooks: readonly DraftCampaignLogSectionItem[];
+}
+
+export interface DraftCampaignLog {
+	title?: string;
+	content: string;
+	updatedAt?: string;
+	schemaVersion?: DraftCampaignLogSchemaVersion;
+	language?: string;
+	sourceTranscriptReferenceId?: string;
+	isOfficial?: false;
+	sections?: DraftCampaignLogSections;
+	uncertainties?: readonly DraftCampaignLogUncertainty[];
+}
+
+export interface StructuredDraftCampaignLog extends DraftCampaignLog {
+	schemaVersion: DraftCampaignLogSchemaVersion;
+	language: string;
+	isOfficial: false;
+	sections: DraftCampaignLogSections;
+	uncertainties: readonly DraftCampaignLogUncertainty[];
+}
+
+export interface StructuredDraftCampaignLogMaterial {
+	materialType: 'draft_campaign_log';
+	campaignLog: StructuredDraftCampaignLog;
+}
+
+export interface DraftCampaignLogMaterialWrite extends CampaignSessionReference {
+	campaignLog: StructuredDraftCampaignLog;
 }
 
 export interface PublishedSessionRecord {
@@ -259,6 +327,10 @@ export type CampaignRecordEntity =
 	| StructuredDraftTranscript
 	| DraftTranscriptSegment
 	| DraftTranscriptMaterialWrite
+	| DraftCampaignLog
+	| StructuredDraftCampaignLog
+	| DraftCampaignLogSectionItem
+	| DraftCampaignLogMaterialWrite
 	| PublishedSessionRecord
 	| SessionAudioUploadState;
 
@@ -286,6 +358,261 @@ export function draftTranscriptMaterial(input: {
 			segments
 		}
 	};
+}
+
+export function draftCampaignLogMaterial(input: {
+	schemaVersion: DraftCampaignLogSchemaVersion;
+	language: string;
+	sections: DraftCampaignLogSections;
+	uncertainties: readonly DraftCampaignLogUncertainty[];
+	title?: string;
+	updatedAt?: string;
+	sourceTranscriptReferenceId?: string;
+}): StructuredDraftCampaignLogMaterial {
+	if (input.schemaVersion !== 'campaign_log.v1') {
+		throw new InvalidCampaignRecordValueError('schemaVersion');
+	}
+
+	const sections = normalizeCampaignLogSections(input.sections);
+	const uncertainties = normalizeCampaignLogUncertainties(input.uncertainties);
+
+	return {
+		materialType: 'draft_campaign_log',
+		campaignLog: {
+			...(input.title === undefined ? {} : { title: nonEmptyString('title', input.title) }),
+			content: campaignLogContent(sections),
+			updatedAt:
+				input.updatedAt === undefined ? undefined : nonEmptyString('updatedAt', input.updatedAt),
+			schemaVersion: input.schemaVersion,
+			language: nonEmptyString('language', input.language),
+			sourceTranscriptReferenceId:
+				input.sourceTranscriptReferenceId === undefined
+					? undefined
+					: nonEmptyString('sourceTranscriptReferenceId', input.sourceTranscriptReferenceId),
+			isOfficial: false,
+			sections,
+			uncertainties
+		}
+	};
+}
+
+function normalizeCampaignLogSections(
+	sections: DraftCampaignLogSections
+): DraftCampaignLogSections {
+	if (sections === undefined || sections === null) {
+		throw new InvalidCampaignRecordValueError('sections');
+	}
+
+	return {
+		recap: normalizeCampaignLogRecap(sections.recap),
+		keyEvents: normalizeCampaignLogItems('keyEvents', sections.keyEvents),
+		npcsEncountered: normalizeCampaignLogItems('npcsEncountered', sections.npcsEncountered),
+		locationsVisited: normalizeCampaignLogItems('locationsVisited', sections.locationsVisited),
+		questUpdates: normalizeCampaignLogItems('questUpdates', sections.questUpdates),
+		lootRewards: normalizeCampaignLogItems('lootRewards', sections.lootRewards),
+		characterMoments: normalizeCampaignLogItems('characterMoments', sections.characterMoments),
+		unresolvedQuestions: normalizeCampaignLogItems(
+			'unresolvedQuestions',
+			sections.unresolvedQuestions
+		),
+		nextSessionHooks: normalizeCampaignLogItems('nextSessionHooks', sections.nextSessionHooks)
+	};
+}
+
+function normalizeCampaignLogRecap(recap: DraftCampaignLogRecap): DraftCampaignLogRecap {
+	if (recap === undefined || recap === null) {
+		throw new InvalidCampaignRecordValueError('sections.recap');
+	}
+
+	return {
+		...(recap.title === undefined
+			? {}
+			: { title: nonEmptyString('sections.recap.title', recap.title) }),
+		description: nonEmptyString('sections.recap.description', recap.description),
+		...(recap.confidence === undefined
+			? {}
+			: { confidence: normalizeConfidence('sections.recap.confidence', recap.confidence) }),
+		...(recap.sourceReferences === undefined
+			? {}
+			: {
+					sourceReferences: normalizeSourceReferences(
+						'sections.recap.sourceReferences',
+						recap.sourceReferences
+					)
+				})
+	};
+}
+
+function normalizeCampaignLogItems(
+	fieldName: string,
+	items: readonly DraftCampaignLogSectionItem[]
+): readonly DraftCampaignLogSectionItem[] {
+	if (!Array.isArray(items)) {
+		throw new InvalidCampaignRecordValueError(`sections.${fieldName}`);
+	}
+
+	return items.map((item, index) =>
+		normalizeCampaignLogItem(`sections.${fieldName}.${index}`, item)
+	);
+}
+
+function normalizeCampaignLogItem(
+	fieldName: string,
+	item: DraftCampaignLogSectionItem
+): DraftCampaignLogSectionItem {
+	if (item === undefined || item === null) {
+		throw new InvalidCampaignRecordValueError(fieldName);
+	}
+
+	return {
+		...(item.title === undefined
+			? {}
+			: { title: nonEmptyString(`${fieldName}.title`, item.title) }),
+		...(item.name === undefined ? {} : { name: nonEmptyString(`${fieldName}.name`, item.name) }),
+		description: nonEmptyString(`${fieldName}.description`, item.description),
+		...(item.involvedNames === undefined
+			? {}
+			: {
+					involvedNames: item.involvedNames.map((name) =>
+						nonEmptyString(`${fieldName}.involvedNames`, name)
+					)
+				}),
+		...(item.confidence === undefined
+			? {}
+			: { confidence: normalizeConfidence(`${fieldName}.confidence`, item.confidence) }),
+		...(item.sourceReferences === undefined
+			? {}
+			: {
+					sourceReferences: normalizeSourceReferences(
+						`${fieldName}.sourceReferences`,
+						item.sourceReferences
+					)
+				})
+	};
+}
+
+function normalizeCampaignLogUncertainties(
+	uncertainties: readonly DraftCampaignLogUncertainty[]
+): readonly DraftCampaignLogUncertainty[] {
+	if (!Array.isArray(uncertainties)) {
+		throw new InvalidCampaignRecordValueError('uncertainties');
+	}
+
+	return uncertainties.map((uncertainty, index) => {
+		if (uncertainty === undefined || uncertainty === null) {
+			throw new InvalidCampaignRecordValueError(`uncertainties.${index}`);
+		}
+
+		return {
+			description: nonEmptyString(`uncertainties.${index}.description`, uncertainty.description),
+			...(uncertainty.confidence === undefined
+				? {}
+				: {
+						confidence: normalizeConfidence(
+							`uncertainties.${index}.confidence`,
+							uncertainty.confidence
+						)
+					}),
+			...(uncertainty.sourceReferences === undefined
+				? {}
+				: {
+						sourceReferences: normalizeSourceReferences(
+							`uncertainties.${index}.sourceReferences`,
+							uncertainty.sourceReferences
+						)
+					})
+		};
+	});
+}
+
+function normalizeSourceReferences(
+	fieldName: string,
+	sourceReferences: readonly DraftCampaignLogSourceReference[]
+): readonly DraftCampaignLogSourceReference[] {
+	if (!Array.isArray(sourceReferences)) {
+		throw new InvalidCampaignRecordValueError(fieldName);
+	}
+
+	return sourceReferences.map((reference, index) => {
+		if (reference === undefined || reference === null) {
+			throw new InvalidCampaignRecordValueError(`${fieldName}.${index}`);
+		}
+
+		const normalized: DraftCampaignLogSourceReference = {};
+
+		if (reference.transcriptSegmentId !== undefined) {
+			normalized.transcriptSegmentId = nonEmptyString(
+				`${fieldName}.${index}.transcriptSegmentId`,
+				reference.transcriptSegmentId
+			);
+		}
+
+		if (reference.startOffsetSeconds !== undefined) {
+			normalized.startOffsetSeconds = nonNegativeNumber(
+				`${fieldName}.${index}.startOffsetSeconds`,
+				reference.startOffsetSeconds
+			);
+		}
+
+		if (reference.endOffsetSeconds !== undefined) {
+			normalized.endOffsetSeconds = nonNegativeNumber(
+				`${fieldName}.${index}.endOffsetSeconds`,
+				reference.endOffsetSeconds
+			);
+		}
+
+		if (
+			normalized.startOffsetSeconds !== undefined &&
+			normalized.endOffsetSeconds !== undefined &&
+			normalized.endOffsetSeconds < normalized.startOffsetSeconds
+		) {
+			throw new InvalidCampaignRecordValueError(`${fieldName}.${index}.endOffsetSeconds`);
+		}
+
+		if (Object.keys(normalized).length === 0) {
+			throw new InvalidCampaignRecordValueError(`${fieldName}.${index}`);
+		}
+
+		return normalized;
+	});
+}
+
+function normalizeConfidence(
+	fieldName: string,
+	confidence: DraftCampaignLogConfidence
+): DraftCampaignLogConfidence {
+	if (confidence !== 'low' && confidence !== 'medium' && confidence !== 'high') {
+		throw new InvalidCampaignRecordValueError(fieldName);
+	}
+
+	return confidence;
+}
+
+function campaignLogContent(sections: DraftCampaignLogSections): string {
+	return [
+		`Recap\n${sections.recap.description}`,
+		sectionContent('Key events', sections.keyEvents),
+		sectionContent('NPCs encountered', sections.npcsEncountered),
+		sectionContent('Locations visited', sections.locationsVisited),
+		sectionContent('Quest updates', sections.questUpdates),
+		sectionContent('Loot / rewards', sections.lootRewards),
+		sectionContent('Character moments', sections.characterMoments),
+		sectionContent('Unresolved questions', sections.unresolvedQuestions),
+		sectionContent('Next-session hooks', sections.nextSessionHooks)
+	].join('\n\n');
+}
+
+function sectionContent(label: string, items: readonly DraftCampaignLogSectionItem[]): string {
+	if (items.length === 0) {
+		return `${label}\nNo entries detected in this draft.`;
+	}
+
+	return `${label}\n${items
+		.map((item) => {
+			const title = item.title ?? item.name;
+			return title === undefined ? item.description : `${title}: ${item.description}`;
+		})
+		.join('\n')}`;
 }
 
 function normalizeTranscriptSegments(

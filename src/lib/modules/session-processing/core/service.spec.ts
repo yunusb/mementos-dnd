@@ -8,8 +8,10 @@ import type {
 	TranscriptionProviderRequest
 } from './spi';
 import { draftTranscriptOutcome, type DraftTranscriptOutcome } from './domain/entities';
+import { draftCampaignLogOutcome, type DraftCampaignLogOutcome } from './domain/entities';
 import {
 	campaignId,
+	campaignLogDraftReferenceId,
 	campaignSessionId,
 	processingAttemptId,
 	processingJobId,
@@ -31,8 +33,13 @@ class FakeTranscriptionProvider implements TranscriptionProviderPort {
 class FakeCampaignLogGenerationProvider implements CampaignLogGenerationProviderPort {
 	readonly requests: CampaignLogGenerationProviderRequest[] = [];
 
-	async generateCampaignLog(request: CampaignLogGenerationProviderRequest): Promise<void> {
+	constructor(private readonly outcome: DraftCampaignLogOutcome = defaultCampaignLogOutcome()) {}
+
+	async generateCampaignLog(
+		request: CampaignLogGenerationProviderRequest
+	): Promise<DraftCampaignLogOutcome> {
 		this.requests.push(request);
+		return this.outcome;
 	}
 }
 
@@ -61,7 +68,7 @@ describe('Session Processing vocabulary context', () => {
 
 		const result = await service.runCampaignLogGenerationStep(campaignLogCommand());
 
-		expect(result).toStrictEqual({ ok: true });
+		expect(result).toMatchObject({ ok: true, campaignLog: defaultCampaignLogOutcome() });
 		expect(campaignLogGeneration.requests).toStrictEqual([
 			expect.objectContaining({
 				attemptKind: 'initial',
@@ -86,7 +93,7 @@ describe('Session Processing vocabulary context', () => {
 		);
 
 		expect(transcriptionResult).toMatchObject({ ok: true });
-		expect(campaignLogResult).toStrictEqual({ ok: true });
+		expect(campaignLogResult).toMatchObject({ ok: true, campaignLog: defaultCampaignLogOutcome() });
 		expect(transcription.requests[0]?.vocabularyContext.preferredVocabulary).toStrictEqual([]);
 		expect(campaignLogGeneration.requests[0]?.vocabularyContext.preferredVocabulary).toStrictEqual(
 			[]
@@ -196,5 +203,34 @@ function defaultTranscriptOutcome(): DraftTranscriptOutcome {
 				text: 'A draft transcript for the table.'
 			}
 		]
+	});
+}
+
+function defaultCampaignLogOutcome(): DraftCampaignLogOutcome {
+	return draftCampaignLogOutcome({
+		jobId: processingJobId('processing-job-001'),
+		attemptId: processingAttemptId('processing-attempt-002'),
+		campaignId: campaignId('campaign-m001'),
+		sessionId: campaignSessionId('session-001'),
+		campaignLogReferenceId: campaignLogDraftReferenceId('campaign-log-draft-001'),
+		sourceTranscriptReferenceId: transcriptDraftReferenceId('transcript-draft-001'),
+		schemaVersion: 'campaign_log.v1',
+		language: 'fr',
+		producedAt: '2026-06-12T16:00:00.000Z',
+		sections: {
+			recap: {
+				description: 'The party crossed the old bridge before dawn.',
+				confidence: 'high'
+			},
+			keyEvents: [],
+			npcsEncountered: [],
+			locationsVisited: [],
+			questUpdates: [],
+			lootRewards: [],
+			characterMoments: [],
+			unresolvedQuestions: [],
+			nextSessionHooks: []
+		},
+		uncertainties: []
 	});
 }

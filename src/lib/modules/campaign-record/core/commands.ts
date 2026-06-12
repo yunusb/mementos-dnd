@@ -1,5 +1,6 @@
 import type {
 	CampaignRecordUploadActor,
+	StructuredDraftCampaignLog,
 	StructuredDraftTranscript,
 	SessionAudioFileCandidate
 } from './domain/entities';
@@ -59,6 +60,12 @@ export interface StoreDraftTranscriptCommand {
 	transcript: StructuredDraftTranscript;
 }
 
+export interface StoreDraftCampaignLogCommand {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	campaignLog: StructuredDraftCampaignLog;
+}
+
 export type CampaignRecordCommand =
 	| InitiateSessionAudioUploadCommand
 	| CompleteSessionAudioUploadCommand
@@ -66,4 +73,5 @@ export type CampaignRecordCommand =
 	| AddCampaignVocabularyHintCommand
 	| EditCampaignVocabularyHintCommand
 	| RemoveCampaignVocabularyHintCommand
-	| StoreDraftTranscriptCommand;
+	| StoreDraftTranscriptCommand
+	| StoreDraftCampaignLogCommand;

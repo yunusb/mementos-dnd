@@ -21,6 +21,7 @@ import type {
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
 	RemoveCampaignVocabularyHintCommand,
+	StoreDraftCampaignLogCommand,
 	StoreDraftTranscriptCommand
 } from './commands';
 import type {
@@ -44,6 +45,7 @@ import type {
 	ReadLatestPublishedSessionRecordResult,
 	ReadSessionAudioUploadStateResult,
 	SessionAudioUploadFailureResult,
+	StoreDraftCampaignLogResult,
 	StoreDraftTranscriptResult
 } from './results';
 import type {
@@ -64,6 +66,7 @@ import {
 	emptySessionAudioUploadRepository,
 	emptySessionProcessingStatusReader,
 	noopDraftTranscriptMaterialWriter,
+	noopDraftCampaignLogMaterialWriter,
 	noopCampaignRecordObservabilityPort,
 	noopCampaignRecordUploadObservabilityPort,
 	noopSessionProcessingStartPort,
@@ -100,7 +103,8 @@ export function createCampaignRecordServiceApi(
 		addCampaignVocabularyHint: async (command) => addCampaignVocabularyHint(spi, command),
 		editCampaignVocabularyHint: async (command) => editCampaignVocabularyHint(spi, command),
 		removeCampaignVocabularyHint: async (command) => removeCampaignVocabularyHint(spi, command),
-		storeDraftTranscript: async (command) => storeDraftTranscript(spi, command)
+		storeDraftTranscript: async (command) => storeDraftTranscript(spi, command),
+		storeDraftCampaignLog: async (command) => storeDraftCampaignLog(spi, command)
 	};
 }
 
@@ -112,6 +116,19 @@ async function storeDraftTranscript(
 		campaignId: command.campaignId,
 		sessionId: command.sessionId,
 		transcript: command.transcript
+	});
+
+	return { ok: true };
+}
+
+async function storeDraftCampaignLog(
+	spi: CampaignRecordSpi,
+	command: StoreDraftCampaignLogCommand
+): Promise<StoreDraftCampaignLogResult> {
+	await (spi.draftCampaignLogs ?? noopDraftCampaignLogMaterialWriter).saveDraftCampaignLogMaterial({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		campaignLog: command.campaignLog
 	});
 
 	return { ok: true };

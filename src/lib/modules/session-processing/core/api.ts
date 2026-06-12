@@ -47,6 +47,10 @@ export interface SessionProcessingServiceApi {
 
 export type {
 	ProcessingAttemptReference,
+	DraftCampaignLogOutcome,
+	DraftCampaignLogSectionItem,
+	DraftCampaignLogSections,
+	DraftCampaignLogUncertainty,
 	DraftTranscriptOutcome,
 	DraftTranscriptSegment,
 	ProcessingJobReference,
@@ -60,9 +64,10 @@ export type {
 	TranscriptSpeakerLabelState,
 	VocabularyContext
 } from './domain/entities';
-export { draftTranscriptOutcome } from './domain/entities';
+export { draftCampaignLogOutcome, draftTranscriptOutcome } from './domain/entities';
 
 export type {
+	CampaignLogDraftReferenceId,
 	CampaignId,
 	CampaignSessionId,
 	ProcessingAttemptId,

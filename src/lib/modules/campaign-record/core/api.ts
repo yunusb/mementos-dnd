@@ -5,6 +5,7 @@ import type {
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
 	RemoveCampaignVocabularyHintCommand,
+	StoreDraftCampaignLogCommand,
 	StoreDraftTranscriptCommand
 } from './commands';
 import type {
@@ -26,6 +27,7 @@ import type {
 	OpenCampaignSessionResult,
 	ReadLatestPublishedSessionRecordResult,
 	ReadSessionAudioUploadStateResult,
+	StoreDraftCampaignLogResult,
 	StoreDraftTranscriptResult
 } from './results';
 
@@ -64,6 +66,9 @@ export interface CampaignRecordServiceApi {
 		command: RemoveCampaignVocabularyHintCommand
 	): Promise<RemoveCampaignVocabularyHintResult>;
 	storeDraftTranscript(command: StoreDraftTranscriptCommand): Promise<StoreDraftTranscriptResult>;
+	storeDraftCampaignLog(
+		command: StoreDraftCampaignLogCommand
+	): Promise<StoreDraftCampaignLogResult>;
 }
 
 export type {
@@ -74,6 +79,11 @@ export type {
 	CampaignRecordMaterialType,
 	CampaignRecordUploadActor,
 	CampaignVocabularyHint,
+	DraftCampaignLog,
+	DraftCampaignLogMaterialWrite,
+	DraftCampaignLogSectionItem,
+	DraftCampaignLogSections,
+	DraftCampaignLogUncertainty,
 	DraftTranscript,
 	DraftTranscriptMaterialWrite,
 	DraftTranscriptSegment,
@@ -87,9 +97,14 @@ export type {
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
 	SessionAudioUploadState,
+	StructuredDraftCampaignLog,
 	PublishedSessionRecord
 } from './domain/entities';
-export { campaignMaterialTypes, draftTranscriptMaterial } from './domain/entities';
+export {
+	campaignMaterialTypes,
+	draftCampaignLogMaterial,
+	draftTranscriptMaterial
+} from './domain/entities';
 export type {
 	AuthenticatedPersonId,
 	CampaignId,

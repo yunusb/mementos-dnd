@@ -9,6 +9,7 @@ export type CampaignSessionId = Brand<'CampaignSessionId'>;
 export type ProcessingJobId = Brand<'ProcessingJobId'>;
 export type ProcessingAttemptId = Brand<'ProcessingAttemptId'>;
 export type TranscriptDraftReferenceId = Brand<'TranscriptDraftReferenceId'>;
+export type CampaignLogDraftReferenceId = Brand<'CampaignLogDraftReferenceId'>;
 
 function nonEmptyIdentifier<TName extends string>(fieldName: string, value: string): Brand<TName> {
 	const normalized = value.trim();
@@ -40,9 +41,14 @@ export function transcriptDraftReferenceId(value: string): TranscriptDraftRefere
 	return nonEmptyIdentifier('transcriptDraftReferenceId', value);
 }
 
+export function campaignLogDraftReferenceId(value: string): CampaignLogDraftReferenceId {
+	return nonEmptyIdentifier('campaignLogDraftReferenceId', value);
+}
+
 export type SessionProcessingValueObject =
 	| CampaignId
 	| CampaignSessionId
 	| ProcessingJobId
 	| ProcessingAttemptId
-	| TranscriptDraftReferenceId;
+	| TranscriptDraftReferenceId
+	| CampaignLogDraftReferenceId;

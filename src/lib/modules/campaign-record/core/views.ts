@@ -7,6 +7,8 @@ import type {
 } from './domain/value-objects';
 import type { AuthenticatedPersonId } from './domain/value-objects';
 import type {
+	DraftCampaignLogSections,
+	DraftCampaignLogUncertainty,
 	DraftTranscriptSegment,
 	DraftTranscriptSpeakerLabelState,
 	RawAudioPrivateReference
@@ -36,6 +38,12 @@ export interface DraftCampaignLogMaterialView {
 		title?: string;
 		content: string;
 		updatedAt?: string;
+		schemaVersion?: 'campaign_log.v1';
+		language?: string;
+		sourceTranscriptReferenceId?: string;
+		isOfficial?: false;
+		sections?: DraftCampaignLogSections;
+		uncertainties?: readonly DraftCampaignLogUncertainty[];
 	};
 }
 

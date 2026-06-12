@@ -205,9 +205,9 @@ async function runCampaignLogGenerationStep(
 		vocabularyContext: copyVocabularyContext(command.vocabularyContext)
 	};
 
-	await spi.campaignLogGeneration.generateCampaignLog(request);
+	const campaignLog = await spi.campaignLogGeneration.generateCampaignLog(request);
 
-	return { ok: true };
+	return { ok: true, campaignLog };
 }
 
 async function retryProcessingStep(

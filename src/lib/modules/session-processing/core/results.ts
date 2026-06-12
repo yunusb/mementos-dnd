@@ -1,4 +1,5 @@
 import type {
+	DraftCampaignLogOutcome,
 	DraftTranscriptOutcome,
 	ProcessingJobStatus,
 	ProcessingStep
@@ -13,6 +14,11 @@ export interface SessionProcessingTranscriptionSuccessResult {
 	transcript: DraftTranscriptOutcome;
 }
 
+export interface SessionProcessingCampaignLogSuccessResult {
+	ok: true;
+	campaignLog: DraftCampaignLogOutcome;
+}
+
 export interface SessionProcessingProviderUnavailableResult {
 	ok: false;
 	reason: 'provider_unavailable';
@@ -22,6 +28,7 @@ export interface SessionProcessingProviderUnavailableResult {
 export type SessionProcessingStepResult =
 	| SessionProcessingStepSuccessResult
 	| SessionProcessingTranscriptionSuccessResult
+	| SessionProcessingCampaignLogSuccessResult
 	| SessionProcessingProviderUnavailableResult;
 
 export interface ProcessingStatusChangeSuccessResult {

@@ -132,6 +132,12 @@ export interface StoreDraftTranscriptSuccessResult {
 
 export type StoreDraftTranscriptResult = StoreDraftTranscriptSuccessResult;
 
+export interface StoreDraftCampaignLogSuccessResult {
+	ok: true;
+}
+
+export type StoreDraftCampaignLogResult = StoreDraftCampaignLogSuccessResult;
+
 export type CampaignRecordResult =
 	| OpenCampaignSessionResult
 	| ListVisibleCampaignSessionsResult
@@ -144,4 +150,5 @@ export type CampaignRecordResult =
 	| AddCampaignVocabularyHintResult
 	| EditCampaignVocabularyHintResult
 	| RemoveCampaignVocabularyHintResult
-	| StoreDraftTranscriptResult;
+	| StoreDraftTranscriptResult
+	| StoreDraftCampaignLogResult;

@@ -19,13 +19,15 @@
 - Task breakdown drafted on 2026-06-12.
 - Task breakdown reviewed on 2026-06-12.
 - Verdict: pass.
-- Recommended next step: start `US007-T001` with `tdd`.
+- `US007-T001` completed on 2026-06-12.
+- `US007-T001` implementation review passed on 2026-06-12.
+- Recommended next step: start `US007-T002`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US007-T001 | Define campaign-log outcome and material contracts | tdd | Planned | US-006, DESIGN.md, ADR-016 | Session Processing and Campaign Record core tests |
+| US007-T001 | Define campaign-log outcome and material contracts | tdd | Completed | US-006, DESIGN.md, ADR-016 | Session Processing and Campaign Record core tests |
 | US007-T002 | Persist structured draft campaign-log materials | Database implementation focus | Planned | US007-T001 | Migration and repository integration tests |
 | US007-T003 | Store campaign-log outcomes from fake/local processing | Backend integration focus | Planned | US007-T001, US007-T002 | Server wiring and fake/local integration tests |
 | US007-T004 | Expose draft campaign log through Campaign Record reads | Backend integration focus | Planned | US007-T001, US007-T002, US007-T003 | Core, remote-driver, and access-control integration tests |
@@ -72,7 +74,7 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 
 ### US007-T001 - Define Campaign-Log Outcome And Material Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-007
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -126,6 +128,34 @@ Create framework-free contracts for a successful campaign-log generation outcome
 
 **Risks / Assumptions:**
 - Exact real Mistral adapter response handling can be adapted later as long as it maps into the core-owned `campaign_log.v1` contract.
+
+**Implementation Result (2026-06-12):**
+- Added Session Processing `campaign_log.v1` draft campaign-log outcome contracts with schema version, language, produced timestamp, campaign-log draft reference, source transcript reference, all accepted MVP sections, explicit empty sections, confidence/source-reference metadata, and uncertainties.
+- Updated the Session Processing campaign-log generation provider SPI and service result so a successful campaign-log generation step returns a core-owned draft campaign-log outcome.
+- Added Campaign Record structured draft campaign-log material contracts with synthesized compatibility content, draft/non-official state, all accepted MVP sections, source transcript reference, and uncertainties.
+- Added a Campaign Record `storeDraftCampaignLog` service API and `DraftCampaignLogMaterialWriter` SPI so later processing adapters can store draft campaign-log material through the owning context.
+- Kept existing simple draft campaign-log material compatibility by making structured campaign-log fields optional on read materials while the write-side factory produces structured `campaign_log.v1` material.
+- Updated fake/local campaign-log generation provider compatibility so it returns a deterministic structured outcome without adding real provider imports or calls.
+
+**TDD Evidence (2026-06-12):**
+- Red: `npm run test:unit -- src/lib/modules/session-processing/core/campaign-log-outcome.spec.ts src/lib/modules/campaign-record/core/campaign-log-material.service.spec.ts` failed with 2 files and 7 failing tests because `campaignLogDraftReferenceId`, `draftCampaignLogOutcome`, `draftCampaignLogMaterial`, `storeDraftCampaignLog`, and draft campaign-log writer contracts did not exist.
+- Green: the same focused command passed after adding campaign-log outcome contracts, Campaign Record material contracts, provider result propagation, Campaign Record store command, writer SPI, and fake/local provider compatibility.
+- Refactor/coverage: adjacent core tests initially passed except older vocabulary-context expectations assumed `runCampaignLogGenerationStep` returned only `{ ok: true }`; updating those fakes and expectations to return a draft campaign-log outcome restored focused core coverage. Full validation initially failed branch coverage at 74.55% versus the 75% threshold; adding meaningful invalid-confidence and malformed-source-reference contract tests raised branch coverage to 78.57%.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:unit -- src/lib/modules/session-processing/core/service.spec.ts src/lib/modules/session-processing/core/transcript-outcome.spec.ts src/lib/modules/session-processing/core/campaign-log-outcome.spec.ts src/lib/modules/campaign-record/core/service.spec.ts src/lib/modules/campaign-record/core/transcript-material.service.spec.ts src/lib/modules/campaign-record/core/campaign-log-material.service.spec.ts` with 6 files and 35 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 11 unit test files, 82 tests passed; all-files coverage 88.34% statements, 78.57% branches, 87.03% functions, 88.28% lines.
+- Integration in final validation: 12 integration test files, 62 tests passed.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass.
+- Scope stayed inside framework-free core contracts, service/API/SPI/result types, read-view type compatibility, focused core tests, and fake/local provider compatibility required by the provider SPI change.
+- Core remained free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**` imports in core, UI imports, and route/browser code.
+- Persistence, migrations, fake/local storage wiring, remote read exposure, and UI rendering remain correctly deferred to later US-007 tasks.
+- Product-surface/browser review was not applicable because this task changed framework-free contracts only.
 
 ### US007-T002 - Persist Structured Draft Campaign-Log Materials
 
