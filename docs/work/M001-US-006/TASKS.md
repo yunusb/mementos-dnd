@@ -27,7 +27,9 @@
 - `US006-T003` implementation review passed on 2026-06-12.
 - `US006-T004` completed on 2026-06-12.
 - `US006-T004` implementation review passed on 2026-06-12.
-- Recommended next step: start `US006-T005`.
+- `US006-T005` completed on 2026-06-12.
+- `US006-T005` implementation review passed on 2026-06-12.
+- Recommended next step: start `US006-T006`.
 
 ## Task Overview
 
@@ -37,7 +39,7 @@
 | US006-T002 | Persist draft transcript materials | Database implementation focus | Completed | US006-T001 | Migration and repository integration tests |
 | US006-T003 | Store transcript outcomes from fake/local processing | Backend integration focus | Completed | US006-T001, US006-T002 | Server wiring and fake/local integration tests |
 | US006-T004 | Expose draft transcript through Campaign Record reads | Backend integration focus | Completed | US006-T001, US006-T002, US006-T003 | Core, remote-driver, and access-control integration tests |
-| US006-T005 | Build member-facing draft transcript UI | svelte-5 | Planned | US006-T004, DESIGN.md | Component and browser validation |
+| US006-T005 | Build member-facing draft transcript UI | svelte-5 | Completed | US006-T004, DESIGN.md | Component and browser validation |
 | US006-T006 | Add US-006 acceptance, security, and validation evidence | Validation and security evidence | Planned | US006-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -404,7 +406,7 @@ Expose UI-safe draft transcript materials through existing member-gated Campaign
 
 ### US006-T005 - Build Member-Facing Draft Transcript UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-006
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -465,6 +467,34 @@ Render draft transcript supporting material in the session workspace for invited
 
 **Risks / Assumptions:**
 - Long transcript virtualization is not required for US-006; if browser validation shows performance or layout problems, scope a later UI performance task rather than adding search/edit controls here.
+
+**Implementation Result (2026-06-12):**
+- Added an app-owned `SessionDraftTranscript` Svelte 5 component that renders draft transcript summary, label-state copy, segment text, named or placeholder speaker labels, no-label transcript layout, pending/transcribing state, failed-transcription state, and campaign-log-generation coexistence copy.
+- Moved draft transcript rendering into the wider session material column so long transcript segments read as supporting material instead of a narrow sidebar item.
+- Kept upload/raw-audio controls in the secondary column and reused existing shadcn-svelte card/badge primitives through app-owned components.
+- Added browser coverage for visible transcript text, best-effort speaker label copy, placeholder speaker label visibility, mobile no-horizontal-overflow behavior, and non-member transcript/speaker-label concealment.
+- Tightened one existing vocabulary-hints E2E heading locator to avoid a strict-mode ambiguity with the empty-state heading.
+
+**TDD Applicability (2026-06-12):**
+- Strict TDD was not claimed for this visual/presentation task. Component and browser tests were used as validation for visible states, accessibility-facing text, responsive behavior, and denied-path leakage after the presentation component was introduced.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts` with 1 file and 6 tests.
+- Passed: `npm run test:component` with 2 files and 13 tests.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 13 tests.
+- Failed then fixed: `npm run validate:browser` initially failed because an existing `Vocabulary hints` E2E heading locator also matched `No vocabulary hints yet`; using `exact: true` fixed the selector.
+- Passed: `npm run validate:browser`, including component tests and all 13 Playwright E2E tests.
+- Passed: local Playwright smoke check against `http://127.0.0.1:56000/campaigns/campaign-m001/sessions/session-001`, proving the draft transcript and `Speaker 1` are visible on mobile and `documentElement.scrollWidth <= clientWidth`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 9 unit test files, 73 tests passed; all-files coverage 89.24% statements, 77.48% branches, 85.40% functions, 89.18% lines.
+- Integration in final validation: 12 integration test files, 62 tests passed.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass.
+- Scope stayed inside app-owned Campaign Record presentation components and Playwright/component tests.
+- Route files remain composition-only, and no shadcn-svelte/UI imports leaked into core, persistence, provider, or server-only modules.
+- The transcript UI renders named labels, placeholder labels, unavailable labels, pending, failed, ready, and generating-campaign-log coexistence states without adding search, editing, speaker mapping, confidence, publication, or provider-detail controls.
+- Non-member direct and listing paths remain covered for transcript text and speaker-label concealment.
 
 ### US006-T006 - Add US-006 Acceptance, Security, And Validation Evidence
 

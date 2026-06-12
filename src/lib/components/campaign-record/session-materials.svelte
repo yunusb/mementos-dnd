@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ArrowLeft, BadgeCheck, FileText, Mic, ScrollText } from '@lucide/svelte';
+	import { ArrowLeft, BadgeCheck, Mic, ScrollText } from '@lucide/svelte';
 
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
+	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type {
 		RemoteCampaignSessionMaterial,
@@ -82,6 +83,13 @@
 					material: materials.campaignLog
 				})}
 			{/if}
+
+			<SessionDraftTranscript
+				transcript={materials.transcript?.materialType === 'draft_transcript'
+					? materials.transcript.transcript
+					: null}
+				processingStatus={session.processingStatus}
+			/>
 		</div>
 
 		<div class="space-y-4">
@@ -95,15 +103,6 @@
 					material: materials.rawAudio
 				})}
 			{/if}
-
-			{#if materials.transcript?.materialType === 'draft_transcript'}
-				{@render MaterialSection({
-					title: 'Draft transcript',
-					tone: 'transcript',
-					icon: FileText,
-					material: materials.transcript
-				})}
-			{/if}
 		</div>
 	</div>
 </section>
@@ -115,7 +114,7 @@
 	material
 }: {
 	title: string;
-	tone: 'official' | 'log' | 'audio' | 'transcript';
+	tone: 'official' | 'log' | 'audio';
 	icon: typeof BadgeCheck;
 	material: RemoteCampaignSessionMaterial;
 })}
@@ -126,8 +125,7 @@
 					'inline-flex size-8 items-center justify-center rounded-md border',
 					tone === 'official' && 'border-emerald-200 bg-emerald-50 text-emerald-700',
 					tone === 'log' && 'border-amber-200 bg-amber-50 text-amber-800',
-					tone === 'audio' && 'border-sky-200 bg-sky-50 text-sky-700',
-					tone === 'transcript' && 'border-slate-200 bg-slate-50 text-slate-700'
+					tone === 'audio' && 'border-sky-200 bg-sky-50 text-sky-700'
 				]}
 			>
 				<Icon class="size-4" aria-hidden="true" />
@@ -155,14 +153,6 @@
 						</div>
 					</div>
 				</dl>
-			{:else if material.materialType === 'draft_transcript'}
-				<p class="text-sm leading-6 text-foreground">{material.transcript.content}</p>
-				{#if material.transcript.language || material.transcript.updatedAt}
-					<p class="mt-3 text-xs text-muted-foreground">
-						{material.transcript.language ?? 'Draft'} · {material.transcript.updatedAt ??
-							'not dated'}
-					</p>
-				{/if}
 			{:else if material.materialType === 'draft_campaign_log'}
 				{#if material.campaignLog.title}
 					<h3 class="mb-2 text-sm font-medium">{material.campaignLog.title}</h3>

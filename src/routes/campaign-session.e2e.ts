@@ -24,10 +24,23 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByText('session-001.webm')).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Draft transcript' })).toBeVisible();
 		await expect(page.getByText('A draft transcript for the table.')).toBeVisible();
+		await expect(page.getByText('Speaker labels are best-effort')).toBeVisible();
+		await expect(page.getByText('Speaker 1')).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
 		await expect(page.getByText('The party crossed the old bridge.')).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Official session record' })).toBeVisible();
 		await expect(page.getByText('Latest official account.')).toBeVisible();
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
+		await expect(transcriptSection).toBeVisible();
+		await expect(transcriptSection.getByText('Speaker 1')).toBeVisible();
+		const hasNoHorizontalOverflow = await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+		);
+		expect(hasNoHorizontalOverflow).toBe(true);
 	});
 
 	test('a non-member direct session link shows a denial state without private material content', async ({
@@ -40,6 +53,7 @@ test.describe('US-001 member-facing campaign/session views', () => {
 
 		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
 		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
+		await expect(page.getByText('Speaker 1')).not.toBeVisible();
 		await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();
 		await expect(page.getByText('Latest official account.')).not.toBeVisible();
 	});
@@ -57,6 +71,7 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByRole('link', { name: /Session 1/ })).not.toBeVisible();
 		await expect(page.getByText('Official v2')).not.toBeVisible();
 		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
+		await expect(page.getByText('Speaker 1')).not.toBeVisible();
 		await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();
 		await expect(page.getByText('Latest official account.')).not.toBeVisible();
 	});
@@ -230,7 +245,9 @@ test.describe('US-003 member-facing vocabulary hints UI', () => {
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
 
-		await expect(page.getByRole('heading', { name: 'Vocabulary hints' })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { name: 'Vocabulary hints', exact: true })
+		).toBeVisible();
 		await expect(page.getByText('No vocabulary hints yet')).toBeVisible();
 
 		await page.getByRole('textbox', { name: 'Vocabulary hint' }).fill('Barovie');
