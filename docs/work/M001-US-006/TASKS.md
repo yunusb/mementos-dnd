@@ -1,0 +1,411 @@
+# Tasks - US-006 Receive a Draft Transcript
+
+## Source
+
+- Milestone: [M001](../../product/milestones/M001/M001.md)
+- User Story: [US-006 - Receive a Draft Transcript](../../product/milestones/M001/user-stories/US-006-receive-a-draft-transcript.md)
+- Design Direction: [Design Direction](../../DESIGN_DIRECTION.md); story design: [US-006 Design](DESIGN.md)
+- Architecture Direction: [Architecture Direction](../../ARCHITECTURE_DIRECTION.md)
+- ADRs: [ADR-004](../../decisions/ADR-004-split-session-processing-from-campaign-record.md), [ADR-009](../../decisions/ADR-009-use-mistral-only-ai-processing-for-m001.md), [ADR-010](../../decisions/ADR-010-use-hexagonal-modules-with-drizzle-postgres.md), [ADR-011](../../decisions/ADR-011-enforce-hexagonal-import-boundaries.md), [ADR-012](../../decisions/ADR-012-adopt-local-first-development-with-fake-provider-adapters.md), [ADR-014](../../decisions/ADR-014-define-default-validation-gates.md), [ADR-015](../../decisions/ADR-015-use-provider-limit-aware-audio-chunking.md)
+
+## Acceptance Criteria Map
+
+- `AC1`: Given a session has retained raw audio, when transcription succeeds, then a draft transcript is stored for that session.
+- `AC2`: Given transcription returns speaker labels, when the draft transcript is stored, then labels are retained as best-effort names or placeholders.
+- `AC3`: Given transcription succeeds without reliable speaker labels, when the draft transcript is stored, then transcript availability is not blocked.
+
+## Review Status
+
+- Task breakdown drafted on 2026-06-12.
+- Task breakdown reviewed on 2026-06-12.
+- Verdict: pass.
+- Recommended next step: start `US006-T001` with `tdd`.
+
+## Task Overview
+
+| ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
+|---|---|---|---|---|---|
+| US006-T001 | Define draft transcript outcome and material contracts | tdd | Planned | US-005, DESIGN.md | Session Processing and Campaign Record core tests |
+| US006-T002 | Persist draft transcript materials | Database implementation focus | Planned | US006-T001 | Migration and repository integration tests |
+| US006-T003 | Store transcript outcomes from fake/local processing | Backend integration focus | Planned | US006-T001, US006-T002 | Server wiring and fake/local integration tests |
+| US006-T004 | Expose draft transcript through Campaign Record reads | Backend integration focus | Planned | US006-T001, US006-T002, US006-T003 | Core, remote-driver, and access-control integration tests |
+| US006-T005 | Build member-facing draft transcript UI | svelte-5 | Planned | US006-T004, DESIGN.md | Component and browser validation |
+| US006-T006 | Add US-006 acceptance, security, and validation evidence | Validation and security evidence | Planned | US006-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+
+Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
+
+Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
+
+## Task Breakdown Review (2026-06-12)
+
+**Verdict:** Pass.
+
+**Scope reviewed:** US-006 story design readiness, acceptance-criteria traceability, bounded-context ownership, task sequencing, validation expectations, and privacy/redaction posture.
+
+**Findings:** No blocking findings.
+
+**Traceability:**
+- `AC1` is covered by transcript outcome contracts, Campaign Record transcript material persistence, fake/local processing storage, member-gated read exposure, UI rendering, and final acceptance validation.
+- `AC2` is covered by speaker-label contracts, named and placeholder label persistence, fake/local outcomes, read mapping, UI states, and final validation.
+- `AC3` is covered by missing-label outcome modeling, persistence of available unlabeled transcript segments, fake/local no-label outcome tests, read mapping, UI states, and final validation.
+
+**Boundary review:**
+- Session Processing remains the owner of provider orchestration and transcription outcome production.
+- Campaign Record remains the owner of product-accessible transcript draft materials, member-gated reads, and session workspace display.
+- Membership and Access remains the source of access decisions.
+- Real provider adapters, provider callback routing, transcript search, transcript editing, speaker mapping, campaign-log draft generation, retry UI, and publication snapshots remain deferred.
+
+**Validation review:**
+- TDD is required for `US006-T001` because it changes framework-free core/application contracts.
+- Migration/repository integration validation is represented in `US006-T002`.
+- Fake/local cross-context wiring validation is represented in `US006-T003`.
+- Access-controlled read and remote mapping validation is represented in `US006-T004`.
+- Product-surface, accessibility, mobile, and denied-state validation is represented in `US006-T005`.
+- Acceptance, no-real-provider, redaction, coverage, integration, browser, build, review, handoff, and lifecycle evidence is represented in `US006-T006`.
+
+**Residual risks / assumptions:**
+- Real Voxtral callback and chunk reconstruction details can map into the core transcript outcome later; US-006 can be validated through deterministic fake/local outcomes.
+- Long transcript performance optimization is deferred unless US-006 browser validation exposes a concrete layout or performance issue.
+- Search, correction, and speaker mapping controls remain out of scope for US-006.
+
+## Tasks
+
+### US006-T001 - Define Draft Transcript Outcome And Material Contracts
+
+**Status:** Planned
+**Linked User Story:** US-006
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** tdd
+**Additional Concerns:** domain language, best-effort speaker labels, missing-label behavior, privacy
+**Context / Area:** `src/lib/modules/session-processing/core/**`, `src/lib/modules/campaign-record/core/**`
+
+**Goal:**
+Create framework-free contracts for a successful transcription outcome and the Campaign Record draft transcript material shape.
+
+**Scope:**
+- Define a core-owned transcription outcome contract that can carry transcript text as ordered segments.
+- Represent optional speaker labels as best-effort values, including named labels, placeholder labels such as `Speaker 1`, and no reliable label.
+- Preserve transcript availability when speaker labels are missing or unreliable.
+- Define Campaign Record draft transcript material/view types that can expose segment text, speaker label state, language, timestamps, source reference, and update metadata without provider payloads.
+- Keep backward-compatible plain transcript content only where needed to support existing fixtures during the migration to segment rendering.
+- Define service/API or SPI contracts needed for Campaign Record to store a draft transcript outcome without importing Session Processing infrastructure.
+
+**Non-goals:**
+- Drizzle/Postgres schema or migrations.
+- Real Voxtral/Mistral provider adapters.
+- Audio chunking implementation details.
+- Transcript search, editing, speaker mapping, confidence display, or publication snapshots.
+- UI rendering.
+
+**Dependencies:**
+- US-005 processing status contracts.
+- US-006 story design and acceptance criteria.
+- ADR-004 context ownership: Session Processing owns provider orchestration; Campaign Record owns product-accessible materials.
+
+**Implementation Notes:**
+- Core types must not import SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, shadcn-svelte, Tailwind UI helpers, Svelte components, routes, or browser code.
+- Speaker labels are supporting context, not identity proof.
+- Missing labels must be modeled as valid transcription output, not as an error state.
+- Do not include raw audio content, provider payloads, prompts, stable public URLs, or private storage keys in transcript material views.
+
+**Validation:**
+- TDD core/application tests proving:
+  - a successful transcription outcome with named speaker labels can be represented;
+  - placeholder speaker labels can be represented and retained;
+  - a successful transcription outcome without reliable speaker labels remains valid;
+  - Campaign Record draft transcript material views preserve segment order and label state;
+  - invalid empty transcript outcomes are rejected or handled according to explicit core policy;
+  - core import boundaries remain framework-free.
+- Run focused Session Processing and Campaign Record core tests.
+- Run `npm run test:coverage` after framework-free core behavior changes.
+
+**Definition of Done:**
+- US-006 transcript outcome and material contracts are stable enough for persistence, fake/local processing, remote reads, and UI work.
+- Tests prove named-label, placeholder-label, and missing-label paths.
+- No framework, provider, persistence, UI, or server-only imports leak into core.
+
+**Risks / Assumptions:**
+- Exact real-provider diarization metadata can be adapted later as long as it maps into the core-owned best-effort speaker label model.
+
+### US006-T002 - Persist Draft Transcript Materials
+
+**Status:** Planned
+**Linked User Story:** US-006
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Database implementation focus
+**Additional Concerns:** persistence correctness, migration validation, redaction, fixture compatibility
+**Context / Area:** `src/lib/server/modules/campaign-record/**`, shared Drizzle schema/migrations
+
+**Goal:**
+Persist Campaign Record-owned draft transcript materials with segment text and best-effort speaker label state.
+
+**Scope:**
+- Add or migrate Campaign Record-owned persistence for draft transcript segments and speaker label state.
+- Preserve the existing session material contract while supporting structured transcript segments.
+- Implement Drizzle mapper/repository behavior for storing and reading transcript drafts.
+- Update fake/local Campaign Record material repositories and seeded fixtures to support named labels, placeholder labels, and no-label transcripts.
+- Keep transcript content out of operational logs and denial records.
+- Add compatibility handling for existing simple transcript content fixtures where needed.
+
+**Non-goals:**
+- Session Processing provider orchestration.
+- Real provider output storage outside the Campaign Record material model.
+- Search indexes, edit revisions, speaker mapping persistence, or publication snapshots.
+- UI rendering.
+
+**Dependencies:**
+- `US006-T001`.
+- Existing Campaign Record Drizzle schema and migration conventions.
+- ADR-010 and ADR-011 persistence and import-boundary constraints.
+
+**Implementation Notes:**
+- Campaign Record remains the owner of product-accessible transcript drafts.
+- Drizzle/PGlite imports stay in server infrastructure and integration tests.
+- Persistence must retain ordered transcript segments deterministically.
+- Do not log transcript text, speaker names, raw provider payloads, raw-audio storage keys, prompts, or private URLs in operational records.
+
+**Validation:**
+- Integration tests proving:
+  - migration applies and creates or alters the required transcript storage shape;
+  - transcript drafts with named labels persist and read back in order;
+  - transcript drafts with placeholder labels persist and read back in order;
+  - transcript drafts without reliable labels persist and read back as available transcript material;
+  - legacy/simple seeded transcript material still maps safely during the transition;
+  - denial/operational records do not contain transcript text or speaker labels.
+- Run migration/integration tests and `npm run check:boundaries`.
+
+**Definition of Done:**
+- Campaign Record can durably store and read draft transcript materials with segment-level label state.
+- Fake/local and Drizzle repositories satisfy the Campaign Record core material contracts.
+- Sensitive transcript content is not written to operational logs.
+
+**Risks / Assumptions:**
+- Future transcript correction stories may add revisioning; this task should avoid over-modeling edit history before US-010.
+
+### US006-T003 - Store Transcript Outcomes From Fake/Local Processing
+
+**Status:** Planned
+**Linked User Story:** US-006
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Backend integration focus
+**Additional Concerns:** cross-context integration, local-first adapters, idempotency, no real providers
+**Context / Area:** `src/lib/server/modules/session-processing/**`, `src/lib/server/modules/campaign-record/**`
+
+**Goal:**
+Wire fake/local Session Processing so a successful transcription step stores a draft transcript material in Campaign Record.
+
+**Scope:**
+- Make fake/local transcription produce deterministic transcript outcomes for named-label, placeholder-label, and no-label cases.
+- Add a server-only adapter that maps Session Processing transcription outcomes into the Campaign Record transcript storage contract.
+- Ensure accepted upload processing stores a draft transcript before or while campaign-log generation proceeds.
+- Preserve US-005 status transitions so transcript storage can coexist with `generating_campaign_log`.
+- Make duplicate fake/local processing attempts idempotent or safely overwrite according to the accepted Campaign Record draft material policy.
+- Keep default CI and local development on fake/local adapters only.
+
+**Non-goals:**
+- Real Cloudflare Queues consumers.
+- Real Voxtral/Mistral provider adapters or callback routes.
+- Search, editing, speaker mapping, confidence display, or retry UI.
+- Campaign-log content generation beyond existing fake/local progression.
+
+**Dependencies:**
+- `US006-T001`.
+- `US006-T002`.
+- US-004 and US-005 fake/local Session Processing wiring.
+
+**Implementation Notes:**
+- Concrete cross-context adapters and composition roots stay under `$lib/server/modules/**`.
+- Session Processing should pass outcome data through an explicit port/API boundary; it should not import Campaign Record server repositories directly from core.
+- Fake/local diagnostic records may include identifiers, step, and label-mode metadata, but must not include transcript text or speaker names.
+- No real provider imports or network calls should be introduced.
+
+**Validation:**
+- Integration tests proving:
+  - completing an accepted upload through fake/local processing stores a draft transcript;
+  - named labels, placeholder labels, and no reliable labels are all storable outcomes;
+  - a transcript can be visible while processing status is still `generating_campaign_log`;
+  - duplicate processing does not create contradictory draft transcript state;
+  - diagnostics and operational records do not contain transcript text or speaker labels;
+  - no real provider adapters are called by default.
+- Run focused fake/local wiring integration tests and `npm run check:boundaries`.
+
+**Definition of Done:**
+- Fake/local processing creates durable Campaign Record draft transcript materials from successful transcription outcomes.
+- US-005 processing status behavior remains intact.
+- No real provider dependency is required for US-006 acceptance validation.
+
+**Risks / Assumptions:**
+- Real provider callback and chunk reconstruction details remain future implementation work behind the same core-owned outcome contract.
+
+### US006-T004 - Expose Draft Transcript Through Campaign Record Reads
+
+**Status:** Planned
+**Linked User Story:** US-006
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Backend integration focus
+**Additional Concerns:** access control, remote contract mapping, privacy, compatibility
+**Context / Area:** `src/lib/modules/campaign-record/**`, `src/lib/modules/campaign-record/adapters/drivers/remote/**`
+
+**Goal:**
+Expose UI-safe draft transcript materials through existing member-gated Campaign Record reads.
+
+**Scope:**
+- Extend Campaign Record session material views to return structured transcript segments and speaker label state.
+- Extend remote driver result types and mapping for draft transcript materials.
+- Preserve member-only access for session detail and material reads.
+- Ensure non-member direct links, visible-session lists, and denied remote responses do not expose transcript text or speaker labels.
+- Keep route-facing remote responses UI-safe and provider-agnostic.
+- Preserve existing raw audio, campaign log, published record, upload, and processing-status response behavior.
+
+**Non-goals:**
+- Creating new public transcript URLs or unauthenticated access paths.
+- Transcript search, editing, speaker mapping, or publication snapshots.
+- UI rendering beyond response shapes consumed by later UI work.
+
+**Dependencies:**
+- `US006-T001`.
+- `US006-T002`.
+- `US006-T003`.
+
+**Implementation Notes:**
+- Remote functions remain driver adapters outside `$lib/server`.
+- Core views and remote DTOs must not expose storage keys, provider payloads, prompts, raw audio content, or unauthenticated URLs.
+- The existing simple transcript text path can be retained only as a compatibility field if needed by tests during the transition; new UI should consume segment data.
+
+**Validation:**
+- Core and remote-driver tests proving:
+  - invited table members receive structured draft transcript segments with named labels;
+  - placeholder labels are retained;
+  - no reliable labels still produce an available transcript material;
+  - non-members cannot receive transcript content or speaker labels through direct session reads;
+  - session lists do not leak transcript content or speaker labels;
+  - existing US-001 through US-005 read behavior remains compatible.
+- Run focused Campaign Record core/remote integration tests and `npm run check:boundaries`.
+
+**Definition of Done:**
+- Member-gated Campaign Record reads expose draft transcript material needed by the UI.
+- Denied paths leak no transcript text, speaker labels, provider payloads, or private references.
+- Existing session material behavior remains compatible.
+
+**Risks / Assumptions:**
+- Later search/edit stories may add dedicated transcript routes or commands; US-006 should keep reads simple.
+
+### US006-T005 - Build Member-Facing Draft Transcript UI
+
+**Status:** Planned
+**Linked User Story:** US-006
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** svelte-5
+**Relevant Installed Skills:** sveltekit, shadcn-svelte
+**Additional Concerns:** product-surface quality, accessibility, responsive behavior, denied states
+**Context / Area:** `src/lib/components/campaign-record/**`, `src/routes/**`
+
+**Goal:**
+Render draft transcript supporting material in the session workspace for invited table members.
+
+**Scope:**
+- Render a draft transcript section using the US-006 story design.
+- Show segment text in order with named speaker labels when available.
+- Show placeholder labels such as `Speaker 1` as valid best-effort output.
+- Show unlabeled transcript segments without broken empty label columns when reliable labels are unavailable.
+- Make transcript availability clear while campaign-log generation may still continue.
+- Add empty/not-yet-available and failed-transcription states without speculative transcript content.
+- Preserve non-member unavailable behavior without transcript snippets or speaker labels.
+- Ensure mobile layout stacks transcript summary and segments without horizontal scrolling or overlap.
+
+**Non-goals:**
+- Transcript search.
+- Transcript editing.
+- Speaker label mapping or rename controls.
+- Confidence meters, provider details, or chunk diagnostics.
+- Publication controls.
+
+**Dependencies:**
+- `US006-T004`.
+- [US-006 Design](DESIGN.md).
+- Existing US-005 session workspace and processing-status UI.
+
+**Implementation Notes:**
+- Use Svelte 5 runes and existing app-owned component patterns.
+- Use shadcn-svelte primitives only through app component boundaries; do not import UI primitives into core or server infrastructure.
+- Do not use nested cards for the transcript body; keep the transcript readable as supporting material.
+- Avoid fixed-width transcript tables on mobile.
+- Keep display copy aligned with design language: `Draft transcript`, `best-effort`, and supporting material.
+
+**Validation:**
+- Component tests covering:
+  - named speaker labels;
+  - placeholder speaker labels;
+  - no reliable labels;
+  - not-yet-available/transcribing state;
+  - failed transcription state;
+  - transcript visible while processing status is `generating_campaign_log`.
+- Playwright/browser validation proving:
+  - a member can open a session and read a draft transcript;
+  - mobile has no horizontal scrolling or overlap in transcript content;
+  - non-member direct links do not expose transcript text or speaker labels.
+- Run `npm run test:component`, focused E2E tests, and `npm run validate:browser`.
+
+**Definition of Done:**
+- The session workspace renders US-006 draft transcript states accessibly on desktop and mobile.
+- Members can inspect produced transcript text and label state.
+- Denied, loading, transcribing, failed, ready, named-label, placeholder-label, and no-label states are validated.
+
+**Risks / Assumptions:**
+- Long transcript virtualization is not required for US-006; if browser validation shows performance or layout problems, scope a later UI performance task rather than adding search/edit controls here.
+
+### US006-T006 - Add US-006 Acceptance, Security, And Validation Evidence
+
+**Status:** Planned
+**Linked User Story:** US-006
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Validation and security evidence
+**Additional Concerns:** lifecycle docs, redaction, no-real-provider validation, review, handoff
+**Context / Area:** `docs/work/M001-US-006/**`, `docs/product/milestones/M001/**`, validation scripts and evidence
+
+**Goal:**
+Complete US-006 with fresh acceptance, security, boundary, product-surface, and lifecycle evidence.
+
+**Scope:**
+- Run focused validation for the full US-006 path from accepted upload/fake transcription outcome through member-visible transcript.
+- Prove named speaker labels, placeholder speaker labels, and no reliable labels satisfy acceptance criteria.
+- Prove non-member and unauthenticated paths do not expose transcript text or speaker labels.
+- Run no-real-provider scans for default fake/local behavior.
+- Run import-boundary, coverage, integration, browser, build, and full validation commands required by changed surfaces.
+- Record TDD/pragmatic test-first evidence from prior tasks.
+- Run implementation and product-surface review for completed work.
+- Update `TASKS.md`, the US-006 User Story status, `M001.md`, and `docs/STATE.md` with final status and next action.
+- Use `handoff-writer` after accepted validation and review evidence changes.
+
+**Non-goals:**
+- Implementing new production behavior.
+- Adding real provider credentials, live provider tests, or production deployment changes.
+- Implementing US-007 campaign-log draft generation, search, editing, speaker mapping, retry, or publication behavior.
+
+**Dependencies:**
+- `US006-T005`.
+
+**Implementation Notes:**
+- This task is evidence and lifecycle completion work; TDD is not applicable unless a defect is found that requires behavior changes.
+- If any acceptance path fails, route back to the owning implementation task instead of marking US-006 complete.
+- Keep validation evidence concise but concrete enough for a future session to trust the result.
+
+**Validation:**
+- Focused unit/application tests for transcript contracts and material views.
+- Focused migration/repository integration tests.
+- Focused fake/local processing integration tests.
+- Focused remote-driver/access tests.
+- Component tests and Playwright US-006 E2E tests.
+- `npm run validate`.
+- `npm run validate:browser`.
+- No-real-provider scan across Session Processing and Campaign Record server/runtime areas.
+- Product-surface screenshot or browser evidence for desktop and mobile transcript rendering.
+
+**Definition of Done:**
+- All US-006 acceptance criteria are validated with fresh evidence.
+- Security/redaction and no-real-provider expectations are validated.
+- Implementation and product-surface reviews pass or have accepted follow-up routing.
+- Lifecycle docs identify the next story/workflow.
+
+**Risks / Assumptions:**
+- US-006 can complete with fake/local deterministic transcription outcomes; real Voxtral adapter validation remains gated and out of default CI until provider work is explicitly scoped.
