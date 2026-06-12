@@ -114,6 +114,31 @@ export interface LatestPublishedSessionRecordReader {
 	): Promise<PublishedSessionRecord | null>;
 }
 
+export interface SessionProcessingStatusLookup {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+}
+
+export type SessionProcessingStatusCode =
+	| 'transcribing'
+	| 'generating_campaign_log'
+	| 'ready_for_review'
+	| 'failed';
+
+export type SessionProcessingFailedStep = 'transcription' | 'campaign_log_generation';
+
+export interface SessionProcessingStatusSnapshot extends SessionProcessingStatusLookup {
+	status: SessionProcessingStatusCode;
+	failedStep?: SessionProcessingFailedStep;
+	updatedAt: string;
+}
+
+export interface SessionProcessingStatusReader {
+	getLatestProcessingStatus(
+		lookup: SessionProcessingStatusLookup
+	): Promise<SessionProcessingStatusSnapshot | null>;
+}
+
 export interface CampaignVocabularyHintsLookup {
 	campaignId: CampaignId;
 }
@@ -287,6 +312,7 @@ export interface CampaignRecordSpi {
 	access: CampaignRecordAccessPort;
 	sessionMaterials: SessionMaterialReader;
 	publishedRecords: LatestPublishedSessionRecordReader;
+	processingStatuses?: SessionProcessingStatusReader;
 	vocabularyHints?: CampaignVocabularyHintRepository;
 	observability?: CampaignRecordObservabilityPort;
 	uploadObservability?: CampaignRecordUploadObservabilityPort;
@@ -320,6 +346,10 @@ export const emptySessionMaterialReader: SessionMaterialReader = {
 
 export const emptyLatestPublishedSessionRecordReader: LatestPublishedSessionRecordReader = {
 	getLatestPublishedSessionRecord: async () => null
+};
+
+export const emptySessionProcessingStatusReader: SessionProcessingStatusReader = {
+	getLatestProcessingStatus: async () => null
 };
 
 export const emptyCampaignVocabularyHintRepository: CampaignVocabularyHintRepository = {
@@ -382,6 +412,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	access: denyAllCampaignRecordAccessPort,
 	sessionMaterials: emptySessionMaterialReader,
 	publishedRecords: emptyLatestPublishedSessionRecordReader,
+	processingStatuses: emptySessionProcessingStatusReader,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,
 	observability: noopCampaignRecordObservabilityPort,
 	uploadObservability: noopCampaignRecordUploadObservabilityPort,

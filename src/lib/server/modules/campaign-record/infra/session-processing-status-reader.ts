@@ -1,0 +1,35 @@
+import type { SessionProcessingServiceApi } from '$lib/modules/session-processing/core/api';
+import {
+	campaignId as processingCampaignId,
+	campaignSessionId as processingCampaignSessionId
+} from '$lib/modules/session-processing/core/domain/value-objects';
+import type {
+	SessionProcessingStatusReader,
+	SessionProcessingStatusSnapshot,
+	SessionProcessingStatusLookup
+} from '$lib/modules/campaign-record/core/spi';
+
+export class SessionProcessingServiceStatusReader implements SessionProcessingStatusReader {
+	constructor(private readonly sessionProcessing: SessionProcessingServiceApi) {}
+
+	async getLatestProcessingStatus(
+		lookup: SessionProcessingStatusLookup
+	): Promise<SessionProcessingStatusSnapshot | null> {
+		const result = await this.sessionProcessing.inspectProcessingStatus({
+			campaignId: processingCampaignId(String(lookup.campaignId)),
+			sessionId: processingCampaignSessionId(String(lookup.sessionId))
+		});
+
+		if (result.status === null) {
+			return null;
+		}
+
+		return {
+			campaignId: lookup.campaignId,
+			sessionId: lookup.sessionId,
+			status: result.status.status,
+			failedStep: result.status.failedStep,
+			updatedAt: result.status.updatedAt
+		};
+	}
+}

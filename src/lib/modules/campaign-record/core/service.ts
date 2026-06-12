@@ -50,13 +50,16 @@ import type {
 	ClockPort,
 	CampaignVocabularyHintRepository,
 	MultipartObjectStoragePort,
-	SessionAudioUploadRepository
+	SessionAudioUploadRepository,
+	SessionProcessingStatusLookup,
+	SessionProcessingStatusSnapshot
 } from './spi';
 import {
 	denyAllCampaignRecordSpi,
 	deterministicCampaignRecordIdPort,
 	emptyCampaignVocabularyHintRepository,
 	emptySessionAudioUploadRepository,
+	emptySessionProcessingStatusReader,
 	noopCampaignRecordObservabilityPort,
 	noopCampaignRecordUploadObservabilityPort,
 	noopSessionProcessingStartPort,
@@ -67,6 +70,7 @@ import {
 } from './spi';
 import type {
 	CampaignVocabularyHintView,
+	CampaignSessionProcessingStatusView,
 	CampaignSessionMaterialView,
 	OfficialPublishedSessionRecordSummaryView
 } from './views';
@@ -149,7 +153,11 @@ async function openCampaignSession(
 			campaignId: sessionMaterials.campaignId,
 			sessionId: sessionMaterials.sessionId,
 			title: sessionMaterials.title,
-			materials: materialViews
+			materials: materialViews,
+			processingStatus: await readProcessingStatusView(spi, {
+				campaignId: sessionMaterials.campaignId,
+				sessionId: sessionMaterials.sessionId
+			})
 		}
 	};
 }
@@ -179,7 +187,11 @@ async function listVisibleCampaignSessions(
 					campaignId: session.campaignId,
 					sessionId: session.sessionId,
 					title: session.title,
-					latestPublishedRecord: toOfficialPublishedRecordSummary(latestPublishedRecord)
+					latestPublishedRecord: toOfficialPublishedRecordSummary(latestPublishedRecord),
+					processingStatus: await readProcessingStatusView(spi, {
+						campaignId: session.campaignId,
+						sessionId: session.sessionId
+					})
 				};
 			})
 		)
@@ -776,6 +788,17 @@ function vocabularyHintRepository(spi: CampaignRecordSpi): CampaignVocabularyHin
 	return spi.vocabularyHints ?? emptyCampaignVocabularyHintRepository;
 }
 
+async function readProcessingStatusView(
+	spi: CampaignRecordSpi,
+	lookup: SessionProcessingStatusLookup
+): Promise<CampaignSessionProcessingStatusView | null> {
+	const status = await (
+		spi.processingStatuses ?? emptySessionProcessingStatusReader
+	).getLatestProcessingStatus(lookup);
+
+	return status === null ? null : toProcessingStatusView(status);
+}
+
 async function processingVocabularyContext(
 	spi: CampaignRecordSpi,
 	campaignId: CampaignVocabularyHint['campaignId']
@@ -937,6 +960,50 @@ function toMaterialView(material: CampaignRecordMaterial): CampaignSessionMateri
 					body: material.publishedRecord.body
 				}
 			};
+	}
+}
+
+function toProcessingStatusView(
+	status: SessionProcessingStatusSnapshot
+): CampaignSessionProcessingStatusView {
+	const base = {
+		status: status.status,
+		label: processingStatusLabel(status.status),
+		updatedAt: status.updatedAt
+	};
+
+	if (status.status !== 'failed' || status.failedStep === undefined) {
+		return base;
+	}
+
+	return {
+		...base,
+		failedStep: status.failedStep,
+		failedStepLabel: processingFailedStepLabel(status.failedStep)
+	};
+}
+
+function processingStatusLabel(status: SessionProcessingStatusSnapshot['status']): string {
+	switch (status) {
+		case 'transcribing':
+			return 'Transcribing';
+		case 'generating_campaign_log':
+			return 'Generating Campaign Log';
+		case 'ready_for_review':
+			return 'Ready for Review';
+		case 'failed':
+			return 'Failed';
+	}
+}
+
+function processingFailedStepLabel(
+	failedStep: NonNullable<SessionProcessingStatusSnapshot['failedStep']>
+): string {
+	switch (failedStep) {
+		case 'transcription':
+			return 'Transcription';
+		case 'campaign_log_generation':
+			return 'Campaign Log Generation';
 	}
 }
 

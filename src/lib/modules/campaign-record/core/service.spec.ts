@@ -29,6 +29,9 @@ import type {
 	CampaignSessionsLookup,
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
+	SessionProcessingStatusLookup,
+	SessionProcessingStatusReader,
+	SessionProcessingStatusSnapshot,
 	SessionMaterialReader,
 	SessionMaterialsLookup,
 	VisibleCampaignSessionsAuthorization
@@ -125,6 +128,23 @@ class FakeLatestPublishedSessionRecordReader implements LatestPublishedSessionRe
 	}
 }
 
+class FakeSessionProcessingStatusReader implements SessionProcessingStatusReader {
+	readonly lookups: SessionProcessingStatusLookup[] = [];
+
+	constructor(private readonly statuses: readonly SessionProcessingStatusSnapshot[] = []) {}
+
+	async getLatestProcessingStatus(
+		lookup: SessionProcessingStatusLookup
+	): Promise<SessionProcessingStatusSnapshot | null> {
+		this.lookups.push(lookup);
+		return (
+			this.statuses.find(
+				(status) => status.campaignId === lookup.campaignId && status.sessionId === lookup.sessionId
+			) ?? null
+		);
+	}
+}
+
 class FakeCampaignRecordObservabilityPort implements CampaignRecordObservabilityPort {
 	readonly accessDeniedEvents: CampaignRecordAccessDeniedEvent[] = [];
 
@@ -211,6 +231,81 @@ describe('Campaign Record access-gated query core', () => {
 		expect('downloadUrl' in result.session.materials[0]).toBe(false);
 	});
 
+	it.each([
+		[
+			'transcribing',
+			processingStatus('transcribing'),
+			{
+				status: 'transcribing',
+				label: 'Transcribing',
+				updatedAt: '2026-06-12T15:00:00.000Z'
+			}
+		],
+		[
+			'generating campaign log',
+			processingStatus('generating_campaign_log'),
+			{
+				status: 'generating_campaign_log',
+				label: 'Generating Campaign Log',
+				updatedAt: '2026-06-12T15:00:00.000Z'
+			}
+		],
+		[
+			'ready for review',
+			processingStatus('ready_for_review'),
+			{
+				status: 'ready_for_review',
+				label: 'Ready for Review',
+				updatedAt: '2026-06-12T15:00:00.000Z'
+			}
+		],
+		[
+			'failed transcription',
+			processingStatus('failed', 'transcription'),
+			{
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'transcription',
+				failedStepLabel: 'Transcription',
+				updatedAt: '2026-06-12T15:00:00.000Z'
+			}
+		],
+		[
+			'failed campaign-log generation',
+			processingStatus('failed', 'campaign_log_generation'),
+			{
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'campaign_log_generation',
+				failedStepLabel: 'Campaign Log Generation',
+				updatedAt: '2026-06-12T15:00:00.000Z'
+			}
+		]
+	])('adds %s processing status to member session detail', async (_, status, expectedView) => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
+			publishedRecords: new FakeLatestPublishedSessionRecordReader(),
+			processingStatuses: new FakeSessionProcessingStatusReader([status])
+		});
+
+		const result = await service.openCampaignSession({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(result).toMatchObject({
+			ok: true,
+			session: {
+				processingStatus: expectedView
+			}
+		});
+	});
+
 	it('returns not found when an authorized member opens an unknown session', async () => {
 		expect.hasAssertions();
 
@@ -238,6 +333,7 @@ describe('Campaign Record access-gated query core', () => {
 
 		const ids = testIds();
 		const materials = new FakeSessionMaterialReader([completeSessionMaterials(ids)]);
+		const statuses = new FakeSessionProcessingStatusReader([processingStatus('transcribing')]);
 		const service = createCampaignRecordServiceApi({
 			access: new FakeCampaignRecordAccessPort({
 				allowed: false,
@@ -245,7 +341,8 @@ describe('Campaign Record access-gated query core', () => {
 				denialBehavior: 'conceal_resource'
 			}),
 			sessionMaterials: materials,
-			publishedRecords: new FakeLatestPublishedSessionRecordReader()
+			publishedRecords: new FakeLatestPublishedSessionRecordReader(),
+			processingStatuses: statuses
 		});
 
 		const result = await service.openCampaignSession({
@@ -261,6 +358,7 @@ describe('Campaign Record access-gated query core', () => {
 			denialBehavior: 'conceal_resource'
 		});
 		expect(materials.getSessionMaterialsCalls).toBe(0);
+		expect(statuses.lookups).toStrictEqual([]);
 	});
 
 	it('records redacted access-denial observability without private material content', async () => {
@@ -371,6 +469,7 @@ describe('Campaign Record access-gated query core', () => {
 
 		const ids = testIds();
 		const hiddenSessionId = campaignSessionId('session-hidden');
+		const statuses = new FakeSessionProcessingStatusReader([processingStatus('transcribing')]);
 		const service = createCampaignRecordServiceApi({
 			access: new FakeCampaignRecordAccessPort(
 				{
@@ -389,7 +488,8 @@ describe('Campaign Record access-gated query core', () => {
 					materials: []
 				}
 			]),
-			publishedRecords: new FakeLatestPublishedSessionRecordReader()
+			publishedRecords: new FakeLatestPublishedSessionRecordReader(),
+			processingStatuses: statuses
 		});
 
 		const result = await service.listVisibleCampaignSessions({
@@ -398,6 +498,7 @@ describe('Campaign Record access-gated query core', () => {
 		});
 
 		expect(result.sessions).toStrictEqual([]);
+		expect(statuses.lookups).toStrictEqual([]);
 	});
 
 	it('lists visible member sessions with latest official published metadata', async () => {
@@ -414,7 +515,10 @@ describe('Campaign Record access-gated query core', () => {
 				[ids.sessionId]
 			),
 			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
-			publishedRecords: new FakeLatestPublishedSessionRecordReader([latestRecord])
+			publishedRecords: new FakeLatestPublishedSessionRecordReader([latestRecord]),
+			processingStatuses: new FakeSessionProcessingStatusReader([
+				processingStatus('ready_for_review')
+			])
 		});
 
 		const result = await service.listVisibleCampaignSessions({
@@ -437,6 +541,11 @@ describe('Campaign Record access-gated query core', () => {
 					title: 'The ambush at dawn',
 					publishedAt: '2026-06-06T19:30:00.000Z',
 					isOfficial: true
+				},
+				processingStatus: {
+					status: 'ready_for_review',
+					label: 'Ready for Review',
+					updatedAt: '2026-06-12T15:00:00.000Z'
 				}
 			}
 		]);
@@ -562,5 +671,20 @@ function latestPublishedRecord(ids: ReturnType<typeof testIds>): PublishedSessio
 		title: 'The ambush at dawn',
 		body: 'The official account of session 1.',
 		publishedAt: '2026-06-06T19:30:00.000Z'
+	};
+}
+
+function processingStatus(
+	status: SessionProcessingStatusSnapshot['status'],
+	failedStep?: SessionProcessingStatusSnapshot['failedStep']
+): SessionProcessingStatusSnapshot {
+	const ids = testIds();
+
+	return {
+		campaignId: ids.campaignId,
+		sessionId: ids.sessionId,
+		status,
+		failedStep,
+		updatedAt: '2026-06-12T15:00:00.000Z'
 	};
 }

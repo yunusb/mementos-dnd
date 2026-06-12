@@ -21,6 +21,7 @@ import * as schema from '$lib/server/db/schema';
 import type { Us001DrizzleDatabase } from '$lib/server/db/types';
 import { FakeLocalMultipartObjectStorageAdapter } from '$lib/server/modules/campaign-record/infra/object-storage-fake';
 import { FakeMediaValidationAdapter } from '$lib/server/modules/campaign-record/infra/media-validation-fake';
+import { SessionProcessingServiceStatusReader } from '$lib/server/modules/campaign-record/infra/session-processing-status-reader';
 import { createDrizzleCampaignRecordServiceApi } from '$lib/server/modules/campaign-record/wiring';
 import { createFakeLocalSessionProcessingRuntime } from '$lib/server/modules/session-processing/wiring';
 
@@ -116,6 +117,64 @@ describe('US-005 fake/local processing status wiring', () => {
 			}
 		});
 	});
+
+	it('exposes latest durable processing status through Campaign Record reads', async () => {
+		expect.hasAssertions();
+
+		const fixture = await createProcessingFixture();
+		await completeAcceptedUpload(fixture);
+
+		const opened = await fixture.service.openCampaignSession({
+			person: authenticatedPerson(authenticatedPersonId('person-member')),
+			campaignId: campaignId('campaign-m001'),
+			sessionId: campaignSessionId('session-001')
+		});
+		const listed = await fixture.service.listVisibleCampaignSessions({
+			person: authenticatedPerson(authenticatedPersonId('person-member')),
+			campaignId: campaignId('campaign-m001')
+		});
+
+		expect(opened).toMatchObject({
+			ok: true,
+			session: {
+				processingStatus: {
+					status: 'transcribing',
+					label: 'Transcribing',
+					updatedAt: '2026-06-12T14:00:00.000Z'
+				}
+			}
+		});
+		expect(listed).toMatchObject({
+			sessions: [
+				{
+					processingStatus: {
+						status: 'transcribing',
+						label: 'Transcribing',
+						updatedAt: '2026-06-12T14:00:00.000Z'
+					}
+				}
+			]
+		});
+
+		await fixture.processing.markCampaignLogGenerationStarted(jobReference());
+
+		await expect(
+			fixture.service.openCampaignSession({
+				person: authenticatedPerson(authenticatedPersonId('person-member')),
+				campaignId: campaignId('campaign-m001'),
+				sessionId: campaignSessionId('session-001')
+			})
+		).resolves.toMatchObject({
+			ok: true,
+			session: {
+				processingStatus: {
+					status: 'generating_campaign_log',
+					label: 'Generating Campaign Log',
+					updatedAt: '2026-06-12T14:00:00.000Z'
+				}
+			}
+		});
+	});
 });
 
 async function createProcessingFixture() {
@@ -132,6 +191,7 @@ async function createProcessingFixture() {
 		objectStorage: storage,
 		mediaValidation: new FakeMediaValidationAdapter({ defaultDurationSeconds: 7200 }),
 		sessionProcessing: processing.startPort,
+		processingStatuses: new SessionProcessingServiceStatusReader(processing.service),
 		clock: { now: () => '2026-06-12T14:00:00.000Z' },
 		nextUploadAttemptId: () => sessionAudioUploadAttemptId('upload-attempt-001'),
 		createUploadOperationalRecordId: createSequentialOperationalRecordId()

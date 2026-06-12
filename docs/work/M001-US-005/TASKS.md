@@ -24,8 +24,9 @@
 - `US005-T001` completed on 2026-06-12.
 - `US005-T002` completed on 2026-06-12.
 - `US005-T003` completed on 2026-06-12.
-- Implementation review passed on 2026-06-12.
-- Recommended next step: start `US005-T004` with backend integration work.
+- `US005-T004` completed on 2026-06-12.
+- `US005-T004` implementation review passed on 2026-06-12.
+- Recommended next step: start `US005-T005` with `svelte-5`, `sveltekit`, and `shadcn-svelte` UI work.
 
 ## Task Overview
 
@@ -34,7 +35,7 @@
 | US005-T001 | Define Session Processing status core contracts and lifecycle | tdd | Completed | US-004 | Session Processing core tests |
 | US005-T002 | Persist durable processing status and redacted operational records | Database implementation focus | Completed | US005-T001 | Migration and repository integration tests |
 | US005-T003 | Wire fake/local processing status transitions | Backend integration focus | Completed | US005-T001, US005-T002 | Server wiring and fake/local integration tests |
-| US005-T004 | Expose processing status through Campaign Record reads | Backend integration focus | Planned | US005-T001, US005-T002, US005-T003 | Core, remote-driver, and integration tests |
+| US005-T004 | Expose processing status through Campaign Record reads | Backend integration focus | Completed | US005-T001, US005-T002, US005-T003 | Core, remote-driver, and integration tests |
 | US005-T005 | Build member-facing processing status UI | svelte-5 | Planned | US005-T004, DESIGN.md | Component/browser validation |
 | US005-T006 | Add US-005 acceptance, security, and validation evidence | Validation and security evidence | Planned | US005-T005 | Focused acceptance, boundary, coverage, integration, browser, build validation |
 
@@ -317,7 +318,7 @@ Update fake/local processing wiring so accepted uploads and deterministic proces
 
 ### US005-T004 - Expose Processing Status Through Campaign Record Reads
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-005
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** Backend integration focus
@@ -364,6 +365,36 @@ Expose processing status to invited table members through existing Campaign Reco
 - Invited members can read latest processing status through Campaign Record session surfaces.
 - Non-members cannot infer status through direct or listing paths.
 - Cross-context dependency remains explicit and framework-safe.
+
+**Implementation Result (2026-06-12):**
+- Added Campaign Record-owned processing status view types for session detail and visible session list responses.
+- Added a `SessionProcessingStatusReader` outbound SPI so Campaign Record asks for latest status by campaign/session without owning Session Processing lifecycle rules.
+- Mapped status codes to UI-safe labels for `Transcribing`, `Generating Campaign Log`, `Ready for Review`, and `Failed`, including failed-step labels for transcription and campaign-log generation.
+- Updated Campaign Record core reads so status lookup happens only after member authorization and visible-session filtering.
+- Updated remote driver mapping to include UI-safe status, labels, failed step, failed-step label, and timestamp while excluding provider diagnostics and private material content.
+- Added a server-only `SessionProcessingServiceStatusReader` adapter and wiring so Campaign Record reads status through the Session Processing service/API; fake/local upload wiring now shares the same Session Processing runtime for processing starts and status reads when it creates the runtime itself.
+
+**Pragmatic Test-First Evidence (2026-06-12):**
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts` failed with 6 failing status-view expectations before Campaign Record exposed `processingStatus`.
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` failed because the remote session response did not include `processingStatus`.
+- Green: `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts` passed after adding the core status SPI, view mapping, access-gated lookups, and non-member no-lookup coverage.
+- Green: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` passed after adding UI-safe remote status mapping.
+- Integration hardening: added server wiring coverage proving latest durable Session Processing status is visible through fresh Campaign Record session detail and list reads.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts` with 1 file and 16 tests.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us005-processing-wiring.integration.spec.ts` with 1 file and 4 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 7 unit test files, 67 tests passed; all-files coverage 88.08% statements, 77.91% branches, 83.63% functions, 88.08% lines.
+- Integration in final validation: 10 integration test files, 54 tests passed.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass.
+- Scope stayed inside Campaign Record core/view/SPI contracts, Campaign Record remote mapping, server wiring, a server-only Session Processing status reader adapter, and focused tests.
+- Campaign Record displays Session Processing status but does not own lifecycle transitions.
+- Non-member direct and list paths do not perform status lookups or return status data.
+- Dependency boundaries passed with the cross-context status reader confined to server-only infrastructure.
 
 **Risks / Assumptions:**
 - A later polling/live-update story may improve freshness; US-005 only requires latest durable state when the session is opened or reopened.

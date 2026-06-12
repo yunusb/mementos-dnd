@@ -55,11 +55,28 @@ export type CampaignSessionMaterialView =
 	| DraftCampaignLogMaterialView
 	| PublishedSessionRecordMaterialView;
 
+export type CampaignSessionProcessingStatusCode =
+	| 'transcribing'
+	| 'generating_campaign_log'
+	| 'ready_for_review'
+	| 'failed';
+
+export type CampaignSessionProcessingFailedStep = 'transcription' | 'campaign_log_generation';
+
+export interface CampaignSessionProcessingStatusView {
+	status: CampaignSessionProcessingStatusCode;
+	label: string;
+	failedStep?: CampaignSessionProcessingFailedStep;
+	failedStepLabel?: string;
+	updatedAt: string;
+}
+
 export interface CampaignSessionView {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
 	title: string;
 	materials: CampaignSessionMaterialView[];
+	processingStatus: CampaignSessionProcessingStatusView | null;
 }
 
 export interface VisibleCampaignSessionView {
@@ -67,6 +84,7 @@ export interface VisibleCampaignSessionView {
 	sessionId: CampaignSessionId;
 	title: string;
 	latestPublishedRecord: OfficialPublishedSessionRecordSummaryView | null;
+	processingStatus: CampaignSessionProcessingStatusView | null;
 }
 
 export interface CampaignVocabularyHintView {
@@ -94,6 +112,7 @@ export interface MultipartUploadInstructionsView {
 export type CampaignRecordView =
 	| CampaignSessionView
 	| CampaignSessionMaterialView
+	| CampaignSessionProcessingStatusView
 	| VisibleCampaignSessionView
 	| CampaignVocabularyHintView
 	| OfficialPublishedSessionRecordSummaryView

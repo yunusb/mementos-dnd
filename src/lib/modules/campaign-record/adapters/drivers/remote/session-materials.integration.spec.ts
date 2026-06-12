@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { getAuthenticatedCallerFromEvent } from '$lib/server/auth/fake-local';
 import { createFakeUs001CampaignRecordServiceApi } from '$lib/server/modules/campaign-record/wiring';
+import type {
+	SessionProcessingStatusLookup,
+	SessionProcessingStatusReader,
+	SessionProcessingStatusSnapshot
+} from '$lib/modules/campaign-record/core/spi';
+import {
+	campaignId,
+	campaignSessionId
+} from '$lib/modules/campaign-record/core/domain/value-objects';
 
 import { createCampaignRecordRemoteHandlers } from './session-materials.adapter';
 import {
@@ -102,6 +111,63 @@ describe('Campaign Record remote driver adapter', () => {
 		});
 	});
 
+	it('maps member processing status to UI-safe remote session and list responses', async () => {
+		expect.hasAssertions();
+
+		const processingStatuses = new FakeSessionProcessingStatusReader([
+			{
+				campaignId: campaignId('campaign-m001'),
+				sessionId: campaignSessionId('session-001'),
+				status: 'failed',
+				failedStep: 'campaign_log_generation',
+				updatedAt: '2026-06-12T15:30:00.000Z'
+			}
+		]);
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi({ processingStatuses }),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const sessionResult = await handlers.openCampaignSession({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+		const listResult = await handlers.listVisibleCampaignSessions({
+			campaignId: 'campaign-m001'
+		});
+
+		expect(sessionResult).toMatchObject({
+			ok: true,
+			session: {
+				processingStatus: {
+					status: 'failed',
+					label: 'Failed',
+					failedStep: 'campaign_log_generation',
+					failedStepLabel: 'Campaign Log Generation',
+					updatedAt: '2026-06-12T15:30:00.000Z'
+				}
+			}
+		});
+		expect(listResult).toMatchObject({
+			ok: true,
+			sessions: [
+				{
+					processingStatus: {
+						status: 'failed',
+						label: 'Failed',
+						failedStep: 'campaign_log_generation',
+						failedStepLabel: 'Campaign Log Generation',
+						updatedAt: '2026-06-12T15:30:00.000Z'
+					}
+				}
+			]
+		});
+		expect(JSON.stringify(sessionResult)).not.toContain('provider');
+		expect(JSON.stringify(sessionResult)).not.toContain('private/raw-audio');
+		expect(JSON.stringify(sessionResult)).not.toContain('transcript content');
+		expect(JSON.stringify(sessionResult)).not.toContain('campaign log content');
+	});
+
 	it('filters visible sessions and includes latest official published metadata for members', async () => {
 		expect.hasAssertions();
 
@@ -176,4 +242,18 @@ describe('Campaign Record remote driver adapter', () => {
 
 function remoteTypeOf(remoteFunction: unknown): string | undefined {
 	return (remoteFunction as { __?: { type?: string } }).__?.type;
+}
+
+class FakeSessionProcessingStatusReader implements SessionProcessingStatusReader {
+	constructor(private readonly statuses: readonly SessionProcessingStatusSnapshot[] = []) {}
+
+	async getLatestProcessingStatus(
+		lookup: SessionProcessingStatusLookup
+	): Promise<SessionProcessingStatusSnapshot | null> {
+		return (
+			this.statuses.find(
+				(status) => status.campaignId === lookup.campaignId && status.sessionId === lookup.sessionId
+			) ?? null
+		);
+	}
 }

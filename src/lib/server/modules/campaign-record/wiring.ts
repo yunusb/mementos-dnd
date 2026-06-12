@@ -15,6 +15,7 @@ import type {
 	ClockPort,
 	MediaValidationPort,
 	MultipartObjectStoragePort,
+	SessionProcessingStatusReader,
 	SessionAudioUploadRepository,
 	SessionProcessingStartRequest,
 	SessionProcessingStartPort,
@@ -33,11 +34,13 @@ import { FakeCampaignVocabularyHintRepository } from './infra/fake-vocabulary-hi
 import { DrizzleCampaignSessionMaterialRepository } from './infra/repo-drizzle';
 import { DrizzleSessionAudioUploadRepository } from './infra/repo-upload-drizzle';
 import { DrizzleCampaignVocabularyHintRepository } from './infra/repo-vocabulary-hints-drizzle';
+import { SessionProcessingServiceStatusReader } from './infra/session-processing-status-reader';
 import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/repo-drizzle';
 
 export interface FakeUs001CampaignRecordServiceOptions {
 	membershipAndAccess?: MembershipAndAccessServiceApi;
 	observability?: CampaignRecordObservabilityPort;
+	processingStatuses?: SessionProcessingStatusReader;
 }
 
 export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001CampaignRecordServiceOptions {
@@ -59,6 +62,7 @@ export interface DrizzleCampaignRecordServiceOptions {
 	objectStorage?: MultipartObjectStoragePort;
 	mediaValidation?: MediaValidationPort;
 	sessionProcessing?: SessionProcessingStartPort;
+	processingStatuses?: SessionProcessingStatusReader;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
@@ -87,6 +91,7 @@ export function createFakeUs001CampaignRecordServiceApi(
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
 		sessionMaterials: materials,
 		publishedRecords: materials,
+		processingStatuses: options.processingStatuses,
 		observability: options.observability
 	});
 }
@@ -114,11 +119,20 @@ export function createFakeUs002CampaignRecordServiceApi(
 	const clock = options.clock ?? {
 		now: () => new Date().toISOString()
 	};
+	const defaultSessionProcessing =
+		options.sessionProcessing === undefined
+			? createFakeLocalSessionProcessingRuntime({ clock })
+			: null;
 
 	return createCampaignRecordServiceApi({
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
 		sessionMaterials: materials,
 		publishedRecords: materials,
+		processingStatuses:
+			options.processingStatuses ??
+			(defaultSessionProcessing === null
+				? undefined
+				: new SessionProcessingServiceStatusReader(defaultSessionProcessing.service)),
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,
 		uploads,
@@ -130,8 +144,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 				now: clock.now
 			}),
 		mediaValidation: options.mediaValidation ?? new FakeMediaValidationAdapter(),
-		sessionProcessing:
-			options.sessionProcessing ?? createFakeLocalSessionProcessingRuntime().startPort,
+		sessionProcessing: options.sessionProcessing ?? defaultSessionProcessing?.startPort,
 		clock,
 		ids: {
 			nextSessionAudioUploadAttemptId: options.nextUploadAttemptId ?? createSequentialUploadId(),
@@ -163,6 +176,7 @@ export function createDrizzleCampaignRecordServiceApi(
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
 		sessionMaterials: materials,
 		publishedRecords: materials,
+		processingStatuses: options.processingStatuses,
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,
 		uploads,

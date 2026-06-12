@@ -5,6 +5,7 @@ import type {
 } from '$lib/modules/campaign-record/core/results';
 import type {
 	CampaignSessionMaterialView,
+	CampaignSessionProcessingStatusView,
 	CampaignSessionView,
 	OfficialPublishedSessionRecordSummaryView,
 	VisibleCampaignSessionView
@@ -93,6 +94,7 @@ export interface RemoteCampaignSessionView {
 	sessionId: string;
 	title: string;
 	materials: RemoteCampaignSessionMaterial[];
+	processingStatus: RemoteCampaignSessionProcessingStatus | null;
 }
 
 export interface RemoteVisibleCampaignSessionView {
@@ -100,6 +102,15 @@ export interface RemoteVisibleCampaignSessionView {
 	sessionId: string;
 	title: string;
 	latestPublishedRecord: RemoteOfficialPublishedSessionRecordSummary | null;
+	processingStatus: RemoteCampaignSessionProcessingStatus | null;
+}
+
+export interface RemoteCampaignSessionProcessingStatus {
+	status: CampaignSessionProcessingStatusView['status'];
+	label: string;
+	failedStep?: CampaignSessionProcessingStatusView['failedStep'];
+	failedStepLabel?: string;
+	updatedAt: string;
 }
 
 export type OpenCampaignSessionRemoteResult =
@@ -264,7 +275,9 @@ function mapSession(session: CampaignSessionView): RemoteCampaignSessionView {
 		campaignId: String(session.campaignId),
 		sessionId: String(session.sessionId),
 		title: session.title,
-		materials: session.materials.map(mapMaterial)
+		materials: session.materials.map(mapMaterial),
+		processingStatus:
+			session.processingStatus === null ? null : mapProcessingStatus(session.processingStatus)
 	};
 }
 
@@ -276,7 +289,21 @@ function mapVisibleSession(session: VisibleCampaignSessionView): RemoteVisibleCa
 		latestPublishedRecord:
 			session.latestPublishedRecord === null
 				? null
-				: mapOfficialPublishedRecord(session.latestPublishedRecord)
+				: mapOfficialPublishedRecord(session.latestPublishedRecord),
+		processingStatus:
+			session.processingStatus === null ? null : mapProcessingStatus(session.processingStatus)
+	};
+}
+
+function mapProcessingStatus(
+	status: CampaignSessionProcessingStatusView
+): RemoteCampaignSessionProcessingStatus {
+	return {
+		status: status.status,
+		label: status.label,
+		failedStep: status.failedStep,
+		failedStepLabel: status.failedStepLabel,
+		updatedAt: status.updatedAt
 	};
 }
 
