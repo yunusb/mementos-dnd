@@ -1,0 +1,175 @@
+import { describe, expect, it } from 'vitest';
+
+import { createSessionProcessingServiceApi } from './service';
+import type {
+	CampaignLogGenerationProviderPort,
+	CampaignLogGenerationProviderRequest,
+	TranscriptionProviderPort,
+	TranscriptionProviderRequest
+} from './spi';
+import {
+	campaignId,
+	campaignSessionId,
+	processingAttemptId,
+	processingJobId,
+	transcriptDraftReferenceId
+} from './domain/value-objects';
+import type { RunCampaignLogGenerationStepCommand, RunTranscriptionStepCommand } from './commands';
+
+class FakeTranscriptionProvider implements TranscriptionProviderPort {
+	readonly requests: TranscriptionProviderRequest[] = [];
+
+	async startTranscription(request: TranscriptionProviderRequest): Promise<void> {
+		this.requests.push(request);
+	}
+}
+
+class FakeCampaignLogGenerationProvider implements CampaignLogGenerationProviderPort {
+	readonly requests: CampaignLogGenerationProviderRequest[] = [];
+
+	async generateCampaignLog(request: CampaignLogGenerationProviderRequest): Promise<void> {
+		this.requests.push(request);
+	}
+}
+
+describe('Session Processing vocabulary context', () => {
+	it('supplies preferred vocabulary context when transcription starts', async () => {
+		const transcription = new FakeTranscriptionProvider();
+		const service = createSessionProcessingServiceApi({ transcription });
+
+		const result = await service.runTranscriptionStep(transcriptionCommand());
+
+		expect(result).toStrictEqual({ ok: true });
+		expect(transcription.requests).toStrictEqual([
+			expect.objectContaining({
+				attemptKind: 'initial',
+				vocabularyContext: {
+					primaryLanguage: 'fr',
+					preferredVocabulary: [{ text: 'Barovie' }, { text: 'Strahd' }]
+				}
+			})
+		]);
+	});
+
+	it('supplies preferred vocabulary context when campaign-log generation starts', async () => {
+		const campaignLogGeneration = new FakeCampaignLogGenerationProvider();
+		const service = createSessionProcessingServiceApi({ campaignLogGeneration });
+
+		const result = await service.runCampaignLogGenerationStep(campaignLogCommand());
+
+		expect(result).toStrictEqual({ ok: true });
+		expect(campaignLogGeneration.requests).toStrictEqual([
+			expect.objectContaining({
+				attemptKind: 'initial',
+				vocabularyContext: {
+					primaryLanguage: 'fr',
+					preferredVocabulary: [{ text: 'Barovie' }, { text: 'Strahd' }]
+				}
+			})
+		]);
+	});
+
+	it('continues transcription and campaign-log generation when no vocabulary hints exist', async () => {
+		const transcription = new FakeTranscriptionProvider();
+		const campaignLogGeneration = new FakeCampaignLogGenerationProvider();
+		const service = createSessionProcessingServiceApi({ transcription, campaignLogGeneration });
+
+		const transcriptionResult = await service.runTranscriptionStep(
+			transcriptionCommand(emptyVocabularyContext())
+		);
+		const campaignLogResult = await service.runCampaignLogGenerationStep(
+			campaignLogCommand(emptyVocabularyContext())
+		);
+
+		expect(transcriptionResult).toStrictEqual({ ok: true });
+		expect(campaignLogResult).toStrictEqual({ ok: true });
+		expect(transcription.requests[0]?.vocabularyContext.preferredVocabulary).toStrictEqual([]);
+		expect(campaignLogGeneration.requests[0]?.vocabularyContext.preferredVocabulary).toStrictEqual(
+			[]
+		);
+	});
+
+	it('uses the same vocabulary context contract for retry-shaped processing requests', async () => {
+		const transcription = new FakeTranscriptionProvider();
+		const campaignLogGeneration = new FakeCampaignLogGenerationProvider();
+		const service = createSessionProcessingServiceApi({ transcription, campaignLogGeneration });
+
+		await service.retryProcessingStep({
+			...transcriptionCommand(),
+			failedStep: 'transcription'
+		});
+		await service.retryProcessingStep({
+			...campaignLogCommand(),
+			failedStep: 'campaign_log_generation'
+		});
+
+		expect(transcription.requests).toStrictEqual([
+			expect.objectContaining({
+				attemptKind: 'retry',
+				vocabularyContext: {
+					primaryLanguage: 'fr',
+					preferredVocabulary: [{ text: 'Barovie' }, { text: 'Strahd' }]
+				}
+			})
+		]);
+		expect(campaignLogGeneration.requests).toStrictEqual([
+			expect.objectContaining({
+				attemptKind: 'retry',
+				vocabularyContext: {
+					primaryLanguage: 'fr',
+					preferredVocabulary: [{ text: 'Barovie' }, { text: 'Strahd' }]
+				}
+			})
+		]);
+	});
+});
+
+function transcriptionCommand(
+	vocabularyContext: RunTranscriptionStepCommand['vocabularyContext'] = defaultVocabularyContext()
+): RunTranscriptionStepCommand {
+	return {
+		jobId: processingJobId('processing-job-001'),
+		attemptId: processingAttemptId('processing-attempt-001'),
+		campaignId: campaignId('campaign-m001'),
+		sessionId: campaignSessionId('session-001'),
+		rawAudio: {
+			referenceId: 'raw-audio-001',
+			storageKey: 'private/campaign-m001/session-001/audio.webm',
+			fileName: 'session-001.webm',
+			contentType: 'audio/webm',
+			sizeBytes: 256_000_000,
+			durationSeconds: 14_400
+		},
+		vocabularyContext
+	};
+}
+
+function campaignLogCommand(
+	vocabularyContext: RunCampaignLogGenerationStepCommand['vocabularyContext'] = defaultVocabularyContext()
+): RunCampaignLogGenerationStepCommand {
+	return {
+		jobId: processingJobId('processing-job-001'),
+		attemptId: processingAttemptId('processing-attempt-002'),
+		campaignId: campaignId('campaign-m001'),
+		sessionId: campaignSessionId('session-001'),
+		transcript: {
+			transcriptReferenceId: transcriptDraftReferenceId('transcript-draft-001'),
+			language: 'fr'
+		},
+		vocabularyContext
+	};
+}
+
+function defaultVocabularyContext() {
+	return {
+		primaryLanguage: 'fr',
+		preferredVocabulary: [{ text: 'Barovie' }, { text: 'Strahd' }]
+	};
+}
+
+function emptyVocabularyContext() {
+	return {
+		primaryLanguage: 'fr',
+		preferredVocabulary: []
+	};
+}
