@@ -1,6 +1,7 @@
 import type { SessionProcessingStartRequest } from '$lib/modules/campaign-record/core/spi';
 import type { SessionProcessingStartPort } from '$lib/modules/campaign-record/core/spi';
 import type { SessionProcessingServiceApi } from '$lib/modules/session-processing/core/api';
+import type { ProcessingJobReference } from '$lib/modules/session-processing/core/domain/entities';
 import {
 	campaignId,
 	campaignSessionId,
@@ -77,14 +78,19 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 
 	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
 		const jobId = processingJobId(`processing-job-${String(request.upload.uploadAttemptId)}`);
+		const jobReference: ProcessingJobReference = {
+			jobId,
+			campaignId: campaignId(String(request.upload.campaignId)),
+			sessionId: campaignSessionId(String(request.upload.sessionId))
+		};
+
+		await this.sessionProcessing.startProcessingJob(jobReference);
 
 		const transcriptionResult = await this.sessionProcessing.runTranscriptionStep({
-			jobId,
+			...jobReference,
 			attemptId: processingAttemptId(
 				`processing-attempt-${String(request.upload.uploadAttemptId)}-transcription`
 			),
-			campaignId: campaignId(String(request.upload.campaignId)),
-			sessionId: campaignSessionId(String(request.upload.sessionId)),
 			rawAudio: {
 				referenceId: request.upload.rawAudio.referenceId,
 				storageKey: request.upload.rawAudio.storageKey,
@@ -102,12 +108,10 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 		}
 
 		const campaignLogResult = await this.sessionProcessing.runCampaignLogGenerationStep({
-			jobId,
+			...jobReference,
 			attemptId: processingAttemptId(
 				`processing-attempt-${String(request.upload.uploadAttemptId)}-campaign-log-generation`
 			),
-			campaignId: campaignId(String(request.upload.campaignId)),
-			sessionId: campaignSessionId(String(request.upload.sessionId)),
 			transcript: {
 				transcriptReferenceId: transcriptDraftReferenceId(
 					`transcript-draft-${String(request.upload.uploadAttemptId)}`

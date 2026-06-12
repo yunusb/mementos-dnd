@@ -23,8 +23,9 @@
 - Verdict: pass after correcting dependency and final-validation ownership wording.
 - `US005-T001` completed on 2026-06-12.
 - `US005-T002` completed on 2026-06-12.
+- `US005-T003` completed on 2026-06-12.
 - Implementation review passed on 2026-06-12.
-- Recommended next step: start `US005-T003` with backend integration work.
+- Recommended next step: start `US005-T004` with backend integration work.
 
 ## Task Overview
 
@@ -32,7 +33,7 @@
 |---|---|---|---|---|---|
 | US005-T001 | Define Session Processing status core contracts and lifecycle | tdd | Completed | US-004 | Session Processing core tests |
 | US005-T002 | Persist durable processing status and redacted operational records | Database implementation focus | Completed | US005-T001 | Migration and repository integration tests |
-| US005-T003 | Wire fake/local processing status transitions | Backend integration focus | Planned | US005-T001, US005-T002 | Server wiring and fake/local integration tests |
+| US005-T003 | Wire fake/local processing status transitions | Backend integration focus | Completed | US005-T001, US005-T002 | Server wiring and fake/local integration tests |
 | US005-T004 | Expose processing status through Campaign Record reads | Backend integration focus | Planned | US005-T001, US005-T002, US005-T003 | Core, remote-driver, and integration tests |
 | US005-T005 | Build member-facing processing status UI | svelte-5 | Planned | US005-T004, DESIGN.md | Component/browser validation |
 | US005-T006 | Add US-005 acceptance, security, and validation evidence | Validation and security evidence | Planned | US005-T005 | Focused acceptance, boundary, coverage, integration, browser, build validation |
@@ -239,7 +240,7 @@ Persist Session Processing status so the latest durable state is visible after a
 
 ### US005-T003 - Wire Fake/Local Processing Status Transitions
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-005
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** Backend integration focus
@@ -286,6 +287,30 @@ Update fake/local processing wiring so accepted uploads and deterministic proces
 - Fake/local runtime can deterministically produce all US-005 status states.
 - Default local composition uses fake/local status persistence.
 - Existing US-004 fake request recording remains compatible.
+
+**Implementation Result (2026-06-12):**
+- Composed fake/local Session Processing runtime with `FakeProcessingStatusRepository` by default.
+- Updated the fake/local processing start port so accepted upload processing records `transcribing` before fake provider requests are recorded.
+- Exposed deterministic fake/local status controls for campaign-log generation start, campaign-log generation success, transcription failure, and campaign-log generation failure.
+- Preserved existing fake transcription and campaign-log request diagnostics from US-004, including vocabulary term counts without hint text.
+
+**Pragmatic Test-First Evidence (2026-06-12):**
+- Red: `npm run test:integration -- src/lib/server/modules/us005-processing-wiring.integration.spec.ts` failed with three tests because the fake/local runtime did not expose `service`, campaign-log status helpers, or failure helpers.
+- Green: `npm run test:integration -- src/lib/server/modules/us005-processing-wiring.integration.spec.ts` passed after wiring fake/local status persistence and controls.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us005-processing-wiring.integration.spec.ts` with 1 file and 3 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us004-processing-wiring.integration.spec.ts src/lib/server/modules/us005-processing-wiring.integration.spec.ts` with 2 files and 6 tests.
+- Passed: no-real-provider scan `rg -n "mistral|voxtral|google|speech|@mistral|@google|openai|fetch\\(" src/lib/server/modules/session-processing src/lib/modules/session-processing || true` with no matches.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 7 unit test files, 62 tests passed; all-files coverage 87.62% statements, 76.54% branches, 83.12% functions, 87.62% lines.
+- Integration in final validation: 10 integration test files, 52 tests passed.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass.
+- Scope stayed inside Session Processing fake/local infrastructure and wiring plus the focused US-005 wiring integration spec.
+- Existing US-004 fake request recording remained compatible.
+- No real Voxtral, Mistral, Google, OpenAI, external fetch, queue, or provider adapter calls were introduced.
 
 **Risks / Assumptions:**
 - The fake runtime may move faster than real asynchronous processing; UI should still treat status as durable and asynchronous.
