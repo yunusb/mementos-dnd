@@ -147,7 +147,17 @@ function defaultMaterials(latestPublishedRecord: PublishedSessionRecord): Campai
 			transcript: {
 				content: 'A draft transcript for the table.',
 				language: 'fr',
-				updatedAt: '2026-06-06T18:30:00.000Z'
+				updatedAt: '2026-06-06T18:30:00.000Z',
+				sourceRawAudioReferenceId: 'raw-audio-session-001',
+				speakerLabelState: 'best_effort',
+				segments: [
+					{
+						startOffsetSeconds: 0,
+						endOffsetSeconds: 4,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+						text: 'A draft transcript for the table.'
+					}
+				]
 			}
 		},
 		{

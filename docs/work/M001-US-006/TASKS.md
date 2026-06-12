@@ -25,7 +25,9 @@
 - `US006-T002` implementation review passed on 2026-06-12.
 - `US006-T003` completed on 2026-06-12.
 - `US006-T003` implementation review passed on 2026-06-12.
-- Recommended next step: start `US006-T004`.
+- `US006-T004` completed on 2026-06-12.
+- `US006-T004` implementation review passed on 2026-06-12.
+- Recommended next step: start `US006-T005`.
 
 ## Task Overview
 
@@ -34,7 +36,7 @@
 | US006-T001 | Define draft transcript outcome and material contracts | tdd | Completed | US-005, DESIGN.md | Session Processing and Campaign Record core tests |
 | US006-T002 | Persist draft transcript materials | Database implementation focus | Completed | US006-T001 | Migration and repository integration tests |
 | US006-T003 | Store transcript outcomes from fake/local processing | Backend integration focus | Completed | US006-T001, US006-T002 | Server wiring and fake/local integration tests |
-| US006-T004 | Expose draft transcript through Campaign Record reads | Backend integration focus | Planned | US006-T001, US006-T002, US006-T003 | Core, remote-driver, and access-control integration tests |
+| US006-T004 | Expose draft transcript through Campaign Record reads | Backend integration focus | Completed | US006-T001, US006-T002, US006-T003 | Core, remote-driver, and access-control integration tests |
 | US006-T005 | Build member-facing draft transcript UI | svelte-5 | Planned | US006-T004, DESIGN.md | Component and browser validation |
 | US006-T006 | Add US-006 acceptance, security, and validation evidence | Validation and security evidence | Planned | US006-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
@@ -323,7 +325,7 @@ Wire fake/local Session Processing so a successful transcription step stores a d
 
 ### US006-T004 - Expose Draft Transcript Through Campaign Record Reads
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-006
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Backend integration focus
@@ -373,6 +375,32 @@ Expose UI-safe draft transcript materials through existing member-gated Campaign
 
 **Risks / Assumptions:**
 - Later search/edit stories may add dedicated transcript routes or commands; US-006 should keep reads simple.
+
+**Implementation Result (2026-06-12):**
+- Extended Campaign Record session material views to expose structured draft transcript fields: source raw-audio reference id, speaker-label state, and ordered transcript segments with optional named or placeholder speaker labels.
+- Replaced broad transcript object spreading in the Campaign Record service with an explicit UI-safe draft transcript view mapper.
+- Extended the SvelteKit remote driver DTO and mapper to return structured draft transcript fields to member-authorized session detail reads.
+- Kept visible session list responses free of transcript text and speaker labels.
+- Updated fake/local Campaign Record seeded material fixtures to use structured transcript material so local and remote read paths exercise the US-006 contract.
+
+**TDD Evidence (2026-06-12):**
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts` failed 1 test because member session reads returned only content/language/update metadata, not structured transcript source, speaker-label state, or segments.
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` failed 1 test for the same missing structured transcript fields at the remote driver boundary.
+- Green: the same focused unit and remote integration commands passed after adding explicit core/remote transcript view types and mappers plus structured fake fixtures.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts` with 1 file and 16 tests.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 9 unit test files, 73 tests passed; all-files coverage 89.24% statements, 77.48% branches, 85.40% functions, 89.18% lines.
+- Integration in final validation: 12 integration test files, 62 tests passed.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass.
+- Scope stayed inside Campaign Record core views/service mapping, remote-driver DTO mapping, fake fixtures, and focused tests.
+- Member session detail reads expose structured transcript content only after existing session and material authorization checks.
+- Non-member direct reads still map to typed denial, and visible-session list responses do not include transcript text or speaker labels.
+- UI rendering, transcript editing/search, speaker mapping controls, provider callbacks, and publication snapshot behavior remain correctly deferred.
 
 ### US006-T005 - Build Member-Facing Draft Transcript UI
 

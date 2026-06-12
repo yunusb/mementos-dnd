@@ -4,6 +4,7 @@ import type {
 	CampaignRecordMaterial,
 	CampaignRecordUploadActor,
 	CampaignVocabularyHint,
+	DraftTranscript,
 	PendingMultipartSessionAudioUpload,
 	PublishedSessionRecord,
 	RetainedRawAudioReference,
@@ -75,6 +76,7 @@ import type {
 	CampaignVocabularyHintView,
 	CampaignSessionProcessingStatusView,
 	CampaignSessionMaterialView,
+	DraftTranscriptMaterialView,
 	OfficialPublishedSessionRecordSummaryView
 } from './views';
 
@@ -962,7 +964,7 @@ function toMaterialView(material: CampaignRecordMaterial): CampaignSessionMateri
 		case 'draft_transcript':
 			return {
 				materialType: 'draft_transcript',
-				transcript: { ...material.transcript }
+				transcript: toDraftTranscriptView(material.transcript)
 			};
 		case 'draft_campaign_log':
 			return {
@@ -978,6 +980,43 @@ function toMaterialView(material: CampaignRecordMaterial): CampaignSessionMateri
 				}
 			};
 	}
+}
+
+function toDraftTranscriptView(
+	transcript: DraftTranscript
+): DraftTranscriptMaterialView['transcript'] {
+	const view: DraftTranscriptMaterialView['transcript'] = {
+		content: transcript.content
+	};
+
+	if (transcript.language !== undefined) {
+		view.language = transcript.language;
+	}
+	if (transcript.updatedAt !== undefined) {
+		view.updatedAt = transcript.updatedAt;
+	}
+	if (transcript.sourceRawAudioReferenceId !== undefined) {
+		view.sourceRawAudioReferenceId = transcript.sourceRawAudioReferenceId;
+	}
+	if (transcript.speakerLabelState !== undefined) {
+		view.speakerLabelState = transcript.speakerLabelState;
+	}
+	if (transcript.segments !== undefined) {
+		view.segments = transcript.segments.map((segment) => ({
+			text: segment.text,
+			startOffsetSeconds: segment.startOffsetSeconds,
+			endOffsetSeconds: segment.endOffsetSeconds,
+			speakerLabel:
+				segment.speakerLabel === undefined
+					? undefined
+					: {
+							kind: segment.speakerLabel.kind,
+							label: segment.speakerLabel.label
+						}
+		}));
+	}
+
+	return view;
 }
 
 function toProcessingStatusView(

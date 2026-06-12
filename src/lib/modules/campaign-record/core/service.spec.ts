@@ -229,6 +229,27 @@ describe('Campaign Record access-gated query core', () => {
 		});
 		expect('url' in result.session.materials[0]).toBe(false);
 		expect('downloadUrl' in result.session.materials[0]).toBe(false);
+		const transcriptMaterial = result.session.materials.find(
+			(material) => material.materialType === 'draft_transcript'
+		);
+		expect(transcriptMaterial).toMatchObject({
+			materialType: 'draft_transcript',
+			transcript: {
+				content: 'A draft transcript for the table.',
+				language: 'fr',
+				updatedAt: '2026-06-06T18:30:00.000Z',
+				sourceRawAudioReferenceId: 'raw-audio-session-001',
+				speakerLabelState: 'best_effort',
+				segments: [
+					{
+						startOffsetSeconds: 0,
+						endOffsetSeconds: 4,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+						text: 'A draft transcript for the table.'
+					}
+				]
+			}
+		});
 	});
 
 	it.each([
@@ -643,7 +664,17 @@ function completeSessionMaterials(ids: ReturnType<typeof testIds>): CampaignSess
 				transcript: {
 					content: 'A draft transcript for the table.',
 					language: 'fr',
-					updatedAt: '2026-06-06T18:30:00.000Z'
+					updatedAt: '2026-06-06T18:30:00.000Z',
+					sourceRawAudioReferenceId: 'raw-audio-session-001',
+					speakerLabelState: 'best_effort',
+					segments: [
+						{
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+							text: 'A draft transcript for the table.'
+						}
+					]
 				}
 			},
 			{

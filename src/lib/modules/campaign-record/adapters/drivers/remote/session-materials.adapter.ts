@@ -56,6 +56,25 @@ export interface RemoteOfficialPublishedSessionRecordSummary {
 	isOfficial: true;
 }
 
+export interface RemoteDraftTranscriptSegment {
+	text: string;
+	startOffsetSeconds?: number;
+	endOffsetSeconds?: number;
+	speakerLabel?: {
+		kind: 'named' | 'placeholder';
+		label: string;
+	};
+}
+
+export interface RemoteDraftTranscript {
+	content: string;
+	language?: string;
+	updatedAt?: string;
+	sourceRawAudioReferenceId?: string;
+	speakerLabelState?: 'best_effort' | 'unavailable';
+	segments?: readonly RemoteDraftTranscriptSegment[];
+}
+
 export type RemoteCampaignSessionMaterial =
 	| {
 			materialType: 'raw_audio';
@@ -68,11 +87,7 @@ export type RemoteCampaignSessionMaterial =
 	  }
 	| {
 			materialType: 'draft_transcript';
-			transcript: {
-				content: string;
-				language?: string;
-				updatedAt?: string;
-			};
+			transcript: RemoteDraftTranscript;
 	  }
 	| {
 			materialType: 'draft_campaign_log';
@@ -317,7 +332,7 @@ function mapMaterial(material: CampaignSessionMaterialView): RemoteCampaignSessi
 		case 'draft_transcript':
 			return {
 				materialType: 'draft_transcript',
-				transcript: { ...material.transcript }
+				transcript: mapDraftTranscript(material.transcript)
 			};
 		case 'draft_campaign_log':
 			return {
@@ -333,6 +348,46 @@ function mapMaterial(material: CampaignSessionMaterialView): RemoteCampaignSessi
 				}
 			};
 	}
+}
+
+function mapDraftTranscript(
+	transcript: Extract<
+		CampaignSessionMaterialView,
+		{ materialType: 'draft_transcript' }
+	>['transcript']
+): RemoteDraftTranscript {
+	const remote: RemoteDraftTranscript = {
+		content: transcript.content
+	};
+
+	if (transcript.language !== undefined) {
+		remote.language = transcript.language;
+	}
+	if (transcript.updatedAt !== undefined) {
+		remote.updatedAt = transcript.updatedAt;
+	}
+	if (transcript.sourceRawAudioReferenceId !== undefined) {
+		remote.sourceRawAudioReferenceId = transcript.sourceRawAudioReferenceId;
+	}
+	if (transcript.speakerLabelState !== undefined) {
+		remote.speakerLabelState = transcript.speakerLabelState;
+	}
+	if (transcript.segments !== undefined) {
+		remote.segments = transcript.segments.map((segment) => ({
+			text: segment.text,
+			startOffsetSeconds: segment.startOffsetSeconds,
+			endOffsetSeconds: segment.endOffsetSeconds,
+			speakerLabel:
+				segment.speakerLabel === undefined
+					? undefined
+					: {
+							kind: segment.speakerLabel.kind,
+							label: segment.speakerLabel.label
+						}
+		}));
+	}
+
+	return remote;
 }
 
 function mapOfficialPublishedRecord(

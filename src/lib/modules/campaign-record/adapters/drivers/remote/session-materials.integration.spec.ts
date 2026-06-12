@@ -88,6 +88,27 @@ describe('Campaign Record remote driver adapter', () => {
 			}
 		});
 		expect('downloadUrl' in result.session.materials[0]).toBe(false);
+		const transcriptMaterial = result.session.materials.find(
+			(material) => material.materialType === 'draft_transcript'
+		);
+		expect(transcriptMaterial).toMatchObject({
+			materialType: 'draft_transcript',
+			transcript: {
+				content: 'A draft transcript for the table.',
+				language: 'fr',
+				updatedAt: '2026-06-06T18:30:00.000Z',
+				sourceRawAudioReferenceId: 'raw-audio-session-001',
+				speakerLabelState: 'best_effort',
+				segments: [
+					{
+						startOffsetSeconds: 0,
+						endOffsetSeconds: 4,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+						text: 'A draft transcript for the table.'
+					}
+				]
+			}
+		});
 	});
 
 	it('maps non-member direct session access to a typed denial without material content', async () => {
@@ -203,6 +224,8 @@ describe('Campaign Record remote driver adapter', () => {
 				isOfficial: true
 			}
 		});
+		expect(JSON.stringify(memberResult)).not.toContain('A draft transcript for the table.');
+		expect(JSON.stringify(memberResult)).not.toContain('Speaker 1');
 		expect(nonMemberResult).toStrictEqual({ ok: true, sessions: [] });
 	});
 

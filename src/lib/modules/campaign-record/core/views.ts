@@ -6,7 +6,11 @@ import type {
 	PublishedSessionRecordId
 } from './domain/value-objects';
 import type { AuthenticatedPersonId } from './domain/value-objects';
-import type { RawAudioPrivateReference } from './domain/entities';
+import type {
+	DraftTranscriptSegment,
+	DraftTranscriptSpeakerLabelState,
+	RawAudioPrivateReference
+} from './domain/entities';
 import type { SessionAudioUploadAttemptId } from './domain/value-objects';
 
 export interface RawAudioMaterialView {
@@ -20,6 +24,9 @@ export interface DraftTranscriptMaterialView {
 		content: string;
 		language?: string;
 		updatedAt?: string;
+		sourceRawAudioReferenceId?: string;
+		speakerLabelState?: DraftTranscriptSpeakerLabelState;
+		segments?: readonly DraftTranscriptSegment[];
 	};
 }
 
