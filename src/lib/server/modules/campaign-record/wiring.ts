@@ -121,7 +121,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 	};
 	const defaultSessionProcessing =
 		options.sessionProcessing === undefined
-			? createFakeLocalSessionProcessingRuntime({ clock })
+			? createFakeLocalSessionProcessingRuntime({ clock, draftTranscripts: materials })
 			: null;
 
 	return createCampaignRecordServiceApi({

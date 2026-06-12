@@ -8,18 +8,22 @@ import type {
 	ClockPort,
 	ProcessingStatusRepository
 } from '$lib/modules/session-processing/core/spi';
+import type { DraftTranscriptMaterialWriter } from '$lib/modules/campaign-record/core/spi';
 
 import {
 	FakeLocalCampaignLogGenerationProviderAdapter,
 	FakeLocalSessionProcessingStartPort,
 	FakeLocalTranscriptionProviderAdapter,
-	type FakeLocalSessionProcessingDiagnosticRecord
+	type FakeLocalSessionProcessingDiagnosticRecord,
+	type FakeLocalTranscriptionProviderOptions
 } from './infra/fake-local-processing';
 import { FakeProcessingStatusRepository } from './infra/fake-processing-status-repository';
 
 export interface FakeLocalSessionProcessingRuntimeOptions {
 	statuses?: ProcessingStatusRepository;
 	clock?: ClockPort;
+	draftTranscripts?: DraftTranscriptMaterialWriter;
+	transcription?: FakeLocalTranscriptionProviderOptions;
 }
 
 export interface FakeLocalProcessingFailure {
@@ -54,7 +58,10 @@ export function createFakeLocalSessionProcessingRuntime(
 	options: FakeLocalSessionProcessingRuntimeOptions = {}
 ): FakeLocalSessionProcessingRuntime {
 	const diagnosticRecords: FakeLocalSessionProcessingDiagnosticRecord[] = [];
-	const transcription = new FakeLocalTranscriptionProviderAdapter(diagnosticRecords);
+	const transcription = new FakeLocalTranscriptionProviderAdapter(
+		diagnosticRecords,
+		options.transcription
+	);
 	const campaignLogGeneration = new FakeLocalCampaignLogGenerationProviderAdapter(
 		diagnosticRecords
 	);
@@ -67,7 +74,7 @@ export function createFakeLocalSessionProcessingRuntime(
 	});
 
 	return {
-		startPort: new FakeLocalSessionProcessingStartPort(service),
+		startPort: new FakeLocalSessionProcessingStartPort(service, options.draftTranscripts),
 		service,
 		statuses,
 		transcription,
@@ -100,5 +107,6 @@ function recordFakeLocalFailure(
 
 export type {
 	FakeLocalSessionProcessingDiagnosticRecord,
-	FakeLocalSessionProcessingDiagnosticStep
+	FakeLocalSessionProcessingDiagnosticStep,
+	FakeLocalTranscriptionProviderOptions
 } from './infra/fake-local-processing';

@@ -1,7 +1,15 @@
-import type { SessionProcessingStartRequest } from '$lib/modules/campaign-record/core/spi';
-import type { SessionProcessingStartPort } from '$lib/modules/campaign-record/core/spi';
+import { draftTranscriptMaterial } from '$lib/modules/campaign-record/core/api';
+import type {
+	DraftTranscriptMaterialWriter,
+	SessionProcessingStartRequest,
+	SessionProcessingStartPort
+} from '$lib/modules/campaign-record/core/spi';
 import type { SessionProcessingServiceApi } from '$lib/modules/session-processing/core/api';
-import type { ProcessingJobReference } from '$lib/modules/session-processing/core/domain/entities';
+import type {
+	DraftTranscriptOutcome,
+	DraftTranscriptSegment,
+	ProcessingJobReference
+} from '$lib/modules/session-processing/core/domain/entities';
 import { draftTranscriptOutcome } from '$lib/modules/session-processing/core/domain/entities';
 import {
 	campaignId,
@@ -16,7 +24,6 @@ import type {
 	TranscriptionProviderPort,
 	TranscriptionProviderRequest
 } from '$lib/modules/session-processing/core/spi';
-import type { DraftTranscriptOutcome } from '$lib/modules/session-processing/core/domain/entities';
 
 export type FakeLocalSessionProcessingDiagnosticStep = 'transcription' | 'campaign_log_generation';
 
@@ -33,10 +40,18 @@ export interface FakeLocalSessionProcessingDiagnosticRecord {
 	transcriptReferenceId?: string;
 }
 
+export interface FakeLocalTranscriptionProviderOptions {
+	producedAt?: string;
+	segments?: readonly DraftTranscriptSegment[];
+}
+
 export class FakeLocalTranscriptionProviderAdapter implements TranscriptionProviderPort {
 	readonly requests: TranscriptionProviderRequest[] = [];
 
-	constructor(private readonly diagnosticRecords: FakeLocalSessionProcessingDiagnosticRecord[]) {}
+	constructor(
+		private readonly diagnosticRecords: FakeLocalSessionProcessingDiagnosticRecord[],
+		private readonly options: FakeLocalTranscriptionProviderOptions = {}
+	) {}
 
 	async startTranscription(request: TranscriptionProviderRequest): Promise<DraftTranscriptOutcome> {
 		this.requests.push(cloneTranscriptionRequest(request));
@@ -62,15 +77,8 @@ export class FakeLocalTranscriptionProviderAdapter implements TranscriptionProvi
 			),
 			sourceRawAudioReferenceId: request.rawAudio.referenceId,
 			language: request.vocabularyContext.primaryLanguage,
-			producedAt: '2026-06-12T15:00:00.000Z',
-			segments: [
-				{
-					startOffsetSeconds: 0,
-					endOffsetSeconds: 4,
-					speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
-					text: 'A draft transcript for the table.'
-				}
-			]
+			producedAt: this.options.producedAt ?? '2026-06-12T15:00:00.000Z',
+			segments: this.options.segments ?? defaultTranscriptSegments()
 		});
 	}
 }
@@ -97,7 +105,10 @@ export class FakeLocalCampaignLogGenerationProviderAdapter implements CampaignLo
 }
 
 export class FakeLocalSessionProcessingStartPort implements SessionProcessingStartPort {
-	constructor(private readonly sessionProcessing: SessionProcessingServiceApi) {}
+	constructor(
+		private readonly sessionProcessing: SessionProcessingServiceApi,
+		private readonly draftTranscripts?: DraftTranscriptMaterialWriter
+	) {}
 
 	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
 		const jobId = processingJobId(`processing-job-${String(request.upload.uploadAttemptId)}`);
@@ -129,6 +140,10 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 				`Fake local Session Processing ${transcriptionResult.step} provider unavailable`
 			);
 		}
+		if (!('transcript' in transcriptionResult)) {
+			throw new Error('Fake local Session Processing transcription produced no transcript outcome');
+		}
+		await this.storeDraftTranscriptOutcome(request, transcriptionResult.transcript);
 
 		const campaignLogResult = await this.sessionProcessing.runCampaignLogGenerationStep({
 			...jobReference,
@@ -148,6 +163,39 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 				`Fake local Session Processing ${campaignLogResult.step} provider unavailable`
 			);
 		}
+	}
+
+	private async storeDraftTranscriptOutcome(
+		request: SessionProcessingStartRequest,
+		outcome: DraftTranscriptOutcome
+	): Promise<void> {
+		if (this.draftTranscripts === undefined) {
+			return;
+		}
+
+		const material = draftTranscriptMaterial({
+			language: outcome.language,
+			sourceRawAudioReferenceId: outcome.sourceRawAudioReferenceId,
+			updatedAt: outcome.producedAt,
+			segments: outcome.segments.map((segment) => ({
+				text: segment.text,
+				startOffsetSeconds: segment.startOffsetSeconds,
+				endOffsetSeconds: segment.endOffsetSeconds,
+				speakerLabel:
+					segment.speakerLabel === undefined
+						? undefined
+						: {
+								kind: segment.speakerLabel.kind,
+								label: segment.speakerLabel.label
+							}
+			}))
+		});
+
+		await this.draftTranscripts.saveDraftTranscriptMaterial({
+			campaignId: request.upload.campaignId,
+			sessionId: request.upload.sessionId,
+			transcript: material.transcript
+		});
 	}
 }
 
@@ -180,4 +228,15 @@ function cloneVocabularyContext(
 			text: term.text
 		}))
 	};
+}
+
+function defaultTranscriptSegments(): readonly DraftTranscriptSegment[] {
+	return [
+		{
+			startOffsetSeconds: 0,
+			endOffsetSeconds: 4,
+			speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+			text: 'A draft transcript for the table.'
+		}
+	];
 }

@@ -23,7 +23,9 @@
 - `US006-T001` implementation review passed on 2026-06-12.
 - `US006-T002` completed on 2026-06-12.
 - `US006-T002` implementation review passed on 2026-06-12.
-- Recommended next step: start `US006-T003`.
+- `US006-T003` completed on 2026-06-12.
+- `US006-T003` implementation review passed on 2026-06-12.
+- Recommended next step: start `US006-T004`.
 
 ## Task Overview
 
@@ -31,7 +33,7 @@
 |---|---|---|---|---|---|
 | US006-T001 | Define draft transcript outcome and material contracts | tdd | Completed | US-005, DESIGN.md | Session Processing and Campaign Record core tests |
 | US006-T002 | Persist draft transcript materials | Database implementation focus | Completed | US006-T001 | Migration and repository integration tests |
-| US006-T003 | Store transcript outcomes from fake/local processing | Backend integration focus | Planned | US006-T001, US006-T002 | Server wiring and fake/local integration tests |
+| US006-T003 | Store transcript outcomes from fake/local processing | Backend integration focus | Completed | US006-T001, US006-T002 | Server wiring and fake/local integration tests |
 | US006-T004 | Expose draft transcript through Campaign Record reads | Backend integration focus | Planned | US006-T001, US006-T002, US006-T003 | Core, remote-driver, and access-control integration tests |
 | US006-T005 | Build member-facing draft transcript UI | svelte-5 | Planned | US006-T004, DESIGN.md | Component and browser validation |
 | US006-T006 | Add US-006 acceptance, security, and validation evidence | Validation and security evidence | Planned | US006-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
@@ -240,7 +242,7 @@ Persist Campaign Record-owned draft transcript materials with segment text and b
 
 ### US006-T003 - Store Transcript Outcomes From Fake/Local Processing
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-006
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Backend integration focus
@@ -292,6 +294,32 @@ Wire fake/local Session Processing so a successful transcription step stores a d
 
 **Risks / Assumptions:**
 - Real provider callback and chunk reconstruction details remain future implementation work behind the same core-owned outcome contract.
+
+**Implementation Result (2026-06-12):**
+- Extended fake/local Session Processing so the transcription provider can produce deterministic transcript outcomes for named-label, placeholder-label, and no-label cases.
+- Added optional fake/local runtime wiring for a Campaign Record `DraftTranscriptMaterialWriter`; successful transcription outcomes are normalized through the Campaign Record draft transcript material factory and saved before campaign-log generation proceeds.
+- Updated the default fake Campaign Record runtime to pass its material repository into fake/local Session Processing, so local accepted-upload flows retain the generated draft transcript material.
+- Kept the cross-context mapping in server-only fake/local infrastructure and avoided Campaign Record server repository imports from Session Processing core.
+- Preserved redacted fake/local diagnostics: diagnostic records carry identifiers and request metadata, not transcript text or speaker names.
+
+**Pragmatic Test-First Evidence (2026-06-12):**
+- Red: `npm run test:integration -- src/lib/server/modules/us006-processing-outcome-wiring.integration.spec.ts` failed because completing an accepted upload through fake/local processing left the session materials empty instead of storing a draft transcript.
+- Green: the same focused command passed after wiring the fake/local processing start port to save the transcription outcome through the Campaign Record draft transcript writer.
+- Review follow-up: implementation review found the first green path only proved placeholder labels; named-label, no-label, duplicate-processing, and upload-operational-record redaction checks were added as validation coverage, not claimed as initial TDD evidence.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us006-processing-outcome-wiring.integration.spec.ts` with 1 file and 4 tests covering named-label, placeholder-label, no-label, generating-campaign-log coexistence, diagnostics/upload-operational redaction, and duplicate-safe overwrite behavior.
+- Passed: `npm run test:integration -- src/lib/server/modules/us004-processing-wiring.integration.spec.ts src/lib/server/modules/us005-processing-wiring.integration.spec.ts src/lib/server/modules/us006-processing-outcome-wiring.integration.spec.ts` with 3 files and 11 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 9 unit test files, 73 tests passed; all-files coverage 88.95% statements, 78.62% branches, 85.24% functions, 88.91% lines.
+- Integration in final validation: 12 integration test files, 62 tests passed.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass.
+- Scope stayed within fake/local server processing composition, Campaign Record fake composition, and a focused PGlite integration spec.
+- Core modules, UI, route drivers, real provider adapters, queues, callbacks, and production provider configuration were not changed.
+- Transcript text and speaker labels are stored only as Campaign Record draft transcript material content; fake diagnostics and upload operational records remain redacted.
+- US-004 vocabulary-context wiring and US-005 processing-status wiring remained compatible.
 
 ### US006-T004 - Expose Draft Transcript Through Campaign Record Reads
 
