@@ -29,7 +29,9 @@
 - `US006-T004` implementation review passed on 2026-06-12.
 - `US006-T005` completed on 2026-06-12.
 - `US006-T005` implementation review passed on 2026-06-12.
-- Recommended next step: start `US006-T006`.
+- `US006-T006` completed on 2026-06-12.
+- `US006-T006` final implementation, validation, product-surface, and lifecycle review passed on 2026-06-12.
+- Recommended next step: start story-level design direction for `US-007 - Receive a Draft Campaign Log`.
 
 ## Task Overview
 
@@ -40,7 +42,7 @@
 | US006-T003 | Store transcript outcomes from fake/local processing | Backend integration focus | Completed | US006-T001, US006-T002 | Server wiring and fake/local integration tests |
 | US006-T004 | Expose draft transcript through Campaign Record reads | Backend integration focus | Completed | US006-T001, US006-T002, US006-T003 | Core, remote-driver, and access-control integration tests |
 | US006-T005 | Build member-facing draft transcript UI | svelte-5 | Completed | US006-T004, DESIGN.md | Component and browser validation |
-| US006-T006 | Add US-006 acceptance, security, and validation evidence | Validation and security evidence | Planned | US006-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| US006-T006 | Add US-006 acceptance, security, and validation evidence | Validation and security evidence | Completed | US006-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -498,7 +500,7 @@ Render draft transcript supporting material in the session workspace for invited
 
 ### US006-T006 - Add US-006 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-006
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -551,3 +553,54 @@ Complete US-006 with fresh acceptance, security, boundary, product-surface, and 
 
 **Risks / Assumptions:**
 - US-006 can complete with fake/local deterministic transcription outcomes; real Voxtral adapter validation remains gated and out of default CI until provider work is explicitly scoped.
+
+**TDD Applicability (2026-06-12):**
+- Not applicable. This task aggregated final validation/security evidence, review, and lifecycle documentation after the US-006 implementation tasks were complete; no new production behavior was added.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:unit -- src/lib/modules/session-processing/core/transcript-outcome.spec.ts src/lib/modules/campaign-record/core/transcript-material.service.spec.ts src/lib/modules/campaign-record/core/service.spec.ts` with 3 files and 22 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us006-draft-transcript-persistence.integration.spec.ts src/lib/server/modules/us006-processing-outcome-wiring.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 3 files and 15 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts` with 1 file and 6 tests.
+- Passed: no-real-provider scan `rg -n "Mistral|Voxtral|Google Speech|@mistralai|@google|fetch\\(|XMLHttpRequest|axios|ky\\(" src/lib/modules/session-processing src/lib/server/modules/session-processing src/lib/server/modules/campaign-record src/lib/modules/campaign-record/adapters/drivers/remote src/lib/components/campaign-record src/routes` returned no matches.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Passed: `npm run validate:browser`, including 2 component test files with 13 tests and 13 Playwright E2E tests.
+- Passed: focused local Playwright mobile smoke against `http://127.0.0.1:56000/campaigns/campaign-m001/sessions/session-001`, proving the draft transcript and `Speaker 1` are visible at 390px width and `documentElement.scrollWidth <= clientWidth`.
+- Coverage in final validation: 9 unit test files, 73 tests passed; all-files coverage 89.24% statements, 77.48% branches, 85.40% functions, 89.18% lines.
+- Integration in final validation: 12 integration test files, 62 tests passed.
+
+**Acceptance / Security Evidence (2026-06-12):**
+- `AC1` is covered by Session Processing transcript outcome contracts, Campaign Record draft transcript storage contracts, Drizzle/fake persistence, fake/local processing outcome wiring, member-gated reads, and member-facing transcript rendering.
+- `AC2` is covered by named-label and placeholder-label tests in core, persistence, fake/local processing wiring, remote mapping, component rendering, E2E/member route coverage, and the focused mobile smoke check for `Speaker 1`.
+- `AC3` is covered by no-label outcome tests in Session Processing and Campaign Record core, persistence, fake/local processing wiring, and the transcript UI state that renders available transcript content without broken speaker-label columns.
+- Non-member direct links and campaign listings do not expose transcript text or speaker labels; Campaign Record core tests, remote-driver tests, and Playwright coverage validate the denial/list concealment paths.
+- Remote responses and UI surfaces expose only UI-safe transcript fields: segment text, optional named or placeholder labels, label-state copy, language/update metadata, and source raw-audio reference id. They do not expose storage keys, provider payloads, prompts, unauthenticated URLs, raw audio content, provider credentials, or operational records.
+- Fake/local diagnostics and upload/processing operational records remain redacted and do not include transcript text or speaker labels.
+- Default validation remains fake/local only; real Voxtral/Mistral provider validation stays gated and out of scope for US-006.
+
+**Final Review (2026-06-12):**
+- Verdict: pass.
+- US-006 acceptance criteria have automated evidence across framework-free core contracts, Campaign Record persistence, fake/local processing wiring, remote-driver access mapping, app-owned UI components, and browser journeys.
+- Boundary checks passed; Session Processing core, Campaign Record core, server infrastructure, remote drivers, and UI components remain in their expected layers.
+- Product-surface evidence covers desktop E2E member visibility, mobile transcript rendering without horizontal overflow, named/placeholder/unavailable speaker-label states, transcribing/failed states, and campaign-log-generation coexistence copy.
+- No real provider, queue, PostHog, or external fetch path was introduced by default validation.
+- Local dev server remains intentionally running at `http://localhost:56000/` for preview.
+
+## Critical Path
+
+1. `US006-T001` defined transcript outcome and material contracts for ordered segments and best-effort speaker labels.
+2. `US006-T002` persisted Campaign Record-owned draft transcript materials.
+3. `US006-T003` wired fake/local processing to store transcript outcomes without real providers.
+4. `US006-T004` exposed structured draft transcript materials through member-gated Campaign Record reads.
+5. `US006-T005` rendered the member-facing draft transcript surface.
+6. `US006-T006` consolidated acceptance, security, product-surface, validation, review, and lifecycle evidence.
+
+## Deferred Work
+
+- Real Voxtral callback, provider-result chunk reconstruction, queue worker delivery, and provider-gated validation.
+- Draft campaign-log generation from the transcript, owned by `US-007`.
+- Transcript search, transcript correction, speaker mapping, retry controls, publication snapshots, and official record versioning.
+
+## Open Questions / Risks
+
+- None blocking for moving to `US-007`.
+- Assumption: deterministic fake/local transcript outcomes remain sufficient for US-006 default validation until real provider adapter work is explicitly scoped.

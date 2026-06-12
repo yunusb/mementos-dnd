@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+implemented
 
 ## Story
 
@@ -36,6 +36,12 @@ As an `Invited Table Member`, I want processing to produce a draft transcript wi
 ## Open Questions
 
 - None blocking.
+
+## Implementation Evidence
+
+- Completed on 2026-06-12 through `US006-T001` through `US006-T006` in [US-006 Tasks](../../../../work/M001-US-006/TASKS.md).
+- Final validation passed for transcript contracts, Campaign Record persistence, fake/local processing storage, member-gated read exposure, member-facing UI, non-member concealment, no-real-provider default behavior, import boundaries, coverage, browser checks, and build.
+- Real Voxtral callback and provider-gated validation remain deferred until explicitly scoped provider work.
 
 ## Source
 
