@@ -22,6 +22,7 @@ import type {
 } from '$lib/modules/campaign-record/core/spi';
 import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
 import type { Us001DrizzleDatabase } from '$lib/server/db/types';
+import { createFakeLocalSessionProcessingRuntime } from '$lib/server/modules/session-processing/wiring';
 
 import { FakeCampaignSessionMaterialRepository } from './infra/fake-session-material-repository';
 import { FakeMediaValidationAdapter } from './infra/media-validation-fake';
@@ -129,7 +130,8 @@ export function createFakeUs002CampaignRecordServiceApi(
 				now: clock.now
 			}),
 		mediaValidation: options.mediaValidation ?? new FakeMediaValidationAdapter(),
-		sessionProcessing: options.sessionProcessing ?? new FakeSessionProcessingStartPort(),
+		sessionProcessing:
+			options.sessionProcessing ?? createFakeLocalSessionProcessingRuntime().startPort,
 		clock,
 		ids: {
 			nextSessionAudioUploadAttemptId: options.nextUploadAttemptId ?? createSequentialUploadId(),

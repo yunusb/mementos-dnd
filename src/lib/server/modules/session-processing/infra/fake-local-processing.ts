@@ -1,0 +1,156 @@
+import type { SessionProcessingStartRequest } from '$lib/modules/campaign-record/core/spi';
+import type { SessionProcessingStartPort } from '$lib/modules/campaign-record/core/spi';
+import type { SessionProcessingServiceApi } from '$lib/modules/session-processing/core/api';
+import {
+	campaignId,
+	campaignSessionId,
+	processingAttemptId,
+	processingJobId,
+	transcriptDraftReferenceId
+} from '$lib/modules/session-processing/core/domain/value-objects';
+import type {
+	CampaignLogGenerationProviderPort,
+	CampaignLogGenerationProviderRequest,
+	TranscriptionProviderPort,
+	TranscriptionProviderRequest
+} from '$lib/modules/session-processing/core/spi';
+
+export type FakeLocalSessionProcessingDiagnosticStep = 'transcription' | 'campaign_log_generation';
+
+export interface FakeLocalSessionProcessingDiagnosticRecord {
+	step: FakeLocalSessionProcessingDiagnosticStep;
+	campaignId: string;
+	sessionId: string;
+	jobId: string;
+	attemptId: string;
+	attemptKind: 'initial' | 'retry';
+	primaryLanguage: string;
+	preferredVocabularyTermCount: number;
+	rawAudioReferenceId?: string;
+	transcriptReferenceId?: string;
+}
+
+export class FakeLocalTranscriptionProviderAdapter implements TranscriptionProviderPort {
+	readonly requests: TranscriptionProviderRequest[] = [];
+
+	constructor(private readonly diagnosticRecords: FakeLocalSessionProcessingDiagnosticRecord[]) {}
+
+	async startTranscription(request: TranscriptionProviderRequest): Promise<void> {
+		this.requests.push(cloneTranscriptionRequest(request));
+		this.diagnosticRecords.push({
+			step: 'transcription',
+			campaignId: String(request.campaignId),
+			sessionId: String(request.sessionId),
+			jobId: String(request.jobId),
+			attemptId: String(request.attemptId),
+			attemptKind: request.attemptKind,
+			primaryLanguage: request.vocabularyContext.primaryLanguage,
+			preferredVocabularyTermCount: request.vocabularyContext.preferredVocabulary.length,
+			rawAudioReferenceId: request.rawAudio.referenceId
+		});
+	}
+}
+
+export class FakeLocalCampaignLogGenerationProviderAdapter implements CampaignLogGenerationProviderPort {
+	readonly requests: CampaignLogGenerationProviderRequest[] = [];
+
+	constructor(private readonly diagnosticRecords: FakeLocalSessionProcessingDiagnosticRecord[]) {}
+
+	async generateCampaignLog(request: CampaignLogGenerationProviderRequest): Promise<void> {
+		this.requests.push(cloneCampaignLogGenerationRequest(request));
+		this.diagnosticRecords.push({
+			step: 'campaign_log_generation',
+			campaignId: String(request.campaignId),
+			sessionId: String(request.sessionId),
+			jobId: String(request.jobId),
+			attemptId: String(request.attemptId),
+			attemptKind: request.attemptKind,
+			primaryLanguage: request.vocabularyContext.primaryLanguage,
+			preferredVocabularyTermCount: request.vocabularyContext.preferredVocabulary.length,
+			transcriptReferenceId: String(request.transcript.transcriptReferenceId)
+		});
+	}
+}
+
+export class FakeLocalSessionProcessingStartPort implements SessionProcessingStartPort {
+	constructor(private readonly sessionProcessing: SessionProcessingServiceApi) {}
+
+	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
+		const jobId = processingJobId(`processing-job-${String(request.upload.uploadAttemptId)}`);
+
+		const transcriptionResult = await this.sessionProcessing.runTranscriptionStep({
+			jobId,
+			attemptId: processingAttemptId(
+				`processing-attempt-${String(request.upload.uploadAttemptId)}-transcription`
+			),
+			campaignId: campaignId(String(request.upload.campaignId)),
+			sessionId: campaignSessionId(String(request.upload.sessionId)),
+			rawAudio: {
+				referenceId: request.upload.rawAudio.referenceId,
+				storageKey: request.upload.rawAudio.storageKey,
+				fileName: request.upload.rawAudio.fileName,
+				contentType: request.upload.rawAudio.contentType,
+				sizeBytes: request.upload.rawAudio.sizeBytes,
+				durationSeconds: request.upload.rawAudio.durationSeconds
+			},
+			vocabularyContext: request.vocabularyContext
+		});
+		if (!transcriptionResult.ok) {
+			throw new Error(
+				`Fake local Session Processing ${transcriptionResult.step} provider unavailable`
+			);
+		}
+
+		const campaignLogResult = await this.sessionProcessing.runCampaignLogGenerationStep({
+			jobId,
+			attemptId: processingAttemptId(
+				`processing-attempt-${String(request.upload.uploadAttemptId)}-campaign-log-generation`
+			),
+			campaignId: campaignId(String(request.upload.campaignId)),
+			sessionId: campaignSessionId(String(request.upload.sessionId)),
+			transcript: {
+				transcriptReferenceId: transcriptDraftReferenceId(
+					`transcript-draft-${String(request.upload.uploadAttemptId)}`
+				),
+				language: request.vocabularyContext.primaryLanguage
+			},
+			vocabularyContext: request.vocabularyContext
+		});
+		if (!campaignLogResult.ok) {
+			throw new Error(
+				`Fake local Session Processing ${campaignLogResult.step} provider unavailable`
+			);
+		}
+	}
+}
+
+function cloneTranscriptionRequest(
+	request: TranscriptionProviderRequest
+): TranscriptionProviderRequest {
+	return {
+		...request,
+		rawAudio: { ...request.rawAudio },
+		vocabularyContext: cloneVocabularyContext(request)
+	};
+}
+
+function cloneCampaignLogGenerationRequest(
+	request: CampaignLogGenerationProviderRequest
+): CampaignLogGenerationProviderRequest {
+	return {
+		...request,
+		transcript: { ...request.transcript },
+		vocabularyContext: cloneVocabularyContext(request)
+	};
+}
+
+function cloneVocabularyContext(
+	request: TranscriptionProviderRequest | CampaignLogGenerationProviderRequest
+) {
+	return {
+		primaryLanguage: request.vocabularyContext.primaryLanguage,
+		preferredVocabulary: request.vocabularyContext.preferredVocabulary.map((term) => ({
+			text: term.text
+		}))
+	};
+}

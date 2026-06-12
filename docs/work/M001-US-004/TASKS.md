@@ -21,7 +21,8 @@
 - Verdict: pass.
 - `US004-T001` completed on 2026-06-12.
 - `US004-T002` completed on 2026-06-12.
-- Recommended next step: start `US004-T003` by wiring fake/local vocabulary-context processing requests.
+- `US004-T003` completed on 2026-06-12.
+- Recommended next step: start `US004-T004` final acceptance, boundary, and redaction validation.
 
 ## Task Overview
 
@@ -29,7 +30,7 @@
 |---|---|---|---|---|---|
 | US004-T001 | Define Session Processing vocabulary-context contracts | tdd | Completed | US-003 | Core/application tests |
 | US004-T002 | Supply saved hints when Campaign Record starts processing | tdd | Completed | US004-T001 | Campaign Record core tests |
-| US004-T003 | Wire fake/local vocabulary-context processing requests | Backend integration focus | Planned | US004-T001, US004-T002 | Server wiring and adapter integration tests |
+| US004-T003 | Wire fake/local vocabulary-context processing requests | Backend integration focus | Completed | US004-T001, US004-T002 | Server wiring and adapter integration tests |
 | US004-T004 | Add US-004 acceptance, boundary, and redaction validation | Validation and security evidence | Planned | US004-T003 | Coverage, integration, import-boundary, build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -238,7 +239,7 @@ When a session audio upload is accepted, Campaign Record reads saved campaign vo
 
 ### US004-T003 - Wire Fake/Local Vocabulary-Context Processing Requests
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-004
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Backend integration focus
@@ -289,6 +290,35 @@ Wire fake/local processing adapters so integration tests and local development c
 
 **Risks / Assumptions:**
 - Durable processing-job persistence may be planned by US-005; this task should not preempt that story unless the minimal fake/local seam requires a small test-only recorder.
+
+**Implementation Result (2026-06-12):**
+- Added a server-only fake/local Session Processing runtime with transcription and campaign-log generation provider recorders.
+- Added a fake/local Campaign Record processing-start adapter that maps accepted upload start requests into Session Processing transcription and campaign-log generation steps with the supplied vocabulary context.
+- Updated default fake/local Campaign Record wiring so local upload completion uses the fake/local Session Processing runtime unless a test injects another processing-start port.
+- Added Drizzle-backed integration coverage proving persisted campaign vocabulary hints reach fake transcription and campaign-log generation requests after accepted upload completion.
+- Added integration coverage proving no-hints campaigns still record processing requests with empty context, and denied or rejected upload paths do not record processing requests.
+- Fake/local diagnostic records include IDs, step, attempt kind, primary language, and preferred vocabulary term count, but not vocabulary hint text.
+
+**TDD Evidence (2026-06-12):**
+- Red: `npm run test:integration -- src/lib/server/modules/us004-processing-wiring.integration.spec.ts` failed because `$lib/server/modules/session-processing/wiring` did not exist.
+- Green: after adding the fake/local Session Processing runtime and Campaign Record start adapter, the focused integration spec passed with 3 tests.
+- Test correction: the first green attempt exposed missing fixture fields (`partCount`, then `uploadLimitExempt`) in the new integration spec; those were corrected to match existing upload contracts.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us004-processing-wiring.integration.spec.ts` with 3 tests.
+- Passed: `npm run check`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:integration` with 8 files and 46 tests.
+- Failed then fixed: `npm run validate` initially failed on Prettier formatting for the three new US-004 files.
+- Passed: `npm run validate` after formatting. The full path included typecheck, lint, import-boundary checks, coverage, integration tests, and build. Coverage summary: 87.5% statements, 75.98% branches, 83.33% functions, 87.5% lines.
+
+**Implementation Review (2026-06-12):**
+- Verdict: Pass.
+- Scope: changes stayed within server-only fake/local Session Processing wiring, Campaign Record fake/local composition, and US-004 integration tests. No real queue, real provider, durable processing-job persistence, remote function, schema, migration, browser UI, or retry UI behavior was added.
+- Boundaries: Session Processing core remains framework-free; concrete fake adapters live under `$lib/server/modules/session-processing/**`; Campaign Record continues to cross the context boundary through the explicit processing-start port.
+- Privacy: fake provider request arrays are test-only inspection surfaces; diagnostic records avoid vocabulary hint text, raw audio content, transcript content, campaign-log content, prompts, provider payloads, and provider responses.
+- Product surface: not applicable because `US004-T003` has no user-facing UI changes.
+- Residual risk: fake campaign-log generation uses a synthetic transcript reference immediately after fake transcription; durable processing orchestration and real sequencing remain deferred to later processing stories.
 
 ### US004-T004 - Add US-004 Acceptance, Boundary, and Redaction Validation
 
