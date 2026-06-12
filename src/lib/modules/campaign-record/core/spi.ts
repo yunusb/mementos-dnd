@@ -22,6 +22,7 @@ import type {
 	SessionAudioUploadAttemptId
 } from './domain/value-objects';
 import type { CampaignRecordAccessDeniedReason } from './results';
+import type { VocabularyContext } from '../../session-processing/core/api';
 
 export interface CampaignSessionReadAuthorization {
 	person: AuthenticatedPerson | null;
@@ -227,8 +228,13 @@ export interface AcceptedUploadCounter {
 	countAcceptedUploads(lookup: AcceptedUploadCountLookup): Promise<number>;
 }
 
+export interface SessionProcessingStartRequest {
+	upload: UploadedSessionAudioUpload;
+	vocabularyContext: VocabularyContext;
+}
+
 export interface SessionProcessingStartPort {
-	startProcessing(upload: UploadedSessionAudioUpload): Promise<void>;
+	startProcessing(request: SessionProcessingStartRequest): Promise<void>;
 }
 
 export interface ClockPort {

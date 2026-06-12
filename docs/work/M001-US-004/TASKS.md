@@ -20,14 +20,15 @@
 - Task breakdown reviewed on 2026-06-12.
 - Verdict: pass.
 - `US004-T001` completed on 2026-06-12.
-- Recommended next step: start `US004-T002` with TDD.
+- `US004-T002` completed on 2026-06-12.
+- Recommended next step: start `US004-T003` by wiring fake/local vocabulary-context processing requests.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US004-T001 | Define Session Processing vocabulary-context contracts | tdd | Completed | US-003 | Core/application tests |
-| US004-T002 | Supply saved hints when Campaign Record starts processing | tdd | Planned | US004-T001 | Campaign Record core tests |
+| US004-T002 | Supply saved hints when Campaign Record starts processing | tdd | Completed | US004-T001 | Campaign Record core tests |
 | US004-T003 | Wire fake/local vocabulary-context processing requests | Backend integration focus | Planned | US004-T001, US004-T002 | Server wiring and adapter integration tests |
 | US004-T004 | Add US-004 acceptance, boundary, and redaction validation | Validation and security evidence | Planned | US004-T003 | Coverage, integration, import-boundary, build validation |
 
@@ -153,7 +154,7 @@ Create framework-free Session Processing contracts for carrying preferred vocabu
 
 ### US004-T002 - Supply Saved Hints When Campaign Record Starts Processing
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-004
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -207,6 +208,33 @@ When a session audio upload is accepted, Campaign Record reads saved campaign vo
 
 **Risks / Assumptions:**
 - The US-004 story accepts that a later product or architecture decision may choose latest hints, snapshot at processing start, or snapshot at retry start. This task should not silently settle that larger policy beyond what accepted upload start needs.
+
+**Implementation Result (2026-06-12):**
+- Extended the Campaign Record outbound `SessionProcessingStartPort` so accepted uploads are passed as a framework-free start request containing the uploaded raw-audio reference and `VocabularyContext`.
+- Campaign Record now reads saved campaign-level vocabulary hints during accepted upload completion and maps hint text into ordered preferred vocabulary terms.
+- Accepted uploads with no saved hints still start processing with French-first empty preferred vocabulary context.
+- Denied and invalid upload paths do not read private vocabulary hints and do not call the processing-start boundary.
+- Updated fake processing-start ports and existing upload integration fakes to record the new request shape.
+
+**TDD Evidence (2026-06-12):**
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/upload.service.spec.ts` failed because accepted upload completion still called `startProcessing` with only the uploaded object and did not read saved vocabulary hints.
+- Green: after adding the Campaign Record vocabulary-context mapping and start-request shape, `npm run test:unit -- src/lib/modules/campaign-record/core/upload.service.spec.ts` passed.
+- Refactor/regression: added a denied/invalid-path regression proving private hints are not read when processing will not start.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/upload.service.spec.ts` with 21 tests.
+- Passed: `npm run check`.
+- Passed: `npm run test:integration` with 7 files and 43 tests.
+- Passed: `npm run check:boundaries`.
+- Failed then fixed: `npm run validate` initially failed on an unused type import in `upload.service.spec.ts`.
+- Passed: `npm run validate` after removing the unused import. The full path included typecheck, lint, import-boundary checks, coverage, integration tests, and build. Coverage summary: 87.5% statements, 75.98% branches, 83.33% functions, 87.5% lines.
+
+**Implementation Review (2026-06-12):**
+- Verdict: Pass.
+- Scope: changes stayed within Campaign Record core upload behavior, the outbound Session Processing start SPI, fake/server wiring types, existing upload integration fakes, and lifecycle docs. No provider adapter, queue, persistence schema, remote function, UI, or retry orchestration behavior was added.
+- Boundaries: Campaign Record owns saved vocabulary hints and passes framework-free context through the explicit Session Processing start boundary; no SvelteKit, Drizzle, Cloudflare, provider SDK, `$lib/server/**`, or UI imports were added to core.
+- Privacy: denied and invalid paths avoid unnecessary private hint reads; no raw audio, transcript, campaign-log, prompt, or provider payload content is logged or exposed.
+- Product surface: not applicable because `US004-T002` has no user-facing UI changes.
 
 ### US004-T003 - Wire Fake/Local Vocabulary-Context Processing Requests
 

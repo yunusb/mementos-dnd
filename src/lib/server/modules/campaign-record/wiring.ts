@@ -8,7 +8,6 @@ import {
 	type CampaignVocabularyHintId,
 	type SessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
-import type { UploadedSessionAudioUpload } from '$lib/modules/campaign-record/core/domain/entities';
 import type {
 	CampaignVocabularyHintRepository,
 	CampaignRecordObservabilityPort,
@@ -17,6 +16,7 @@ import type {
 	MediaValidationPort,
 	MultipartObjectStoragePort,
 	SessionAudioUploadRepository,
+	SessionProcessingStartRequest,
 	SessionProcessingStartPort,
 	AcceptedUploadCounter
 } from '$lib/modules/campaign-record/core/spi';
@@ -91,10 +91,10 @@ export function createFakeUs001CampaignRecordServiceApi(
 }
 
 export class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
-	readonly starts: UploadedSessionAudioUpload[] = [];
+	readonly starts: SessionProcessingStartRequest[] = [];
 
-	async startProcessing(upload: UploadedSessionAudioUpload): Promise<void> {
-		this.starts.push(upload);
+	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
+		this.starts.push(request);
 	}
 }
 

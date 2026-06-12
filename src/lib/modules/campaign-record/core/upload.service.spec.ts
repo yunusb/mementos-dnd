@@ -4,8 +4,8 @@ import {
 	authenticatedPerson,
 	type CampaignRecordUploadActor,
 	type CampaignSessionSummary,
-	type SessionAudioUploadState,
-	type UploadedSessionAudioUpload
+	type CampaignVocabularyHint,
+	type SessionAudioUploadState
 } from './domain/entities';
 import {
 	authenticatedPersonId,
@@ -29,8 +29,11 @@ import type {
 	MultipartObjectStoragePort,
 	MultipartUploadCompletion,
 	MultipartUploadInitiation,
+	CampaignVocabularyHintsLookup,
+	CampaignVocabularyHintRepository,
 	SessionAudioUploadRepository,
 	SessionProcessingStartPort,
+	SessionProcessingStartRequest,
 	UploadAttemptLookup,
 	VisibleCampaignSessionsAuthorization
 } from './spi';
@@ -165,11 +168,32 @@ class FakeAcceptedUploadCounter implements AcceptedUploadCounter {
 	}
 }
 
-class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
-	readonly starts: UploadedSessionAudioUpload[] = [];
+class FakeCampaignVocabularyHintRepository implements CampaignVocabularyHintRepository {
+	readonly listLookups: CampaignVocabularyHintsLookup[] = [];
 
-	async startProcessing(upload: UploadedSessionAudioUpload): Promise<void> {
-		this.starts.push(upload);
+	constructor(private readonly hints: readonly CampaignVocabularyHint[] = []) {}
+
+	async listCampaignVocabularyHints(
+		lookup: CampaignVocabularyHintsLookup
+	): Promise<CampaignVocabularyHint[]> {
+		this.listLookups.push(lookup);
+		return this.hints.filter((hint) => hint.campaignId === lookup.campaignId);
+	}
+
+	async getCampaignVocabularyHint(): Promise<CampaignVocabularyHint | null> {
+		return null;
+	}
+
+	async saveCampaignVocabularyHint(): Promise<void> {}
+
+	async deleteCampaignVocabularyHint(): Promise<void> {}
+}
+
+class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
+	readonly starts: SessionProcessingStartRequest[] = [];
+
+	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
+		this.starts.push(request);
 	}
 }
 
@@ -241,7 +265,15 @@ describe('Campaign Record upload core', () => {
 			}
 		});
 		expect(uploads.acceptedUploads).toHaveLength(1);
-		expect(processing.starts).toStrictEqual([completed.upload]);
+		expect(processing.starts).toStrictEqual([
+			{
+				upload: completed.upload,
+				vocabularyContext: {
+					primaryLanguage: 'fr',
+					preferredVocabulary: []
+				}
+			}
+		]);
 		expect(JSON.stringify(completed)).not.toContain('url');
 		expect(JSON.stringify(completed)).not.toContain('downloadUrl');
 
@@ -315,6 +347,67 @@ describe('Campaign Record upload core', () => {
 			denialBehavior: 'conceal_resource'
 		});
 		expect(storage.completions).toStrictEqual([]);
+	});
+
+	it('does not read saved vocabulary hints when upload is denied or invalid', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const deniedHints = new FakeCampaignVocabularyHintRepository([
+			existingHint(ids, 'vocabulary-hint-denied', 'Secret Name')
+		]);
+		const deniedProcessing = new FakeSessionProcessingStartPort();
+		const deniedService = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordUploadAccessPort({
+				allowed: false,
+				reason: 'not_campaign_member',
+				denialBehavior: 'conceal_resource'
+			}),
+			sessionMaterials: emptySessionMaterialReader,
+			publishedRecords: emptyLatestPublishedSessionRecordReader,
+			uploads: new FakeSessionAudioUploadRepository(),
+			vocabularyHints: deniedHints,
+			objectStorage: new FakeMultipartObjectStoragePort(),
+			mediaValidation: new FakeMediaValidationPort(),
+			acceptedUploads: new FakeAcceptedUploadCounter(),
+			sessionProcessing: deniedProcessing,
+			clock: fixedClock,
+			ids: {
+				nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-attempt-denied'),
+				nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unused')
+			}
+		});
+
+		await deniedService.completeSessionAudioUpload({
+			actor: standardActor(ids.nonMemberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId,
+			uploadAttemptId: sessionAudioUploadAttemptId('upload-attempt-existing'),
+			completedParts: completeParts(3)
+		});
+
+		expect(deniedHints.listLookups).toStrictEqual([]);
+		expect(deniedProcessing.starts).toStrictEqual([]);
+
+		const invalidHints = new FakeCampaignVocabularyHintRepository([
+			existingHint(ids, 'vocabulary-hint-invalid', 'Secret Name')
+		]);
+		const invalidProcessing = new FakeSessionProcessingStartPort();
+		const invalidService = uploadService({
+			ids,
+			hints: invalidHints,
+			processing: invalidProcessing
+		});
+
+		await invalidService.initiateSessionAudioUpload({
+			actor: standardActor(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId,
+			file: { ...acceptedFile(), fileName: 'session.wav', contentType: 'audio/wav' }
+		});
+
+		expect(invalidHints.listLookups).toStrictEqual([]);
+		expect(invalidProcessing.starts).toStrictEqual([]);
 	});
 
 	it('defaults to deny upload safely when upload authorization is not wired', async () => {
@@ -615,6 +708,42 @@ describe('Campaign Record upload core', () => {
 		expect(result).toMatchObject({ ok: true, upload: { state: 'uploaded' } });
 		expect(processing.starts).toHaveLength(1);
 	});
+
+	it('supplies saved campaign vocabulary hints when processing starts after an accepted upload', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const hints = new FakeCampaignVocabularyHintRepository([
+			existingHint(ids, 'vocabulary-hint-001', 'Barovie'),
+			existingHint(ids, 'vocabulary-hint-002', 'Strahd von Zarovich')
+		]);
+		const processing = new FakeSessionProcessingStartPort();
+		const service = uploadService({ ids, hints, processing });
+		const initiated = await mustInitiate(service, ids);
+
+		const completed = await service.completeSessionAudioUpload({
+			actor: standardActor(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId,
+			uploadAttemptId: initiated.upload.uploadAttemptId,
+			completedParts: completeParts(3)
+		});
+
+		expect(completed.ok).toBe(true);
+		if (!completed.ok) {
+			return;
+		}
+		expect(hints.listLookups).toStrictEqual([{ campaignId: ids.campaignId }]);
+		expect(processing.starts).toStrictEqual([
+			{
+				upload: completed.upload,
+				vocabularyContext: {
+					primaryLanguage: 'fr',
+					preferredVocabulary: [{ text: 'Barovie' }, { text: 'Strahd von Zarovich' }]
+				}
+			}
+		]);
+	});
 });
 
 function uploadService(input: {
@@ -623,6 +752,7 @@ function uploadService(input: {
 	storage?: FakeMultipartObjectStoragePort;
 	mediaValidation?: FakeMediaValidationPort;
 	acceptedUploads?: FakeAcceptedUploadCounter;
+	hints?: FakeCampaignVocabularyHintRepository;
 	processing?: FakeSessionProcessingStartPort;
 }) {
 	return createCampaignRecordServiceApi({
@@ -630,6 +760,7 @@ function uploadService(input: {
 		sessionMaterials: emptySessionMaterialReader,
 		publishedRecords: emptyLatestPublishedSessionRecordReader,
 		uploads: input.uploads ?? new FakeSessionAudioUploadRepository(),
+		vocabularyHints: input.hints ?? new FakeCampaignVocabularyHintRepository(),
 		objectStorage: input.storage ?? new FakeMultipartObjectStoragePort(),
 		mediaValidation: input.mediaValidation ?? new FakeMediaValidationPort(),
 		acceptedUploads: input.acceptedUploads ?? new FakeAcceptedUploadCounter(),
@@ -705,6 +836,22 @@ function exemptActor(
 	return {
 		person: authenticatedPerson(personId),
 		uploadLimitExempt: true
+	};
+}
+
+function existingHint(
+	ids: ReturnType<typeof testIds>,
+	hintId: string,
+	text: string
+): CampaignVocabularyHint {
+	return {
+		hintId: campaignVocabularyHintId(hintId),
+		campaignId: ids.campaignId,
+		text,
+		createdBy: ids.memberId,
+		createdAt: fixedClock.now(),
+		updatedBy: ids.memberId,
+		updatedAt: fixedClock.now()
 	};
 }
 

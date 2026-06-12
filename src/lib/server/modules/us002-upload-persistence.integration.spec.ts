@@ -8,8 +8,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import {
 	authenticatedPerson,
 	type CampaignRecordUploadActor,
-	type CampaignSessionSummary,
-	type UploadedSessionAudioUpload
+	type CampaignSessionSummary
 } from '$lib/modules/campaign-record/core/domain/entities';
 import {
 	authenticatedPersonId,
@@ -31,6 +30,7 @@ import {
 	type MultipartObjectStoragePort,
 	type MultipartUploadCompletion,
 	type MultipartUploadInitiation,
+	type SessionProcessingStartRequest,
 	type SessionProcessingStartPort,
 	type VisibleCampaignSessionsAuthorization
 } from '$lib/modules/campaign-record/core/spi';
@@ -515,10 +515,10 @@ class FakeMediaValidationPort implements MediaValidationPort {
 }
 
 class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
-	readonly starts: UploadedSessionAudioUpload[] = [];
+	readonly starts: SessionProcessingStartRequest[] = [];
 
-	async startProcessing(upload: UploadedSessionAudioUpload): Promise<void> {
-		this.starts.push(upload);
+	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
+		this.starts.push(request);
 	}
 }
 

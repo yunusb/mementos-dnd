@@ -74,6 +74,7 @@ import type {
 const maxAudioFileSizeBytes = 1_073_741_824;
 const maxAudioDurationSeconds = 21_600;
 const maxAcceptedUploadsPerUserPerCampaign = 3;
+const defaultProcessingPrimaryLanguage = 'fr';
 
 export function createCampaignRecordServiceApi(
 	spi: CampaignRecordSpi = denyAllCampaignRecordSpi
@@ -383,7 +384,10 @@ async function completeSessionAudioUpload(
 	};
 
 	await uploadRepository(spi).markUploadAccepted(upload);
-	await (spi.sessionProcessing ?? noopSessionProcessingStartPort).startProcessing(upload);
+	await (spi.sessionProcessing ?? noopSessionProcessingStartPort).startProcessing({
+		upload,
+		vocabularyContext: await processingVocabularyContext(spi, upload.campaignId)
+	});
 
 	return {
 		ok: true,
@@ -770,6 +774,20 @@ function uploadRepository(spi: CampaignRecordSpi): SessionAudioUploadRepository 
 
 function vocabularyHintRepository(spi: CampaignRecordSpi): CampaignVocabularyHintRepository {
 	return spi.vocabularyHints ?? emptyCampaignVocabularyHintRepository;
+}
+
+async function processingVocabularyContext(
+	spi: CampaignRecordSpi,
+	campaignId: CampaignVocabularyHint['campaignId']
+) {
+	const hints = await vocabularyHintRepository(spi).listCampaignVocabularyHints({
+		campaignId
+	});
+
+	return {
+		primaryLanguage: defaultProcessingPrimaryLanguage,
+		preferredVocabulary: hints.map((hint) => ({ text: hint.text }))
+	};
 }
 
 function objectStorage(spi: CampaignRecordSpi): MultipartObjectStoragePort {

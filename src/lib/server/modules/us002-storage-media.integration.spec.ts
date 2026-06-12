@@ -4,8 +4,7 @@ import {
 	authenticatedPerson,
 	type CampaignRecordUploadActor,
 	type CampaignSessionSummary,
-	type SessionAudioUploadState,
-	type UploadedSessionAudioUpload
+	type SessionAudioUploadState
 } from '$lib/modules/campaign-record/core/domain/entities';
 import {
 	authenticatedPersonId,
@@ -21,6 +20,7 @@ import {
 	type CampaignRecordAccessDecision,
 	type CampaignRecordAccessPort,
 	type CompletedUploadPart,
+	type SessionProcessingStartRequest,
 	type SessionProcessingStartPort,
 	type UploadAttemptLookup,
 	type VisibleCampaignSessionsAuthorization
@@ -363,10 +363,10 @@ class FakeCampaignRecordUploadAccessPort implements CampaignRecordAccessPort {
 }
 
 class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
-	readonly starts: UploadedSessionAudioUpload[] = [];
+	readonly starts: SessionProcessingStartRequest[] = [];
 
-	async startProcessing(upload: UploadedSessionAudioUpload): Promise<void> {
-		this.starts.push(upload);
+	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
+		this.starts.push(request);
 	}
 }
 
