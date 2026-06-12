@@ -22,7 +22,8 @@
 - `US004-T001` completed on 2026-06-12.
 - `US004-T002` completed on 2026-06-12.
 - `US004-T003` completed on 2026-06-12.
-- Recommended next step: start `US004-T004` final acceptance, boundary, and redaction validation.
+- `US004-T004` completed on 2026-06-12.
+- Recommended next step: run `task-breakdown` for `US-005`.
 
 ## Task Overview
 
@@ -31,7 +32,7 @@
 | US004-T001 | Define Session Processing vocabulary-context contracts | tdd | Completed | US-003 | Core/application tests |
 | US004-T002 | Supply saved hints when Campaign Record starts processing | tdd | Completed | US004-T001 | Campaign Record core tests |
 | US004-T003 | Wire fake/local vocabulary-context processing requests | Backend integration focus | Completed | US004-T001, US004-T002 | Server wiring and adapter integration tests |
-| US004-T004 | Add US-004 acceptance, boundary, and redaction validation | Validation and security evidence | Planned | US004-T003 | Coverage, integration, import-boundary, build validation |
+| US004-T004 | Add US-004 acceptance, boundary, and redaction validation | Validation and security evidence | Completed | US004-T003 | Coverage, integration, import-boundary, build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -322,7 +323,7 @@ Wire fake/local processing adapters so integration tests and local development c
 
 ### US004-T004 - Add US-004 Acceptance, Boundary, and Redaction Validation
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-004
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -371,6 +372,32 @@ Prove US-004 acceptance criteria and preserve validation evidence before moving 
 
 **Risks / Assumptions:**
 - If implementation discovers that retry vocabulary context cannot be planned without US-008 retry orchestration, record the gap explicitly and keep US-004 acceptance limited to context compatibility rather than full retry execution.
+
+**Implementation Result (2026-06-12):**
+- No production code changes were needed for the final evidence task.
+- Existing `US004-T001` unit tests provide automated evidence that preferred vocabulary context reaches transcription, campaign-log generation, empty-context processing, and retry-shaped processing requests.
+- Existing `US004-T002` unit tests provide automated evidence that Campaign Record supplies saved hints only when accepted upload processing starts and avoids private hint reads for denied or invalid paths.
+- Existing `US004-T003` integration tests provide automated evidence that persisted saved hints and empty contexts reach fake/local transcription and campaign-log generation requests without real providers.
+- US-004 is complete; processing status, durable job persistence, transcript production, campaign-log production, and retry execution remain deferred to later M001 stories.
+
+**TDD Evidence (2026-06-12):**
+- Not applicable: `US004-T004` aggregated acceptance, boundary, redaction, no-provider, and validation evidence without adding production behavior.
+- No additional behavior tests were required because the `US004-T001` through `US004-T003` automated tests already cover AC1, AC2, and AC3.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:unit -- src/lib/modules/session-processing/core/service.spec.ts src/lib/modules/campaign-record/core/upload.service.spec.ts` with 2 files and 25 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us004-processing-wiring.integration.spec.ts` with 3 tests.
+- Passed: `npm run check:boundaries`.
+- Manual only: no-real-provider scan `rg -n "@mistralai|cloudflare:|PostHog|posthog|Voxtral|Mistral|fetch\\(" src/lib/modules/session-processing src/lib/server/modules/session-processing src/lib/server/modules/us004-processing-wiring.integration.spec.ts` returned no matches.
+- Passed: `npm run validate`. The full path included typecheck, lint, import-boundary checks, coverage, integration tests, and build. Coverage summary: 87.5% statements, 75.98% branches, 83.33% functions, 87.5% lines.
+
+**Implementation Review (2026-06-12):**
+- Verdict: Pass.
+- Traceability: AC1 is covered by Session Processing transcription request tests, Campaign Record accepted-upload hint supply tests, and fake/local persisted-hint wiring tests. AC2 is covered by Session Processing campaign-log generation request tests and fake/local persisted-hint wiring tests. AC3 is covered by empty-context Session Processing tests and no-hints fake/local integration tests.
+- Boundaries: `npm run check:boundaries` passed; provider-facing requests use core-owned SPIs and fake/local server adapters, not provider SDK payloads.
+- Redaction/no-provider review: fake/local diagnostic records exclude vocabulary hint text and content-bearing materials; the provider scan found no real-provider imports or calls in the US-004 processing paths reviewed.
+- Product surface: not applicable because US-004 added no user-facing UI changes.
+- Cleanup: no dev server or watch process was started; generated build/coverage artifacts remain in ignored paths.
 
 ## Critical Path
 

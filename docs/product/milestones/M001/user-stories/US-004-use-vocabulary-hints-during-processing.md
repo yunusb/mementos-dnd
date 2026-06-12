@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+implemented
 
 ## Story
 
@@ -33,6 +33,11 @@ As an `Invited Table Member`, I want saved vocabulary hints to be used during tr
 ## Open Questions
 
 - Non-blocking: A later product/architecture decision may choose latest hints, snapshot at processing start, or snapshot at retry start. M001 only requires that saved hints can be supplied to processing.
+
+## Implementation Status
+
+- Current task status: `US004-T001` through `US004-T004` completed.
+- Validation status: acceptance, no-hints, retry-shaped context compatibility, fake/local provider-boundary, import-boundary, no-real-provider, and redaction evidence is recorded in the task plan.
 
 ## Source
 
