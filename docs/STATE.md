@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-005
-active_task: US005-T002
+active_task: US005-T003
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-12
 
 ## Current Focus
 
-US-001, US-002, US-003, and US-004 are implemented. The current lifecycle focus is implementing `US005-T002`, which persists durable Session Processing status and redacted operational records.
+US-001, US-002, US-003, and US-004 are implemented. The current lifecycle focus is implementing `US005-T003`, which wires fake/local processing status transitions.
 
 ## Stable Product Direction
 
@@ -62,6 +62,7 @@ US-001, US-002, US-003, and US-004 are implemented. The current lifecycle focus 
 - US-005 story design is ready in `docs/work/M001-US-005/DESIGN.md`.
 - US-005 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-005/TASKS.md` with six planned Tasks covering Session Processing status contracts, durable persistence, fake/local status transitions, Campaign Record read exposure, member-facing UI, and final acceptance/security validation.
 - `US005-T001` is complete. Session Processing now exposes framework-free status lifecycle contracts for `transcribing`, `generating_campaign_log`, `ready_for_review`, and `failed`, with failed-step vocabulary, status inspection, status repository and clock SPIs, idempotent duplicate/terminal transition behavior, TDD evidence, implementation review, import-boundary checks, coverage, integration validation, and full `npm run validate` passing.
+- `US005-T002` is complete. Session Processing now has owned Drizzle/Postgres tables and migration for processing jobs and redacted operational records, mapper functions, Drizzle and fake/local `ProcessingStatusRepository` adapters, pragmatic test-first persistence evidence, implementation review, import-boundary checks, focused PGlite integration coverage, and full `npm run validate` passing.
 - US-001 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-001/TASKS.md` with seven Tasks from workspace bootstrap through acceptance/security/observability validation, using explicit unit/application, integration, component/UI, and Playwright E2E validation layers.
 - `US001-T001` is complete. The repository now has the Svelte 5/SvelteKit Cloudflare scaffold, Tailwind v4, shadcn-svelte initialized under `$lib/components/ui/**`, initial context module skeletons for `Campaign Record` and `Membership and Access`, server wiring/infra placeholders, fake/local adapter conventions, validation scripts, and dependency-cruiser/ESLint import-boundary guards.
 - `US001-T002` is complete. `Membership and Access` now exposes a framework-free service API for campaign material authorization and visible session filtering, core-owned identity/campaign/material decision types, a campaign membership lookup SPI, default-deny policy behavior, and unit tests with fake membership readers.
@@ -96,7 +97,7 @@ US-001, US-002, US-003, and US-004 are implemented. The current lifecycle focus 
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001, US-002, US-003, and US-004 task sets are complete. `US005-T001` is complete, and `US005-T002` is the active implementation Task.
+- Product/domain architecture and concrete technical direction are stable. The US-001, US-002, US-003, and US-004 task sets are complete. `US005-T001` and `US005-T002` are complete, and `US005-T003` is the active implementation Task.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -109,8 +110,8 @@ US-001, US-002, US-003, and US-004 are implemented. The current lifecycle focus 
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before starting `US005-T002`.
+- None blocking before starting `US005-T003`.
 
 ## Next Action
 
-Start `US005-T002` with pragmatic test-first persistence work for Session Processing-owned processing status and redacted operational records.
+Start `US005-T003` by wiring fake/local processing status transitions through the Session Processing service and persistence repository.

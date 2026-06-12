@@ -22,15 +22,16 @@
 - Task breakdown reviewed on 2026-06-12.
 - Verdict: pass after correcting dependency and final-validation ownership wording.
 - `US005-T001` completed on 2026-06-12.
+- `US005-T002` completed on 2026-06-12.
 - Implementation review passed on 2026-06-12.
-- Recommended next step: start `US005-T002` with pragmatic test-first persistence work.
+- Recommended next step: start `US005-T003` with backend integration work.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US005-T001 | Define Session Processing status core contracts and lifecycle | tdd | Completed | US-004 | Session Processing core tests |
-| US005-T002 | Persist durable processing status and redacted operational records | Database implementation focus | Planned | US005-T001 | Migration and repository integration tests |
+| US005-T002 | Persist durable processing status and redacted operational records | Database implementation focus | Completed | US005-T001 | Migration and repository integration tests |
 | US005-T003 | Wire fake/local processing status transitions | Backend integration focus | Planned | US005-T001, US005-T002 | Server wiring and fake/local integration tests |
 | US005-T004 | Expose processing status through Campaign Record reads | Backend integration focus | Planned | US005-T001, US005-T002, US005-T003 | Core, remote-driver, and integration tests |
 | US005-T005 | Build member-facing processing status UI | svelte-5 | Planned | US005-T004, DESIGN.md | Component/browser validation |
@@ -160,7 +161,7 @@ Create framework-free Session Processing status contracts and use cases for dura
 
 ### US005-T002 - Persist Durable Processing Status And Redacted Operational Records
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-005
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** Database implementation focus
@@ -208,6 +209,30 @@ Persist Session Processing status so the latest durable state is visible after a
 - Processing status survives repository/service re-creation.
 - Drizzle and fake/local adapters satisfy the Session Processing status repository contract.
 - Operational records are redacted and scoped to diagnostics.
+
+**Implementation Result (2026-06-12):**
+- Added Session Processing-owned Drizzle schema and SQL migration `0005_us005_processing_status.sql` for `session_processing_jobs` and `session_processing_operational_records`.
+- Persisted latest status by campaign/session/job with current step, failed step, failure metadata, created timestamp, and updated timestamp.
+- Added redacted operational records for status changes with identifiers, status, step, nullable attempt/duration fields, failure class/reason when applicable, and created timestamp.
+- Added mapper functions between Session Processing core status types and database records.
+- Added Drizzle and fake/local implementations of the `ProcessingStatusRepository` SPI.
+
+**Pragmatic Test-First Evidence (2026-06-12):**
+- Red: `npm run test:integration -- src/lib/server/modules/us005-processing-status-persistence.integration.spec.ts` failed before tests ran because the fake and Drizzle processing-status repositories did not exist.
+- Green: `npm run test:integration -- src/lib/server/modules/us005-processing-status-persistence.integration.spec.ts` passed after implementing the migration, schema, mappers, and repositories.
+- Review fix: tightened the status-table check constraint so non-failed current-status rows cannot retain failure metadata.
+
+**Validation Evidence (2026-06-12):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us005-processing-status-persistence.integration.spec.ts` with 1 file and 3 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 7 unit test files, 62 tests passed; all-files coverage 87.62% statements, 76.54% branches, 83.12% functions, 87.62% lines.
+- Integration in final validation: 9 integration test files, 49 tests passed.
+
+**Implementation Review (2026-06-12):**
+- Verdict: pass after the status-table metadata invariant fix.
+- Scope stayed inside Session Processing server infrastructure, the shared DB schema export, the US-005 migration, and the focused persistence integration spec.
+- Core remained framework-free; Drizzle/PGlite imports are confined to server infrastructure and integration tests.
+- Operational records were validated not to include raw-audio storage paths, download URLs, raw audio bytes, vocabulary hint text, transcript content, or campaign-log content.
 
 **Risks / Assumptions:**
 - Processing job tables may need extension in later stories for chunk plans, provider usage, retry scheduling, and abandoned-job cleanup.
