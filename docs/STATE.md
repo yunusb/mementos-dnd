@@ -1,15 +1,15 @@
 ---
-stage: task-breakdown
+stage: implementation
 depth: D3
-recommended_next_skill: task-breakdown
+recommended_next_skill: tdd
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
-tasks_ready: false
+tasks_ready: true
 active_milestone: M001
 active_user_story: US-010
-active_task: null
+active_task: US010-T001
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - Correct Draft Transcript Text`. US-010 has an accepted User Story and story-level design under `docs/work/M001-US-010/DESIGN.md`, but it does not yet have concrete Tasks. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - Correct Draft Transcript Text`. US-010 has an accepted User Story, story-level design under `docs/work/M001-US-010/DESIGN.md`, and reviewed Tasks under `docs/work/M001-US-010/TASKS.md`. The next implementation task is `US010-T001 - Define Campaign Record Transcript Correction Contracts`. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -142,6 +142,7 @@ US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - 
 - `US009-T004` is complete. The session workspace now renders transcript-local search controls on the draft transcript supporting-material surface for invited members, including match/no-match feedback, multiple-match navigation, blank-query validation, clear behavior, pending state, unavailable speaker-label rendering, mobile reachability/no-horizontal-overflow coverage, and non-member concealment. Focused component tests, typecheck, lint, import-boundary checks, focused route E2E, implementation review, and product-surface review passed.
 - `US009-T005` is complete. US-009 final acceptance, security/privacy, redaction, no-real-provider, product-surface, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence is recorded in `docs/work/M001-US-009/TASKS.md`. `npm run validate`, `npm run validate:browser`, focused core/persistence/remote/component/E2E validation, and the no-real-provider added-line scan passed. US-009 is implemented.
 - US-010 story design is ready in `docs/work/M001-US-010/DESIGN.md`. It frames transcript correction as local draft transcript text editing inside the supporting transcript surface, keeps unsaved edits private until save, preserves campaign-log primacy, does not automatically regenerate campaign logs or mutate published versions, and records mobile, accessibility, save failure, denied-state, and redaction validation expectations.
+- US-010 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-010/TASKS.md` with five planned Tasks covering Campaign Record transcript correction contracts, Drizzle/fake persistence, SvelteKit remote command exposure, member-facing correction UI, and final acceptance/security validation. `US010-T001` is the active next Task.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -158,4 +159,4 @@ US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - 
 
 ## Next Action
 
-Create `docs/work/M001-US-010/TASKS.md` with `task-breakdown`, using the accepted US-010 User Story, `docs/work/M001-US-010/DESIGN.md`, accepted architecture direction, and the M001 real-provider release-readiness gap. The gap does not block independent US-010 task planning, but it must remain visible before MVP release readiness is claimed.
+Implement `US010-T001 - Define Campaign Record Transcript Correction Contracts` with `tdd`, using `docs/work/M001-US-010/TASKS.md` and preserving the M001 real-provider release-readiness gap. The gap does not block independent US-010 implementation, but it must remain visible before MVP release readiness is claimed.
