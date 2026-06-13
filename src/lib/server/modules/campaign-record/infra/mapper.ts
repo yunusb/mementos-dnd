@@ -1,5 +1,11 @@
 import type {
 	CampaignRecordMaterial,
+	DraftCampaignLogConfidence,
+	DraftCampaignLogRecap,
+	DraftCampaignLogSectionItem,
+	DraftCampaignLogSections,
+	DraftCampaignLogSourceReference,
+	DraftCampaignLogUncertainty,
 	DraftTranscriptSegment,
 	DraftTranscriptSpeakerLabelState,
 	CampaignVocabularyHint,
@@ -19,6 +25,9 @@ import {
 
 import type {
 	CampaignRecordPublishedSessionRecord,
+	CampaignRecordDraftCampaignLogRecord,
+	CampaignRecordDraftCampaignLogSectionItemRecord,
+	CampaignRecordDraftCampaignLogSectionRecord,
 	CampaignRecordDraftTranscriptRecord,
 	CampaignRecordDraftTranscriptSegmentRecord,
 	CampaignRecordVocabularyHintInsert,
@@ -33,6 +42,18 @@ const materialOrder: Record<CampaignRecordMaterial['materialType'], number> = {
 	draft_campaign_log: 2,
 	published_session_record: 3
 };
+
+type CampaignLogSectionKey =
+	| 'recap'
+	| 'key_events'
+	| 'npcs_encountered'
+	| 'locations_visited'
+	| 'quest_updates'
+	| 'loot_rewards'
+	| 'character_moments'
+	| 'unresolved_questions'
+	| 'next_session_hooks';
+type CampaignLogItemSectionKey = Exclude<CampaignLogSectionKey, 'recap'>;
 
 export function sessionRecordToSummary(
 	record: CampaignRecordSessionRecord
@@ -49,6 +70,9 @@ export function sessionRecordToMaterials(input: {
 	materials: readonly CampaignRecordSessionMaterialRecord[];
 	draftTranscript: CampaignRecordDraftTranscriptRecord | null;
 	draftTranscriptSegments: readonly CampaignRecordDraftTranscriptSegmentRecord[];
+	draftCampaignLog: CampaignRecordDraftCampaignLogRecord | null;
+	draftCampaignLogSections: readonly CampaignRecordDraftCampaignLogSectionRecord[];
+	draftCampaignLogSectionItems: readonly CampaignRecordDraftCampaignLogSectionItemRecord[];
 	latestPublishedRecord: PublishedSessionRecord | null;
 }): CampaignSessionMaterials {
 	return {
@@ -64,6 +88,9 @@ export function sessionRecordToMaterials(input: {
 					record: material,
 					draftTranscript: input.draftTranscript,
 					draftTranscriptSegments: input.draftTranscriptSegments,
+					draftCampaignLog: input.draftCampaignLog,
+					draftCampaignLogSections: input.draftCampaignLogSections,
+					draftCampaignLogSectionItems: input.draftCampaignLogSectionItems,
 					latestPublishedRecord: input.latestPublishedRecord
 				})
 			)
@@ -117,6 +144,9 @@ function materialRecordToDomain(input: {
 	record: CampaignRecordSessionMaterialRecord;
 	draftTranscript: CampaignRecordDraftTranscriptRecord | null;
 	draftTranscriptSegments: readonly CampaignRecordDraftTranscriptSegmentRecord[];
+	draftCampaignLog: CampaignRecordDraftCampaignLogRecord | null;
+	draftCampaignLogSections: readonly CampaignRecordDraftCampaignLogSectionRecord[];
+	draftCampaignLogSectionItems: readonly CampaignRecordDraftCampaignLogSectionItemRecord[];
 	latestPublishedRecord: PublishedSessionRecord | null;
 }): CampaignRecordMaterial | null {
 	switch (input.record.materialType) {
@@ -157,11 +187,31 @@ function materialRecordToDomain(input: {
 		case 'draft_campaign_log':
 			return {
 				materialType: 'draft_campaign_log',
-				campaignLog: {
-					title: input.record.campaignLogTitle ?? undefined,
-					content: requireRecordField(input.record.campaignLogContent, 'campaignLogContent'),
-					updatedAt: input.record.campaignLogUpdatedAt ?? undefined
-				}
+				campaignLog:
+					input.draftCampaignLog === null
+						? {
+								title: input.record.campaignLogTitle ?? undefined,
+								content: requireRecordField(input.record.campaignLogContent, 'campaignLogContent'),
+								updatedAt: input.record.campaignLogUpdatedAt ?? undefined
+							}
+						: {
+								title: input.draftCampaignLog.title ?? input.record.campaignLogTitle ?? undefined,
+								content: input.draftCampaignLog.content,
+								updatedAt:
+									input.draftCampaignLog.updatedAt ??
+									input.record.campaignLogUpdatedAt ??
+									undefined,
+								schemaVersion: campaignLogSchemaVersion(input.draftCampaignLog.schemaVersion),
+								language: input.draftCampaignLog.language,
+								sourceTranscriptReferenceId:
+									input.draftCampaignLog.sourceTranscriptReferenceId ?? undefined,
+								isOfficial: draftCampaignLogOfficialState(input.draftCampaignLog.isOfficial),
+								sections: campaignLogSectionsFromRecords({
+									sections: input.draftCampaignLogSections,
+									items: input.draftCampaignLogSectionItems
+								}),
+								uncertainties: campaignLogUncertainties(input.draftCampaignLog.uncertainties)
+							}
 			};
 		case 'published_session_record':
 			return input.latestPublishedRecord === null
@@ -171,6 +221,128 @@ function materialRecordToDomain(input: {
 						publishedRecord: input.latestPublishedRecord
 					};
 	}
+}
+
+function campaignLogSectionsFromRecords(input: {
+	sections: readonly CampaignRecordDraftCampaignLogSectionRecord[];
+	items: readonly CampaignRecordDraftCampaignLogSectionItemRecord[];
+}): DraftCampaignLogSections {
+	const recapRecord = campaignLogSectionRecord(input.sections, 'recap');
+
+	return {
+		recap: campaignLogRecapRecordToDomain(recapRecord),
+		keyEvents: campaignLogItemsForSection(input.items, 'key_events'),
+		npcsEncountered: campaignLogItemsForSection(input.items, 'npcs_encountered'),
+		locationsVisited: campaignLogItemsForSection(input.items, 'locations_visited'),
+		questUpdates: campaignLogItemsForSection(input.items, 'quest_updates'),
+		lootRewards: campaignLogItemsForSection(input.items, 'loot_rewards'),
+		characterMoments: campaignLogItemsForSection(input.items, 'character_moments'),
+		unresolvedQuestions: campaignLogItemsForSection(input.items, 'unresolved_questions'),
+		nextSessionHooks: campaignLogItemsForSection(input.items, 'next_session_hooks')
+	};
+}
+
+function campaignLogSectionRecord(
+	records: readonly CampaignRecordDraftCampaignLogSectionRecord[],
+	sectionKey: CampaignLogSectionKey
+): CampaignRecordDraftCampaignLogSectionRecord {
+	const record = records.find((candidate) => candidate.sectionKey === sectionKey);
+
+	if (record === undefined) {
+		throw new Error(`Missing Campaign Record draft campaign-log section: ${sectionKey}`);
+	}
+
+	return record;
+}
+
+function campaignLogRecapRecordToDomain(
+	record: CampaignRecordDraftCampaignLogSectionRecord
+): DraftCampaignLogRecap {
+	return {
+		...(record.title === null ? {} : { title: record.title }),
+		description: requireRecordField(record.description, 'draftCampaignLog.sections.recap'),
+		...(record.confidence === null ? {} : { confidence: campaignLogConfidence(record.confidence) }),
+		...(record.sourceReferences.length === 0
+			? {}
+			: { sourceReferences: campaignLogSourceReferences(record.sourceReferences) })
+	};
+}
+
+function campaignLogItemsForSection(
+	records: readonly CampaignRecordDraftCampaignLogSectionItemRecord[],
+	sectionKey: CampaignLogItemSectionKey
+): readonly DraftCampaignLogSectionItem[] {
+	return records
+		.filter((record) => record.sectionKey === sectionKey)
+		.toSorted((left, right) => left.itemIndex - right.itemIndex)
+		.map(campaignLogItemRecordToDomain);
+}
+
+function campaignLogItemRecordToDomain(
+	record: CampaignRecordDraftCampaignLogSectionItemRecord
+): DraftCampaignLogSectionItem {
+	return {
+		...(record.title === null ? {} : { title: record.title }),
+		...(record.name === null ? {} : { name: record.name }),
+		description: record.description,
+		...(record.involvedNames.length === 0 ? {} : { involvedNames: [...record.involvedNames] }),
+		...(record.confidence === null ? {} : { confidence: campaignLogConfidence(record.confidence) }),
+		...(record.sourceReferences.length === 0
+			? {}
+			: { sourceReferences: campaignLogSourceReferences(record.sourceReferences) })
+	};
+}
+
+function campaignLogUncertainties(
+	uncertainties: readonly DraftCampaignLogUncertainty[]
+): readonly DraftCampaignLogUncertainty[] {
+	return uncertainties.map((uncertainty) => ({
+		description: uncertainty.description,
+		...(uncertainty.confidence === undefined ? {} : { confidence: uncertainty.confidence }),
+		...(uncertainty.sourceReferences === undefined || uncertainty.sourceReferences.length === 0
+			? {}
+			: { sourceReferences: campaignLogSourceReferences(uncertainty.sourceReferences) })
+	}));
+}
+
+function campaignLogSourceReferences(
+	sourceReferences: readonly DraftCampaignLogSourceReference[]
+): readonly DraftCampaignLogSourceReference[] {
+	return sourceReferences.map((reference) => ({
+		...(reference.transcriptSegmentId === undefined
+			? {}
+			: { transcriptSegmentId: reference.transcriptSegmentId }),
+		...(reference.startOffsetSeconds === undefined
+			? {}
+			: { startOffsetSeconds: reference.startOffsetSeconds }),
+		...(reference.endOffsetSeconds === undefined
+			? {}
+			: { endOffsetSeconds: reference.endOffsetSeconds })
+	}));
+}
+
+function campaignLogSchemaVersion(value: string): 'campaign_log.v1' {
+	if (value === 'campaign_log.v1') {
+		return value;
+	}
+
+	throw new Error(`Invalid Campaign Record draft campaign-log schema version: ${value}`);
+}
+
+function draftCampaignLogOfficialState(value: boolean): false {
+	if (value === false) {
+		return false;
+	}
+
+	throw new Error('Invalid Campaign Record draft campaign-log official state');
+}
+
+function campaignLogConfidence(value: string): DraftCampaignLogConfidence {
+	if (value === 'low' || value === 'medium' || value === 'high') {
+		return value;
+	}
+
+	throw new Error(`Invalid Campaign Record draft campaign-log confidence: ${value}`);
 }
 
 function transcriptSegmentRecordToDomain(

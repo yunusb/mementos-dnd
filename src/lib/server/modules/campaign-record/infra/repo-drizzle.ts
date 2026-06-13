@@ -4,6 +4,7 @@ import type {
 	CampaignSessionsLookup,
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
+	DraftCampaignLogMaterialWriter,
 	DraftTranscriptMaterialWriter,
 	SessionMaterialReader,
 	SessionMaterialsLookup
@@ -11,6 +12,9 @@ import type {
 import type {
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
+	DraftCampaignLogMaterialWrite,
+	DraftCampaignLogSectionItem,
+	DraftCampaignLogSections,
 	DraftTranscriptMaterialWrite,
 	PublishedSessionRecord
 } from '$lib/modules/campaign-record/core/domain/entities';
@@ -23,17 +27,39 @@ import {
 } from './mapper';
 import {
 	campaignRecordPublishedSessionRecords,
+	campaignRecordDraftCampaignLogSectionItems,
+	campaignRecordDraftCampaignLogSections,
+	campaignRecordDraftCampaignLogs,
 	campaignRecordDraftTranscriptSegments,
 	campaignRecordDraftTranscripts,
 	campaignRecordSessionMaterials,
 	campaignRecordSessions
 } from './schema';
 
+const campaignLogSectionOrder = [
+	{ sectionId: 'recap', property: 'recap' },
+	{ sectionId: 'key_events', property: 'keyEvents' },
+	{ sectionId: 'npcs_encountered', property: 'npcsEncountered' },
+	{ sectionId: 'locations_visited', property: 'locationsVisited' },
+	{ sectionId: 'quest_updates', property: 'questUpdates' },
+	{ sectionId: 'loot_rewards', property: 'lootRewards' },
+	{ sectionId: 'character_moments', property: 'characterMoments' },
+	{ sectionId: 'unresolved_questions', property: 'unresolvedQuestions' },
+	{ sectionId: 'next_session_hooks', property: 'nextSessionHooks' }
+] as const;
+
+type CampaignLogSectionDefinition = (typeof campaignLogSectionOrder)[number];
+type CampaignLogItemSectionDefinition = Exclude<
+	CampaignLogSectionDefinition,
+	{ sectionId: 'recap' }
+>;
+
 export class DrizzleCampaignSessionMaterialRepository
 	implements
 		SessionMaterialReader,
 		LatestPublishedSessionRecordReader,
-		DraftTranscriptMaterialWriter
+		DraftTranscriptMaterialWriter,
+		DraftCampaignLogMaterialWriter
 {
 	constructor(private readonly db: Us001DrizzleDatabase) {}
 
@@ -68,12 +94,20 @@ export class DrizzleCampaignSessionMaterialRepository
 		const draftTranscript = await this.getDraftTranscript(lookup);
 		const draftTranscriptSegments =
 			draftTranscript === null ? [] : await this.listDraftTranscriptSegments(lookup);
+		const draftCampaignLog = await this.getDraftCampaignLog(lookup);
+		const draftCampaignLogSections =
+			draftCampaignLog === null ? [] : await this.listDraftCampaignLogSections(lookup);
+		const draftCampaignLogSectionItems =
+			draftCampaignLog === null ? [] : await this.listDraftCampaignLogSectionItems(lookup);
 
 		return sessionRecordToMaterials({
 			session,
 			materials,
 			draftTranscript,
 			draftTranscriptSegments,
+			draftCampaignLog,
+			draftCampaignLogSections,
+			draftCampaignLogSectionItems,
 			latestPublishedRecord
 		});
 	}
@@ -179,6 +213,88 @@ export class DrizzleCampaignSessionMaterialRepository
 		});
 	}
 
+	async saveDraftCampaignLogMaterial(write: DraftCampaignLogMaterialWrite): Promise<void> {
+		await this.db.transaction(async (tx) => {
+			await tx
+				.insert(campaignRecordSessionMaterials)
+				.values({
+					campaignId: write.campaignId,
+					sessionId: write.sessionId,
+					materialType: 'draft_campaign_log',
+					campaignLogTitle: write.campaignLog.title ?? null,
+					campaignLogContent: write.campaignLog.content,
+					campaignLogUpdatedAt: write.campaignLog.updatedAt ?? null
+				})
+				.onConflictDoUpdate({
+					target: [
+						campaignRecordSessionMaterials.campaignId,
+						campaignRecordSessionMaterials.sessionId,
+						campaignRecordSessionMaterials.materialType
+					],
+					set: {
+						campaignLogTitle: write.campaignLog.title ?? null,
+						campaignLogContent: write.campaignLog.content,
+						campaignLogUpdatedAt: write.campaignLog.updatedAt ?? null
+					}
+				});
+
+			await tx
+				.insert(campaignRecordDraftCampaignLogs)
+				.values({
+					campaignId: write.campaignId,
+					sessionId: write.sessionId,
+					title: write.campaignLog.title ?? null,
+					content: write.campaignLog.content,
+					schemaVersion: write.campaignLog.schemaVersion,
+					language: write.campaignLog.language,
+					sourceTranscriptReferenceId: write.campaignLog.sourceTranscriptReferenceId ?? null,
+					isOfficial: write.campaignLog.isOfficial,
+					uncertainties: write.campaignLog.uncertainties,
+					updatedAt: write.campaignLog.updatedAt ?? null
+				})
+				.onConflictDoUpdate({
+					target: [
+						campaignRecordDraftCampaignLogs.campaignId,
+						campaignRecordDraftCampaignLogs.sessionId
+					],
+					set: {
+						title: write.campaignLog.title ?? null,
+						content: write.campaignLog.content,
+						schemaVersion: write.campaignLog.schemaVersion,
+						language: write.campaignLog.language,
+						sourceTranscriptReferenceId: write.campaignLog.sourceTranscriptReferenceId ?? null,
+						isOfficial: write.campaignLog.isOfficial,
+						uncertainties: write.campaignLog.uncertainties,
+						updatedAt: write.campaignLog.updatedAt ?? null
+					}
+				});
+
+			await tx
+				.delete(campaignRecordDraftCampaignLogSectionItems)
+				.where(
+					and(
+						eq(campaignRecordDraftCampaignLogSectionItems.campaignId, write.campaignId),
+						eq(campaignRecordDraftCampaignLogSectionItems.sessionId, write.sessionId)
+					)
+				);
+			await tx
+				.delete(campaignRecordDraftCampaignLogSections)
+				.where(
+					and(
+						eq(campaignRecordDraftCampaignLogSections.campaignId, write.campaignId),
+						eq(campaignRecordDraftCampaignLogSections.sessionId, write.sessionId)
+					)
+				);
+
+			await tx.insert(campaignRecordDraftCampaignLogSections).values(campaignLogSectionRows(write));
+
+			const itemRows = campaignLogSectionItemRows(write);
+			if (itemRows.length > 0) {
+				await tx.insert(campaignRecordDraftCampaignLogSectionItems).values(itemRows);
+			}
+		});
+	}
+
 	private async getDraftTranscript(lookup: SessionMaterialsLookup) {
 		const [record] = await this.db
 			.select()
@@ -206,8 +322,110 @@ export class DrizzleCampaignSessionMaterialRepository
 			)
 			.orderBy(asc(campaignRecordDraftTranscriptSegments.segmentIndex));
 	}
+
+	private async getDraftCampaignLog(lookup: SessionMaterialsLookup) {
+		const [record] = await this.db
+			.select()
+			.from(campaignRecordDraftCampaignLogs)
+			.where(
+				and(
+					eq(campaignRecordDraftCampaignLogs.campaignId, lookup.campaignId),
+					eq(campaignRecordDraftCampaignLogs.sessionId, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		return record ?? null;
+	}
+
+	private async listDraftCampaignLogSections(lookup: SessionMaterialsLookup) {
+		return this.db
+			.select()
+			.from(campaignRecordDraftCampaignLogSections)
+			.where(
+				and(
+					eq(campaignRecordDraftCampaignLogSections.campaignId, lookup.campaignId),
+					eq(campaignRecordDraftCampaignLogSections.sessionId, lookup.sessionId)
+				)
+			)
+			.orderBy(asc(campaignRecordDraftCampaignLogSections.sectionIndex));
+	}
+
+	private async listDraftCampaignLogSectionItems(lookup: SessionMaterialsLookup) {
+		return this.db
+			.select()
+			.from(campaignRecordDraftCampaignLogSectionItems)
+			.where(
+				and(
+					eq(campaignRecordDraftCampaignLogSectionItems.campaignId, lookup.campaignId),
+					eq(campaignRecordDraftCampaignLogSectionItems.sessionId, lookup.sessionId)
+				)
+			)
+			.orderBy(
+				asc(campaignRecordDraftCampaignLogSectionItems.sectionKey),
+				asc(campaignRecordDraftCampaignLogSectionItems.itemIndex)
+			);
+	}
 }
 
 function secondsToMilliseconds(value: number | undefined): number | null {
 	return value === undefined ? null : Math.round(value * 1000);
+}
+
+function campaignLogSectionRows(write: DraftCampaignLogMaterialWrite) {
+	return campaignLogSectionOrder.map((definition, sectionIndex) => {
+		if (definition.sectionId === 'recap') {
+			return {
+				campaignId: write.campaignId,
+				sessionId: write.sessionId,
+				sectionKey: definition.sectionId,
+				sectionIndex,
+				title: write.campaignLog.sections.recap.title ?? null,
+				description: write.campaignLog.sections.recap.description,
+				confidence: write.campaignLog.sections.recap.confidence ?? null,
+				sourceReferences: write.campaignLog.sections.recap.sourceReferences ?? []
+			};
+		}
+
+		return {
+			campaignId: write.campaignId,
+			sessionId: write.sessionId,
+			sectionKey: definition.sectionId,
+			sectionIndex,
+			title: null,
+			description: null,
+			confidence: null,
+			sourceReferences: []
+		};
+	});
+}
+
+function campaignLogSectionItemRows(write: DraftCampaignLogMaterialWrite) {
+	return campaignLogItemSectionDefinitions().flatMap((definition) =>
+		campaignLogItems(write.campaignLog.sections, definition).map((item, itemIndex) => ({
+			campaignId: write.campaignId,
+			sessionId: write.sessionId,
+			sectionKey: definition.sectionId,
+			itemIndex,
+			title: item.title ?? null,
+			name: item.name ?? null,
+			description: item.description,
+			involvedNames: item.involvedNames ?? [],
+			confidence: item.confidence ?? null,
+			sourceReferences: item.sourceReferences ?? []
+		}))
+	);
+}
+
+function campaignLogItemSectionDefinitions(): readonly CampaignLogItemSectionDefinition[] {
+	return campaignLogSectionOrder.filter(
+		(definition): definition is CampaignLogItemSectionDefinition => definition.sectionId !== 'recap'
+	);
+}
+
+function campaignLogItems(
+	sections: DraftCampaignLogSections,
+	definition: CampaignLogItemSectionDefinition
+): readonly DraftCampaignLogSectionItem[] {
+	return sections[definition.property];
 }

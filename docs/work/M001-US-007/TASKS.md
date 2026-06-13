@@ -21,14 +21,16 @@
 - Verdict: pass.
 - `US007-T001` completed on 2026-06-12.
 - `US007-T001` implementation review passed on 2026-06-12.
-- Recommended next step: start `US007-T002`.
+- `US007-T002` completed on 2026-06-13.
+- `US007-T002` implementation review passed on 2026-06-13.
+- Recommended next step: start `US007-T003`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US007-T001 | Define campaign-log outcome and material contracts | tdd | Completed | US-006, DESIGN.md, ADR-016 | Session Processing and Campaign Record core tests |
-| US007-T002 | Persist structured draft campaign-log materials | Database implementation focus | Planned | US007-T001 | Migration and repository integration tests |
+| US007-T002 | Persist structured draft campaign-log materials | Database implementation focus | Completed | US007-T001 | Migration and repository integration tests |
 | US007-T003 | Store campaign-log outcomes from fake/local processing | Backend integration focus | Planned | US007-T001, US007-T002 | Server wiring and fake/local integration tests |
 | US007-T004 | Expose draft campaign log through Campaign Record reads | Backend integration focus | Planned | US007-T001, US007-T002, US007-T003 | Core, remote-driver, and access-control integration tests |
 | US007-T005 | Build member-facing draft campaign-log UI | svelte-5 | Planned | US007-T004, DESIGN.md | Component and browser validation |
@@ -159,7 +161,7 @@ Create framework-free contracts for a successful campaign-log generation outcome
 
 ### US007-T002 - Persist Structured Draft Campaign-Log Materials
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-007
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Database implementation focus
@@ -211,6 +213,38 @@ Persist Campaign Record-owned draft campaign-log materials with structured MVP s
 
 **Risks / Assumptions:**
 - Future draft-revision stories may add edit history; this task should avoid over-modeling revision storage before US-013.
+
+**Implementation Result (2026-06-13):**
+- Added Campaign Record-owned draft campaign-log persistence tables for draft metadata, required section rows, and section item rows through `0007_us007_draft_campaign_logs.sql`.
+- Updated the Drizzle schema, mapper, and `DrizzleCampaignSessionMaterialRepository` so structured `campaign_log.v1` draft campaign logs store and read all MVP sections, explicit empty sections, source references, confidence, uncertainties, source transcript reference, and draft/non-official state.
+- Preserved the existing `campaign_record_session_materials` compatibility row and legacy simple campaign-log read path for old seeded fixtures during the transition.
+- Added `DraftCampaignLogMaterialWriter` support to the fake/local Campaign Record material repository and upgraded the seeded fake session campaign log to structured `campaign_log.v1` material.
+- Updated local PGlite migration helper lists that create current Campaign Record schema databases so existing integration tests include the new US-007 migration.
+- Kept UI rendering, remote DTO expansion, Session Processing storage wiring, real provider adapters, draft revisions, and publication behavior deferred to later US-007/US-013/US-015 tasks.
+
+**TDD Evidence (2026-06-13):**
+- Red: `npm run test:integration -- src/lib/server/modules/us007-draft-campaign-log-persistence.integration.spec.ts` failed with 1 file and 7 failing tests because `0007_us007_draft_campaign_logs.sql` did not exist and fake/local repositories did not implement `saveDraftCampaignLogMaterial`.
+- Green: the same focused command passed with 1 file and 7 tests after adding the migration, Drizzle schema/repository/mapper behavior, fake/local writer support, legacy compatibility mapping, and redaction assertions.
+- Refactor/coverage: after green, the seeded fake campaign-log fixture was upgraded to structured `campaign_log.v1`, existing migration helper lists were aligned to include `0007`, formatting/lint issues were corrected, and full `npm run validate` passed.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us007-draft-campaign-log-persistence.integration.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run check` with 0 Svelte diagnostics.
+- Passed: `npm run check:boundaries` with no dependency violations across 146 modules and 113 dependencies.
+- Passed: `npm run test:integration -- src/lib/server/modules/us001-persistence.integration.spec.ts src/lib/server/modules/us006-draft-transcript-persistence.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 3 files and 15 tests.
+- Passed: `npm run lint`.
+- Passed: `git diff --check`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 11 unit test files, 82 tests passed; all-files coverage 88.34% statements, 78.57% branches, 87.03% functions, 88.28% lines.
+- Integration in final validation: 13 integration test files, 69 tests passed.
+
+**Implementation Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside Campaign Record persistence, Drizzle/PGlite schema and repository behavior, fake/local material repository support, migration helpers, and focused integration coverage for `US007-T002`.
+- Core contracts, UI rendering, remote response expansion, Session Processing provider orchestration, real provider calls, draft revision history, save conflicts, and publication behavior remain deferred to the appropriate later tasks.
+- Boundaries remained intact: PGlite/Drizzle imports stay in server infrastructure and integration tests; core and UI layers did not gain persistence imports.
+- Redaction posture is acceptable for this task: campaign-log/transcript content is persisted as Campaign Record material only and is not written to access-denial or upload operational records by the storage path.
+- Product-surface/browser review was not applicable because this task changed persistence and fake/local adapters only.
 
 ### US007-T003 - Store Campaign-Log Outcomes From Fake/Local Processing
 

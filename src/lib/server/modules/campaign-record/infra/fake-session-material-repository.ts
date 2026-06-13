@@ -1,11 +1,15 @@
-import type {
-	CampaignRecordMaterial,
-	CampaignSessionMaterials,
-	CampaignSessionSummary,
-	DraftTranscriptMaterialWrite,
-	PublishedSessionRecord
+import {
+	draftCampaignLogMaterial,
+	type CampaignRecordMaterial,
+	type CampaignSessionMaterials,
+	type CampaignSessionSummary,
+	type DraftCampaignLogMaterialWrite,
+	type DraftCampaignLogSections,
+	type DraftTranscriptMaterialWrite,
+	type PublishedSessionRecord
 } from '$lib/modules/campaign-record/core/domain/entities';
 import type {
+	DraftCampaignLogMaterialWriter,
 	DraftTranscriptMaterialWriter,
 	CampaignSessionsLookup,
 	LatestPublishedSessionRecordLookup,
@@ -24,7 +28,8 @@ export class FakeCampaignSessionMaterialRepository
 	implements
 		SessionMaterialReader,
 		LatestPublishedSessionRecordReader,
-		DraftTranscriptMaterialWriter
+		DraftTranscriptMaterialWriter,
+		DraftCampaignLogMaterialWriter
 {
 	private readonly sessions: CampaignSessionMaterials[];
 
@@ -129,6 +134,36 @@ export class FakeCampaignSessionMaterialRepository
 			materials
 		};
 	}
+
+	async saveDraftCampaignLogMaterial(write: DraftCampaignLogMaterialWrite): Promise<void> {
+		const sessionIndex = this.sessions.findIndex(
+			(session) => session.campaignId === write.campaignId && session.sessionId === write.sessionId
+		);
+
+		if (sessionIndex < 0) {
+			throw new Error('Cannot save draft campaign log for an unknown campaign session');
+		}
+
+		const session = this.sessions[sessionIndex];
+		const material: CampaignRecordMaterial = {
+			materialType: 'draft_campaign_log',
+			campaignLog: write.campaignLog
+		};
+		const materialIndex = session.materials.findIndex(
+			(existingMaterial) => existingMaterial.materialType === 'draft_campaign_log'
+		);
+		const materials =
+			materialIndex < 0
+				? [...session.materials, material]
+				: session.materials.map((existingMaterial, index) =>
+						index === materialIndex ? material : existingMaterial
+					);
+
+		this.sessions[sessionIndex] = {
+			...session,
+			materials
+		};
+	}
 }
 
 function defaultMaterials(latestPublishedRecord: PublishedSessionRecord): CampaignRecordMaterial[] {
@@ -162,15 +197,71 @@ function defaultMaterials(latestPublishedRecord: PublishedSessionRecord): Campai
 		},
 		{
 			materialType: 'draft_campaign_log',
-			campaignLog: {
+			campaignLog: draftCampaignLogMaterial({
+				schemaVersion: 'campaign_log.v1',
 				title: 'The ambush at dawn',
-				content: 'The party crossed the old bridge.',
-				updatedAt: '2026-06-06T19:00:00.000Z'
-			}
+				language: 'fr',
+				updatedAt: '2026-06-06T19:00:00.000Z',
+				sourceTranscriptReferenceId: 'transcript-draft-session-001',
+				sections: defaultCampaignLogSections(),
+				uncertainties: []
+			}).campaignLog
 		},
 		{
 			materialType: 'published_session_record',
 			publishedRecord: latestPublishedRecord
 		}
 	];
+}
+
+function defaultCampaignLogSections(): DraftCampaignLogSections {
+	return {
+		recap: {
+			description: 'The party crossed the old bridge.'
+		},
+		keyEvents: [
+			{
+				title: 'Old bridge crossing',
+				description: 'The party crossed the old bridge before dawn.'
+			}
+		],
+		npcsEncountered: [
+			{
+				name: 'Ireena',
+				description: 'Helped the party interpret the warning.'
+			}
+		],
+		locationsVisited: [
+			{
+				name: 'Old bridge',
+				description: 'A crossing marked by worn pillar runes.'
+			}
+		],
+		questUpdates: [
+			{
+				title: 'Find the relic',
+				description: 'The runes pointed toward the chapel.'
+			}
+		],
+		lootRewards: [],
+		characterMoments: [
+			{
+				title: 'Nadia refused the bargain',
+				description: 'Nadia chose not to trade the relic map.',
+				involvedNames: ['Nadia']
+			}
+		],
+		unresolvedQuestions: [
+			{
+				title: 'Raven warning',
+				description: 'The sender of the warning remains unknown.'
+			}
+		],
+		nextSessionHooks: [
+			{
+				title: 'Return to the chapel',
+				description: 'Follow the rune clue before nightfall.'
+			}
+		]
+	};
 }

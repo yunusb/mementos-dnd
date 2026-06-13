@@ -1,8 +1,10 @@
 import {
 	check,
+	boolean,
 	foreignKey,
 	index,
 	integer,
+	jsonb,
 	pgEnum,
 	pgTable,
 	primaryKey,
@@ -10,6 +12,11 @@ import {
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+
+import type {
+	DraftCampaignLogSourceReference,
+	DraftCampaignLogUncertainty
+} from '$lib/modules/campaign-record/core/domain/entities';
 
 export const campaignRecordMaterialType = pgEnum('campaign_record_material_type', [
 	'raw_audio',
@@ -184,6 +191,212 @@ export const campaignRecordDraftTranscriptSegments = pgTable(
 					AND length(btrim(${table.speakerLabel})) > 0
 				)
 			)`
+		)
+	]
+);
+
+export const campaignRecordDraftCampaignLogs = pgTable(
+	'campaign_record_draft_campaign_logs',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		title: text('title'),
+		content: text('content').notNull(),
+		schemaVersion: text('schema_version').notNull(),
+		language: text('language').notNull(),
+		sourceTranscriptReferenceId: text('source_transcript_reference_id'),
+		isOfficial: boolean('is_official').notNull().default(false),
+		uncertainties: jsonb('uncertainties')
+			.$type<readonly DraftCampaignLogUncertainty[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		updatedAt: text('updated_at'),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.sessionId] }),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId],
+			foreignColumns: [campaignRecordSessions.campaignId, campaignRecordSessions.id]
+		}).onDelete('cascade'),
+		check(
+			'campaign_record_draft_campaign_log_title_not_blank',
+			sql`${table.title} IS NULL OR length(btrim(${table.title})) > 0`
+		),
+		check(
+			'campaign_record_draft_campaign_log_content_not_blank',
+			sql`length(btrim(${table.content})) > 0`
+		),
+		check(
+			'campaign_record_draft_campaign_log_schema_version_check',
+			sql`${table.schemaVersion} = 'campaign_log.v1'`
+		),
+		check(
+			'campaign_record_draft_campaign_log_language_not_blank',
+			sql`length(btrim(${table.language})) > 0`
+		),
+		check(
+			'campaign_record_draft_campaign_log_source_transcript_not_blank',
+			sql`${table.sourceTranscriptReferenceId} IS NULL OR length(btrim(${table.sourceTranscriptReferenceId})) > 0`
+		),
+		check(
+			'campaign_record_draft_campaign_log_not_official_check',
+			sql`${table.isOfficial} = false`
+		),
+		check(
+			'campaign_record_draft_campaign_log_uncertainties_json_check',
+			sql`jsonb_typeof(${table.uncertainties}) = 'array'`
+		)
+	]
+);
+
+export const campaignRecordDraftCampaignLogSections = pgTable(
+	'campaign_record_draft_campaign_log_sections',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		sectionKey: text('section_key').notNull(),
+		sectionIndex: integer('section_index').notNull(),
+		title: text('title'),
+		description: text('description'),
+		confidence: text('confidence'),
+		sourceReferences: jsonb('source_references')
+			.$type<readonly DraftCampaignLogSourceReference[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.sessionId, table.sectionKey] }),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId],
+			foreignColumns: [
+				campaignRecordDraftCampaignLogs.campaignId,
+				campaignRecordDraftCampaignLogs.sessionId
+			]
+		}).onDelete('cascade'),
+		uniqueIndex('campaign_record_draft_campaign_log_sections_order_unique').on(
+			table.campaignId,
+			table.sessionId,
+			table.sectionIndex
+		),
+		index('campaign_record_draft_campaign_log_sections_order_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.sectionIndex
+		),
+		check(
+			'campaign_record_draft_campaign_log_section_key_check',
+			sql`${table.sectionKey} IN (
+				'recap',
+				'key_events',
+				'npcs_encountered',
+				'locations_visited',
+				'quest_updates',
+				'loot_rewards',
+				'character_moments',
+				'unresolved_questions',
+				'next_session_hooks'
+			)`
+		),
+		check(
+			'campaign_record_draft_campaign_log_section_index_check',
+			sql`${table.sectionIndex} >= 0`
+		),
+		check(
+			'campaign_record_draft_campaign_log_section_title_not_blank',
+			sql`${table.title} IS NULL OR length(btrim(${table.title})) > 0`
+		),
+		check(
+			'campaign_record_draft_campaign_log_section_recap_description_check',
+			sql`(
+				${table.sectionKey} = 'recap'
+				AND ${table.description} IS NOT NULL
+				AND length(btrim(${table.description})) > 0
+			) OR (${table.sectionKey} <> 'recap')`
+		),
+		check(
+			'campaign_record_draft_campaign_log_section_confidence_check',
+			sql`${table.confidence} IS NULL OR ${table.confidence} IN ('low', 'medium', 'high')`
+		),
+		check(
+			'campaign_record_draft_campaign_log_section_source_references_json_check',
+			sql`jsonb_typeof(${table.sourceReferences}) = 'array'`
+		)
+	]
+);
+
+export const campaignRecordDraftCampaignLogSectionItems = pgTable(
+	'campaign_record_draft_campaign_log_section_items',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		sectionKey: text('section_key').notNull(),
+		itemIndex: integer('item_index').notNull(),
+		title: text('title'),
+		name: text('item_name'),
+		description: text('description').notNull(),
+		involvedNames: jsonb('involved_names')
+			.$type<readonly string[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		confidence: text('confidence'),
+		sourceReferences: jsonb('source_references')
+			.$type<readonly DraftCampaignLogSourceReference[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.sessionId, table.sectionKey, table.itemIndex] }),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId, table.sectionKey],
+			foreignColumns: [
+				campaignRecordDraftCampaignLogSections.campaignId,
+				campaignRecordDraftCampaignLogSections.sessionId,
+				campaignRecordDraftCampaignLogSections.sectionKey
+			]
+		}).onDelete('cascade'),
+		index('campaign_record_draft_campaign_log_section_items_order_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.sectionKey,
+			table.itemIndex
+		),
+		check(
+			'campaign_record_draft_campaign_log_item_not_recap_check',
+			sql`${table.sectionKey} <> 'recap'`
+		),
+		check('campaign_record_draft_campaign_log_item_index_check', sql`${table.itemIndex} >= 0`),
+		check(
+			'campaign_record_draft_campaign_log_item_title_not_blank',
+			sql`${table.title} IS NULL OR length(btrim(${table.title})) > 0`
+		),
+		check(
+			'campaign_record_draft_campaign_log_item_name_not_blank',
+			sql`${table.name} IS NULL OR length(btrim(${table.name})) > 0`
+		),
+		check(
+			'campaign_record_draft_campaign_log_item_description_not_blank',
+			sql`length(btrim(${table.description})) > 0`
+		),
+		check(
+			'campaign_record_draft_campaign_log_item_involved_names_json_check',
+			sql`jsonb_typeof(${table.involvedNames}) = 'array'`
+		),
+		check(
+			'campaign_record_draft_campaign_log_item_confidence_check',
+			sql`${table.confidence} IS NULL OR ${table.confidence} IN ('low', 'medium', 'high')`
+		),
+		check(
+			'campaign_record_draft_campaign_log_item_source_references_json_check',
+			sql`jsonb_typeof(${table.sourceReferences}) = 'array'`
 		)
 	]
 );
@@ -404,6 +617,12 @@ export type CampaignRecordDraftTranscriptRecord =
 	typeof campaignRecordDraftTranscripts.$inferSelect;
 export type CampaignRecordDraftTranscriptSegmentRecord =
 	typeof campaignRecordDraftTranscriptSegments.$inferSelect;
+export type CampaignRecordDraftCampaignLogRecord =
+	typeof campaignRecordDraftCampaignLogs.$inferSelect;
+export type CampaignRecordDraftCampaignLogSectionRecord =
+	typeof campaignRecordDraftCampaignLogSections.$inferSelect;
+export type CampaignRecordDraftCampaignLogSectionItemRecord =
+	typeof campaignRecordDraftCampaignLogSectionItems.$inferSelect;
 export type CampaignRecordPublishedSessionRecord =
 	typeof campaignRecordPublishedSessionRecords.$inferSelect;
 export type CampaignRecordAccessDenialEventRecord =
