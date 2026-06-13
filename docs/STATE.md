@@ -1,9 +1,9 @@
 ---
-stage: product_direction
+stage: task_breakdown
 depth: D3
-recommended_next_skill: product-direction
+recommended_next_skill: task-breakdown
 discovery_ready: true
-design_ready: false
+design_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: false
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-010 are implemented. The current lifecycle focus is `US-011 - Map Speaker Labels`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-011-map-speaker-labels.md`. US-011 does not yet have story-level design under `docs/work/M001-US-011/DESIGN.md`, and no US-011 Tasks are accepted. The next step is product-direction for US-011 story design before architecture/task breakdown or implementation. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-010 are implemented. The current lifecycle focus is `US-011 - Map Speaker Labels`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-011-map-speaker-labels.md`. US-011 story-level design is ready and reviewed under `docs/work/M001-US-011/DESIGN.md`; no US-011 Tasks are accepted yet. The next step is task breakdown for US-011 before implementation. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -133,7 +133,7 @@ US-001 through US-010 are implemented. The current lifecycle focus is `US-011 - 
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-010 work. `US-011` is the active proposed User Story for product-direction/design work.
+- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-010 work. `US-011` is the active proposed User Story for task breakdown.
 - US-009 story design is reviewed in `docs/work/M001-US-009/DESIGN.md`. It frames transcript search as a focused supporting-material tool for detail recovery, keeps the draft campaign log primary when present, and records member access, no-match, multiple-match, blank-query, mobile, accessibility, and privacy validation expectations.
 - US-009 task breakdown is complete in `docs/work/M001-US-009/TASKS.md`, covering Campaign Record transcript search contracts, database-backed and fake/local search adapters, SvelteKit remote query exposure, member-facing transcript search UI, and final acceptance/security validation.
 - `US009-T001` is complete. Campaign Record now exposes a framework-free `searchDraftTranscript` service query with core-owned query/result/view/SPI contracts, member-authorized `draft_transcript` material access, blank-term validation, UI-safe match/no-match/unavailable/denied outcomes, and no persistence, remote, or UI implementation. TDD evidence, implementation review, import-boundary checks, coverage, integration, build, and full `npm run validate` passed.
@@ -144,7 +144,7 @@ US-001 through US-010 are implemented. The current lifecycle focus is `US-011 - 
 - US-010 story design is ready in `docs/work/M001-US-010/DESIGN.md`. It frames transcript correction as local draft transcript text editing inside the supporting transcript surface, keeps unsaved edits private until save, preserves campaign-log primacy, does not automatically regenerate campaign logs or mutate published versions, and records mobile, accessibility, save failure, denied-state, and redaction validation expectations.
 - US-010 task breakdown is complete in `docs/work/M001-US-010/TASKS.md` with five completed Tasks covering Campaign Record transcript correction contracts, Drizzle/fake persistence, SvelteKit remote command exposure, member-facing correction UI, and final acceptance/security validation.
 - `US010-T001` through `US010-T005` are complete. US-010 final acceptance, security/privacy, redaction, no-real-provider, product-surface, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence is recorded in `docs/work/M001-US-010/TASKS.md`. `npm run validate`, `npm run validate:browser`, focused core/persistence/remote/component/E2E validation, and no-real-provider scans passed. US-010 is implemented.
-- US-011 is the next proposed User Story, `US-011 - Map Speaker Labels`. It needs product-direction/story design before task breakdown or implementation. No `docs/work/M001-US-011/` folder exists yet.
+- US-011 story design is ready and reviewed in `docs/work/M001-US-011/DESIGN.md`. It frames speaker-label mapping as current-session draft transcript support work, keeps campaign-log review primary, allows multiple generated labels to map to the same displayed name, keeps uncertain labels non-blocking, and records mobile, accessibility, save failure, denied-state, search/correction coexistence, and redaction validation expectations. US-011 needs task breakdown before implementation.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -161,4 +161,4 @@ US-001 through US-010 are implemented. The current lifecycle focus is `US-011 - 
 
 ## Next Action
 
-Create story-level product/UX design for `US-011 - Map Speaker Labels` with `product-direction`, likely under `docs/work/M001-US-011/DESIGN.md`, before task breakdown or implementation. Preserve the M001 real-provider release-readiness gap: it does not block independent US-011 planning, but it must remain visible before MVP release readiness is claimed.
+Create reviewed Tasks for `US-011 - Map Speaker Labels` with `task-breakdown`, using `docs/work/M001-US-011/DESIGN.md`, the accepted User Story, product direction, architecture direction, and validation expectations. Preserve the M001 real-provider release-readiness gap: it does not block independent US-011 task planning, but it must remain visible before MVP release readiness is claimed.
