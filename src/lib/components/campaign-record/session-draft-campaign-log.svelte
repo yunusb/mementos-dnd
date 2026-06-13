@@ -1,0 +1,354 @@
+<script lang="ts">
+	import { AlertTriangle, FileClock, ScrollText } from '@lucide/svelte';
+
+	import { Badge } from '$lib/components/ui/badge';
+	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
+	import type {
+		RemoteCampaignSessionProcessingStatus,
+		RemoteDraftCampaignLog,
+		RemoteDraftCampaignLogSectionItem,
+		RemoteDraftCampaignLogSections
+	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+
+	interface Props {
+		campaignLog: RemoteDraftCampaignLog | null;
+		processingStatus: RemoteCampaignSessionProcessingStatus | null;
+		hasDraftTranscript?: boolean;
+		headingLevel?: 2 | 3 | 4;
+	}
+
+	type CampaignLogTone = 'ready' | 'pending' | 'failed' | 'empty';
+
+	interface CampaignLogState {
+		badge: string;
+		description: string;
+		detail: string;
+		tone: CampaignLogTone;
+	}
+
+	interface CampaignLogSectionDescriptor {
+		key: keyof RemoteDraftCampaignLogSections;
+		id: string;
+		label: string;
+		emptyCopy: string;
+		items: readonly RemoteDraftCampaignLogSectionItem[];
+		recap?: string;
+	}
+
+	let {
+		campaignLog,
+		processingStatus,
+		hasDraftTranscript = false,
+		headingLevel = 2
+	}: Props = $props();
+
+	const campaignLogState = $derived(
+		describeCampaignLog(campaignLog, processingStatus, hasDraftTranscript)
+	);
+	const sectionDescriptors = $derived(
+		campaignLog?.sections === undefined ? [] : campaignLogSections(campaignLog.sections)
+	);
+	const updatedText = $derived(
+		campaignLog?.updatedAt === undefined ? null : formatUpdatedAt(campaignLog.updatedAt)
+	);
+	const uncertainties = $derived(campaignLog?.uncertainties ?? []);
+
+	function describeCampaignLog(
+		currentCampaignLog: RemoteDraftCampaignLog | null,
+		status: RemoteCampaignSessionProcessingStatus | null,
+		transcriptAvailable: boolean
+	): CampaignLogState {
+		if (currentCampaignLog !== null) {
+			return {
+				badge: 'Draft, not official',
+				description:
+					'Generated from the draft transcript for the table to read before later review and publication.',
+				detail: transcriptAvailable
+					? 'Use the draft transcript below as supporting material.'
+					: 'Review against the transcript when it becomes available.',
+				tone: 'ready'
+			};
+		}
+
+		if (status?.status === 'generating_campaign_log') {
+			return {
+				badge: 'Not available yet',
+				description: 'Campaign log is not available yet.',
+				detail: transcriptAvailable
+					? 'The draft transcript is ready. The campaign log is being prepared.'
+					: 'A draft transcript is needed before the campaign log can be generated.',
+				tone: 'pending'
+			};
+		}
+
+		if (status?.status === 'failed' && status.failedStep === 'campaign_log_generation') {
+			return {
+				badge: 'Unavailable',
+				description: 'Campaign-log generation failed. No draft campaign log is available.',
+				detail: 'Retry support is planned for a later recovery flow.',
+				tone: 'failed'
+			};
+		}
+
+		return {
+			badge: 'Not available yet',
+			description: 'Campaign log is not available yet.',
+			detail:
+				status?.status === 'transcribing'
+					? 'A draft transcript is needed before the campaign log can be generated.'
+					: 'Upload audio and wait for processing to produce a draft campaign log.',
+			tone: 'empty'
+		};
+	}
+
+	function campaignLogSections(
+		sections: RemoteDraftCampaignLogSections
+	): readonly CampaignLogSectionDescriptor[] {
+		return [
+			{
+				key: 'recap',
+				id: 'campaign-log-recap',
+				label: 'Recap',
+				emptyCopy: 'No recap was detected in this draft.',
+				items: [],
+				recap: sections.recap.description
+			},
+			{
+				key: 'keyEvents',
+				id: 'campaign-log-key-events',
+				label: 'Key events',
+				emptyCopy: 'No key events detected in this draft.',
+				items: sections.keyEvents
+			},
+			{
+				key: 'npcsEncountered',
+				id: 'campaign-log-npcs',
+				label: 'NPCs encountered',
+				emptyCopy: 'No NPCs detected in this draft.',
+				items: sections.npcsEncountered
+			},
+			{
+				key: 'locationsVisited',
+				id: 'campaign-log-locations',
+				label: 'Locations visited',
+				emptyCopy: 'No locations detected in this draft.',
+				items: sections.locationsVisited
+			},
+			{
+				key: 'questUpdates',
+				id: 'campaign-log-quests',
+				label: 'Quest updates',
+				emptyCopy: 'No quest updates detected in this draft.',
+				items: sections.questUpdates
+			},
+			{
+				key: 'lootRewards',
+				id: 'campaign-log-loot',
+				label: 'Loot / rewards',
+				emptyCopy: 'No loot or rewards detected in this draft.',
+				items: sections.lootRewards
+			},
+			{
+				key: 'characterMoments',
+				id: 'campaign-log-character-moments',
+				label: 'Character moments',
+				emptyCopy: 'No character moments detected in this draft.',
+				items: sections.characterMoments
+			},
+			{
+				key: 'unresolvedQuestions',
+				id: 'campaign-log-questions',
+				label: 'Unresolved questions',
+				emptyCopy: 'No unresolved questions detected in this draft.',
+				items: sections.unresolvedQuestions
+			},
+			{
+				key: 'nextSessionHooks',
+				id: 'campaign-log-hooks',
+				label: 'Next-session hooks',
+				emptyCopy: 'No next-session hooks detected in this draft.',
+				items: sections.nextSessionHooks
+			}
+		];
+	}
+
+	function formatUpdatedAt(value: string): string {
+		const parsed = new Date(value);
+
+		if (Number.isNaN(parsed.getTime())) {
+			return value;
+		}
+
+		return new Intl.DateTimeFormat('en-GB', {
+			day: '2-digit',
+			month: 'short',
+			year: 'numeric',
+			hour: '2-digit',
+			minute: '2-digit',
+			timeZone: 'UTC',
+			timeZoneName: 'short'
+		}).format(parsed);
+	}
+
+	function badgeToneClass(tone: CampaignLogTone): string {
+		switch (tone) {
+			case 'ready':
+				return 'border-amber-200 bg-amber-50 text-amber-900';
+			case 'pending':
+				return 'border-sky-200 bg-sky-50 text-sky-800';
+			case 'failed':
+				return 'border-red-200 bg-red-50 text-red-800';
+			case 'empty':
+				return 'border-slate-200 bg-slate-50 text-slate-700';
+		}
+	}
+
+	function iconToneClass(tone: CampaignLogTone): string {
+		switch (tone) {
+			case 'ready':
+				return 'border-amber-200 bg-amber-50 text-amber-800';
+			case 'pending':
+				return 'border-sky-200 bg-sky-50 text-sky-700';
+			case 'failed':
+				return 'border-red-200 bg-red-50 text-red-700';
+			case 'empty':
+				return 'border-slate-200 bg-slate-50 text-slate-700';
+		}
+	}
+
+	function itemLabel(item: RemoteDraftCampaignLogSectionItem): string | null {
+		return item.title ?? item.name ?? null;
+	}
+
+	function confidenceText(confidence: RemoteDraftCampaignLogSectionItem['confidence']): string {
+		if (confidence === undefined) {
+			return '';
+		}
+
+		return `Confidence: ${confidence}`;
+	}
+</script>
+
+<Card aria-labelledby="draft-campaign-log-heading" class="border-amber-200/70">
+	<CardHeader class="flex flex-row items-start gap-3">
+		<span
+			class={[
+				'inline-flex size-8 shrink-0 items-center justify-center rounded-md border',
+				iconToneClass(campaignLogState.tone)
+			]}
+		>
+			{#if campaignLogState.tone === 'failed'}
+				<AlertTriangle class="size-4" aria-hidden="true" />
+			{:else if campaignLogState.tone === 'pending'}
+				<FileClock class="size-4" aria-hidden="true" />
+			{:else}
+				<ScrollText class="size-4" aria-hidden="true" />
+			{/if}
+		</span>
+
+		<div class="min-w-0 space-y-2">
+			<CardTitle id="draft-campaign-log-heading" role="heading" aria-level={headingLevel}>
+				Draft campaign log
+			</CardTitle>
+			<div class="flex flex-wrap gap-2">
+				<Badge
+					variant="outline"
+					class={['max-w-full whitespace-normal', badgeToneClass(campaignLogState.tone)]}
+				>
+					{campaignLogState.badge}
+				</Badge>
+				{#if campaignLog !== null}
+					<Badge variant="outline" class="max-w-full whitespace-normal">
+						Generated draft material
+					</Badge>
+				{/if}
+			</div>
+		</div>
+	</CardHeader>
+
+	<CardContent class="space-y-5">
+		<div class="space-y-1">
+			<p class="text-sm leading-6 text-foreground">{campaignLogState.description}</p>
+			<p class="text-sm leading-6 text-muted-foreground">{campaignLogState.detail}</p>
+			{#if campaignLog !== null && (campaignLog.language || updatedText)}
+				<p class="text-xs leading-5 text-muted-foreground">
+					{campaignLog.language ?? 'Draft'}{#if updatedText}
+						· Updated {updatedText}{/if}
+				</p>
+			{/if}
+		</div>
+
+		{#if uncertainties.length > 0}
+			<section
+				aria-labelledby="campaign-log-uncertainties"
+				class="min-w-0 rounded-md border border-amber-200 bg-amber-50/70 px-3 py-3"
+			>
+				<h3 id="campaign-log-uncertainties" class="text-sm font-medium text-amber-950">
+					Needs table review
+				</h3>
+				<ul class="mt-2 space-y-2">
+					{#each uncertainties as uncertainty, uncertaintyIndex (uncertaintyIndex)}
+						<li class="text-sm leading-6 break-words text-amber-950">
+							{uncertainty.description}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		{#if campaignLog !== null && campaignLog.sections !== undefined}
+			<div class="space-y-5" aria-label="Draft campaign log sections">
+				{#each sectionDescriptors as section (section.key)}
+					<section
+						aria-labelledby={section.id}
+						class="min-w-0 border-t border-border pt-4 first:border-t-0 first:pt-0"
+					>
+						<h3 id={section.id} class="text-base font-semibold tracking-normal text-foreground">
+							{section.label}
+						</h3>
+
+						{#if section.recap !== undefined}
+							<p class="mt-2 text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
+								{section.recap}
+							</p>
+						{:else if section.items.length > 0}
+							<ol class="mt-3 space-y-3">
+								{#each section.items as item, itemIndex (itemIndex)}
+									<li class="min-w-0">
+										{#if itemLabel(item) !== null}
+											<p class="text-sm font-medium break-words text-foreground">
+												{itemLabel(item)}
+											</p>
+										{/if}
+										<p
+											class="mt-1 text-sm leading-6 break-words whitespace-pre-wrap text-foreground"
+										>
+											{item.description}
+										</p>
+										{#if item.involvedNames !== undefined || item.confidence !== undefined}
+											<p class="mt-1 text-xs leading-5 break-words text-muted-foreground">
+												{#if item.involvedNames !== undefined}
+													Involved: {item.involvedNames.join(', ')}
+												{/if}
+												{#if item.involvedNames !== undefined && item.confidence !== undefined}
+													·
+												{/if}
+												{confidenceText(item.confidence)}
+											</p>
+										{/if}
+									</li>
+								{/each}
+							</ol>
+						{:else}
+							<p class="mt-2 text-sm leading-6 text-muted-foreground">{section.emptyCopy}</p>
+						{/if}
+					</section>
+				{/each}
+			</div>
+		{:else if campaignLog !== null}
+			<p class="text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
+				{campaignLog.content}
+			</p>
+		{/if}
+	</CardContent>
+</Card>

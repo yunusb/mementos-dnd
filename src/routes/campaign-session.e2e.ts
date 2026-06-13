@@ -27,7 +27,33 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByText('Speaker labels are best-effort')).toBeVisible();
 		await expect(page.getByText('Speaker 1')).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
-		await expect(page.getByText('The party crossed the old bridge.')).toBeVisible();
+		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
+		await expect(campaignLogSection.getByText('Generated draft material')).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Recap' })).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Key events' })).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'NPCs encountered' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Locations visited' })
+		).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Quest updates' })).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Loot / rewards' })).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Character moments' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Unresolved questions' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
+		).toBeVisible();
+		await expect(campaignLogSection.getByText('The party crossed the old bridge.')).toBeVisible();
+		await expect(campaignLogSection.getByText('Return to the chapel')).toBeVisible();
+		await expect(
+			campaignLogSection.getByText('No loot or rewards detected in this draft.')
+		).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Official session record' })).toBeVisible();
 		await expect(page.getByText('Latest official account.')).toBeVisible();
 
@@ -35,12 +61,20 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 
 		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
+		const mobileCampaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		await expect(mobileCampaignLogSection).toBeVisible();
 		await expect(transcriptSection).toBeVisible();
+		await expect(mobileCampaignLogSection.getByText('Return to the chapel')).toBeVisible();
 		await expect(transcriptSection.getByText('Speaker 1')).toBeVisible();
 		const hasNoHorizontalOverflow = await page.evaluate(
 			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 		);
 		expect(hasNoHorizontalOverflow).toBe(true);
+		const campaignLogBox = await mobileCampaignLogSection.boundingBox();
+		const transcriptBox = await transcriptSection.boundingBox();
+		expect(campaignLogBox).not.toBeNull();
+		expect(transcriptBox).not.toBeNull();
+		expect(campaignLogBox?.y).toBeLessThan(transcriptBox?.y ?? Number.POSITIVE_INFINITY);
 	});
 
 	test('a non-member direct session link shows a denial state without private material content', async ({
@@ -55,6 +89,7 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
 		await expect(page.getByText('Speaker 1')).not.toBeVisible();
 		await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();
+		await expect(page.getByText('Return to the chapel')).not.toBeVisible();
 		await expect(page.getByText('Latest official account.')).not.toBeVisible();
 	});
 
@@ -73,6 +108,7 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
 		await expect(page.getByText('Speaker 1')).not.toBeVisible();
 		await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();
+		await expect(page.getByText('Return to the chapel')).not.toBeVisible();
 		await expect(page.getByText('Latest official account.')).not.toBeVisible();
 	});
 });
@@ -192,7 +228,7 @@ test.describe('US-002 member-facing upload UI', () => {
 });
 
 test.describe('US-005 member-facing processing status UI', () => {
-	test('an invited table member sees durable transcribing status after accepted upload and revisit', async ({
+	test('an invited table member sees durable ready-for-review status after accepted upload and revisit', async ({
 		context,
 		page
 	}) => {
@@ -202,15 +238,15 @@ test.describe('US-005 member-facing processing status UI', () => {
 		await completeFakeUpload(page, 'processing-status.webm');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
-		await expect(page.getByText('Transcribing')).toBeVisible();
+		await expect(page.getByText('Ready for Review')).toBeVisible();
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 
 		const statusRegion = page.getByRole('region', { name: 'Processing status' });
 		await expect(statusRegion).toBeVisible();
-		await expect(statusRegion.getByText('Transcribing')).toBeVisible();
-		await expect(statusRegion.getByText('Audio is retained.')).toBeVisible();
+		await expect(statusRegion.getByText('Ready for Review')).toBeVisible();
+		await expect(statusRegion.getByText('Draft transcript and draft campaign log')).toBeVisible();
 
 		const statusBox = await statusRegion.boundingBox();
 		const uploadBox = await page

@@ -27,7 +27,9 @@
 - `US007-T003` implementation review passed on 2026-06-13.
 - `US007-T004` completed on 2026-06-13.
 - `US007-T004` implementation review passed on 2026-06-13.
-- Recommended next step: start `US007-T005`.
+- `US007-T005` completed on 2026-06-13.
+- `US007-T005` implementation and product-surface review passed on 2026-06-13.
+- Recommended next step: start `US007-T006`.
 
 ## Task Overview
 
@@ -37,7 +39,7 @@
 | US007-T002 | Persist structured draft campaign-log materials | Database implementation focus | Completed | US007-T001 | Migration and repository integration tests |
 | US007-T003 | Store campaign-log outcomes from fake/local processing | Backend integration focus | Completed | US007-T001, US007-T002 | Server wiring and fake/local integration tests |
 | US007-T004 | Expose draft campaign log through Campaign Record reads | Backend integration focus | Completed | US007-T001, US007-T002, US007-T003 | Core, remote-driver, and access-control integration tests |
-| US007-T005 | Build member-facing draft campaign-log UI | svelte-5 | Planned | US007-T004, DESIGN.md | Component and browser validation |
+| US007-T005 | Build member-facing draft campaign-log UI | svelte-5 | Completed | US007-T004, DESIGN.md | Component and browser validation |
 | US007-T006 | Add US-007 acceptance, security, and validation evidence | Validation and security evidence | Planned | US007-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -425,7 +427,7 @@ Expose UI-safe structured draft campaign-log materials through existing member-g
 
 ### US007-T005 - Build Member-Facing Draft Campaign-Log UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-007
 **Acceptance Criteria Covered:** AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -483,6 +485,44 @@ Render the structured draft campaign log in the session workspace for invited ta
 
 **Risks / Assumptions:**
 - Long campaign-log edit ergonomics are deferred to US-012 and US-013; if browser validation exposes a concrete layout problem, scope a focused UI fix rather than adding editing controls here.
+
+**Implementation Result (2026-06-13):**
+- Added an app-owned `SessionDraftCampaignLog` Svelte component for the structured draft campaign-log reading surface.
+- The session workspace now renders the draft campaign log before the draft transcript, making the campaign log the primary draft memory artifact once available while keeping transcript material as support.
+- The draft campaign-log UI shows `Draft campaign log`, `Draft, not official`, and `Generated draft material` language, plus generated metadata without implying publication.
+- All accepted MVP sections render in stable order: recap, key events, NPCs encountered, locations visited, quest updates, loot/rewards, character moments, unresolved questions, and next-session hooks.
+- Explicit empty-section copy is shown for sections with no detected items, including `No loot or rewards detected in this draft.`
+- Uncertainty notes render as `Needs table review` context without turning the whole surface into an error state.
+- Generating and failed campaign-log states render without speculative generated content, provider details, retry controls, edit controls, save controls, or publish controls.
+- E2E coverage now asserts member-visible structured campaign-log content, mobile no-horizontal-overflow and campaign-log-before-transcript order, and non-member/list redaction of campaign-log content.
+- The stale US-005 browser expectation for accepted uploads was aligned with the completed fake/local flow from `US007-T003`: accepted fake/local upload processing now reaches `Ready for Review` after draft transcript and campaign-log outputs are stored.
+
+**TDD / Pragmatic Test-First Evidence (2026-06-13):**
+- Red: after adding `session-draft-campaign-log.svelte.spec.ts`, `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` failed because `session-draft-campaign-log.svelte` did not exist.
+- Green: after adding the component and correcting duplicate visible label copy, the same focused command passed with 1 file and 5 tests.
+- Refactor / adjacent validation: after wiring the component into the session workspace, focused component coverage for campaign log, transcript, and processing status passed with 3 files and 18 tests. Focused E2E initially failed on a stale `Transcribing` expectation; updating it to `Ready for Review` matched the completed fake/local storage flow and the focused browser suite passed with 13 tests.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` with 1 file and 5 tests after implementation.
+- Passed: `npm run check` with 0 Svelte diagnostics.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts src/lib/components/campaign-record/session-processing-status.svelte.spec.ts` with 3 files and 18 tests.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 13 tests, covering member-visible structured campaign-log sections, mobile no horizontal overflow, campaign-log-before-transcript mobile order, and non-member/list redaction.
+- Passed: `npm run check:boundaries` with no dependency violations across 149 modules and 114 dependencies.
+- Passed: `npm run lint` after formatting the new UI files.
+- Passed: `git diff --check`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 11 unit test files, 82 tests passed; all-files coverage 88.34% statements, 79.24% branches, 87.03% functions, 88.28% lines.
+- Integration in final validation: 14 integration test files, 73 tests passed.
+- Passed: `npm run validate:browser`, including 3 component test files / 18 tests and 13 Playwright E2E tests.
+
+**Implementation And Product-Surface Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside app-owned Campaign Record presentation components, session workspace composition, and browser/component validation for `US007-T005`.
+- Svelte 5 usage is straightforward: typed props, `$derived` for computed view state, no `$effect` for ordinary derivation, and no business rules moved into UI.
+- shadcn-svelte primitives remain in presentation components only; no UI imports leaked into core, server-only infrastructure, persistence, or provider areas.
+- Product hierarchy matches the story design: the draft campaign log appears before the transcript, all MVP sections are visible, empty sections are explicit, uncertainty notes are review context, and the latest official record remains separate.
+- Security posture is acceptable for this task: non-member direct and list paths are asserted not to expose campaign-log content or transcript content.
+- Browser validation covers desktop member visibility, mobile no-overflow/order, denied state redaction, and adjacent processing-status behavior.
 
 ### US007-T006 - Add US-007 Acceptance, Security, And Validation Evidence
 

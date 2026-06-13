@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ArrowLeft, BadgeCheck, Mic, ScrollText } from '@lucide/svelte';
+	import { ArrowLeft, BadgeCheck, Mic } from '@lucide/svelte';
 
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
+	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
 	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type {
@@ -66,6 +67,21 @@
 
 	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)]">
 		<div class="space-y-4">
+			<SessionDraftCampaignLog
+				campaignLog={materials.campaignLog?.materialType === 'draft_campaign_log'
+					? materials.campaignLog.campaignLog
+					: null}
+				processingStatus={session.processingStatus}
+				hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
+			/>
+
+			<SessionDraftTranscript
+				transcript={materials.transcript?.materialType === 'draft_transcript'
+					? materials.transcript.transcript
+					: null}
+				processingStatus={session.processingStatus}
+			/>
+
 			{#if materials.publishedRecord?.materialType === 'published_session_record'}
 				{@render MaterialSection({
 					title: 'Official session record',
@@ -74,22 +90,6 @@
 					material: materials.publishedRecord
 				})}
 			{/if}
-
-			{#if materials.campaignLog?.materialType === 'draft_campaign_log'}
-				{@render MaterialSection({
-					title: 'Draft campaign log',
-					tone: 'log',
-					icon: ScrollText,
-					material: materials.campaignLog
-				})}
-			{/if}
-
-			<SessionDraftTranscript
-				transcript={materials.transcript?.materialType === 'draft_transcript'
-					? materials.transcript.transcript
-					: null}
-				processingStatus={session.processingStatus}
-			/>
 		</div>
 
 		<div class="space-y-4">
@@ -114,7 +114,7 @@
 	material
 }: {
 	title: string;
-	tone: 'official' | 'log' | 'audio';
+	tone: 'official' | 'audio';
 	icon: typeof BadgeCheck;
 	material: RemoteCampaignSessionMaterial;
 })}
@@ -124,7 +124,6 @@
 				class={[
 					'inline-flex size-8 items-center justify-center rounded-md border',
 					tone === 'official' && 'border-emerald-200 bg-emerald-50 text-emerald-700',
-					tone === 'log' && 'border-amber-200 bg-amber-50 text-amber-800',
 					tone === 'audio' && 'border-sky-200 bg-sky-50 text-sky-700'
 				]}
 			>
@@ -153,11 +152,6 @@
 						</div>
 					</div>
 				</dl>
-			{:else if material.materialType === 'draft_campaign_log'}
-				{#if material.campaignLog.title}
-					<h3 class="mb-2 text-sm font-medium">{material.campaignLog.title}</h3>
-				{/if}
-				<p class="text-sm leading-6 text-foreground">{material.campaignLog.content}</p>
 			{:else if material.materialType === 'published_session_record'}
 				<Badge variant="outline" class="mb-3 border-emerald-200 bg-emerald-50 text-emerald-800">
 					Official v{material.publishedRecord.versionNumber}
