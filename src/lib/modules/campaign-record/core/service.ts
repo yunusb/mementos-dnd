@@ -207,15 +207,14 @@ async function retryFailedTranscription(
 		(material) => material.materialType === 'raw_audio'
 	);
 
-	if (rawAudioMaterial === undefined) {
-		return notRetryableResult('missing_retained_raw_audio');
-	}
-
 	const rawAudio =
 		(await retainedRawAudioReader(spi).getRetainedRawAudio({
 			campaignId: command.campaignId,
 			sessionId: command.sessionId
-		})) ?? materialRawAudioForProcessing(rawAudioMaterial.rawAudio);
+		})) ??
+		(rawAudioMaterial === undefined
+			? null
+			: materialRawAudioForProcessing(rawAudioMaterial.rawAudio));
 
 	if (rawAudio === null) {
 		return notRetryableResult('missing_retained_raw_audio');

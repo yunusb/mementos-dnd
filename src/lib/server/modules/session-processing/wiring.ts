@@ -15,9 +15,11 @@ import type {
 
 import {
 	FakeLocalCampaignLogGenerationProviderAdapter,
+	FakeLocalSessionProcessingRetryPort,
 	FakeLocalSessionProcessingStartPort,
 	FakeLocalTranscriptionProviderAdapter,
 	type FakeLocalCampaignLogGenerationProviderOptions,
+	type FakeLocalProcessingFailure,
 	type FakeLocalSessionProcessingDiagnosticRecord,
 	type FakeLocalTranscriptionProviderOptions
 } from './infra/fake-local-processing';
@@ -30,15 +32,13 @@ export interface FakeLocalSessionProcessingRuntimeOptions {
 	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
 	transcription?: FakeLocalTranscriptionProviderOptions;
 	campaignLog?: FakeLocalCampaignLogGenerationProviderOptions;
-}
-
-export interface FakeLocalProcessingFailure {
-	failureClass?: string;
-	failureReason?: string;
+	initialFailureStep?: ProcessingStep;
+	retryFailures?: Partial<Record<ProcessingStep, FakeLocalProcessingFailure>>;
 }
 
 export interface FakeLocalSessionProcessingRuntime {
 	startPort: FakeLocalSessionProcessingStartPort;
+	retryPort: FakeLocalSessionProcessingRetryPort;
 	service: ReturnType<typeof createSessionProcessingServiceApi>;
 	statuses: ProcessingStatusRepository;
 	transcription: FakeLocalTranscriptionProviderAdapter;
@@ -79,13 +79,32 @@ export function createFakeLocalSessionProcessingRuntime(
 		statuses,
 		clock: options.clock
 	});
+	const transcriptReferences = new Map<
+		string,
+		{ transcriptReferenceId: string; language: string }
+	>();
+	const controls = {
+		initialFailureStep: options.initialFailureStep,
+		retryFailures: options.retryFailures
+	};
+	const startPort = new FakeLocalSessionProcessingStartPort(
+		service,
+		options.draftTranscripts,
+		options.draftCampaignLogs,
+		transcriptReferences,
+		controls
+	);
+	const retryPort = new FakeLocalSessionProcessingRetryPort(
+		service,
+		transcriptReferences,
+		options.draftTranscripts,
+		options.draftCampaignLogs,
+		controls
+	);
 
 	return {
-		startPort: new FakeLocalSessionProcessingStartPort(
-			service,
-			options.draftTranscripts,
-			options.draftCampaignLogs
-		),
+		startPort,
+		retryPort,
 		service,
 		statuses,
 		transcription,
@@ -120,5 +139,6 @@ export type {
 	FakeLocalCampaignLogGenerationProviderOptions,
 	FakeLocalSessionProcessingDiagnosticRecord,
 	FakeLocalSessionProcessingDiagnosticStep,
+	FakeLocalProcessingFailure,
 	FakeLocalTranscriptionProviderOptions
 } from './infra/fake-local-processing';

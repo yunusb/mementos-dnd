@@ -19,6 +19,9 @@ import type {
 	SessionAudioUploadRepository,
 	SessionProcessingStartRequest,
 	SessionProcessingStartPort,
+	RetainedRawAudioReader,
+	DraftTranscriptProcessingReferenceReader,
+	SessionProcessingRetryPort,
 	AcceptedUploadCounter
 } from '$lib/modules/campaign-record/core/spi';
 import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
@@ -50,6 +53,9 @@ export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001Campaign
 	objectStorage?: MultipartObjectStoragePort;
 	mediaValidation?: MediaValidationPort;
 	sessionProcessing?: SessionProcessingStartPort;
+	retainedRawAudio?: RetainedRawAudioReader;
+	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
+	sessionProcessingRetry?: SessionProcessingRetryPort;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
@@ -63,6 +69,9 @@ export interface DrizzleCampaignRecordServiceOptions {
 	mediaValidation?: MediaValidationPort;
 	sessionProcessing?: SessionProcessingStartPort;
 	processingStatuses?: SessionProcessingStatusReader;
+	retainedRawAudio?: RetainedRawAudioReader;
+	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
+	sessionProcessingRetry?: SessionProcessingRetryPort;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
@@ -141,6 +150,12 @@ export function createFakeUs002CampaignRecordServiceApi(
 		uploadObservability: options.uploadObservability,
 		uploads,
 		acceptedUploads: uploads,
+		retainedRawAudio:
+			options.retainedRawAudio ??
+			(uploads instanceof FakeSessionAudioUploadRepository ? uploads : undefined),
+		draftTranscriptProcessingReferences:
+			options.draftTranscriptProcessingReferences ?? defaultSessionProcessing?.retryPort,
+		sessionProcessingRetry: options.sessionProcessingRetry ?? defaultSessionProcessing?.retryPort,
 		vocabularyHints,
 		objectStorage:
 			options.objectStorage ??
@@ -185,6 +200,9 @@ export function createDrizzleCampaignRecordServiceApi(
 		uploadObservability: options.uploadObservability,
 		uploads,
 		acceptedUploads: uploads,
+		retainedRawAudio: options.retainedRawAudio ?? uploads,
+		draftTranscriptProcessingReferences: options.draftTranscriptProcessingReferences,
+		sessionProcessingRetry: options.sessionProcessingRetry,
 		vocabularyHints: new DrizzleCampaignVocabularyHintRepository(db),
 		objectStorage: options.objectStorage,
 		mediaValidation: options.mediaValidation,

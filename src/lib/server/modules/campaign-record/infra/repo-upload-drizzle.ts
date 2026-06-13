@@ -1,4 +1,4 @@
-import { and, count, eq } from 'drizzle-orm';
+import { and, count, desc, eq } from 'drizzle-orm';
 
 import type {
 	RetainedRawAudioReference,
@@ -15,6 +15,8 @@ import {
 import type {
 	AcceptedUploadCountLookup,
 	AcceptedUploadCounter,
+	RetainedRawAudioLookup,
+	RetainedRawAudioReader,
 	SessionAudioUploadRepository,
 	UploadAttemptLookup
 } from '$lib/modules/campaign-record/core/spi';
@@ -46,7 +48,7 @@ export interface DrizzleSessionAudioUploadRepositoryOptions {
 }
 
 export class DrizzleSessionAudioUploadRepository
-	implements SessionAudioUploadRepository, AcceptedUploadCounter
+	implements SessionAudioUploadRepository, AcceptedUploadCounter, RetainedRawAudioReader
 {
 	private readonly createOperationalRecordId: () => string;
 	private readonly now: () => string;
@@ -251,6 +253,33 @@ export class DrizzleSessionAudioUploadRepository
 			);
 
 		return Number(row?.value ?? 0);
+	}
+
+	async getRetainedRawAudio(
+		lookup: RetainedRawAudioLookup
+	): Promise<RetainedRawAudioReference | null> {
+		const [record] = await this.db
+			.select()
+			.from(campaignRecordRetainedRawAudioReferences)
+			.where(
+				and(
+					eq(campaignRecordRetainedRawAudioReferences.campaignId, lookup.campaignId),
+					eq(campaignRecordRetainedRawAudioReferences.sessionId, lookup.sessionId)
+				)
+			)
+			.orderBy(desc(campaignRecordRetainedRawAudioReferences.retainedAt))
+			.limit(1);
+
+		return record === undefined
+			? null
+			: {
+					referenceId: record.referenceId,
+					storageKey: record.storageKey,
+					fileName: record.fileName,
+					contentType: record.contentType,
+					sizeBytes: record.sizeBytes,
+					durationSeconds: record.durationSeconds ?? undefined
+				};
 	}
 
 	private async findUploadAttempt(

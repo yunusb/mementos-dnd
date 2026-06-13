@@ -3,10 +3,14 @@ import {
 	draftTranscriptMaterial
 } from '$lib/modules/campaign-record/core/api';
 import type {
+	DraftTranscriptProcessingReferenceReader,
 	DraftCampaignLogMaterialWriter,
 	DraftTranscriptMaterialWriter,
 	SessionProcessingStartRequest,
-	SessionProcessingStartPort
+	SessionProcessingStartPort,
+	SessionProcessingRetryPort,
+	SessionProcessingRetryRequest,
+	SessionProcessingRetryResult
 } from '$lib/modules/campaign-record/core/spi';
 import type { SessionProcessingServiceApi } from '$lib/modules/session-processing/core/api';
 import type {
@@ -14,7 +18,8 @@ import type {
 	DraftCampaignLogSections,
 	DraftTranscriptOutcome,
 	DraftTranscriptSegment,
-	ProcessingJobReference
+	ProcessingJobReference,
+	ProcessingStep
 } from '$lib/modules/session-processing/core/domain/entities';
 import {
 	draftCampaignLogOutcome,
@@ -61,6 +66,16 @@ export interface FakeLocalCampaignLogGenerationProviderOptions {
 	producedAt?: string;
 	sections?: DraftCampaignLogSections;
 	uncertainties?: DraftCampaignLogOutcome['uncertainties'];
+}
+
+export interface FakeLocalProcessingFailure {
+	failureClass?: string;
+	failureReason?: string;
+}
+
+export interface FakeLocalSessionProcessingControlOptions {
+	initialFailureStep?: ProcessingStep;
+	retryFailures?: Partial<Record<ProcessingStep, FakeLocalProcessingFailure>>;
 }
 
 export class FakeLocalTranscriptionProviderAdapter implements TranscriptionProviderPort {
@@ -150,7 +165,12 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 	constructor(
 		private readonly sessionProcessing: SessionProcessingServiceApi,
 		private readonly draftTranscripts?: DraftTranscriptMaterialWriter,
-		private readonly draftCampaignLogs?: DraftCampaignLogMaterialWriter
+		private readonly draftCampaignLogs?: DraftCampaignLogMaterialWriter,
+		private readonly transcriptReferences: Map<
+			string,
+			{ transcriptReferenceId: string; language: string }
+		> = new Map(),
+		private readonly controls: FakeLocalSessionProcessingControlOptions = {}
 	) {}
 
 	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
@@ -162,6 +182,15 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 		};
 
 		await this.sessionProcessing.startProcessingJob(jobReference);
+
+		if (this.controls.initialFailureStep === 'transcription') {
+			await this.sessionProcessing.recordProcessingStepFailure({
+				...jobReference,
+				failedStep: 'transcription',
+				failureClass: 'fake_local_initial_failure'
+			});
+			return;
+		}
 
 		const transcriptionResult = await this.sessionProcessing.runTranscriptionStep({
 			...jobReference,
@@ -188,6 +217,15 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 		}
 		await this.storeDraftTranscriptOutcome(request, transcriptionResult.transcript);
 		await this.sessionProcessing.markCampaignLogGenerationStarted(jobReference);
+
+		if (this.controls.initialFailureStep === 'campaign_log_generation') {
+			await this.sessionProcessing.recordProcessingStepFailure({
+				...jobReference,
+				failedStep: 'campaign_log_generation',
+				failureClass: 'fake_local_initial_failure'
+			});
+			return;
+		}
 
 		const campaignLogResult = await this.sessionProcessing.runCampaignLogGenerationStep({
 			...jobReference,
@@ -250,6 +288,10 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 			sessionId: request.upload.sessionId,
 			transcript: material.transcript
 		});
+		this.transcriptReferences.set(sessionKey(request.upload), {
+			transcriptReferenceId: String(outcome.transcriptReferenceId),
+			language: outcome.language
+		});
 	}
 
 	private async storeDraftCampaignLogOutcome(
@@ -275,6 +317,262 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 			campaignLog: material.campaignLog
 		});
 		return true;
+	}
+}
+
+export class FakeLocalSessionProcessingRetryPort
+	implements SessionProcessingRetryPort, DraftTranscriptProcessingReferenceReader
+{
+	constructor(
+		private readonly sessionProcessing: SessionProcessingServiceApi,
+		private readonly transcriptReferences: Map<
+			string,
+			{ transcriptReferenceId: string; language: string }
+		>,
+		private readonly draftTranscripts?: DraftTranscriptMaterialWriter,
+		private readonly draftCampaignLogs?: DraftCampaignLogMaterialWriter,
+		private readonly controls: FakeLocalSessionProcessingControlOptions = {}
+	) {}
+
+	async getDraftTranscriptProcessingReference(lookup: { campaignId: string; sessionId: string }) {
+		const reference = this.transcriptReferences.get(sessionKey(lookup));
+
+		return reference === undefined ? null : { ...reference };
+	}
+
+	async retryFailedProcessingStep(
+		request: SessionProcessingRetryRequest
+	): Promise<SessionProcessingRetryResult> {
+		const jobReference = await this.currentJobReference(request);
+
+		if (jobReference === null) {
+			return {
+				ok: false,
+				reason: 'retry_not_allowed',
+				step: request.failedStep
+			};
+		}
+
+		if (request.failedStep === 'transcription') {
+			return this.retryTranscription(jobReference, request);
+		}
+
+		return this.retryCampaignLogGeneration(jobReference, request);
+	}
+
+	private async retryTranscription(
+		jobReference: ProcessingJobReference,
+		request: Extract<SessionProcessingRetryRequest, { failedStep: 'transcription' }>
+	): Promise<SessionProcessingRetryResult> {
+		const transcriptionResult = await this.sessionProcessing.retryProcessingStep({
+			...jobReference,
+			attemptId: retryAttemptId(jobReference, 'transcription'),
+			failedStep: 'transcription',
+			rawAudio: {
+				referenceId: request.rawAudio.referenceId,
+				storageKey: request.rawAudio.storageKey,
+				fileName: request.rawAudio.fileName,
+				contentType: request.rawAudio.contentType,
+				sizeBytes: request.rawAudio.sizeBytes,
+				durationSeconds: request.rawAudio.durationSeconds
+			},
+			vocabularyContext: request.vocabularyContext
+		});
+
+		if (!transcriptionResult.ok) {
+			return transcriptionResult;
+		}
+		if (!('transcript' in transcriptionResult)) {
+			return {
+				ok: false,
+				reason: 'provider_unavailable',
+				step: 'transcription'
+			};
+		}
+
+		const retryFailure = this.controls.retryFailures?.transcription;
+		if (retryFailure !== undefined) {
+			await this.recordRetryFailure(jobReference, 'transcription', retryFailure);
+			return { ok: true };
+		}
+
+		await this.storeDraftTranscriptOutcome(request, transcriptionResult.transcript);
+		await this.sessionProcessing.markCampaignLogGenerationStarted(jobReference);
+
+		const campaignLogResult = await this.sessionProcessing.runCampaignLogGenerationStep({
+			...jobReference,
+			attemptId: retryAttemptId(jobReference, 'campaign_log_generation'),
+			transcript: {
+				transcriptReferenceId: transcriptionResult.transcript.transcriptReferenceId,
+				language: transcriptionResult.transcript.language
+			},
+			vocabularyContext: request.vocabularyContext
+		});
+
+		if (!campaignLogResult.ok) {
+			return campaignLogResult;
+		}
+		if (!('campaignLog' in campaignLogResult)) {
+			return {
+				ok: false,
+				reason: 'provider_unavailable',
+				step: 'campaign_log_generation'
+			};
+		}
+
+		const campaignRetryFailure = this.controls.retryFailures?.campaign_log_generation;
+		if (campaignRetryFailure !== undefined) {
+			await this.recordRetryFailure(jobReference, 'campaign_log_generation', campaignRetryFailure);
+			return { ok: true };
+		}
+
+		const storedCampaignLog = await this.storeDraftCampaignLogOutcome(
+			request,
+			campaignLogResult.campaignLog
+		);
+		if (storedCampaignLog) {
+			await this.sessionProcessing.markCampaignLogGenerationSucceeded(jobReference);
+		}
+
+		return { ok: true };
+	}
+
+	private async retryCampaignLogGeneration(
+		jobReference: ProcessingJobReference,
+		request: Extract<SessionProcessingRetryRequest, { failedStep: 'campaign_log_generation' }>
+	): Promise<SessionProcessingRetryResult> {
+		const campaignLogResult = await this.sessionProcessing.retryProcessingStep({
+			...jobReference,
+			attemptId: retryAttemptId(jobReference, 'campaign_log_generation'),
+			failedStep: 'campaign_log_generation',
+			transcript: {
+				transcriptReferenceId: transcriptDraftReferenceId(request.transcript.transcriptReferenceId),
+				language: request.transcript.language
+			},
+			vocabularyContext: request.vocabularyContext
+		});
+
+		if (!campaignLogResult.ok) {
+			return campaignLogResult;
+		}
+		if (!('campaignLog' in campaignLogResult)) {
+			return {
+				ok: false,
+				reason: 'provider_unavailable',
+				step: 'campaign_log_generation'
+			};
+		}
+
+		const retryFailure = this.controls.retryFailures?.campaign_log_generation;
+		if (retryFailure !== undefined) {
+			await this.recordRetryFailure(jobReference, 'campaign_log_generation', retryFailure);
+			return { ok: true };
+		}
+
+		const storedCampaignLog = await this.storeDraftCampaignLogOutcome(
+			request,
+			campaignLogResult.campaignLog
+		);
+		if (storedCampaignLog) {
+			await this.sessionProcessing.markCampaignLogGenerationSucceeded(jobReference);
+		}
+
+		return { ok: true };
+	}
+
+	private async currentJobReference(request: {
+		campaignId: string;
+		sessionId: string;
+	}): Promise<ProcessingJobReference | null> {
+		const status = await this.sessionProcessing.inspectProcessingStatus({
+			campaignId: campaignId(String(request.campaignId)),
+			sessionId: campaignSessionId(String(request.sessionId))
+		});
+
+		if (status.status === null) {
+			return null;
+		}
+
+		return {
+			jobId: status.status.jobId,
+			campaignId: status.status.campaignId,
+			sessionId: status.status.sessionId
+		};
+	}
+
+	private async storeDraftTranscriptOutcome(
+		request: SessionProcessingRetryRequest,
+		outcome: DraftTranscriptOutcome
+	): Promise<void> {
+		if (this.draftTranscripts === undefined) {
+			return;
+		}
+
+		const material = draftTranscriptMaterial({
+			language: outcome.language,
+			sourceRawAudioReferenceId: outcome.sourceRawAudioReferenceId,
+			updatedAt: outcome.producedAt,
+			segments: outcome.segments.map((segment) => ({
+				text: segment.text,
+				startOffsetSeconds: segment.startOffsetSeconds,
+				endOffsetSeconds: segment.endOffsetSeconds,
+				speakerLabel:
+					segment.speakerLabel === undefined
+						? undefined
+						: {
+								kind: segment.speakerLabel.kind,
+								label: segment.speakerLabel.label
+							}
+			}))
+		});
+
+		await this.draftTranscripts.saveDraftTranscriptMaterial({
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			transcript: material.transcript
+		});
+		this.transcriptReferences.set(sessionKey(request), {
+			transcriptReferenceId: String(outcome.transcriptReferenceId),
+			language: outcome.language
+		});
+	}
+
+	private async storeDraftCampaignLogOutcome(
+		request: SessionProcessingRetryRequest,
+		outcome: DraftCampaignLogOutcome
+	): Promise<boolean> {
+		if (this.draftCampaignLogs === undefined) {
+			return false;
+		}
+
+		const material = draftCampaignLogMaterial({
+			schemaVersion: outcome.schemaVersion,
+			language: outcome.language,
+			updatedAt: outcome.producedAt,
+			sourceTranscriptReferenceId: String(outcome.sourceTranscriptReferenceId),
+			sections: outcome.sections,
+			uncertainties: outcome.uncertainties
+		});
+
+		await this.draftCampaignLogs.saveDraftCampaignLogMaterial({
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			campaignLog: material.campaignLog
+		});
+		return true;
+	}
+
+	private async recordRetryFailure(
+		jobReference: ProcessingJobReference,
+		failedStep: ProcessingStep,
+		failure: FakeLocalProcessingFailure
+	): Promise<void> {
+		await this.sessionProcessing.recordProcessingStepFailure({
+			...jobReference,
+			failedStep,
+			failureClass: failure.failureClass ?? 'fake_local_retry_failure',
+			failureReason: failure.failureReason
+		});
 	}
 }
 
@@ -307,6 +605,14 @@ function cloneVocabularyContext(
 			text: term.text
 		}))
 	};
+}
+
+function sessionKey(lookup: { campaignId: string; sessionId: string }): string {
+	return `${String(lookup.campaignId)}:${String(lookup.sessionId)}`;
+}
+
+function retryAttemptId(jobReference: ProcessingJobReference, step: ProcessingStep) {
+	return processingAttemptId(`processing-attempt-retry-${String(jobReference.jobId)}-${step}`);
 }
 
 function defaultTranscriptSegments(): readonly DraftTranscriptSegment[] {

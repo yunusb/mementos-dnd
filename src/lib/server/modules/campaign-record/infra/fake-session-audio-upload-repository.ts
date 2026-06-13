@@ -2,12 +2,14 @@ import type { SessionAudioUploadState } from '$lib/modules/campaign-record/core/
 import type {
 	AcceptedUploadCountLookup,
 	AcceptedUploadCounter,
+	RetainedRawAudioLookup,
+	RetainedRawAudioReader,
 	SessionAudioUploadRepository,
 	UploadAttemptLookup
 } from '$lib/modules/campaign-record/core/spi';
 
 export class FakeSessionAudioUploadRepository
-	implements SessionAudioUploadRepository, AcceptedUploadCounter
+	implements SessionAudioUploadRepository, AcceptedUploadCounter, RetainedRawAudioReader
 {
 	private readonly uploadStates = new Map<string, SessionAudioUploadState>();
 	private readonly acceptedUploadKeys = new Set<string>();
@@ -63,6 +65,22 @@ export class FakeSessionAudioUploadRepository
 		}
 
 		return count;
+	}
+
+	async getRetainedRawAudio(lookup: RetainedRawAudioLookup) {
+		let retainedRawAudio: (SessionAudioUploadState & { state: 'uploaded' }) | null = null;
+
+		for (const state of this.uploadStates.values()) {
+			if (
+				state.state === 'uploaded' &&
+				state.campaignId === lookup.campaignId &&
+				state.sessionId === lookup.sessionId
+			) {
+				retainedRawAudio = state;
+			}
+		}
+
+		return retainedRawAudio === null ? null : { ...retainedRawAudio.rawAudio };
 	}
 }
 

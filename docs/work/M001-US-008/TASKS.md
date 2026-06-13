@@ -24,7 +24,9 @@
 - `US008-T001` implementation review passed on 2026-06-13.
 - `US008-T002` completed on 2026-06-13.
 - `US008-T002` implementation review passed on 2026-06-13.
-- Recommended next step: start `US008-T003`.
+- `US008-T003` completed on 2026-06-13.
+- `US008-T003` implementation review passed on 2026-06-13.
+- Recommended next step: start `US008-T004`.
 
 ## Task Overview
 
@@ -32,7 +34,7 @@
 |---|---|---|---|---|---|
 | US008-T001 | Define Session Processing retry lifecycle behavior | tdd | Completed | US-005, US-006, US-007, DESIGN.md | Session Processing core tests |
 | US008-T002 | Add Campaign Record member retry command contracts | tdd | Completed | US008-T001 | Campaign Record core access and orchestration tests |
-| US008-T003 | Wire fake/local retry processing outcomes | Backend integration focus | Planned | US008-T001, US008-T002 | Server wiring and fake/local integration tests |
+| US008-T003 | Wire fake/local retry processing outcomes | Backend integration focus | Completed | US008-T001, US008-T002 | Server wiring and fake/local integration tests |
 | US008-T004 | Expose retry through SvelteKit remote command | sveltekit | Planned | US008-T002, US008-T003 | Remote-driver and access-control integration tests |
 | US008-T005 | Build member-facing retry UI | svelte-5 | Planned | US008-T004, DESIGN.md | Component and browser validation |
 | US008-T006 | Add US-008 acceptance, security, and validation evidence | Validation and security evidence | Planned | US008-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
@@ -243,7 +245,7 @@ Add a Campaign Record service command that lets an invited table member retry th
 
 ### US008-T003 - Wire Fake/Local Retry Processing Outcomes
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-008
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4
 **Primary Skill / Focus:** Backend integration focus
@@ -291,6 +293,40 @@ Wire Campaign Record retry commands to deterministic fake/local Session Processi
 
 **Risks / Assumptions:**
 - The fake/local runtime can model retry outcomes deterministically without introducing environment flags beyond existing fake controls.
+
+**Implementation Result (2026-06-13):**
+- Added a fake/local Session Processing retry port that composes through the existing Session Processing service API, uses `attemptKind: retry`, and shares stored transcript processing references with the fake/local start port.
+- Added deterministic fake/local controls for initial failed transcription or campaign-log generation states and retry-time failures, so success and repeated-failure paths can be validated without real providers.
+- Successful transcription retry now reads retained raw audio, stores a new draft transcript, continues into campaign-log generation, stores the draft campaign log, and reaches `ready_for_review`.
+- Successful campaign-log retry now uses the existing draft transcript processing reference, does not rerun transcription, stores the draft campaign log, and reaches `ready_for_review`.
+- Repeated retry failure records the same failed step again after the retry-active transition so the failed step remains visible and retryable.
+- Campaign Record fake and Drizzle wiring now compose retained raw-audio readers, draft transcript processing-reference readers, and Session Processing retry ports.
+- Fake and Drizzle upload repositories can return the latest retained raw-audio reference for retry without exposing private storage details through command results.
+- Campaign Record retry transcription can use retained raw audio even when the member-facing session materials do not include a raw-audio material row.
+
+**Pragmatic Test-First Evidence (2026-06-13):**
+- Red: `npm run test:integration -- src/lib/server/modules/us008-retry-processing-wiring.integration.spec.ts` failed with 3 failing retry wiring scenarios because fake/local retry helper/composition was incomplete (`ReferenceError: sessionKey is not defined`).
+- Green: the same focused command passed with 1 file and 3 tests after adding the shared fake/local retry helpers, retry port, retained raw-audio readers, and Campaign Record wiring.
+- Adjacent green: `npm run test:integration -- src/lib/server/modules/us004-processing-wiring.integration.spec.ts src/lib/server/modules/us006-processing-outcome-wiring.integration.spec.ts src/lib/server/modules/us007-processing-outcome-wiring.integration.spec.ts src/lib/server/modules/us008-retry-processing-wiring.integration.spec.ts` passed with 4 files and 14 tests.
+- Refactor/typing: `npm run check` initially found a fake upload retained-audio typing gap and an integration-test uploaded-state narrowing gap; tightening those and formatting restored typecheck and lint.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us008-retry-processing-wiring.integration.spec.ts` with 1 file and 3 tests.
+- Passed: adjacent processing wiring integration command with 4 files and 14 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with no dependency violations across 151 modules and 118 dependencies.
+- Passed: `npm run test:coverage` with 12 unit test files and 95 tests; all-files coverage 88.42% statements, 79.03% branches, 86.8% functions, 88.37% lines.
+- Passed: `npm run validate`, including check, lint, boundaries, coverage, all integration tests, build, and Cloudflare adapter output.
+- Integration in final validation: 15 integration test files and 76 tests passed.
+- No-real-provider scan: `rg -n "Mistral|Voxtral|fetch\(|openai|mistral|voxtral" src/lib/server/modules/session-processing src/lib/server/modules/campaign-record src/lib/server/modules/us008-retry-processing-wiring.integration.spec.ts` returned no matches.
+
+**Implementation Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside server-only fake/local Session Processing composition, Campaign Record service wiring, retained raw-audio repository reads, a focused US-008 retry wiring integration spec, and one minimal Campaign Record core prerequisite fallback.
+- The changed paths keep concrete server/runtime wiring outside framework-free cores; core retry behavior remains covered by `US008-T001` and `US008-T002`.
+- Diagnostics and retry command results remain redacted: no transcript text, campaign-log content, raw-audio storage keys, prompts, provider payloads, or private URLs are returned.
+- Real provider retry, queue scheduling, retry-attempt history, and vocabulary snapshot policy remain deferred as planned.
 
 ### US008-T004 - Expose Retry Through SvelteKit Remote Command
 
