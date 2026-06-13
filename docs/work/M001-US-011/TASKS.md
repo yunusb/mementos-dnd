@@ -23,7 +23,9 @@
 - `US011-T002` completed on 2026-06-14.
 - `US011-T003` completed on 2026-06-14.
 - `US011-T004` completed on 2026-06-14.
-- Recommended next step: complete `US011-T005` final acceptance, security, product-surface, validation, review, and lifecycle evidence.
+- `US011-T005` completed on 2026-06-14.
+- US-011 is implemented.
+- Recommended next step: start `US-012 - Review Draft Campaign Log Sections` story design with `product-direction`.
 
 ## Task Overview
 
@@ -33,7 +35,7 @@
 | US011-T002 | Persist mapped draft transcript speaker labels | Database implementation focus | Completed | US011-T001 | Drizzle/fake repository integration tests |
 | US011-T003 | Expose speaker-label mapping through SvelteKit remote command | sveltekit | Completed | US011-T001, US011-T002 | Remote-driver and access-control integration tests |
 | US011-T004 | Build member-facing speaker-label mapping UI | svelte-5 | Completed | US011-T003, DESIGN.md | Component and browser validation |
-| US011-T005 | Add US-011 acceptance, security, and validation evidence | Validation and security evidence | Planned | US011-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| US011-T005 | Add US-011 acceptance, security, and validation evidence | Validation and security evidence | Completed | US011-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -486,7 +488,7 @@ Add member-facing speaker-label mapping controls to the draft transcript support
 
 ### US011-T005 - Add US-011 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-011
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -550,3 +552,43 @@ Record final US-011 acceptance, security/privacy, product-surface, validation, r
 
 **Risks / Assumptions:**
 - Since US-011 uses seeded/fake draft transcript material for independent validation, the task set must not claim deployable MVP processing readiness.
+
+**Final Acceptance Evidence (2026-06-14):**
+- `AC1` passed: invited-member label visibility is proven by existing structured draft transcript read behavior, component coverage for named and placeholder labels, and the session route E2E checks showing `Speaker 1` to a member.
+- `AC2` passed: member label mapping save is proven by Campaign Record core tests, fake/Drizzle persistence integration, SvelteKit remote integration, component save-success coverage, parent composition coverage, and the US-011 Playwright route test showing the mapped label after session reopen.
+- `AC3` passed: uncertain or unavailable labels remain non-blocking. Core returns UI-safe unavailable outcomes without blocking review, component coverage keeps unavailable-label transcripts readable without mapping controls, and browser validation proves mapping does not mutate draft campaign-log or official-record content.
+- Save/discard/failure behavior passed: component tests cover mapping entry, saved status, discard without remote mutation, blank validation without remote mutation, pending disabled state, access-denied error, unavailable save failure, and failed-save local edit preservation.
+- Search/correction coexistence passed: component and browser coverage prove search and transcript correction controls are hidden while mapping is active and return after save; transcript text remains visible context.
+
+**Security / Privacy / Redaction Evidence (2026-06-14):**
+- Non-member remote command denial is covered by `session-materials.integration.spec.ts`; denied and unavailable responses do not return transcript text, speaker labels, submitted labels, campaign-log content, official-record content, raw-audio storage keys, provider payloads, prompts, or private URLs.
+- Non-member route denial is covered by `campaign-session.e2e.ts`; denied paths hide transcript text, speaker labels, transcript search, correction controls, mapping controls, campaign-log content, and official-record content.
+- US-011 code range did not touch Session Processing provider modules: `git diff --name-only 291cc6f^..526e654 -- src/lib/modules/session-processing src/lib/server/modules/session-processing` returned no changed files.
+- Added-line provider scan passed: `git diff 291cc6f^..526e654 -- src | rg -n "^\\+.*(MISTRAL|VOXTRAL|mistral|voxtral|fetch\\(|apiKey|Mistral|Voxtral)"` returned no matches.
+- Added-line browser/log leak scan found only new redaction assertion helper entries for `storageKey` and `private/raw-audio`; no new `console`, browser storage, private URL, or download URL exposure was added.
+- No real-provider tests were run or needed for US-011 because speaker-label mapping edits existing Campaign Record draft transcript material. The M001 real Voxtral/Mistral provider-readiness gap remains open.
+
+**Focused Validation Evidence (2026-06-14):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/transcript-speaker-label-mapping.service.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us011-speaker-label-mapping-persistence.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 2 files and 24 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts` with 1 file and 24 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` with 1 file and 5 tests.
+- Passed: `npm run test:e2e -- --grep "US-011"` with 1 Playwright route test.
+
+**Full Validation Evidence (2026-06-14):**
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 15 unit test files and 114 tests passed; all-files coverage 88.62% statements, 79.15% branches, 86.9% functions, 88.54% lines.
+- Integration in final validation: 19 integration test files and 119 tests passed.
+- Build in final validation passed with the Cloudflare adapter.
+- Passed: `npm run validate:browser`, including 5 component test files with 50 tests and 18 Playwright E2E tests.
+
+**Final Review / Handoff Evidence (2026-06-14):**
+- Verdict: pass.
+- Scope covers only US-011 speaker-label mapping contracts, persistence, remote command exposure, member-facing UI, tests, and lifecycle docs.
+- Campaign Record remains the owner of product-accessible draft transcript speaker-label mapping. Membership and Access remains the authorization source. Session Processing and provider orchestration remain unchanged.
+- Speaker-label mapping does not mutate transcript text, draft campaign logs, published versions, raw audio, or processing status; it does not imply automatic campaign-log regeneration.
+- The task set does not introduce voice recognition, voice samples, global speaker profiles, cross-session memory, transcript revision history, stale-save conflict UX, real-time collaboration, publication, deletion, provider diagnostics, or admin controls.
+- UI/product-surface evidence covers desktop/mobile reachability, no horizontal overflow, mapping/save/discard/validation/pending/access-denied/unavailable/failure/success states, keyboard-focus behavior, denied-state concealment, search/correction coexistence, and campaign-log-first hierarchy.
+- Runtime cleanup: no dev, preview, watch, or Playwright server sessions remain active after validation commands completed.
+- US-011 is implemented. The next lifecycle step is `US-012 - Review Draft Campaign Log Sections` story design with `product-direction`, not task implementation.
+- The M001 real Voxtral/Mistral provider-readiness gap remains open and must be planned/closed before M001 release-readiness/final acceptance is claimed.
