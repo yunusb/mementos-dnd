@@ -29,7 +29,9 @@
 - `US007-T004` implementation review passed on 2026-06-13.
 - `US007-T005` completed on 2026-06-13.
 - `US007-T005` implementation and product-surface review passed on 2026-06-13.
-- Recommended next step: start `US007-T006`.
+- `US007-T006` completed on 2026-06-13.
+- `US007-T006` validation, lifecycle, and product-surface review passed on 2026-06-13.
+- Recommended next step: start story-level product/design direction for `US-008 - Retry a Failed Processing Step`.
 
 ## Task Overview
 
@@ -40,7 +42,7 @@
 | US007-T003 | Store campaign-log outcomes from fake/local processing | Backend integration focus | Completed | US007-T001, US007-T002 | Server wiring and fake/local integration tests |
 | US007-T004 | Expose draft campaign log through Campaign Record reads | Backend integration focus | Completed | US007-T001, US007-T002, US007-T003 | Core, remote-driver, and access-control integration tests |
 | US007-T005 | Build member-facing draft campaign-log UI | svelte-5 | Completed | US007-T004, DESIGN.md | Component and browser validation |
-| US007-T006 | Add US-007 acceptance, security, and validation evidence | Validation and security evidence | Planned | US007-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| US007-T006 | Add US-007 acceptance, security, and validation evidence | Validation and security evidence | Completed | US007-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -526,7 +528,7 @@ Render the structured draft campaign log in the session workspace for invited ta
 
 ### US007-T006 - Add US-007 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-007
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -580,3 +582,50 @@ Complete US-007 with fresh acceptance, security, boundary, product-surface, and 
 
 **Risks / Assumptions:**
 - US-007 can complete with fake/local deterministic campaign-log outcomes; real Mistral adapter validation remains gated and out of default CI until provider work is explicitly scoped.
+
+**Completion Result (2026-06-13):**
+- US-007 is implemented through `US007-T001` through `US007-T006`.
+- The completed path stores structured `campaign_log.v1` draft campaign logs from fake/local processing, exposes them through member-gated Campaign Record reads, renders every accepted MVP section in the session workspace, keeps empty sections explicit, labels the output as draft/non-official content, and keeps latest official records separate.
+- Non-member direct session reads and non-member session listings are covered so transcript and campaign-log content remain concealed.
+- Real provider validation remains out of default flow; default local acceptance uses deterministic fake/local outputs and explicit no-real-provider checks.
+
+**TDD / Pragmatic Test-First Evidence (2026-06-13):**
+- TDD is not applicable to `US007-T006` itself because this task records validation, review, and lifecycle evidence without changing production behavior.
+- TDD/pragmatic test-first evidence for the behavior work is recorded in `US007-T001` through `US007-T005`.
+
+**Acceptance And Security Evidence (2026-06-13):**
+- `AC1` passed: focused unit and integration tests cover `campaign_log.v1` outcome normalization, Campaign Record draft material storage, Drizzle/fake persistence, fake/local processing storage, duplicate overwrite safety, and `ready_for_review` transition after draft transcript plus draft campaign-log storage.
+- `AC2` passed: component and Playwright evidence cover the accepted MVP sections in stable order: recap, key events, NPCs encountered, locations visited, quest updates, loot/rewards, character moments, unresolved questions, and next-session hooks.
+- `AC3` passed: UI evidence covers `Draft campaign log`, `Draft, not official`, `Generated draft material`, explicit empty-section copy, transcript-as-supporting material, and separate latest official record rendering.
+- Security/redaction passed: focused remote/access and Playwright evidence cover non-member direct denial and non-member listing exclusion without transcript text, campaign-log content, next-session hook text, processing details, or latest official metadata leakage.
+- No-real-provider posture passed: runtime/server scan found no `Mistral`, `Voxtral`, `GOOGLE`, `OPENAI`, direct `fetch(`, `XMLHttpRequest`, or real-provider environment access in the relevant Session Processing, Campaign Record remote-driver, server-module, or route areas.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:unit -- src/lib/modules/session-processing/core/campaign-log-outcome.spec.ts src/lib/modules/campaign-record/core/campaign-log-material.service.spec.ts src/lib/modules/campaign-record/core/service.spec.ts` with 3 files and 25 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us007-draft-campaign-log-persistence.integration.spec.ts src/lib/server/modules/us007-processing-outcome-wiring.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 3 files and 18 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts src/lib/components/campaign-record/session-processing-status.svelte.spec.ts` with 3 files and 18 tests.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 13 tests.
+- Passed: no-real-provider scan across `src/lib/server/modules`, `src/lib/modules/session-processing`, `src/lib/modules/campaign-record/adapters/drivers/remote`, and `src/routes`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 11 unit test files, 82 tests passed; all-files coverage 88.34% statements, 79.24% branches, 87.03% functions, 88.28% lines.
+- Integration in final validation: 14 integration test files, 73 tests passed.
+- Passed: `npm run validate:browser`, including 3 component test files / 18 tests and 13 Playwright E2E tests.
+
+**Review Report (2026-06-13):**
+- Review target: completed US-007 implementation, validation evidence, product surface, and lifecycle state.
+- Review mode: mixed implementation, validation, product surface, security, and lifecycle drift.
+- Verdict: pass.
+- Findings: no blocking findings. Lifecycle drift in the milestone story/task index was found and resolved as part of `US007-T006` by marking US-007 and `US007-T002` through `US007-T006` implemented/completed.
+- Traceability: `AC1`, `AC2`, and `AC3` are covered by focused core, persistence, fake/local processing, remote access, component, Playwright, no-real-provider, full validation, and browser validation evidence.
+- Missing evidence: no missing required evidence for the fake/local US-007 acceptance path. Real Mistral provider execution remains intentionally gated and out of scope.
+- Risks / assumptions: later retry, section review, saved revisions, stale-save rejection, and publication behavior remain scoped to later User Stories.
+- Recommended next skill: `product-direction` for `US-008 - Retry a Failed Processing Step` story-level design.
+
+**Handoff Update (2026-06-13):**
+- Source event: implementation, validation, review, and lifecycle completion for `US-007`.
+- Docs updated: `docs/work/M001-US-007/TASKS.md`, `docs/product/milestones/M001/user-stories/US-007-receive-a-draft-campaign-log.md`, `docs/product/milestones/M001/M001.md`, and `docs/STATE.md`.
+- Current state: US-007 is implemented; no US-008 work docs exist yet.
+- Validation status: Passed.
+- Open questions / risks: no blocking US-007 questions; real provider validation remains explicit future/provider work.
+- Next action: create story-level design for `US-008 - Retry a Failed Processing Step` before task breakdown.
+- Recommended next skill: `product-direction`.

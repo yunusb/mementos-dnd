@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+implemented
 
 ## Story
 
@@ -13,6 +13,11 @@ As an `Invited Table Member`, I want processing to produce a structured draft ca
 - Given a draft transcript exists, when campaign-log generation succeeds, then a draft campaign log is stored for that session.
 - Given a draft campaign log is stored, when an invited table member opens it, then it contains the accepted MVP sections from [M001](../M001.md): recap, key events, NPCs encountered, locations visited, quest updates, loot/rewards, character moments, unresolved questions, and next-session hooks.
 - Given campaign-log generation succeeds, when an invited table member opens the session, then the campaign log is visible as draft content and not as an official published record.
+
+## Implementation Evidence
+
+- Implemented on 2026-06-13 through [US-007 Tasks](../../../../work/M001-US-007/TASKS.md).
+- Acceptance, security/redaction, no-real-provider, product-surface, boundary, coverage, integration, browser, build, review, and lifecycle evidence are recorded in `US007-T006`.
 
 ## Rules / Edge Cases
 
