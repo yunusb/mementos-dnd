@@ -9,6 +9,22 @@ Mark each material area as:
 - `blocking`: task breakdown would cause likely rework;
 - `n/a`: not relevant to the current Milestone or decision.
 
+## Contents
+
+- Stack and Runtime
+- Deployment and Cloud
+- Cost
+- Auth, Identity, and Access
+- Persistence
+- Object Storage and Files
+- Queues, Workers, and Scheduling
+- External Integrations
+- Architecture Boundaries
+- Security and Privacy
+- Observability and Operations
+- Testing and CI/CD
+- Release and Migration Safety
+
 ## Stack and Runtime
 
 - What app/runtime shape is accepted: monolith, modular monolith, services, serverless, edge, worker, desktop, mobile?

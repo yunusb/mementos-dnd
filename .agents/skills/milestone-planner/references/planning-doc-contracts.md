@@ -2,6 +2,13 @@
 
 Use this reference before creating or updating Milestone/User Story docs. Keep docs concise and link to discovery/context docs instead of duplicating them.
 
+## Contents
+
+- `docs/MILESTONES.md`
+- `docs/product/milestones/M###/M###.md`
+- `docs/product/milestones/M###/user-stories/US-###-<slug>.md`
+- Quality rules
+
 ## `docs/MILESTONES.md`
 
 Purpose: milestone index and current planning state.

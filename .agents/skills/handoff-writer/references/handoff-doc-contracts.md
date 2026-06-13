@@ -2,22 +2,52 @@
 
 Use these contracts when creating or substantially updating continuity docs. Prefer existing repository conventions when they are clearer.
 
-## `docs/HANDOFF.md`
+## Contents
 
-Purpose: fast session-start continuity.
+- `docs/STATE.md`
+- Compatibility pointers: `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md`
+- `docs/product/milestones/<milestone>.md`
+- `docs/contexts/<context>/CONTEXT.md`
+- `docs/PRODUCT_DIRECTION.md`
+- `docs/DESIGN.md`
+- `docs/ARCHITECTURE_DIRECTION.md`
+- `docs/work/<topic>.md`
+- Conflict handling
+- Status vocabulary
+
+## `docs/STATE.md`
+
+Purpose: canonical lifecycle state, active work, readiness flags, blockers, release-readiness gaps, next action, and recommended next skill.
 
 Recommended structure:
 
+```yaml
+---
+stage: Product Direction | Architecture Direction | Milestone Planning | Task Breakdown | Implementation | Review | Retrospective | Handoff
+depth: D0 | D1 | D2 | D3 | D4
+recommended_next_skill: <skill-name>
+discovery_ready: true | false
+design_ready: true | false
+milestone_ready: true | false
+architecture_ready: true | false
+tasks_ready: true | false
+active_milestone: M### | null
+active_user_story: US-### | null
+active_task: <task id> | null
+active_contexts:
+  - <context-slug>
+last_updated: YYYY-MM-DD
+---
+```
+
+Recommended body:
+
 ```markdown
-# Handoff
+# State
 
 ## Current Focus
 
-- Active lifecycle stage:
-- Active Milestone:
-- Active User Story:
-- Active Task:
-- Recommended next skill:
+<current lifecycle focus and active work>
 
 ## What Is Stable
 
@@ -39,6 +69,10 @@ Recommended structure:
 
 - <question/risk> — owner/next workflow
 
+## Release-Readiness Gaps
+
+- <gap> — blocks next story | blocks only MVP/release readiness | deferred to <named gate>
+
 ## Next Action
 
 1. <one concrete next action>
@@ -49,54 +83,36 @@ Rules:
 - Keep it short enough to read before work begins.
 - Put durable details in context, milestone, architecture, decision, or work docs; link or reference them here.
 - Never bury blockers below long history.
+- Keep release-readiness gaps visible until closed or explicitly deferred.
 
-## `docs/WORKFLOW_STATE.md`
+## Compatibility Pointers: `docs/HANDOFF.md` And `docs/WORKFLOW_STATE.md`
 
-Purpose: machine-readable-ish lifecycle state for Codex.
+Purpose: compatibility for older lifecycle hooks. They must point to `docs/STATE.md`, not duplicate current state.
 
-Recommended structure:
+Recommended `docs/HANDOFF.md`:
+
+```markdown
+# Handoff
+
+This file is retained as a compatibility pointer for existing lifecycle hooks.
+
+Canonical current state lives in [STATE.md](STATE.md).
+```
+
+Recommended `docs/WORKFLOW_STATE.md`:
 
 ```markdown
 # Workflow State
 
-## Lifecycle
+This file is retained as a compatibility pointer for existing lifecycle hooks.
 
-- Stage: Product Direction | Architecture Direction | Milestone Planning | Task Breakdown | Implementation | Review | Retrospective | Handoff
-- Depth: D0 | D1 | D2 | D3 | D4
-- Last updated:
-- Recommended next skill:
-
-## Active Work
-
-- Milestone:
-- User Story:
-- Task:
-- Bounded Contexts:
-- Owner skill:
-
-## Gates
-
-- Discovery ready: Yes | No | Not applicable
-- Milestone ready: Yes | No | Not applicable
-- Design ready: Yes | No | Not applicable
-- Architecture ready: Yes | No | Not applicable
-- Tasks ready: Yes | No | Not applicable
-- Implementation ready: Yes | No | Not applicable
-- Review ready: Yes | No | Not applicable
-
-## Blockers
-
-- <blocker> — route to <skill>
-
-## Next Action
-
-- <single concrete next step>
+Canonical lifecycle state lives in [STATE.md](STATE.md).
 ```
 
 Rules:
 
-- Keep state explicit; do not rely on narrative alone.
-- If multiple items are active, name the primary one and list others as paused or related.
+- Do not add lifecycle fields, blockers, next actions, validation evidence, or release-readiness gaps here.
+- If either pointer contains real current state, move it to `docs/STATE.md` or the relevant durable doc and restore the pointer.
 
 ## `docs/product/milestones/<milestone>.md`
 

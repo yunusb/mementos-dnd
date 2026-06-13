@@ -1,6 +1,6 @@
 ---
 name: handoff-writer
-description: Preserve continuity after product direction, milestone planning, architecture direction, task breakdown, implementation, review, or retrospective. Use when accepted decisions, docs, plans, tasks, code changes, validation results, risks, or next actions must be recorded for future Codex sessions. Write concise HANDOFF/WORKFLOW_STATE/domain/work docs from accepted facts only. Do not discover, plan, review, make product or architecture decisions, create tasks, or write production code.
+description: Preserve continuity after product direction, milestone planning, architecture direction, task breakdown, implementation, review, or retrospective. Use when accepted decisions, docs, plans, tasks, code changes, validation results, risks, or next actions must be recorded for future Codex sessions. Update STATE/domain/work docs from accepted facts only, leaving HANDOFF/WORKFLOW_STATE as compatibility pointers unless explicitly migrated. Do not discover, plan, review, make product or architecture decisions, create tasks, or write production code.
 ---
 
 # Handoff Writer
@@ -29,7 +29,7 @@ This skill writes continuity. It does not create new product, architecture, task
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
 2. Identify the source event: product-direction checkpoint, accepted Milestone/User Stories, architecture direction, Task breakdown, implementation result, review report, retrospective, incident, or user decision.
-3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/**`, `docs/contexts/**`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/decisions/**`, `docs/work/**`, `docs/reviews/**`, and `docs/retrospectives/**`.
+3. Inspect only relevant memory: `docs/STATE.md`, compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` only when they contain more than a pointer, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/**`, `docs/contexts/**`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/decisions/**`, `docs/work/**`, `docs/reviews/**`, and `docs/retrospectives/**`.
 4. Inspect changed files, diffs, tests, command output, or validation artifacts only when implementation or validation occurred.
 5. Choose the smallest doc update that preserves continuity.
 
@@ -81,9 +81,10 @@ Read `references/handoff-doc-contracts.md` when creating or significantly changi
 
 ## Default document responsibilities
 
-- `docs/HANDOFF.md` — current state for the next session.
-- `docs/WORKFLOW_STATE.md` — lifecycle stage, active Milestone/User Story/Task, blockers, and next skill.
-- `docs/MILESTONES.md` or `docs/product/milestones/**` — accepted Milestone/User Story state.
+- `docs/STATE.md` — canonical current lifecycle stage, readiness flags, active Milestone/User Story/Task, blockers, release-readiness gaps, next action, and recommended next skill.
+- `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` — compatibility pointers to `docs/STATE.md` unless a deliberate migration reintroduces them as active documents.
+- `docs/MILESTONES.md` — milestone index only.
+- `docs/product/milestones/**` — accepted Milestone/User Story state.
 - `docs/contexts/<context>/CONTEXT.md` — stable ubiquitous language, rules, events, boundaries, invariants.
 - `docs/PRODUCT_DIRECTION.md` — accepted product and product-surface direction.
 - `docs/DESIGN.md` — accepted visual design context.

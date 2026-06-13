@@ -14,7 +14,7 @@
 		"check:boundaries": "depcruise --config .dependency-cruiser.cjs src",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate:check": "vitest --project integration --run src/lib/server/modules/us001-persistence.integration.spec.ts",
-		"lint": "prettier --check .dependency-cruiser.cjs components.json drizzle.config.ts eslint.config.js package.json playwright.config.ts svelte.config.js tsconfig.json vite.config.ts wrangler.jsonc src && eslint .",
+		"lint": "prettier --check .dependency-cruiser.cjs components.json drizzle.config.ts eslint.config.js package.json playwright.config.ts scripts/validate-skills.mjs svelte.config.js tsconfig.json vite.config.ts wrangler.jsonc src && eslint .",
 		"format": "prettier --write .",
 		"test:unit": "vitest --project unit --run",
 		"test:coverage": "vitest --project unit --run --coverage",
@@ -22,7 +22,8 @@
 		"test:component": "vitest --project component --run --passWithNoTests",
 		"test:e2e": "playwright test --pass-with-no-tests",
 		"test": "npm run test:unit && npm run test:integration && npm run test:component && npm run test:e2e",
-		"validate": "npm run check && npm run lint && npm run check:boundaries && npm run test:coverage && npm run test:integration && npm run build",
+		"validate:skills": "node scripts/validate-skills.mjs",
+		"validate": "npm run check && npm run lint && npm run check:boundaries && npm run validate:skills && npm run test:coverage && npm run test:integration && npm run build",
 		"validate:browser": "npm run test:component && npm run test:e2e",
 		"playwright:install": "playwright install",
 		"gen": "XDG_CONFIG_HOME=.wrangler WRANGLER_SEND_METRICS=false wrangler types"

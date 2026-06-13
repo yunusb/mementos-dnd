@@ -28,7 +28,7 @@ This skill creates the execution plan. It does not execute the plan.
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
 2. Read `docs/STATE.md` first; it is the canonical current lifecycle state and next action.
-3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, relevant ADRs, and relevant `docs/work/**/DESIGN.md`.
+3. Inspect only relevant memory: `docs/STATE.md`, compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` only when they contain more than a pointer, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, relevant ADRs, and relevant `docs/work/**/DESIGN.md`.
 4. Identify the accepted Milestone, target User Story or Stories, acceptance criteria, affected bounded contexts, design constraints, architecture constraints, and validation expectations.
 5. Inspect code topology only when needed to assign Tasks to realistic modules, packages, file areas, or specialist skills.
 6. Check readiness before producing Tasks.
@@ -66,7 +66,8 @@ If readiness fails, ask one blocking question and recommend the previous skill t
 9. Flag missing product, story design, architecture, security, operational, or release-readiness decisions.
 10. Update task/planning docs only after the Task set is accepted or requested.
 
-Read `references/task-types-and-sequencing.md` when ordering, granularity, or validation is non-trivial.
+Read `references/task-types-and-sequencing.md` when Task categories, ordering, or granularity are non-trivial.
+Read `references/sequencing-and-validation.md` when acceptance-criteria coverage, validation mapping, risk-driven sequencing, or release-readiness evidence needs more structure.
 
 ## Task quality rules
 
@@ -143,7 +144,7 @@ Create or update the smallest useful doc set:
 - `docs/product/milestones/M###/M###.md` for accepted Task references tied to a Milestone.
 - `docs/product/milestones/M###/user-stories/US-###-<slug>.md` when story/task mapping changes.
 - `docs/work/<milestone-or-story>/TASKS.md` for execution planning.
-- `docs/WORKFLOW_STATE.md` when the active Milestone/User Story/Task changes.
+- `docs/STATE.md` when lifecycle stage, readiness, active Milestone/User Story/Task, blockers, release-readiness gaps, next action, or recommended next skill changes.
 
 Read `references/task-doc-contracts.md` before writing task-planning docs.
 

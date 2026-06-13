@@ -25,7 +25,7 @@ Plan **what outcome should be delivered**, not **how to implement it**.
 ## First actions
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
-2. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/contexts/**/DECISIONS.md`, and `docs/ARCHITECTURE_DIRECTION.md`.
+2. Inspect only relevant memory: `docs/STATE.md`, compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` only when they contain more than a pointer, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/contexts/**/DECISIONS.md`, and `docs/ARCHITECTURE_DIRECTION.md`.
 3. Find the active candidate Milestone and latest `discovery/CHECKPOINT.md`.
 4. Check planning readiness.
 5. Produce the smallest useful plan.
@@ -107,7 +107,7 @@ Create or update only what is useful:
 - `docs/MILESTONES.md`
 - `docs/product/milestones/M###/M###.md`
 - `docs/product/milestones/M###/user-stories/US-###-<slug>.md`
-- `docs/WORKFLOW_STATE.md`
+- `docs/STATE.md` when lifecycle stage, readiness, active work, blockers, release-readiness gaps, next action, or recommended next skill changes.
 
 Do not make Milestone docs a competing source of current lifecycle state. If a Milestone plan records a recommended next skill, phrase it as a phase-local workflow note, and point readers to `docs/STATE.md` for the current stage and next action. Later workflows should be able to advance state without making the Milestone artifact look wrong.
 

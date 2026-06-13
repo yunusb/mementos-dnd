@@ -2,6 +2,15 @@
 
 Use this only when Milestones or User Stories need deeper quality review.
 
+## Contents
+
+- Milestone checks
+- User Story checks
+- Sizing and splitting
+- Dependencies
+- Acceptance criteria
+- Common smells
+
 ## Milestone checks
 
 A good Milestone is outcome-oriented:

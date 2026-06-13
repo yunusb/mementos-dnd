@@ -52,3 +52,4 @@ Prefer these over memory when setup, remote functions, server-only modules, adap
 - Use integration tests for SvelteKit server adapters when behavior crosses framework boundaries, including `+page.server.ts`, `+server.ts`, hooks, and remote functions.
 - Use Playwright E2E only for critical browser journeys, routing behavior, progressive enhancement, and security-sensitive access paths.
 - Keep default validation free of real provider calls; WorkOS, Cloudflare, Mistral, PostHog, and similar services must be fake/local unless explicitly environment-gated.
+- Fake/local framework validation supports default CI and independent User Story checks. When a Task or Milestone claims a real external capability, include an opt-in, environment-gated, cost-capped real-path validation plan or record the remaining release-readiness gap.

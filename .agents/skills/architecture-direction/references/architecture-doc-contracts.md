@@ -2,6 +2,12 @@
 
 Use the smallest document set that preserves decisions clearly. Keep architecture docs directional, not task lists.
 
+## Contents
+
+- `docs/ARCHITECTURE_DIRECTION.md`
+- `docs/decisions/ADR-<number>-<slug>.md`
+- Context docs
+
 ## `docs/ARCHITECTURE_DIRECTION.md`
 
 Use for the canonical system-level architecture and technical direction.

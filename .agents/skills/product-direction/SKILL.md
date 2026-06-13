@@ -20,7 +20,7 @@ Use progressive disclosure. Load only the reference needed for the selected mode
 ## First Actions
 
 1. Read `AGENTS.md` and `docs/STATE.md`.
-2. Inspect only relevant context: `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**`, and current direction docs.
+2. Inspect only relevant context: `docs/STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` only when they contain more than a pointer, `docs/MILESTONES.md`, `docs/product/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**`, and current direction docs.
 3. Decide the mode:
    - strategic product context: create or update `docs/PRODUCT_DIRECTION.md`;
    - domain discovery: update discovery/context docs and product direction from stabilized facts;

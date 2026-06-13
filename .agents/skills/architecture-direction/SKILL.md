@@ -27,7 +27,7 @@ This skill decides **how the system should evolve**, not the implementation chec
 ## First actions
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
-2. Inspect relevant memory only: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/CONTEXT_MAP.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, and `docs/decisions/**`.
+2. Inspect relevant memory only: `docs/STATE.md`, compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` only when they contain more than a pointer, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/CONTEXT_MAP.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, and `docs/decisions/**`.
 3. Find the accepted discovery checkpoint, Milestone, and User Stories that this architecture direction must support.
 4. Inspect code/repo topology only when needed to understand existing architecture.
 5. Check architecture readiness before proposing direction.
@@ -131,7 +131,7 @@ Create or update the smallest useful doc set:
 - `docs/STATE.md` for the canonical current lifecycle stage, readiness flags, blockers, and next action.
 - `docs/CONTEXT_MAP.md` when bounded-context relationships change.
 - `docs/contexts/<context>/CONTEXT.md` only when architecture clarifies domain ownership or public contracts.
-- `docs/WORKFLOW_STATE.md` when lifecycle state changes.
+- Keep compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` pointing at `docs/STATE.md`; do not expand them back into competing current-state documents.
 
 Read `references/architecture-doc-contracts.md` before writing architecture docs or ADRs.
 

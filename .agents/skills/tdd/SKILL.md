@@ -15,7 +15,9 @@ Use strict TDD by default for:
 - core service APIs, commands, queries, results, and SPIs;
 - authorization, privacy, validation, concurrency, idempotency, billing, cost, and security rules;
 - bug fixes and regressions;
-- adapter contracts where fake/local infrastructure can prove behavior before real integration.
+- adapter contracts where fake/local infrastructure can prove story behavior before real integration.
+
+Fake/local tests can prove contracts, policies, and independent User Story behavior. They do not prove release readiness for a promised external provider, deployment, queue, storage, auth, billing, or other operational integration unless the Task also includes explicit real-path evidence, an accepted deferral, or a named later release-readiness gate.
 
 Use pragmatic test-first for:
 

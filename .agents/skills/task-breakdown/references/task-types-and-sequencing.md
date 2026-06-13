@@ -2,6 +2,13 @@
 
 Use this reference when a Task plan spans multiple concerns or the ordering is unclear.
 
+## Contents
+
+- Task type guide
+- Sequencing heuristics
+- Parallelization rules
+- Red flags
+
 ## Task type guide
 
 ### domain-modeling

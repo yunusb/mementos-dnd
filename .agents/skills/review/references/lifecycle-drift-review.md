@@ -5,8 +5,7 @@ Use when docs disagree about current state, next skill, readiness, or open quest
 ## Inspect
 
 - `docs/STATE.md` first;
-- `docs/HANDOFF.md`;
-- `docs/WORKFLOW_STATE.md`;
+- compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md`, only to verify that they point at `docs/STATE.md` or to surface any competing current state;
 - milestone/user-story docs;
 - discovery/design/architecture direction docs;
 - active work docs.
