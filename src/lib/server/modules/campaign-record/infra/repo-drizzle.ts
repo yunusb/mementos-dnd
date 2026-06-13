@@ -1,11 +1,15 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
 import type {
 	CampaignSessionsLookup,
-	LatestPublishedSessionRecordLookup,
-	LatestPublishedSessionRecordReader,
 	DraftCampaignLogMaterialWriter,
 	DraftTranscriptMaterialWriter,
+	DraftTranscriptSearchLookup,
+	DraftTranscriptSearchMatch,
+	DraftTranscriptSearchReader,
+	DraftTranscriptSearchRecord,
+	LatestPublishedSessionRecordLookup,
+	LatestPublishedSessionRecordReader,
 	SessionMaterialReader,
 	SessionMaterialsLookup
 } from '$lib/modules/campaign-record/core/spi';
@@ -15,6 +19,7 @@ import type {
 	DraftCampaignLogMaterialWrite,
 	DraftCampaignLogSectionItem,
 	DraftCampaignLogSections,
+	DraftTranscriptSpeakerLabelState,
 	DraftTranscriptMaterialWrite,
 	PublishedSessionRecord
 } from '$lib/modules/campaign-record/core/domain/entities';
@@ -35,6 +40,7 @@ import {
 	campaignRecordSessionMaterials,
 	campaignRecordSessions
 } from './schema';
+import type { CampaignRecordDraftTranscriptSegmentRecord } from './schema';
 
 const campaignLogSectionOrder = [
 	{ sectionId: 'recap', property: 'recap' },
@@ -59,6 +65,7 @@ export class DrizzleCampaignSessionMaterialRepository
 		SessionMaterialReader,
 		LatestPublishedSessionRecordReader,
 		DraftTranscriptMaterialWriter,
+		DraftTranscriptSearchReader,
 		DraftCampaignLogMaterialWriter
 {
 	constructor(private readonly db: Us001DrizzleDatabase) {}
@@ -211,6 +218,68 @@ export class DrizzleCampaignSessionMaterialRepository
 				}))
 			);
 		});
+	}
+
+	async searchDraftTranscript(
+		lookup: DraftTranscriptSearchLookup
+	): Promise<DraftTranscriptSearchRecord> {
+		const [session] = await this.db
+			.select({ id: campaignRecordSessions.id })
+			.from(campaignRecordSessions)
+			.where(
+				and(
+					eq(campaignRecordSessions.campaignId, lookup.campaignId),
+					eq(campaignRecordSessions.id, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		const draftTranscript = await this.getDraftTranscript(lookup);
+
+		if (draftTranscript === null) {
+			return { status: 'draft_transcript_unavailable' };
+		}
+
+		const [segment] = await this.db
+			.select({ segmentIndex: campaignRecordDraftTranscriptSegments.segmentIndex })
+			.from(campaignRecordDraftTranscriptSegments)
+			.where(
+				and(
+					eq(campaignRecordDraftTranscriptSegments.campaignId, lookup.campaignId),
+					eq(campaignRecordDraftTranscriptSegments.sessionId, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		if (segment === undefined) {
+			return { status: 'draft_transcript_unavailable' };
+		}
+
+		const matches = await this.db
+			.select()
+			.from(campaignRecordDraftTranscriptSegments)
+			.where(
+				and(
+					eq(campaignRecordDraftTranscriptSegments.campaignId, lookup.campaignId),
+					eq(campaignRecordDraftTranscriptSegments.sessionId, lookup.sessionId),
+					sql`lower(${campaignRecordDraftTranscriptSegments.text}) like ${`%${escapeLikePattern(
+						lookup.term.toLowerCase()
+					)}%`} escape '\'`
+				)
+			)
+			.orderBy(asc(campaignRecordDraftTranscriptSegments.segmentIndex));
+
+		return {
+			status: 'found',
+			language: draftTranscript.language ?? undefined,
+			updatedAt: draftTranscript.updatedAt ?? undefined,
+			speakerLabelState: transcriptSpeakerLabelState(draftTranscript.speakerLabelState),
+			matches: matches.map(transcriptSearchSegmentRecordToDomain)
+		};
 	}
 
 	async saveDraftCampaignLogMaterial(write: DraftCampaignLogMaterialWrite): Promise<void> {
@@ -370,6 +439,58 @@ export class DrizzleCampaignSessionMaterialRepository
 
 function secondsToMilliseconds(value: number | undefined): number | null {
 	return value === undefined ? null : Math.round(value * 1000);
+}
+
+function millisecondsToSeconds(value: number | null): number | undefined {
+	return value === null ? undefined : value / 1000;
+}
+
+function transcriptSearchSegmentRecordToDomain(
+	record: CampaignRecordDraftTranscriptSegmentRecord
+): DraftTranscriptSearchMatch {
+	const match: DraftTranscriptSearchMatch = {
+		segmentIndex: record.segmentIndex,
+		text: record.text
+	};
+
+	const startOffsetSeconds = millisecondsToSeconds(record.startOffsetMilliseconds);
+	if (startOffsetSeconds !== undefined) {
+		match.startOffsetSeconds = startOffsetSeconds;
+	}
+
+	const endOffsetSeconds = millisecondsToSeconds(record.endOffsetMilliseconds);
+	if (endOffsetSeconds !== undefined) {
+		match.endOffsetSeconds = endOffsetSeconds;
+	}
+
+	if (record.speakerLabelKind !== null && record.speakerLabel !== null) {
+		match.speakerLabel = {
+			kind: transcriptSpeakerLabelKind(record.speakerLabelKind),
+			label: record.speakerLabel
+		};
+	}
+
+	return match;
+}
+
+function transcriptSpeakerLabelState(value: string): DraftTranscriptSpeakerLabelState {
+	if (value === 'best_effort' || value === 'unavailable') {
+		return value;
+	}
+
+	throw new Error(`Invalid Campaign Record transcript speaker label state: ${value}`);
+}
+
+function transcriptSpeakerLabelKind(value: string): 'named' | 'placeholder' {
+	if (value === 'named' || value === 'placeholder') {
+		return value;
+	}
+
+	throw new Error(`Invalid Campaign Record transcript speaker label kind: ${value}`);
+}
+
+function escapeLikePattern(value: string): string {
+	return value.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
 }
 
 function campaignLogSectionRows(write: DraftCampaignLogMaterialWrite) {

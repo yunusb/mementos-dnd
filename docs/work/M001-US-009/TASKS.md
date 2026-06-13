@@ -21,14 +21,16 @@
 - Verdict: pass.
 - `US009-T001` completed on 2026-06-13.
 - `US009-T001` implementation review passed on 2026-06-13.
-- Recommended next step: start `US009-T002`.
+- `US009-T002` completed on 2026-06-13.
+- `US009-T002` implementation review passed on 2026-06-13 after a segmentless-transcript regression was added and fixed.
+- Recommended next step: start `US009-T003`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US009-T001 | Define Campaign Record transcript search contracts | tdd | Completed | US-006, DESIGN.md | Campaign Record core tests |
-| US009-T002 | Add transcript search persistence adapters | Database implementation focus | Planned | US009-T001 | Drizzle/fake repository integration tests |
+| US009-T002 | Add transcript search persistence adapters | Database implementation focus | Completed | US009-T001 | Drizzle/fake repository integration tests |
 | US009-T003 | Expose transcript search through SvelteKit remote query | sveltekit | Planned | US009-T001, US009-T002 | Remote-driver and access-control integration tests |
 | US009-T004 | Build member-facing transcript search UI | svelte-5 | Planned | US009-T003, DESIGN.md | Component and browser validation |
 | US009-T005 | Add US-009 acceptance, security, and validation evidence | Validation and security evidence | Planned | US009-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
@@ -163,7 +165,7 @@ Add framework-free Campaign Record query contracts for searching the draft trans
 
 ### US009-T002 - Add Transcript Search Persistence Adapters
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-009
 **Acceptance Criteria Covered:** AC2, AC3
 **Primary Skill / Focus:** Database implementation focus
@@ -213,6 +215,37 @@ Implement Campaign Record transcript search readers for Drizzle/Postgres-backed 
 
 **Risks / Assumptions:**
 - Sequential scan over session transcript segments is acceptable for M001. If performance becomes a demonstrated issue with realistic long-session fixtures, create a follow-up architecture/task decision for indexing rather than silently expanding this task.
+
+**Implementation Result (2026-06-13):**
+- Implemented `DraftTranscriptSearchReader` on the server-only Drizzle Campaign Record session-material repository.
+- Implemented matching fake/local repository behavior for deterministic local and remote-driver tests.
+- Drizzle search uses existing `campaign_record_draft_transcripts` and `campaign_record_draft_transcript_segments` storage; no migration was needed.
+- Search is scoped by campaign id and session id, performs case-insensitive substring matching over segment text, escapes SQL `LIKE` wildcard characters, and orders matches by `segment_index`.
+- Search returns transcript language, updated timestamp, speaker-label state, segment indexes, text, offsets, and optional speaker labels without private storage keys, provider payloads, prompts, raw-audio content, or operational logging.
+- Missing sessions return `session_not_found`; sessions without a structured draft transcript or without segment rows return `draft_transcript_unavailable`; structured transcripts with no matching segments return `found` with an empty match list.
+
+**Pragmatic Test-First Evidence (2026-06-13):**
+- Red: `npm run test:integration -- src/lib/server/modules/us009-transcript-search-persistence.integration.spec.ts` failed with 8 failing tests because Drizzle and fake repositories did not yet expose `searchDraftTranscript`.
+- Green: the same focused command passed with 1 integration file and 8 tests after adding Drizzle and fake reader implementations.
+- Review-driven regression: implementation review identified that a Drizzle draft transcript row with zero segment rows would incorrectly return `found`; added segmentless-transcript coverage for both adapters and fixed Drizzle to return `draft_transcript_unavailable`.
+- Final focused green: `npm run test:integration -- src/lib/server/modules/us009-transcript-search-persistence.integration.spec.ts` passed with 1 integration file and 10 tests.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us009-transcript-search-persistence.integration.spec.ts` with 1 integration file and 10 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 13 unit test files and 101 tests passed; all-files coverage 88.62% statements, 79.18% branches, 86.83% functions, 88.57% lines.
+- Integration in final validation: 17 integration test files and 96 tests passed.
+- Build in final validation passed with the Cloudflare adapter.
+
+**Implementation Review (2026-06-13):**
+- Verdict: pass after the segmentless-transcript regression fix.
+- Scope stayed inside Campaign Record persistence adapters and focused integration tests for `US009-T002`.
+- Server-only infrastructure owns Drizzle/PGlite behavior; Campaign Record core remains free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, and browser code.
+- Fake/local behavior matches Drizzle for ordered matches, no matches, campaign/session scoping, placeholder labels, unavailable speaker-label state, missing sessions, missing draft transcripts, and segmentless structured transcript rows.
+- No product-surface review was needed because this task changed backend persistence behavior only.
 
 ### US009-T003 - Expose Transcript Search Through SvelteKit Remote Query
 

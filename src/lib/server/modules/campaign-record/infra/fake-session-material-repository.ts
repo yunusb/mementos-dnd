@@ -11,6 +11,10 @@ import {
 import type {
 	DraftCampaignLogMaterialWriter,
 	DraftTranscriptMaterialWriter,
+	DraftTranscriptSearchLookup,
+	DraftTranscriptSearchMatch,
+	DraftTranscriptSearchReader,
+	DraftTranscriptSearchRecord,
 	CampaignSessionsLookup,
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
@@ -29,6 +33,7 @@ export class FakeCampaignSessionMaterialRepository
 		SessionMaterialReader,
 		LatestPublishedSessionRecordReader,
 		DraftTranscriptMaterialWriter,
+		DraftTranscriptSearchReader,
 		DraftCampaignLogMaterialWriter
 {
 	private readonly sessions: CampaignSessionMaterials[];
@@ -103,6 +108,46 @@ export class FakeCampaignSessionMaterialRepository
 				(record) => record.campaignId === lookup.campaignId && record.sessionId === lookup.sessionId
 			) ?? null
 		);
+	}
+
+	async searchDraftTranscript(
+		lookup: DraftTranscriptSearchLookup
+	): Promise<DraftTranscriptSearchRecord> {
+		const session = this.sessions.find(
+			(candidate) =>
+				candidate.campaignId === lookup.campaignId && candidate.sessionId === lookup.sessionId
+		);
+
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		const transcriptMaterial = session.materials.find(
+			(material) => material.materialType === 'draft_transcript'
+		);
+
+		if (transcriptMaterial === undefined) {
+			return { status: 'draft_transcript_unavailable' };
+		}
+
+		const transcript = transcriptMaterial.transcript;
+		const segments = transcript.segments;
+
+		if (segments === undefined || segments.length === 0) {
+			return { status: 'draft_transcript_unavailable' };
+		}
+
+		const normalizedTerm = lookup.term.toLocaleLowerCase();
+
+		return {
+			status: 'found',
+			language: transcript.language,
+			updatedAt: transcript.updatedAt,
+			speakerLabelState: transcript.speakerLabelState,
+			matches: segments
+				.map((segment, segmentIndex): DraftTranscriptSearchMatch => ({ ...segment, segmentIndex }))
+				.filter((segment) => segment.text.toLocaleLowerCase().includes(normalizedTerm))
+		};
 	}
 
 	async saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
