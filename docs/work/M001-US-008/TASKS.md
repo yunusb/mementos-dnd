@@ -30,7 +30,10 @@
 - `US008-T004` implementation review passed on 2026-06-13.
 - `US008-T005` completed on 2026-06-13.
 - `US008-T005` implementation and product-surface review passed on 2026-06-13.
-- Recommended next step: start `US008-T006`.
+- `US008-T006` completed on 2026-06-13.
+- `US008-T006` validation, implementation, product-surface, security, and lifecycle review passed on 2026-06-13.
+- US-008 is implemented.
+- Recommended next step: start `US-008A` story-level design with `product-direction`.
 
 ## Task Overview
 
@@ -41,7 +44,7 @@
 | US008-T003 | Wire fake/local retry processing outcomes | Backend integration focus | Completed | US008-T001, US008-T002 | Server wiring and fake/local integration tests |
 | US008-T004 | Expose retry through SvelteKit remote command | sveltekit | Completed | US008-T002, US008-T003 | Remote-driver and access-control integration tests |
 | US008-T005 | Build member-facing retry UI | svelte-5 | Completed | US008-T004, DESIGN.md | Component and browser validation |
-| US008-T006 | Add US-008 acceptance, security, and validation evidence | Validation and security evidence | Planned | US008-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| US008-T006 | Add US-008 acceptance, security, and validation evidence | Validation and security evidence | Completed | US008-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -499,7 +502,7 @@ Render retry controls and retry-aware failed/active states in the session worksp
 
 ### US008-T006 - Add US-008 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-008
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4
 **Primary Skill / Focus:** Validation and security evidence
@@ -554,3 +557,47 @@ Complete US-008 with fresh acceptance, security, boundary, product-surface, and 
 
 **Risks / Assumptions:**
 - US-008 can complete with deterministic fake/local retry outcomes; real provider retry validation remains gated and out of default CI until provider work is explicitly scoped.
+
+**Implementation Result (2026-06-13):**
+- Completed US-008 evidence and lifecycle closure without new production behavior changes.
+- Verified acceptance coverage across Session Processing retry lifecycle, Campaign Record member retry command/access rules, fake/local retry wiring, SvelteKit remote command mapping, member-facing retry UI, and non-member denial paths.
+- Marked `US-008` implemented in the User Story and milestone index.
+- Updated canonical lifecycle state so the next work is `US-008A - Align Visual Experience With Product Direction`.
+
+**TDD / Test-First Evidence (2026-06-13):**
+- Not applicable for `US008-T006`; this task recorded validation, review, and lifecycle evidence only.
+- TDD/pragmatic test-first evidence for behavior and UI implementation lives in `US008-T001` through `US008-T005`.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:unit -- src/lib/modules/session-processing/core/service.spec.ts src/lib/modules/session-processing/core/status.service.spec.ts` with 2 files and 14 tests, covering retry lifecycle and provider retry request behavior.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/retry-processing.service.spec.ts` with 1 file and 9 tests, covering member retry authorization, prerequisites, and safe outcomes.
+- Passed: `npm run test:integration -- src/lib/server/modules/us008-retry-processing-wiring.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts` with 2 files and 13 tests, covering fake/local retry composition and remote command/access mapping.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-processing-status.svelte.spec.ts src/lib/components/campaign-record/session-materials.svelte.spec.ts src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts` with 4 files and 25 tests.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 16 Playwright tests, including US-008 retry transcription, retry campaign-log generation, mobile no-horizontal-overflow coverage, and non-member retry concealment.
+- Passed: no-real-provider scan across Session Processing, Campaign Record server/remote/UI, and browser-test paths returned no matches for provider SDK names or direct `fetch(` calls in the scanned default fake/local retry paths.
+- Passed: `npm run validate`, including typecheck, lint, import boundaries, unit coverage, all integration tests, and build. Coverage summary: 88.42% statements, 79.03% branches, 86.8% functions, 88.37% lines. Integration summary: 16 files and 86 tests passed.
+- Passed: `npm run validate:browser`, including all component-browser tests with 4 files and 25 tests plus all Playwright tests with 16 tests.
+
+**Acceptance Evidence (2026-06-13):**
+- `AC1`: Covered by Session Processing retry lifecycle tests, Campaign Record core retry prerequisite tests, fake/local wiring integration, component retry copy, and Playwright retry transcription without re-upload.
+- `AC2`: Covered by Campaign Record draft-transcript prerequisite tests, fake/local campaign-log retry integration, remote-driver validation, component transcript-preservation tests, and Playwright campaign-log retry from an existing transcript.
+- `AC3`: Covered by fake/local retry success integration, remote session refresh behavior, component success/active-state coverage, and Playwright ready-for-review continuation after accepted retry.
+- `AC4`: Covered by Session Processing repeated-failure lifecycle tests, fake/local repeated failure support, component repeated-failure feedback, and retryable failed-step UI coverage.
+
+**Final Review (2026-06-13):**
+- Verdict: pass.
+- Review mode: mixed implementation, validation, product surface, security/redaction, and lifecycle drift.
+- Findings: no blocking findings.
+- Traceability is complete from `US-008` acceptance criteria through core, adapter, remote, UI, and browser evidence.
+- Security and privacy posture passed: non-member paths conceal processing status, retry controls, raw-audio details, transcript text, campaign-log content, failed-step retryability, provider payloads, prompts, stack traces, and private URLs.
+- Import-boundary and architecture posture passed: core behavior remains framework-free, remote functions stay at driver boundaries, and fake/local provider behavior remains deterministic with real providers gated out of default validation.
+- Product-surface posture passed: member-facing retry states explain failed step, retained raw-audio or transcript reuse, no re-upload/no transcription rerun, pending/active retry state, repeated failure, desktop journey, mobile no-horizontal-overflow, and denied-state concealment.
+
+**Handoff Update (2026-06-13):**
+- Source event: `US008-T006` validation and lifecycle closure.
+- Docs updated: `docs/work/M001-US-008/TASKS.md`, `docs/product/milestones/M001/user-stories/US-008-retry-a-failed-processing-step.md`, `docs/product/milestones/M001/M001.md`, and `docs/STATE.md`.
+- Current state: US-008 is implemented; US-008A is the next active User Story.
+- Validation status: Passed.
+- Open questions / risks: real-provider retry validation remains gated and out of scope; retry vocabulary snapshot timing remains a non-blocking processing-context question.
+- Next action: create `docs/work/M001-US-008A/DESIGN.md` with `product-direction`, then review and break down implementation/validation tasks.
+- Recommended next skill: `product-direction`.
