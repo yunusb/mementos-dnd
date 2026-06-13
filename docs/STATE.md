@@ -1,7 +1,7 @@
 ---
 stage: implementation
 depth: D3
-recommended_next_skill: svelte-5
+recommended_next_skill: review
 discovery_ready: true
 design_ready: true
 milestone_ready: true
@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-011
-active_task: US011-T004
+active_task: US011-T005
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-010 are implemented. The current lifecycle focus is `US-011 - Map Speaker Labels`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-011-map-speaker-labels.md`. US-011 story-level design is ready and reviewed under `docs/work/M001-US-011/DESIGN.md`; the US-011 task breakdown is reviewed and ready for implementation under `docs/work/M001-US-011/TASKS.md`. `US011-T001 - Define Campaign Record speaker-label mapping contracts`, `US011-T002 - Persist Mapped Draft Transcript Speaker Labels`, and `US011-T003 - Expose Speaker-Label Mapping Through SvelteKit Remote Command` are complete with test-first evidence, implementation review, and full validation passing. The next step is `US011-T004 - Build Member-Facing Speaker-Label Mapping UI` with `svelte-5`. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-010 are implemented. The current lifecycle focus is `US-011 - Map Speaker Labels`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-011-map-speaker-labels.md`. US-011 story-level design is ready and reviewed under `docs/work/M001-US-011/DESIGN.md`; the US-011 task breakdown is reviewed and ready for implementation under `docs/work/M001-US-011/TASKS.md`. `US011-T001 - Define Campaign Record speaker-label mapping contracts`, `US011-T002 - Persist Mapped Draft Transcript Speaker Labels`, `US011-T003 - Expose Speaker-Label Mapping Through SvelteKit Remote Command`, and `US011-T004 - Build Member-Facing Speaker-Label Mapping UI` are complete with test-first/component-first evidence, implementation/product-surface review, and validation passing. The next step is `US011-T005 - Add US-011 Acceptance, Security, And Validation Evidence` with `review`. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -161,4 +161,4 @@ US-001 through US-010 are implemented. The current lifecycle focus is `US-011 - 
 
 ## Next Action
 
-Implement `US011-T004 - Build Member-Facing Speaker-Label Mapping UI` with `svelte-5`, using `docs/work/M001-US-011/TASKS.md`, `docs/work/M001-US-011/DESIGN.md`, the new `mapDraftTranscriptSpeakerLabels` remote command, and existing US-006/US-009/US-010 transcript component patterns. Preserve the M001 real-provider release-readiness gap: it does not block independent US-011 implementation, but it must remain visible before MVP release readiness is claimed.
+Complete `US011-T005 - Add US-011 Acceptance, Security, And Validation Evidence` with `review`, using `docs/work/M001-US-011/TASKS.md`, the completed US-011 task evidence, and fresh validation results. Preserve the M001 real-provider release-readiness gap: it does not block independent US-011 completion, but it must remain visible before MVP release readiness is claimed.

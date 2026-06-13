@@ -17,6 +17,7 @@
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type {
 		CorrectDraftTranscriptTextRemoteResult,
+		MapDraftTranscriptSpeakerLabelsRemoteResult,
 		RemoteCampaignSessionMaterial,
 		RemoteCampaignSessionView,
 		SearchDraftTranscriptRemoteResult
@@ -28,6 +29,7 @@
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
 	import {
 		correctDraftTranscriptText,
+		mapDraftTranscriptSpeakerLabels,
 		searchDraftTranscript
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
 
@@ -56,12 +58,24 @@
 		sessionId: string;
 		correctedSegments: readonly { text: string }[];
 	}) => Promise<CorrectDraftTranscriptTextRemoteResult>;
+	type MapSpeakerLabels = (input: {
+		campaignId: string;
+		sessionId: string;
+		mappings: readonly {
+			currentLabel: {
+				kind: 'named' | 'placeholder';
+				label: string;
+			};
+			mappedLabel: string;
+		}[];
+	}) => Promise<MapDraftTranscriptSpeakerLabelsRemoteResult>;
 
 	interface Props {
 		session: RemoteCampaignSessionView;
 		retryProcessingStep?: RetryProcessingStep;
 		searchTranscript?: SearchTranscript;
 		correctTranscript?: CorrectTranscript;
+		mapSpeakerLabels?: MapSpeakerLabels;
 		onSessionRefresh?: () => void | Promise<void>;
 	}
 
@@ -70,6 +84,7 @@
 		retryProcessingStep = retryFailedProcessingStep,
 		searchTranscript = searchDraftTranscript,
 		correctTranscript = correctDraftTranscriptText,
+		mapSpeakerLabels = mapDraftTranscriptSpeakerLabels,
 		onSessionRefresh = undefined
 	}: Props = $props();
 
@@ -285,6 +300,7 @@
 				processingStatus={session.processingStatus}
 				{searchTranscript}
 				{correctTranscript}
+				{mapSpeakerLabels}
 			/>
 
 			{#if materials.publishedRecord?.materialType === 'published_session_record'}

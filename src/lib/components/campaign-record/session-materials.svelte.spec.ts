@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import type { RetryFailedProcessingStepRemoteResult } from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
 import type {
 	CorrectDraftTranscriptTextRemoteResult,
+	MapDraftTranscriptSpeakerLabelsRemoteResult,
 	RemoteCampaignSessionView
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
@@ -155,6 +156,53 @@ describe('SessionMaterials retry UI', () => {
 		});
 		await expect.element(screen.getByText('Transcript corrections saved.')).toBeVisible();
 		await expect.element(screen.getByText('Corrected bridge warning.')).toBeVisible();
+	});
+
+	it('submits speaker-label mappings from the session workspace transcript surface', async () => {
+		expect.hasAssertions();
+		const mapSpeakerLabels = vi.fn(
+			async (): Promise<MapDraftTranscriptSpeakerLabelsRemoteResult> => ({
+				ok: true,
+				transcript: {
+					content: 'The bridge warning came before dawn.',
+					language: 'fr',
+					updatedAt: '2026-06-14T12:00:00.000Z',
+					sourceRawAudioReferenceId: 'raw-audio-session-001',
+					speakerLabelState: 'best_effort',
+					segments: [
+						{
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							speakerLabel: { kind: 'named', label: 'Ysolde' },
+							text: 'The bridge warning came before dawn.'
+						}
+					]
+				}
+			})
+		);
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			mapSpeakerLabels
+		});
+
+		await screen.getByRole('button', { name: 'Map speaker labels' }).click();
+		await screen.getByRole('textbox', { name: 'Save Speaker 1 as' }).fill('Ysolde');
+		await screen.getByRole('button', { name: 'Save labels' }).click();
+
+		expect(mapSpeakerLabels).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			mappings: [
+				{
+					currentLabel: { kind: 'placeholder', label: 'Speaker 1' },
+					mappedLabel: 'Ysolde'
+				}
+			]
+		});
+		await expect.element(screen.getByText('Speaker labels saved.')).toBeVisible();
+		await expect.element(screen.getByText('Ysolde')).toBeVisible();
 	});
 });
 

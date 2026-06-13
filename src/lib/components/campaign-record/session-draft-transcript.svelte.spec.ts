@@ -6,6 +6,7 @@ import type {
 	RemoteCampaignSessionProcessingStatus,
 	RemoteDraftTranscript,
 	CorrectDraftTranscriptTextRemoteResult,
+	MapDraftTranscriptSpeakerLabelsRemoteResult,
 	SearchDraftTranscriptRemoteResult
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
@@ -499,6 +500,284 @@ describe('SessionDraftTranscript', () => {
 			.toHaveValue('Correction kept after failure.');
 		await expect.element(screen.getByRole('button', { name: 'Save corrections' })).toBeVisible();
 	});
+
+	it('enters speaker-label mapping mode and saves mapped labels', async () => {
+		expect.hasAssertions();
+
+		const mapSpeakerLabels = vi.fn(
+			async (): Promise<MapDraftTranscriptSpeakerLabelsRemoteResult> => ({
+				ok: true,
+				transcript: transcript({
+					updatedAt: '2026-06-14T12:00:00.000Z',
+					segments: [
+						{
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							speakerLabel: { kind: 'named', label: 'Ysolde' },
+							text: 'A draft transcript for the table.'
+						},
+						{
+							startOffsetSeconds: 4,
+							endOffsetSeconds: 9,
+							speakerLabel: { kind: 'named', label: 'Lady Clara' },
+							text: 'Clara checked the runes.'
+						}
+					]
+				})
+			})
+		);
+		const screen = await render(SessionDraftTranscript, {
+			...mappableTranscriptProps({ mapSpeakerLabels })
+		});
+
+		await screen.getByRole('button', { name: 'Map speaker labels' }).click();
+
+		await expect.element(screen.getByText('Mapping speaker labels')).toBeVisible();
+		await expect
+			.element(screen.getByText('Unsaved label changes are only visible to you until saved.'))
+			.toBeVisible();
+		const speaker1 = screen.getByRole('textbox', { name: 'Save Speaker 1 as' });
+		await expect.element(speaker1).toHaveFocus();
+		await speaker1.fill('Ysolde');
+		await screen.getByRole('textbox', { name: 'Save Clara as' }).fill('Lady Clara');
+		await screen.getByRole('button', { name: 'Save labels' }).click();
+
+		expect(mapSpeakerLabels).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			mappings: [
+				{
+					currentLabel: { kind: 'placeholder', label: 'Speaker 1' },
+					mappedLabel: 'Ysolde'
+				},
+				{
+					currentLabel: { kind: 'named', label: 'Clara' },
+					mappedLabel: 'Lady Clara'
+				}
+			]
+		});
+		await expect.element(screen.getByText('Speaker labels saved.')).toBeVisible();
+		await expect.element(screen.getByRole('status')).toHaveFocus();
+		await expect.element(screen.getByText('Ysolde')).toBeVisible();
+		await expect.element(screen.getByText('Lady Clara')).toBeVisible();
+		await expect.element(screen.getByText('Speaker 1')).not.toBeInTheDocument();
+	});
+
+	it('discards unsaved speaker-label mappings without calling the remote command', async () => {
+		expect.hasAssertions();
+
+		const mapSpeakerLabels = vi.fn();
+		const screen = await render(SessionDraftTranscript, {
+			...mappableTranscriptProps({ mapSpeakerLabels })
+		});
+
+		await screen.getByRole('button', { name: 'Map speaker labels' }).click();
+		await screen.getByRole('textbox', { name: 'Save Speaker 1 as' }).fill('Ysolde');
+		await screen.getByRole('button', { name: 'Discard label changes' }).click();
+
+		expect(mapSpeakerLabels).not.toHaveBeenCalled();
+		await expect.element(screen.getByText('Speaker 1')).toBeVisible();
+		await expect.element(screen.getByText('Ysolde')).not.toBeInTheDocument();
+	});
+
+	it('preserves edited speaker labels after save failure', async () => {
+		expect.hasAssertions();
+
+		const mapSpeakerLabels = vi.fn(
+			async (): Promise<MapDraftTranscriptSpeakerLabelsRemoteResult> => ({
+				ok: false,
+				code: 'DRAFT_TRANSCRIPT_UNAVAILABLE'
+			})
+		);
+		const screen = await render(SessionDraftTranscript, {
+			...mappableTranscriptProps({ mapSpeakerLabels })
+		});
+
+		await screen.getByRole('button', { name: 'Map speaker labels' }).click();
+		await screen.getByRole('textbox', { name: 'Save Speaker 1 as' }).fill('Ysolde');
+		await screen.getByRole('button', { name: 'Save labels' }).click();
+
+		await expect
+			.element(screen.getByText('Save failed. Your local label edits are still here.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Save Speaker 1 as' }))
+			.toHaveValue('Ysolde');
+		await expect.element(screen.getByRole('button', { name: 'Save labels' })).toBeVisible();
+	});
+
+	it('validates blank speaker-label mappings without calling the remote command', async () => {
+		expect.hasAssertions();
+
+		const mapSpeakerLabels = vi.fn();
+		const screen = await render(SessionDraftTranscript, {
+			...mappableTranscriptProps({ mapSpeakerLabels })
+		});
+
+		await screen.getByRole('button', { name: 'Map speaker labels' }).click();
+		await screen.getByRole('textbox', { name: 'Save Speaker 1 as' }).fill(' ');
+		await screen.getByRole('button', { name: 'Save labels' }).click();
+
+		expect(mapSpeakerLabels).not.toHaveBeenCalled();
+		await expect
+			.element(screen.getByText('Save failed. Speaker labels cannot be blank.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Save Speaker 1 as' }))
+			.toHaveValue(' ');
+	});
+
+	it('shows pending and access-denied speaker-label save states', async () => {
+		expect.hasAssertions();
+
+		let resolveMapping: (result: MapDraftTranscriptSpeakerLabelsRemoteResult) => void = () => {};
+		const mapSpeakerLabels = vi.fn(
+			() =>
+				new Promise<MapDraftTranscriptSpeakerLabelsRemoteResult>((resolve) => {
+					resolveMapping = resolve;
+				})
+		);
+		const screen = await render(SessionDraftTranscript, {
+			...mappableTranscriptProps({ mapSpeakerLabels })
+		});
+
+		await screen.getByRole('button', { name: 'Map speaker labels' }).click();
+		await screen.getByRole('textbox', { name: 'Save Speaker 1 as' }).fill('Ysolde');
+		await screen.getByRole('button', { name: 'Save labels' }).click();
+
+		await expect.element(screen.getByText('Saving speaker labels...')).toBeVisible();
+		await expect.element(screen.getByRole('button', { name: 'Saving labels' })).toBeDisabled();
+		expect(mapSpeakerLabels).toHaveBeenCalledTimes(1);
+
+		resolveMapping({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+
+		await expect
+			.element(
+				screen.getByText(
+					'Save failed. Speaker-label mapping is only available to campaign members.'
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Save Speaker 1 as' }))
+			.toHaveValue('Ysolde');
+		await expect.element(screen.getByRole('button', { name: 'Save labels' })).toBeVisible();
+	});
+
+	it('allows multiple current labels to map to the same displayed name', async () => {
+		expect.hasAssertions();
+
+		const mapSpeakerLabels = vi.fn(
+			async (): Promise<MapDraftTranscriptSpeakerLabelsRemoteResult> => ({
+				ok: true,
+				transcript: transcript({
+					segments: [
+						{
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							speakerLabel: { kind: 'named', label: 'Ysolde' },
+							text: 'A draft transcript for the table.'
+						},
+						{
+							startOffsetSeconds: 4,
+							endOffsetSeconds: 9,
+							speakerLabel: { kind: 'named', label: 'Ysolde' },
+							text: 'Another voice repeats the plan.'
+						}
+					]
+				})
+			})
+		);
+		const screen = await render(SessionDraftTranscript, {
+			...mappableTranscriptProps({
+				mapSpeakerLabels,
+				transcript: transcript({
+					segments: [
+						{
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+							text: 'A draft transcript for the table.'
+						},
+						{
+							startOffsetSeconds: 4,
+							endOffsetSeconds: 9,
+							speakerLabel: { kind: 'placeholder', label: 'Speaker 2' },
+							text: 'Another voice repeats the plan.'
+						}
+					]
+				})
+			})
+		});
+
+		await screen.getByRole('button', { name: 'Map speaker labels' }).click();
+		await screen.getByRole('textbox', { name: 'Save Speaker 1 as' }).fill('Ysolde');
+		await screen.getByRole('textbox', { name: 'Save Speaker 2 as' }).fill('Ysolde');
+		await screen.getByRole('button', { name: 'Save labels' }).click();
+
+		expect(mapSpeakerLabels).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			mappings: [
+				{
+					currentLabel: { kind: 'placeholder', label: 'Speaker 1' },
+					mappedLabel: 'Ysolde'
+				},
+				{
+					currentLabel: { kind: 'placeholder', label: 'Speaker 2' },
+					mappedLabel: 'Ysolde'
+				}
+			]
+		});
+		await expect.element(screen.getByText('Speaker labels saved.')).toBeVisible();
+	});
+
+	it('does not render mapping controls when speaker labels are unavailable', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionDraftTranscript, {
+			...mappableTranscriptProps({
+				transcript: transcript({
+					speakerLabelState: 'unavailable',
+					segments: [
+						{
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							text: 'The ravens circled above the road.'
+						}
+					]
+				})
+			})
+		});
+
+		await expect
+			.element(screen.getByRole('button', { name: 'Map speaker labels' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('keeps speaker-label mapping separate from search and transcript correction modes', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionDraftTranscript, {
+			...mappableTranscriptProps()
+		});
+
+		await screen.getByRole('button', { name: 'Map speaker labels' }).click();
+
+		await expect.element(screen.getByText('Mapping speaker labels')).toBeVisible();
+		await expect
+			.element(screen.getByRole('searchbox', { name: 'Search transcript' }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('button', { name: 'Correct transcript' }))
+			.not.toBeInTheDocument();
+		await expect.element(screen.getByText('A draft transcript for the table.')).toBeVisible();
+	});
 });
 
 type SearchTranscript = (input: {
@@ -511,6 +790,17 @@ type CorrectTranscript = (input: {
 	sessionId: string;
 	correctedSegments: readonly { text: string }[];
 }) => Promise<CorrectDraftTranscriptTextRemoteResult>;
+type MapSpeakerLabels = (input: {
+	campaignId: string;
+	sessionId: string;
+	mappings: readonly {
+		currentLabel: {
+			kind: 'named' | 'placeholder';
+			label: string;
+		};
+		mappedLabel: string;
+	}[];
+}) => Promise<MapDraftTranscriptSpeakerLabelsRemoteResult>;
 
 interface SearchableTranscriptProps {
 	campaignId: string;
@@ -522,6 +812,10 @@ interface SearchableTranscriptProps {
 
 interface CorrectableTranscriptProps extends SearchableTranscriptProps {
 	correctTranscript: CorrectTranscript;
+}
+
+interface MappableTranscriptProps extends CorrectableTranscriptProps {
+	mapSpeakerLabels: MapSpeakerLabels;
 }
 
 function searchableTranscriptProps(
@@ -558,6 +852,37 @@ function correctableTranscriptProps(
 		...searchableTranscriptProps(),
 		correctTranscript: vi.fn(
 			async (): Promise<CorrectDraftTranscriptTextRemoteResult> => ({
+				ok: true,
+				transcript: transcript()
+			})
+		),
+		...overrides
+	};
+}
+
+function mappableTranscriptProps(
+	overrides: Partial<MappableTranscriptProps> = {}
+): MappableTranscriptProps {
+	return {
+		...correctableTranscriptProps(),
+		transcript: transcript({
+			segments: [
+				{
+					startOffsetSeconds: 0,
+					endOffsetSeconds: 4,
+					speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+					text: 'A draft transcript for the table.'
+				},
+				{
+					startOffsetSeconds: 4,
+					endOffsetSeconds: 9,
+					speakerLabel: { kind: 'named', label: 'Clara' },
+					text: 'Clara checked the runes.'
+				}
+			]
+		}),
+		mapSpeakerLabels: vi.fn(
+			async (): Promise<MapDraftTranscriptSpeakerLabelsRemoteResult> => ({
 				ok: true,
 				transcript: transcript()
 			})

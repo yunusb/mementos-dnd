@@ -509,6 +509,80 @@ test.describe('US-010 member-facing transcript correction UI', () => {
 	});
 });
 
+test.describe('US-011 member-facing speaker-label mapping UI', () => {
+	test('an invited table member can map draft transcript speaker labels while unsaved edits stay local', async ({
+		browser,
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
+		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
+		await expect(transcriptSection.getByText('Speaker 1')).toBeVisible();
+		await expect(campaignLogSection).toBeVisible();
+		await expect(officialRecordSection).toBeVisible();
+		const campaignLogBefore = await campaignLogSection.innerText();
+		const officialRecordBefore = await officialRecordSection.innerText();
+
+		await transcriptSection.getByRole('button', { name: 'Map speaker labels' }).click();
+		await expect(transcriptSection.getByText('Mapping speaker labels')).toBeVisible();
+		await expect(
+			transcriptSection.getByText('Unsaved label changes are only visible to you until saved.')
+		).toBeVisible();
+		await expect(
+			transcriptSection.getByRole('searchbox', { name: 'Search transcript' })
+		).not.toBeVisible();
+		await expect(
+			transcriptSection.getByRole('button', { name: 'Correct transcript' })
+		).not.toBeVisible();
+
+		const mappedLabel = 'Ysolde Karska';
+		await transcriptSection.getByRole('textbox', { name: 'Save Speaker 1 as' }).fill(mappedLabel);
+		const hasNoHorizontalOverflow = await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+		);
+		expect(hasNoHorizontalOverflow).toBe(true);
+
+		const otherContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+		try {
+			await authenticateAs(otherContext, 'person-member');
+			const otherMemberPage = await otherContext.newPage();
+			await otherMemberPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			const otherTranscriptSection = otherMemberPage.locator(
+				'[aria-labelledby="draft-transcript-heading"]'
+			);
+			await expect(otherTranscriptSection.getByText('Speaker 1')).toBeVisible();
+			await expect(otherTranscriptSection.getByText(mappedLabel)).not.toBeVisible();
+
+			await transcriptSection.getByRole('button', { name: 'Save labels' }).click();
+
+			await expect(transcriptSection.getByText('Speaker labels saved.')).toBeVisible();
+			await expect(transcriptSection.getByText(mappedLabel)).toBeVisible();
+			await expect(transcriptSection.getByText('Speaker 1')).not.toBeVisible();
+			await expect(
+				transcriptSection.getByRole('searchbox', { name: 'Search transcript' })
+			).toBeVisible();
+			expect(await campaignLogSection.innerText()).toBe(campaignLogBefore);
+			expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
+
+			await page.goto(`${appUrl}/campaigns/campaign-m001`);
+			await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			await expect(
+				page.locator('[aria-labelledby="draft-transcript-heading"]').getByText(mappedLabel)
+			).toBeVisible();
+
+			await otherMemberPage.reload();
+			await expect(otherTranscriptSection.getByText(mappedLabel)).toBeVisible();
+		} finally {
+			await otherContext.close();
+		}
+	});
+});
+
 async function completeFakeUpload(page: Page, fileName: string) {
 	await page.getByLabel('Session audio file').setInputFiles({
 		name: fileName,

@@ -25,7 +25,9 @@
 		RemoteDraftTranscript,
 		RemoteDraftTranscriptSearch,
 		RemoteDraftTranscriptSearchMatch,
+		RemoteDraftTranscriptSpeakerLabelMapping,
 		CorrectDraftTranscriptTextRemoteResult,
+		MapDraftTranscriptSpeakerLabelsRemoteResult,
 		SearchDraftTranscriptRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
@@ -39,6 +41,11 @@
 		sessionId: string;
 		correctedSegments: readonly { text: string }[];
 	}) => Promise<CorrectDraftTranscriptTextRemoteResult>;
+	type MapSpeakerLabels = (input: {
+		campaignId: string;
+		sessionId: string;
+		mappings: readonly RemoteDraftTranscriptSpeakerLabelMapping[];
+	}) => Promise<MapDraftTranscriptSpeakerLabelsRemoteResult>;
 
 	interface Props {
 		campaignId?: string;
@@ -47,13 +54,16 @@
 		processingStatus: RemoteCampaignSessionProcessingStatus | null;
 		searchTranscript?: SearchTranscript;
 		correctTranscript?: CorrectTranscript;
+		mapSpeakerLabels?: MapSpeakerLabels;
 		headingLevel?: 2 | 3 | 4;
 	}
 
 	type TranscriptStateTone = 'ready' | 'pending' | 'failed' | 'empty';
 	type TranscriptSearchState = 'idle' | 'submitting';
 	type TranscriptCorrectionState = 'idle' | 'editing' | 'submitting';
+	type SpeakerLabelMappingState = 'idle' | 'editing' | 'submitting';
 	type RemoteDraftTranscriptSegment = NonNullable<RemoteDraftTranscript['segments']>[number];
+	type SpeakerLabelDescriptor = NonNullable<RemoteDraftTranscriptSegment['speakerLabel']>;
 
 	interface TranscriptState {
 		badge: string;
@@ -72,6 +82,11 @@
 		message: string;
 	}
 
+	interface SpeakerLabelMappingFeedback {
+		tone: 'status' | 'success' | 'error';
+		message: string;
+	}
+
 	let {
 		campaignId = undefined,
 		sessionId = undefined,
@@ -79,6 +94,7 @@
 		processingStatus,
 		searchTranscript = undefined,
 		correctTranscript = undefined,
+		mapSpeakerLabels = undefined,
 		headingLevel = 2
 	}: Props = $props();
 
@@ -92,17 +108,32 @@
 	let correctionState: TranscriptCorrectionState = $state('idle');
 	let correctionFeedback: TranscriptCorrectionFeedback | null = $state(null);
 	let correctedSegmentTexts = $state<string[]>([]);
+	let speakerLabelMappingState: SpeakerLabelMappingState = $state('idle');
+	let speakerLabelMappingFeedback: SpeakerLabelMappingFeedback | null = $state(null);
+	let speakerLabelDrafts = $state<string[]>([]);
 	const currentTranscript = $derived(savedTranscriptOverride ?? transcript);
 	const transcriptState = $derived(describeTranscript(currentTranscript, processingStatus));
 	const updatedText = $derived(
 		currentTranscript?.updatedAt === undefined ? null : formatUpdatedAt(currentTranscript.updatedAt)
 	);
 	const segments = $derived(currentTranscript?.segments ?? []);
+	const mappableSpeakerLabels = $derived(distinctSpeakerLabels(segments));
 	const isEditingTranscript = $derived(correctionState !== 'idle');
+	const isMappingSpeakerLabels = $derived(speakerLabelMappingState !== 'idle');
+	const canMapSpeakerLabels = $derived(
+		currentTranscript !== null &&
+			currentTranscript.speakerLabelState !== 'unavailable' &&
+			mappableSpeakerLabels.length > 0 &&
+			campaignId !== undefined &&
+			sessionId !== undefined &&
+			mapSpeakerLabels !== undefined
+	);
+	const canStartSpeakerLabelMapping = $derived(canMapSpeakerLabels && !isEditingTranscript);
 	const canSearchTranscript = $derived(
 		currentTranscript !== null &&
 			segments.length > 0 &&
 			!isEditingTranscript &&
+			!isMappingSpeakerLabels &&
 			campaignId !== undefined &&
 			sessionId !== undefined &&
 			searchTranscript !== undefined
@@ -110,6 +141,7 @@
 	const canCorrectTranscript = $derived(
 		currentTranscript !== null &&
 			segments.length > 0 &&
+			!isMappingSpeakerLabels &&
 			campaignId !== undefined &&
 			sessionId !== undefined &&
 			correctTranscript !== undefined
@@ -128,6 +160,7 @@
 		currentTranscriptKey = transcriptIdentityKey;
 		savedTranscriptOverride = null;
 		resetTranscriptCorrection();
+		resetSpeakerLabelMapping();
 		clearTranscriptSearch();
 	});
 
@@ -200,6 +233,7 @@
 		}
 
 		clearTranscriptSearch();
+		resetSpeakerLabelMapping();
 		correctedSegmentTexts = segments.map((segment) => segment.text);
 		correctionState = 'editing';
 		correctionFeedback = {
@@ -207,6 +241,26 @@
 			message: 'Unsaved changes are only visible to you until saved.'
 		};
 		void focusFirstTranscriptEditor();
+	}
+
+	function startSpeakerLabelMapping() {
+		if (!canStartSpeakerLabelMapping) {
+			return;
+		}
+
+		clearTranscriptSearch();
+		resetTranscriptCorrection();
+		speakerLabelDrafts = mappableSpeakerLabels.map((label) => label.label);
+		speakerLabelMappingState = 'editing';
+		speakerLabelMappingFeedback = {
+			tone: 'status',
+			message: 'Unsaved label changes are only visible to you until saved.'
+		};
+		void focusFirstSpeakerLabelEditor();
+	}
+
+	function discardSpeakerLabelMapping() {
+		resetSpeakerLabelMapping();
 	}
 
 	function discardTranscriptCorrection() {
@@ -268,9 +322,79 @@
 		};
 	}
 
+	async function saveSpeakerLabelMapping() {
+		if (
+			!canMapSpeakerLabels ||
+			speakerLabelMappingState === 'submitting' ||
+			campaignId === undefined ||
+			sessionId === undefined ||
+			mapSpeakerLabels === undefined
+		) {
+			return;
+		}
+
+		const mappings: RemoteDraftTranscriptSpeakerLabelMapping[] = [];
+		for (const [index, currentLabel] of mappableSpeakerLabels.entries()) {
+			const mappedLabel = (speakerLabelDrafts[index] ?? currentLabel.label).trim();
+			if (mappedLabel.length === 0) {
+				speakerLabelMappingFeedback = {
+					tone: 'error',
+					message: 'Save failed. Speaker labels cannot be blank.'
+				};
+				return;
+			}
+			mappings.push({ currentLabel, mappedLabel });
+		}
+
+		if (mappings.length !== mappableSpeakerLabels.length) {
+			speakerLabelMappingFeedback = {
+				tone: 'error',
+				message: 'Save failed. Speaker labels cannot be blank.'
+			};
+			return;
+		}
+
+		speakerLabelMappingState = 'submitting';
+		speakerLabelMappingFeedback = {
+			tone: 'status',
+			message: 'Saving speaker labels...'
+		};
+
+		const result = await mapSpeakerLabels({
+			campaignId,
+			sessionId,
+			mappings
+		});
+
+		if (result.ok) {
+			savedTranscriptOverride = result.transcript;
+			speakerLabelDrafts = [];
+			speakerLabelMappingState = 'idle';
+			speakerLabelMappingFeedback = {
+				tone: 'success',
+				message: 'Speaker labels saved.'
+			};
+			clearTranscriptSearch();
+			void focusSavedSpeakerLabelMappingStatus();
+			return;
+		}
+
+		speakerLabelMappingState = 'editing';
+		speakerLabelMappingFeedback = {
+			tone: 'error',
+			message: speakerLabelMappingFailureMessage(result)
+		};
+	}
+
 	function updateCorrectedSegmentText(segmentIndex: number, text: string) {
 		correctedSegmentTexts = correctedSegmentTexts.map((existingText, index) =>
 			index === segmentIndex ? text : existingText
+		);
+	}
+
+	function updateSpeakerLabelDraft(labelIndex: number, text: string) {
+		speakerLabelDrafts = speakerLabelDrafts.map((existingText, index) =>
+			index === labelIndex ? text : existingText
 		);
 	}
 
@@ -278,6 +402,12 @@
 		correctionState = 'idle';
 		correctionFeedback = null;
 		correctedSegmentTexts = [];
+	}
+
+	function resetSpeakerLabelMapping() {
+		speakerLabelMappingState = 'idle';
+		speakerLabelMappingFeedback = null;
+		speakerLabelDrafts = [];
 	}
 
 	async function focusFirstTranscriptEditor() {
@@ -288,6 +418,16 @@
 	async function focusSavedCorrectionStatus() {
 		await tick();
 		document.getElementById('draft-transcript-correction-saved-status')?.focus();
+	}
+
+	async function focusFirstSpeakerLabelEditor() {
+		await tick();
+		document.getElementById('draft-transcript-speaker-label-editor-0')?.focus();
+	}
+
+	async function focusSavedSpeakerLabelMappingStatus() {
+		await tick();
+		document.getElementById('draft-transcript-speaker-label-saved-status')?.focus();
 	}
 
 	function showPreviousMatch() {
@@ -372,6 +512,32 @@
 		return new Set(result?.matches.map((match) => match.segmentIndex) ?? []);
 	}
 
+	function distinctSpeakerLabels(
+		segments: readonly RemoteDraftTranscriptSegment[]
+	): SpeakerLabelDescriptor[] {
+		const labels: SpeakerLabelDescriptor[] = [];
+		const seen: string[] = [];
+
+		for (const segment of segments) {
+			if (segment.speakerLabel === undefined) {
+				continue;
+			}
+
+			const key = `${segment.speakerLabel.kind}:${segment.speakerLabel.label}`;
+			if (seen.includes(key)) {
+				continue;
+			}
+
+			seen.push(key);
+			labels.push({
+				kind: segment.speakerLabel.kind,
+				label: segment.speakerLabel.label
+			});
+		}
+
+		return labels;
+	}
+
 	function searchResultMessage(result: RemoteDraftTranscriptSearch): string {
 		if (result.matchCount === 0) {
 			return `No matches for ${result.term}.`;
@@ -410,6 +576,25 @@
 			case 'DRAFT_TRANSCRIPT_UNAVAILABLE':
 				return 'Save failed. Your local edits are still here.';
 		}
+	}
+
+	function speakerLabelMappingFailureMessage(
+		result: Exclude<MapDraftTranscriptSpeakerLabelsRemoteResult, { ok: true }>
+	): string {
+		switch (result.code) {
+			case 'ACCESS_DENIED':
+				return 'Save failed. Speaker-label mapping is only available to campaign members.';
+			case 'INVALID_INPUT':
+				return 'Save failed. Speaker labels cannot be blank.';
+			case 'SESSION_NOT_FOUND':
+				return 'Save failed. This session is no longer available.';
+			case 'DRAFT_TRANSCRIPT_UNAVAILABLE':
+				return 'Save failed. Your local label edits are still here.';
+		}
+	}
+
+	function speakerLabelInputLabel(label: SpeakerLabelDescriptor): string {
+		return `Save ${label.label} as`;
 	}
 
 	function segmentEditorLabel(segment: RemoteDraftTranscriptSegment, segmentIndex: number): string {
@@ -524,6 +709,116 @@
 				</p>
 			{/if}
 		</div>
+
+		{#if canMapSpeakerLabels && !isEditingTranscript}
+			<div class="space-y-3 rounded-md border border-border bg-muted/25 p-3">
+				{#if speakerLabelMappingState === 'idle'}
+					<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+						<div class="min-w-0 space-y-1">
+							<p class="text-sm leading-6 font-medium text-foreground">Map speaker labels</p>
+							<p class="text-sm leading-6 text-muted-foreground">
+								Saves update only the current draft transcript labels, without regenerating the
+								campaign log or changing official versions.
+							</p>
+						</div>
+						<Button type="button" onclick={startSpeakerLabelMapping}>
+							<Pencil data-icon="inline-start" class="size-4" aria-hidden="true" />
+							<span>Map speaker labels</span>
+						</Button>
+					</div>
+
+					{#if speakerLabelMappingFeedback !== null}
+						{#if speakerLabelMappingFeedback.tone === 'success'}
+							<p
+								id="draft-transcript-speaker-label-saved-status"
+								role="status"
+								tabindex="-1"
+								class="flex gap-2 text-sm leading-6 text-emerald-700 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+							>
+								<CheckCircle class="mt-1 size-4 shrink-0" aria-hidden="true" />
+								<span>{speakerLabelMappingFeedback.message}</span>
+							</p>
+						{:else if speakerLabelMappingFeedback.tone === 'error'}
+							<Alert role="alert" variant="destructive" class="py-2">
+								<AlertDescription>{speakerLabelMappingFeedback.message}</AlertDescription>
+							</Alert>
+						{:else}
+							<p role="status" class="text-sm leading-6 text-muted-foreground">
+								{speakerLabelMappingFeedback.message}
+							</p>
+						{/if}
+					{/if}
+				{:else}
+					<form
+						class="space-y-3"
+						aria-label="Draft transcript speaker-label mapping"
+						onsubmit={(event) => {
+							event.preventDefault();
+							void saveSpeakerLabelMapping();
+						}}
+					>
+						<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+							<div class="min-w-0 space-y-1">
+								<p class="text-sm leading-6 font-medium text-foreground">Mapping speaker labels</p>
+								<p class="text-sm leading-6 text-muted-foreground">
+									Unsaved label changes are only visible to you until saved.
+								</p>
+							</div>
+							<div class="flex flex-col gap-2 sm:flex-row">
+								<Button type="submit" disabled={speakerLabelMappingState === 'submitting'}>
+									{#if speakerLabelMappingState === 'submitting'}
+										<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+										<span>Saving labels</span>
+									{:else}
+										<Save data-icon="inline-start" class="size-4" aria-hidden="true" />
+										<span>Save labels</span>
+									{/if}
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={speakerLabelMappingState === 'submitting'}
+									onclick={discardSpeakerLabelMapping}
+								>
+									<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+									<span>Discard label changes</span>
+								</Button>
+							</div>
+						</div>
+
+						{#if speakerLabelMappingFeedback !== null && speakerLabelMappingFeedback.message !== 'Unsaved label changes are only visible to you until saved.'}
+							{#if speakerLabelMappingFeedback.tone === 'error'}
+								<Alert role="alert" variant="destructive" class="py-2">
+									<AlertDescription>{speakerLabelMappingFeedback.message}</AlertDescription>
+								</Alert>
+							{:else}
+								<p role="status" class="text-sm leading-6 text-muted-foreground">
+									{speakerLabelMappingFeedback.message}
+								</p>
+							{/if}
+						{/if}
+
+						<div class="grid gap-3 sm:grid-cols-2">
+							{#each mappableSpeakerLabels as label, labelIndex (`${label.kind}:${label.label}`)}
+								<div class="min-w-0 space-y-2">
+									<Label for={`draft-transcript-speaker-label-editor-${labelIndex}`}>
+										{speakerLabelInputLabel(label)}
+									</Label>
+									<Input
+										id={`draft-transcript-speaker-label-editor-${labelIndex}`}
+										value={speakerLabelDrafts[labelIndex] ?? label.label}
+										disabled={speakerLabelMappingState === 'submitting'}
+										aria-invalid={speakerLabelMappingFeedback?.tone === 'error'}
+										oninput={(event) =>
+											updateSpeakerLabelDraft(labelIndex, event.currentTarget.value)}
+									/>
+								</div>
+							{/each}
+						</div>
+					</form>
+				{/if}
+			</div>
+		{/if}
 
 		{#if canCorrectTranscript}
 			<div class="space-y-3 rounded-md border border-border bg-muted/25 p-3">

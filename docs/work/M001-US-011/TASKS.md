@@ -22,7 +22,8 @@
 - `US011-T001` completed on 2026-06-14.
 - `US011-T002` completed on 2026-06-14.
 - `US011-T003` completed on 2026-06-14.
-- Recommended next step: implement `US011-T004` with `svelte-5`.
+- `US011-T004` completed on 2026-06-14.
+- Recommended next step: complete `US011-T005` final acceptance, security, product-surface, validation, review, and lifecycle evidence.
 
 ## Task Overview
 
@@ -31,7 +32,7 @@
 | US011-T001 | Define Campaign Record speaker-label mapping contracts | tdd | Completed | US-006, US-009, US-010, DESIGN.md | Campaign Record core tests |
 | US011-T002 | Persist mapped draft transcript speaker labels | Database implementation focus | Completed | US011-T001 | Drizzle/fake repository integration tests |
 | US011-T003 | Expose speaker-label mapping through SvelteKit remote command | sveltekit | Completed | US011-T001, US011-T002 | Remote-driver and access-control integration tests |
-| US011-T004 | Build member-facing speaker-label mapping UI | svelte-5 | Planned | US011-T003, DESIGN.md | Component and browser validation |
+| US011-T004 | Build member-facing speaker-label mapping UI | svelte-5 | Completed | US011-T003, DESIGN.md | Component and browser validation |
 | US011-T005 | Add US-011 acceptance, security, and validation evidence | Validation and security evidence | Planned | US011-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -372,7 +373,7 @@ Expose speaker-label mapping through a SvelteKit remote command for UI/presentat
 
 ### US011-T004 - Build Member-Facing Speaker-Label Mapping UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-011
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -443,6 +444,45 @@ Add member-facing speaker-label mapping controls to the draft transcript support
 
 **Risks / Assumptions:**
 - Editing labels by distinct current saved label is expected to preserve transcript structure and search behavior. If implementation discovers that this is unsafe, keep the alternative scoped to current-session label mapping and document the reason before implementation expands.
+
+**Implementation Result (2026-06-14):**
+- Extended the app-owned draft transcript surface with a member-facing speaker-label mapping panel for structured transcripts with mappable current labels.
+- Mapping mode derives distinct current saved speaker labels in transcript order, initializes local draft label values, focuses the first field, and keeps unsaved label changes local until explicit save.
+- Saves call the `mapDraftTranscriptSpeakerLabels` remote command through the typed `SessionMaterials` composition surface and update the visible current draft transcript from the remote success result.
+- Discard restores the last saved labels without calling the remote command.
+- The UI covers saved, pending, blank-validation, access-denied, unavailable/save-failure, and success states while preserving local edits after failed saves.
+- Search and transcript text correction remain separate tools: search and correction controls are hidden while speaker-label mapping is active, and they return after save.
+- Draft campaign-log content and latest official record content remain visually stable and unaffected by speaker-label mapping.
+- Non-member concealment remains handled by the existing session access path; unavailable/no-reliable-label transcript states do not render mapping controls.
+- Mobile browser validation covers the mapping flow at `390x844` with no horizontal overflow and reachable save controls.
+
+**TDD / Component-First Evidence (2026-06-14):**
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts` failed with 5 new failing tests because the `Map speaker labels` affordance and mapping mode did not exist.
+- Green: the focused component spec passed after adding the mapping UI, remote prop, local state, save/discard handling, and parent wiring.
+- Follow-up review found a missing evidence slice for blank validation, pending save, and access-denied save states; additional component tests were added and the focused component spec passed with 24 tests.
+- Refactor/cleanup: `npm run check` caught incorrect typed access-denied literals in the new component test; aligning them to `not_campaign_member` and `conceal_resource` restored typecheck. Prettier formatted the touched spec.
+
+**Validation Evidence (2026-06-14):**
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts` with 1 file and 24 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` with 1 file and 5 tests.
+- Passed: `npm run test:component` with 5 files and 50 tests.
+- Passed: `npm run test:e2e -- --grep "US-011"` with 1 Playwright test.
+- Passed: `npm run test:e2e` with 18 Playwright tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Full validation import-boundary check passed with no dependency violations across 162 modules and 132 dependencies.
+- Coverage in full validation passed with 15 unit test files and 114 tests; all-files coverage 88.62% statements, 79.15% branches, 86.9% functions, 88.54% lines.
+- Full integration validation passed with 19 files and 119 tests.
+- Build in final validation passed with the Cloudflare adapter.
+
+**Implementation / Product-Surface Review (2026-06-14):**
+- Verdict: pass.
+- Scope stayed inside the app-owned Campaign Record transcript/session components, component specs, and route E2E coverage for `US011-T004`.
+- Route files remain composition surfaces; the mapping behavior is owned by the draft transcript component and typed parent props.
+- UI state is accessible by labeled inputs, explicit status/error text, disabled pending controls, focus movement to first editor and saved status, and browser-validated mobile no-horizontal-overflow.
+- The mapping UI does not log or expose transcript text, speaker labels, submitted label values, raw-audio storage keys, provider payloads, prompts, private URLs, campaign-log content, or published-record detail through diagnostics.
+- T004 does not close the M001 real Voxtral/Mistral provider-readiness gap; that remains tracked for release readiness.
 
 ### US011-T005 - Add US-011 Acceptance, Security, And Validation Evidence
 
