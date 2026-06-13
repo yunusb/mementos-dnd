@@ -25,7 +25,9 @@
 - `US007-T002` implementation review passed on 2026-06-13.
 - `US007-T003` completed on 2026-06-13.
 - `US007-T003` implementation review passed on 2026-06-13.
-- Recommended next step: start `US007-T004`.
+- `US007-T004` completed on 2026-06-13.
+- `US007-T004` implementation review passed on 2026-06-13.
+- Recommended next step: start `US007-T005`.
 
 ## Task Overview
 
@@ -34,7 +36,7 @@
 | US007-T001 | Define campaign-log outcome and material contracts | tdd | Completed | US-006, DESIGN.md, ADR-016 | Session Processing and Campaign Record core tests |
 | US007-T002 | Persist structured draft campaign-log materials | Database implementation focus | Completed | US007-T001 | Migration and repository integration tests |
 | US007-T003 | Store campaign-log outcomes from fake/local processing | Backend integration focus | Completed | US007-T001, US007-T002 | Server wiring and fake/local integration tests |
-| US007-T004 | Expose draft campaign log through Campaign Record reads | Backend integration focus | Planned | US007-T001, US007-T002, US007-T003 | Core, remote-driver, and access-control integration tests |
+| US007-T004 | Expose draft campaign log through Campaign Record reads | Backend integration focus | Completed | US007-T001, US007-T002, US007-T003 | Core, remote-driver, and access-control integration tests |
 | US007-T005 | Build member-facing draft campaign-log UI | svelte-5 | Planned | US007-T004, DESIGN.md | Component and browser validation |
 | US007-T006 | Add US-007 acceptance, security, and validation evidence | Validation and security evidence | Planned | US007-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
@@ -338,7 +340,7 @@ Wire fake/local Session Processing so a successful campaign-log generation step 
 
 ### US007-T004 - Expose Draft Campaign Log Through Campaign Record Reads
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-007
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Backend integration focus
@@ -387,6 +389,39 @@ Expose UI-safe structured draft campaign-log materials through existing member-g
 
 **Risks / Assumptions:**
 - Later review/edit stories may add dedicated campaign-log commands and revision reads; US-007 should keep reads simple.
+
+**Implementation Result (2026-06-13):**
+- Campaign Record core read tests now exercise a structured `campaign_log.v1` draft campaign-log material with all accepted MVP sections, explicit empty `lootRewards`, source transcript reference, draft/non-official state, and generated content synthesized from sections.
+- SvelteKit remote driver DTOs now explicitly expose structured draft campaign-log fields: schema version, language, source transcript reference, draft/non-official state, ordered sections, confidence/source-reference metadata, involved names, and uncertainties.
+- The remote driver maps draft campaign logs through an explicit deep mapper instead of relying on a broad object spread, while keeping legacy simple campaign-log fields optional for transition compatibility.
+- Member session-detail remote reads expose structured draft campaign-log material needed by the UI.
+- Visible-session list responses still expose only session metadata, latest official record metadata, and processing status; they do not include transcript or campaign-log content.
+- Non-member direct access remains a typed denial without loading or returning private campaign-log material.
+
+**TDD Evidence (2026-06-13):**
+- Red: after adding a typed remote-driver assertion for `campaignLog.schemaVersion`, `campaignLog.sections`, and `campaignLog.isOfficial`, `npm run check` failed with 4 errors because the remote campaign-log DTO only exposed `title`, `content`, and `updatedAt`.
+- Green: after adding explicit remote structured campaign-log DTOs and mapper functions, `npm run check` passed with 0 diagnostics; focused core and remote tests passed with 1 unit file / 16 tests and 1 integration file / 7 tests.
+- Refactor: the typed test was narrowed around optional legacy `sections`, the remote mapper preserved legacy simple campaign-log compatibility, and full validation passed.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run check` with 0 Svelte diagnostics.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts` with 1 file and 16 tests.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/server/modules/us007-draft-campaign-log-persistence.integration.spec.ts src/lib/server/modules/us007-processing-outcome-wiring.integration.spec.ts src/lib/server/modules/us006-draft-transcript-persistence.integration.spec.ts` with 4 files and 22 tests.
+- Passed: `npm run check:boundaries` with no dependency violations across 147 modules and 113 dependencies.
+- Passed: `npm run lint`.
+- Passed: `git diff --check`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 11 unit test files, 82 tests passed; all-files coverage 88.34% statements, 79.24% branches, 87.03% functions, 88.28% lines.
+- Integration in final validation: 14 integration test files, 73 tests passed.
+
+**Implementation Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside Campaign Record core read tests, remote driver result types/mapping, and remote-driver integration tests for `US007-T004`.
+- Boundaries remained intact: remote functions stay as driver adapters outside `$lib/server`; no SvelteKit, server-only, Drizzle, provider, UI, or route code was introduced into core.
+- Security posture is acceptable for this task: member session detail exposes structured draft campaign-log material, non-member direct responses remain typed denials, and visible session lists are asserted not to contain transcript or campaign-log content.
+- Existing raw audio, draft transcript, published record, upload, and processing-status response behavior remains covered by focused and full validation.
+- Product-surface/browser review was not applicable because this task changed backend/core/remote read contracts only; rendering is explicitly deferred to `US007-T005`.
 
 ### US007-T005 - Build Member-Facing Draft Campaign-Log UI
 

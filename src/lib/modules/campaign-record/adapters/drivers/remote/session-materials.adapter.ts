@@ -4,6 +4,13 @@ import type {
 	OpenCampaignSessionResult
 } from '$lib/modules/campaign-record/core/results';
 import type {
+	DraftCampaignLogRecap,
+	DraftCampaignLogSectionItem,
+	DraftCampaignLogSections,
+	DraftCampaignLogSourceReference,
+	DraftCampaignLogUncertainty
+} from '$lib/modules/campaign-record/core/domain/entities';
+import type {
 	CampaignSessionMaterialView,
 	CampaignSessionProcessingStatusView,
 	CampaignSessionView,
@@ -75,6 +82,58 @@ export interface RemoteDraftTranscript {
 	segments?: readonly RemoteDraftTranscriptSegment[];
 }
 
+export interface RemoteDraftCampaignLogSourceReference {
+	transcriptSegmentId?: string;
+	startOffsetSeconds?: number;
+	endOffsetSeconds?: number;
+}
+
+export interface RemoteDraftCampaignLogRecap {
+	title?: string;
+	description: string;
+	confidence?: 'low' | 'medium' | 'high';
+	sourceReferences?: readonly RemoteDraftCampaignLogSourceReference[];
+}
+
+export interface RemoteDraftCampaignLogSectionItem {
+	title?: string;
+	name?: string;
+	description: string;
+	involvedNames?: readonly string[];
+	confidence?: 'low' | 'medium' | 'high';
+	sourceReferences?: readonly RemoteDraftCampaignLogSourceReference[];
+}
+
+export interface RemoteDraftCampaignLogUncertainty {
+	description: string;
+	confidence?: 'low' | 'medium' | 'high';
+	sourceReferences?: readonly RemoteDraftCampaignLogSourceReference[];
+}
+
+export interface RemoteDraftCampaignLogSections {
+	recap: RemoteDraftCampaignLogRecap;
+	keyEvents: readonly RemoteDraftCampaignLogSectionItem[];
+	npcsEncountered: readonly RemoteDraftCampaignLogSectionItem[];
+	locationsVisited: readonly RemoteDraftCampaignLogSectionItem[];
+	questUpdates: readonly RemoteDraftCampaignLogSectionItem[];
+	lootRewards: readonly RemoteDraftCampaignLogSectionItem[];
+	characterMoments: readonly RemoteDraftCampaignLogSectionItem[];
+	unresolvedQuestions: readonly RemoteDraftCampaignLogSectionItem[];
+	nextSessionHooks: readonly RemoteDraftCampaignLogSectionItem[];
+}
+
+export interface RemoteDraftCampaignLog {
+	title?: string;
+	content: string;
+	updatedAt?: string;
+	schemaVersion?: 'campaign_log.v1';
+	language?: string;
+	sourceTranscriptReferenceId?: string;
+	isOfficial?: false;
+	sections?: RemoteDraftCampaignLogSections;
+	uncertainties?: readonly RemoteDraftCampaignLogUncertainty[];
+}
+
 export type RemoteCampaignSessionMaterial =
 	| {
 			materialType: 'raw_audio';
@@ -91,11 +150,7 @@ export type RemoteCampaignSessionMaterial =
 	  }
 	| {
 			materialType: 'draft_campaign_log';
-			campaignLog: {
-				title?: string;
-				content: string;
-				updatedAt?: string;
-			};
+			campaignLog: RemoteDraftCampaignLog;
 	  }
 	| {
 			materialType: 'published_session_record';
@@ -337,7 +392,7 @@ function mapMaterial(material: CampaignSessionMaterialView): RemoteCampaignSessi
 		case 'draft_campaign_log':
 			return {
 				materialType: 'draft_campaign_log',
-				campaignLog: { ...material.campaignLog }
+				campaignLog: mapDraftCampaignLog(material.campaignLog)
 			};
 		case 'published_session_record':
 			return {
@@ -348,6 +403,139 @@ function mapMaterial(material: CampaignSessionMaterialView): RemoteCampaignSessi
 				}
 			};
 	}
+}
+
+function mapDraftCampaignLog(
+	campaignLog: Extract<
+		CampaignSessionMaterialView,
+		{ materialType: 'draft_campaign_log' }
+	>['campaignLog']
+): RemoteDraftCampaignLog {
+	const remote: RemoteDraftCampaignLog = {
+		content: campaignLog.content
+	};
+
+	if (campaignLog.title !== undefined) {
+		remote.title = campaignLog.title;
+	}
+	if (campaignLog.updatedAt !== undefined) {
+		remote.updatedAt = campaignLog.updatedAt;
+	}
+	if (campaignLog.schemaVersion !== undefined) {
+		remote.schemaVersion = campaignLog.schemaVersion;
+	}
+	if (campaignLog.language !== undefined) {
+		remote.language = campaignLog.language;
+	}
+	if (campaignLog.sourceTranscriptReferenceId !== undefined) {
+		remote.sourceTranscriptReferenceId = campaignLog.sourceTranscriptReferenceId;
+	}
+	if (campaignLog.isOfficial !== undefined) {
+		remote.isOfficial = campaignLog.isOfficial;
+	}
+	if (campaignLog.sections !== undefined) {
+		remote.sections = mapDraftCampaignLogSections(campaignLog.sections);
+	}
+	if (campaignLog.uncertainties !== undefined) {
+		remote.uncertainties = campaignLog.uncertainties.map(mapDraftCampaignLogUncertainty);
+	}
+
+	return remote;
+}
+
+function mapDraftCampaignLogSections(
+	sections: DraftCampaignLogSections
+): RemoteDraftCampaignLogSections {
+	return {
+		recap: mapDraftCampaignLogRecap(sections.recap),
+		keyEvents: sections.keyEvents.map(mapDraftCampaignLogSectionItem),
+		npcsEncountered: sections.npcsEncountered.map(mapDraftCampaignLogSectionItem),
+		locationsVisited: sections.locationsVisited.map(mapDraftCampaignLogSectionItem),
+		questUpdates: sections.questUpdates.map(mapDraftCampaignLogSectionItem),
+		lootRewards: sections.lootRewards.map(mapDraftCampaignLogSectionItem),
+		characterMoments: sections.characterMoments.map(mapDraftCampaignLogSectionItem),
+		unresolvedQuestions: sections.unresolvedQuestions.map(mapDraftCampaignLogSectionItem),
+		nextSessionHooks: sections.nextSessionHooks.map(mapDraftCampaignLogSectionItem)
+	};
+}
+
+function mapDraftCampaignLogRecap(recap: DraftCampaignLogRecap): RemoteDraftCampaignLogRecap {
+	const remote: RemoteDraftCampaignLogRecap = {
+		description: recap.description
+	};
+
+	if (recap.title !== undefined) {
+		remote.title = recap.title;
+	}
+	if (recap.confidence !== undefined) {
+		remote.confidence = recap.confidence;
+	}
+	if (recap.sourceReferences !== undefined) {
+		remote.sourceReferences = recap.sourceReferences.map(mapDraftCampaignLogSourceReference);
+	}
+
+	return remote;
+}
+
+function mapDraftCampaignLogSectionItem(
+	item: DraftCampaignLogSectionItem
+): RemoteDraftCampaignLogSectionItem {
+	const remote: RemoteDraftCampaignLogSectionItem = {
+		description: item.description
+	};
+
+	if (item.title !== undefined) {
+		remote.title = item.title;
+	}
+	if (item.name !== undefined) {
+		remote.name = item.name;
+	}
+	if (item.involvedNames !== undefined) {
+		remote.involvedNames = [...item.involvedNames];
+	}
+	if (item.confidence !== undefined) {
+		remote.confidence = item.confidence;
+	}
+	if (item.sourceReferences !== undefined) {
+		remote.sourceReferences = item.sourceReferences.map(mapDraftCampaignLogSourceReference);
+	}
+
+	return remote;
+}
+
+function mapDraftCampaignLogUncertainty(
+	uncertainty: DraftCampaignLogUncertainty
+): RemoteDraftCampaignLogUncertainty {
+	const remote: RemoteDraftCampaignLogUncertainty = {
+		description: uncertainty.description
+	};
+
+	if (uncertainty.confidence !== undefined) {
+		remote.confidence = uncertainty.confidence;
+	}
+	if (uncertainty.sourceReferences !== undefined) {
+		remote.sourceReferences = uncertainty.sourceReferences.map(mapDraftCampaignLogSourceReference);
+	}
+
+	return remote;
+}
+
+function mapDraftCampaignLogSourceReference(
+	sourceReference: DraftCampaignLogSourceReference
+): RemoteDraftCampaignLogSourceReference {
+	const remote: RemoteDraftCampaignLogSourceReference = {};
+
+	if (sourceReference.transcriptSegmentId !== undefined) {
+		remote.transcriptSegmentId = sourceReference.transcriptSegmentId;
+	}
+	if (sourceReference.startOffsetSeconds !== undefined) {
+		remote.startOffsetSeconds = sourceReference.startOffsetSeconds;
+	}
+	if (sourceReference.endOffsetSeconds !== undefined) {
+		remote.endOffsetSeconds = sourceReference.endOffsetSeconds;
+	}
+
+	return remote;
 }
 
 function mapDraftTranscript(

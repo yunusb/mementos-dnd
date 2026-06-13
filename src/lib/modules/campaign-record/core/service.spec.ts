@@ -4,7 +4,9 @@ import {
 	authenticatedPerson,
 	campaignSession,
 	campaignMaterialTypes,
+	draftCampaignLogMaterial,
 	type CampaignRecordMaterial,
+	type DraftCampaignLogSections,
 	type CampaignSessionMaterials,
 	type CampaignSessionSummary,
 	type PublishedSessionRecord
@@ -248,6 +250,40 @@ describe('Campaign Record access-gated query core', () => {
 						text: 'A draft transcript for the table.'
 					}
 				]
+			}
+		});
+		const campaignLogMaterial = result.session.materials.find(
+			(material) => material.materialType === 'draft_campaign_log'
+		);
+		expect(campaignLogMaterial).toMatchObject({
+			materialType: 'draft_campaign_log',
+			campaignLog: {
+				title: 'The ambush at dawn',
+				content: expect.stringContaining('Next-session hooks'),
+				updatedAt: '2026-06-06T19:00:00.000Z',
+				schemaVersion: 'campaign_log.v1',
+				language: 'fr',
+				sourceTranscriptReferenceId: 'transcript-draft-session-001',
+				isOfficial: false,
+				sections: {
+					recap: {
+						description: 'The party crossed the old bridge.'
+					},
+					keyEvents: [
+						{
+							title: 'Old bridge crossing',
+							description: 'The party crossed the old bridge before dawn.'
+						}
+					],
+					lootRewards: [],
+					nextSessionHooks: [
+						{
+							title: 'Return to the chapel',
+							description: 'Follow the rune clue before nightfall.'
+						}
+					]
+				},
+				uncertainties: []
 			}
 		});
 	});
@@ -570,6 +606,8 @@ describe('Campaign Record access-gated query core', () => {
 				}
 			}
 		]);
+		expect(JSON.stringify(result)).not.toContain('The party crossed the old bridge');
+		expect(JSON.stringify(result)).not.toContain('Return to the chapel');
 	});
 
 	it('marks the latest published version as the official member-facing session record', async () => {
@@ -679,17 +717,73 @@ function completeSessionMaterials(ids: ReturnType<typeof testIds>): CampaignSess
 			},
 			{
 				materialType: 'draft_campaign_log',
-				campaignLog: {
+				campaignLog: draftCampaignLogMaterial({
+					schemaVersion: 'campaign_log.v1',
 					title: 'The ambush at dawn',
-					content: 'The party crossed the old bridge.',
-					updatedAt: '2026-06-06T19:00:00.000Z'
-				}
+					language: 'fr',
+					updatedAt: '2026-06-06T19:00:00.000Z',
+					sourceTranscriptReferenceId: 'transcript-draft-session-001',
+					sections: campaignLogSections(),
+					uncertainties: []
+				}).campaignLog
 			},
 			{
 				materialType: 'published_session_record',
 				publishedRecord: latestPublishedRecord(ids)
 			}
 		] satisfies CampaignRecordMaterial[]
+	};
+}
+
+function campaignLogSections(): DraftCampaignLogSections {
+	return {
+		recap: {
+			description: 'The party crossed the old bridge.'
+		},
+		keyEvents: [
+			{
+				title: 'Old bridge crossing',
+				description: 'The party crossed the old bridge before dawn.'
+			}
+		],
+		npcsEncountered: [
+			{
+				name: 'Ireena',
+				description: 'Helped the party interpret the warning.'
+			}
+		],
+		locationsVisited: [
+			{
+				name: 'Old bridge',
+				description: 'A crossing marked by worn pillar runes.'
+			}
+		],
+		questUpdates: [
+			{
+				title: 'Find the relic',
+				description: 'The runes pointed toward the chapel.'
+			}
+		],
+		lootRewards: [],
+		characterMoments: [
+			{
+				title: 'Nadia refused the bargain',
+				description: 'Nadia chose not to trade the relic map.',
+				involvedNames: ['Nadia']
+			}
+		],
+		unresolvedQuestions: [
+			{
+				title: 'Raven warning',
+				description: 'The sender of the warning remains unknown.'
+			}
+		],
+		nextSessionHooks: [
+			{
+				title: 'Return to the chapel',
+				description: 'Follow the rune clue before nightfall.'
+			}
+		]
 	};
 }
 

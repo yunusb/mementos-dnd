@@ -12,7 +12,10 @@ import {
 	campaignSessionId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 
-import { createCampaignRecordRemoteHandlers } from './session-materials.adapter';
+import {
+	createCampaignRecordRemoteHandlers,
+	type RemoteCampaignSessionMaterial
+} from './session-materials.adapter';
 import {
 	listVisibleCampaignSessions,
 	openCampaignSession,
@@ -109,6 +112,10 @@ describe('Campaign Record remote driver adapter', () => {
 				]
 			}
 		});
+		const campaignLogMaterial = result.session.materials.find(
+			(material) => material.materialType === 'draft_campaign_log'
+		);
+		expectStructuredDraftCampaignLogMaterial(campaignLogMaterial);
 	});
 
 	it('maps non-member direct session access to a typed denial without material content', async () => {
@@ -226,6 +233,8 @@ describe('Campaign Record remote driver adapter', () => {
 		});
 		expect(JSON.stringify(memberResult)).not.toContain('A draft transcript for the table.');
 		expect(JSON.stringify(memberResult)).not.toContain('Speaker 1');
+		expect(JSON.stringify(memberResult)).not.toContain('The party crossed the old bridge');
+		expect(JSON.stringify(memberResult)).not.toContain('Return to the chapel');
 		expect(nonMemberResult).toStrictEqual({ ok: true, sessions: [] });
 	});
 
@@ -265,6 +274,56 @@ describe('Campaign Record remote driver adapter', () => {
 
 function remoteTypeOf(remoteFunction: unknown): string | undefined {
 	return (remoteFunction as { __?: { type?: string } }).__?.type;
+}
+
+function expectStructuredDraftCampaignLogMaterial(
+	material: RemoteCampaignSessionMaterial | undefined
+) {
+	expect(material).toMatchObject({
+		materialType: 'draft_campaign_log',
+		campaignLog: {
+			title: 'The ambush at dawn',
+			content: expect.stringContaining('Next-session hooks'),
+			updatedAt: '2026-06-06T19:00:00.000Z',
+			schemaVersion: 'campaign_log.v1',
+			language: 'fr',
+			sourceTranscriptReferenceId: 'transcript-draft-session-001',
+			isOfficial: false,
+			sections: {
+				recap: {
+					description: 'The party crossed the old bridge.'
+				},
+				keyEvents: [
+					{
+						title: 'Old bridge crossing',
+						description: 'The party crossed the old bridge before dawn.'
+					}
+				],
+				lootRewards: [],
+				nextSessionHooks: [
+					{
+						title: 'Return to the chapel',
+						description: 'Follow the rune clue before nightfall.'
+					}
+				]
+			},
+			uncertainties: []
+		}
+	});
+
+	if (material?.materialType !== 'draft_campaign_log') {
+		return;
+	}
+
+	const campaignLog = material.campaignLog;
+	expect(campaignLog.schemaVersion).toBe('campaign_log.v1');
+	expect(campaignLog.sections).toBeDefined();
+	if (campaignLog.sections === undefined) {
+		return;
+	}
+	expect(campaignLog.sections.recap.description).toBe('The party crossed the old bridge.');
+	expect(campaignLog.sections.lootRewards).toStrictEqual([]);
+	expect(campaignLog.isOfficial).toBe(false);
 }
 
 class FakeSessionProcessingStatusReader implements SessionProcessingStatusReader {
