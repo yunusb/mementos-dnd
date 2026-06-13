@@ -49,6 +49,7 @@ Task breakdown is ready only when most are true:
 - non-goals and out-of-scope items are stated;
 - UI-facing User Stories have a per-story `DESIGN.md`, or design is explicitly marked not applicable.
 - lifecycle pointers are consistent enough that `docs/STATE.md`, architecture docs, and the target Milestone do not disagree about the current stage or blocking questions.
+- release-critical Milestone capabilities from outcome/success signals, architecture constraints, ADRs, and planning risks are either mapped to executable Tasks now, explicitly deferred/out of scope, marked as blockers, or tracked with a named later planning gate. Seeded data, fake processors, mocked providers, and local-only adapters are valid validation tools, but they do not close real integration/provider/deployment readiness.
 
 If readiness fails, ask one blocking question and recommend the previous skill that should answer it.
 
@@ -57,12 +58,13 @@ If readiness fails, ask one blocking question and recommend the previous skill t
 1. Summarize the target Milestone, User Stories, design constraints, and architecture constraints in 3-5 bullets.
 2. Map each acceptance criterion to required behavior and validation.
 3. Identify required work categories: domain, application, interface, story design, UI, persistence, integration, data, tests, docs, observability, migration, operations.
-4. Create the smallest useful Task set that can be executed and reviewed without losing the story intent.
-5. Sequence Tasks by dependency, risk reduction, and learning value.
-6. Assign each Task one primary installed skill when one clearly applies; use `tdd` for behavior implementation when applicable, otherwise assign a concrete implementation focus and list validation/security/observability as concerns, not fake skill names.
-7. Add validation and Definition of Done for each Task.
-8. Flag missing product, story design, architecture, security, or operational decisions.
-9. Update task/planning docs only after the Task set is accepted or requested.
+4. Run a release-readiness gap check: compare the Task set against the Milestone outcome, success signals, accepted architecture, ADRs, and planning risks. Any promised MVP capability that still depends only on fake/seeded/mocked behavior must become a Task, a spike with stop condition, an explicit blocker/deferred decision, or a tracked release-readiness item with a named trigger for when to implement the real path.
+5. Create the smallest useful Task set that can be executed and reviewed without losing the story intent.
+6. Sequence Tasks by dependency, risk reduction, and learning value.
+7. Assign each Task one primary installed skill when one clearly applies; use `tdd` for behavior implementation when applicable, otherwise assign a concrete implementation focus and list validation/security/observability as concerns, not fake skill names.
+8. Add validation and Definition of Done for each Task.
+9. Flag missing product, story design, architecture, security, operational, or release-readiness decisions.
+10. Update task/planning docs only after the Task set is accepted or requested.
 
 Read `references/task-types-and-sequencing.md` when ordering, granularity, or validation is non-trivial.
 
@@ -113,6 +115,7 @@ Every Task needs at least one validation path:
 - lint/typecheck/build for broad safety;
 - coverage threshold checks for framework-free core/application behavior and other meaningful automated test surfaces;
 - red-green-refactor evidence for behavior tasks where TDD is applicable;
+- provider/integration/deployment readiness checks when the Milestone promises a real external capability. These may be opt-in, environment-gated, and cost-capped, but the Task must say what evidence proves the real path works and what remains fake/local only.
 - manual verification only when automation is impractical, and mark why.
 
 Do not allow manual verification as the only validation for important domain, persistence, payment, security, or infrastructure behavior.

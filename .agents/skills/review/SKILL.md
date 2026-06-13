@@ -39,8 +39,9 @@ Use this as a quality gate. A review produces findings and recommends the next w
 2. Reconstruct expected intent from product, design, architecture, story, and task docs.
 3. Compare the target against that intent.
 4. Check traceability, boundaries, validation, risks, and missing evidence.
-5. Classify findings by severity.
-6. Recommend the next workflow.
+5. Check release readiness: if the Milestone outcome, success signals, architecture direction, or ADRs promise an end-to-end capability, verify that the current plan either implements and validates the real path, explicitly records it as deferred/out of scope, or tracks it with a named later gate. Fake/local adapters, mocked providers, and seeded data are acceptable validation supports for independent User Stories, but they do not close release-critical integration/provider/deployment gaps.
+6. Classify findings by severity.
+7. Recommend the next workflow.
 
 ## Task Completion Gate
 
@@ -52,6 +53,7 @@ For completed implementation Tasks, review before handoff or commit:
 - validation: fresh commands match the Task Definition of Done;
 - product surface: rendered-screen evidence exists for meaningful frontend work;
 - cleanup: no required dev servers, watch processes, or temporary artifacts remain undocumented.
+- milestone impact: completing the Task does not imply MVP/release readiness while a release-readiness gap remains; if the lifecycle advances to the next independent User Story, the gap remains visible with owner/timing or a later gate.
 
 Passing review means "safe to hand off and commit", not "future Tasks are done".
 

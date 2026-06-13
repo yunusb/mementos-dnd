@@ -48,7 +48,7 @@ Evaluate size before routing to task breakdown. `task-breakdown` creates technic
 
 Ask:
 
-- Can the story be demonstrated independently? If it needs the whole product pipeline, split it or add seeded/fake validation dependencies.
+- Can the story be demonstrated independently? If it needs the whole product pipeline, split it or add seeded/fake validation dependencies, while separately tracking any real pipeline work needed before release readiness.
 - Does it have one main user-visible outcome? If it contains several independently valuable outcomes, split it.
 - Does it cross multiple major product behaviors, such as status display, generated output, editing, retry, and deletion? If yes, split along user-visible outcomes.
 - Are unresolved architecture decisions blocking implementation? Keep the product story if the outcome is still coherent, but mark the architecture question clearly before implementation.
@@ -79,6 +79,8 @@ When dependencies remain, separate production sequencing from independent valida
 - For independent validation, use a seeded transcript draft; processing does not need to run.
 ```
 
+When using this pattern, do not imply that the real production path is complete. If the Milestone depends on that path, record a release-readiness story, Task set, or later planning gate for the real integration/provider/deployment work.
+
 ## Acceptance criteria
 
 Acceptance criteria should be observable and pass/fail. Prefer concrete examples.
@@ -107,7 +109,7 @@ Include negative cases when they define the business rule.
 - Story is a Task: `Create BookingHold table`.
 - Story is too broad: `As an admin, I manage bookings`.
 - Story bundles several outcomes: search, edit, map, retry, and publish in one story.
-- Story can only be accepted by running the entire happy path when seeded or fake prerequisites would prove its behavior.
+- Story can only be accepted by running the entire happy path when seeded or fake prerequisites would prove its behavior. The reverse is also a smell: seeded or fake prerequisites are treated as proving release readiness for a real integration/provider path.
 - Story is split into technical layers instead of user-visible outcomes.
 - Actor is fake: `As the system` when a real human or external system is responsible.
 - Benefit is vague: `so that it works`.

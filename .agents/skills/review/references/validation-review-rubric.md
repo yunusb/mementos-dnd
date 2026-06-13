@@ -12,6 +12,7 @@ Use for test, coverage, build, migration, browser, and evidence reviews.
 - Browser screenshots or rendered checks exist for meaningful product-surface changes.
 - Import-boundary checks ran when boundaries could be affected.
 - Real-provider tests are gated and not accidentally run without explicit opt-in.
+- When the Task or Milestone claims a real external capability, validation includes an explicit real-path evidence plan or result. If only fake/local/seeded validation ran, classify the real path as `Not run`, `Blocked`, or `Not applicable`; do not imply release readiness.
 
 ## Evidence Status Words
 
@@ -23,4 +24,3 @@ Use only:
 - `Manual only`
 - `Blocked`
 - `Not applicable`
-

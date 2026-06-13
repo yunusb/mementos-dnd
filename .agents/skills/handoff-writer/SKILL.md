@@ -44,6 +44,7 @@ Always separate:
 - open questions;
 - validation evidence;
 - risks;
+- release-readiness gaps: any Milestone promise or accepted architecture constraint that is still fake/local/seeded/mocked only, blocked, unvalidated, or intentionally deferred;
 - next action;
 - recommended next skill.
 
@@ -59,6 +60,7 @@ When writing handoff after a stage transition or accepted decision, run a lifecy
 - check current-looking headings in milestone, discovery, architecture, context, and work docs: `Recommended Next Skill`, `Next Action`, `Open Questions`, `Open Technical Questions`;
 - update stale current pointers, or relabel them as historical/phase-local and point to `docs/STATE.md`;
 - reclassify resolved open questions as accepted, deferred, or non-blocking future work;
+- if moving to the next independent User Story while a release-readiness gap remains, record the gap, whether it blocks the next story or only MVP/release readiness, and the later gate or workflow that should plan/close it. If the gap's timing or owner is unclear, route to `architecture-direction`, `task-breakdown`, or `review`.
 - do not rewrite old history just to make it look current.
 
 ## Handoff modes
@@ -137,7 +139,8 @@ Never imply validation happened if no evidence was provided.
 8. If planning or decisions changed, update traceability from Milestone -> User Story -> Task where applicable.
 9. Run the lifecycle consistency sweep when state, readiness, recommended next skill, blockers, or next action changed.
 10. For completed implementation Tasks, record whether review passed, whether TDD was applied or explicitly not applicable, which validation commands passed/failed/not run, whether coverage thresholds passed/failed/not run/not applicable, whether a commit is still pending, and whether runtime/context cleanup is done.
-11. Return a summary of docs updated and remaining risks.
+11. Before changing the canonical next action to a later User Story, check Milestone outcome/success signals, accepted architecture, ADRs, and recent validation for release-readiness gaps. It is acceptable to continue an independent story with fakes/mocks, but do not bury a deployable MVP blocker under "non-blocking" unless a planning or architecture artifact records when the real path will be implemented or explicitly defers it.
+12. Return a summary of docs updated and remaining risks.
 
 ## Task transition handoff
 

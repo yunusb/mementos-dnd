@@ -21,7 +21,7 @@ last_updated: 2026-06-13
 
 ## Current Focus
 
-US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - Correct Draft Transcript Text`. US-010 has an accepted User Story, but it does not yet have story-level design under `docs/work/M001-US-010/DESIGN.md` or concrete Tasks.
+US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - Correct Draft Transcript Text`. US-010 has an accepted User Story, but it does not yet have story-level design under `docs/work/M001-US-010/DESIGN.md` or concrete Tasks. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -133,7 +133,7 @@ US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - 
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 through US-009 task sets are complete. `US-010` is the active User Story and needs story-level design before task breakdown.
+- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-009 work. `US-010` is the active User Story and needs story-level design before task breakdown.
 - US-009 story design is reviewed in `docs/work/M001-US-009/DESIGN.md`. It frames transcript search as a focused supporting-material tool for detail recovery, keeps the draft campaign log primary when present, and records member access, no-match, multiple-match, blank-query, mobile, accessibility, and privacy validation expectations.
 - US-009 task breakdown is complete in `docs/work/M001-US-009/TASKS.md`, covering Campaign Record transcript search contracts, database-backed and fake/local search adapters, SvelteKit remote query exposure, member-facing transcript search UI, and final acceptance/security validation.
 - `US009-T001` is complete. Campaign Record now exposes a framework-free `searchDraftTranscript` service query with core-owned query/result/view/SPI contracts, member-authorized `draft_transcript` material access, blank-term validation, UI-safe match/no-match/unavailable/denied outcomes, and no persistence, remote, or UI implementation. TDD evidence, implementation review, import-boundary checks, coverage, integration, build, and full `npm run validate` passed.
@@ -153,8 +153,8 @@ US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - 
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before starting `US010` product-direction/story-design work.
+- Release-readiness gap, not blocking independent `US010` design: M001 needs a concrete provider-readiness path for real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, and gated/cost-capped real-provider validation. Fake/local and seeded-draft validation remain required for default CI, but they do not prove deployable MVP readiness.
 
 ## Next Action
 
-Start `US010`: create `docs/work/M001-US-010/DESIGN.md` with `product-direction`, then review and break down implementation/validation tasks.
+Start `US010`: create `docs/work/M001-US-010/DESIGN.md` with `product-direction`, while preserving the M001 real-provider release-readiness gap for a later `architecture-direction`/`task-breakdown` gate before MVP release readiness is claimed.

@@ -48,14 +48,15 @@ Use progressive disclosure. Load only the reference needed for the selected mode
 
 1. Reconstruct accepted product intent in 3-5 bullets.
 2. Pick one mode and one artifact; do not update every product-facing doc by default.
-3. Ask one blocking question only when the docs cannot answer it.
-4. Produce or update the smallest useful artifact from accepted facts.
-5. Keep boundaries explicit:
+3. Before doing story design for the next User Story, compare `docs/STATE.md` with the active Milestone outcome/success signals and accepted architecture. If the product promise depends on a still-unplanned real integration/provider/deployment path, surface it as a release-readiness gap. Continue story design when the story is independently valid with fakes/mocks and the gap is tracked; route to `architecture-direction` or `task-breakdown` when the gap blocks the story or lacks owner/timing.
+4. Ask one blocking question only when the docs cannot answer it.
+5. Produce or update the smallest useful artifact from accepted facts.
+6. Keep boundaries explicit:
    - `PRODUCT_DIRECTION.md` owns product, domain, UX, state, and experience direction.
    - `DESIGN.md` owns concrete visual system context.
    - story `DESIGN.md` files own story-specific surfaces and states.
    - architecture, milestone planning, task planning, implementation, review, and handoff remain separate skills.
-6. Route next:
+7. Route next:
    - `architecture-direction` when product direction is stable enough for technical choices;
    - `milestone-planner` when product direction is stable enough for outcome planning;
    - `task-breakdown` when accepted stories, architecture, and relevant story design are ready;

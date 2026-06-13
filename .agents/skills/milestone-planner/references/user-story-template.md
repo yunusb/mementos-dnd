@@ -25,6 +25,7 @@ As a `<actor>`, I want <behavior>, so that <impact>.
 
 - <production dependency, "None", or "None in production">
 - <optional independent validation setup, e.g. "For independent validation, use a seeded draft; processing does not need to run.">
+- <optional release-readiness note when seeded/fake validation leaves a real integration/provider/deployment path to be proven later>
 
 ## Non-goals
 

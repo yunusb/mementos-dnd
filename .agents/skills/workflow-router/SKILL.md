@@ -17,6 +17,7 @@ Choose the next workflow. Do not create milestones, user stories, tasks, archite
 - Continue active work when repo state shows a current milestone/story/task, unless the user changes priority.
 - Treat `Recommended Next Skill` sections inside product-direction, architecture, milestone, context, or review artifacts as phase-local unless they explicitly say they are current. If they conflict with `docs/STATE.md`, surface the drift and route to `review` or `handoff-writer` before continuing.
 - Treat each Task as a closed unit of work: after implementation, route through `review`, then `handoff-writer`, then commit, then clean runtime/context before starting the next Task.
+- Distinguish story validation from release readiness. Seeded data, fake adapters, or mocked providers can make User Stories independently testable, but they do not satisfy an MVP capability that the Milestone outcome, success signals, accepted architecture, or ADRs require to work end to end in a deployable product. Such gaps may coexist with continued independent User Story work, but they must be visible, intentionally scheduled, and closed or explicitly deferred before claiming release readiness.
 
 ## Cheap context check
 
@@ -26,6 +27,7 @@ Inspect only what is needed to route:
 2. Canonical work state: `docs/STATE.md` first. Compatibility pointers such as `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` are secondary unless they contain newer concrete state.
 3. Work state when the request may change the repo: `docs/MILESTONES.md`, `docs/product/milestones/**` if present.
 4. Direction docs only when needed: `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, ADRs.
+5. For milestone continuation or "next story" requests, compare the active story against Milestone outcome/success signals, planning risks, architecture task-breakdown constraints, ADRs, and completed work. If a promised MVP capability is still only fake/seeded/mocked, treat that as a `release-readiness gap`.
 
 If no docs exist yet, route toward `product-direction` instead of inventing structure prematurely.
 
@@ -63,6 +65,7 @@ If the docs disagree, do not silently choose one. Say which docs conflict, use `
 - No final handoff after state-changing work without recording decisions, open questions, and next action.
 - No behavior implementation should skip TDD silently; use red-green-refactor evidence when applicable, or record why TDD is not applicable.
 - Do not advance `active_task` to the next Task until the completed Task has fresh validation evidence, a review pass or recorded follow-ups, updated lifecycle docs, a commit, and no required local servers or long-running commands left open.
+- Do not hide a `release-readiness gap` when routing to the next independent User Story. It is acceptable to continue a User Story that can be validated with fakes/mocks, but `docs/STATE.md` or the relevant work doc must say when the real path should be planned or what later gate it blocks. Route to `architecture-direction`, `task-breakdown`, or `review` when the gap's owner, timing, or release impact is unclear.
 
 ## Depth signal
 

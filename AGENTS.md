@@ -31,6 +31,7 @@ Do not rely on chat history when these docs answer the question. If docs and cha
 - Use `retrospective` after a completed task set, milestone, failed workflow, incident, user-reported process failure, or significant drift when lessons and process improvements need to be captured.
 - Use `handoff-writer` after accepted decisions, tasks, implementation, validation, or risks change.
 - Use `tdd` for behavior implementation when applicable. Framework-free core/domain/application behavior should be test-first by default; record red-green-refactor evidence or explain why TDD is not applicable.
+- Do not let seeded data, fake/local adapters, or mocked providers substitute for deployable MVP readiness. Independent User Stories may use fakes/mocks to preserve INVEST-style independence, but if the Milestone outcome, success signals, accepted architecture, or ADRs require a real provider/integration/deployment path, record a release-readiness gap with owner/timing or a later gate. Route to `architecture-direction`, `task-breakdown`, or `review` when the gap's timing, owner, or release impact is unclear; do not claim deployable MVP readiness until the real path is closed or explicitly deferred.
 
 ## Current Product Focus
 
