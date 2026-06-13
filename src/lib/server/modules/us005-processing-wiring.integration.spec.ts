@@ -26,7 +26,7 @@ import { createDrizzleCampaignRecordServiceApi } from '$lib/server/modules/campa
 import { createFakeLocalSessionProcessingRuntime } from '$lib/server/modules/session-processing/wiring';
 
 describe('US-005 fake/local processing status wiring', () => {
-	it('records transcribing status when an accepted upload starts fake/local processing', async () => {
+	it('records campaign-log generation status when fake/local processing has no campaign-log writer', async () => {
 		expect.hasAssertions();
 
 		const fixture = await createProcessingFixture();
@@ -39,7 +39,7 @@ describe('US-005 fake/local processing status wiring', () => {
 			ok: true,
 			status: {
 				...jobReference(),
-				status: 'transcribing'
+				status: 'generating_campaign_log'
 			}
 		});
 		expect(fixture.processing.transcription.requests).toHaveLength(1);
@@ -138,8 +138,8 @@ describe('US-005 fake/local processing status wiring', () => {
 			ok: true,
 			session: {
 				processingStatus: {
-					status: 'transcribing',
-					label: 'Transcribing',
+					status: 'generating_campaign_log',
+					label: 'Generating Campaign Log',
 					updatedAt: '2026-06-12T14:00:00.000Z'
 				}
 			}
@@ -148,8 +148,8 @@ describe('US-005 fake/local processing status wiring', () => {
 			sessions: [
 				{
 					processingStatus: {
-						status: 'transcribing',
-						label: 'Transcribing',
+						status: 'generating_campaign_log',
+						label: 'Generating Campaign Log',
 						updatedAt: '2026-06-12T14:00:00.000Z'
 					}
 				}

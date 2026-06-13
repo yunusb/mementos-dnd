@@ -8,12 +8,16 @@ import type {
 	ClockPort,
 	ProcessingStatusRepository
 } from '$lib/modules/session-processing/core/spi';
-import type { DraftTranscriptMaterialWriter } from '$lib/modules/campaign-record/core/spi';
+import type {
+	DraftCampaignLogMaterialWriter,
+	DraftTranscriptMaterialWriter
+} from '$lib/modules/campaign-record/core/spi';
 
 import {
 	FakeLocalCampaignLogGenerationProviderAdapter,
 	FakeLocalSessionProcessingStartPort,
 	FakeLocalTranscriptionProviderAdapter,
+	type FakeLocalCampaignLogGenerationProviderOptions,
 	type FakeLocalSessionProcessingDiagnosticRecord,
 	type FakeLocalTranscriptionProviderOptions
 } from './infra/fake-local-processing';
@@ -23,7 +27,9 @@ export interface FakeLocalSessionProcessingRuntimeOptions {
 	statuses?: ProcessingStatusRepository;
 	clock?: ClockPort;
 	draftTranscripts?: DraftTranscriptMaterialWriter;
+	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
 	transcription?: FakeLocalTranscriptionProviderOptions;
+	campaignLog?: FakeLocalCampaignLogGenerationProviderOptions;
 }
 
 export interface FakeLocalProcessingFailure {
@@ -63,7 +69,8 @@ export function createFakeLocalSessionProcessingRuntime(
 		options.transcription
 	);
 	const campaignLogGeneration = new FakeLocalCampaignLogGenerationProviderAdapter(
-		diagnosticRecords
+		diagnosticRecords,
+		options.campaignLog
 	);
 	const statuses = options.statuses ?? new FakeProcessingStatusRepository();
 	const service = createSessionProcessingServiceApi({
@@ -74,7 +81,11 @@ export function createFakeLocalSessionProcessingRuntime(
 	});
 
 	return {
-		startPort: new FakeLocalSessionProcessingStartPort(service, options.draftTranscripts),
+		startPort: new FakeLocalSessionProcessingStartPort(
+			service,
+			options.draftTranscripts,
+			options.draftCampaignLogs
+		),
 		service,
 		statuses,
 		transcription,
@@ -106,6 +117,7 @@ function recordFakeLocalFailure(
 }
 
 export type {
+	FakeLocalCampaignLogGenerationProviderOptions,
 	FakeLocalSessionProcessingDiagnosticRecord,
 	FakeLocalSessionProcessingDiagnosticStep,
 	FakeLocalTranscriptionProviderOptions

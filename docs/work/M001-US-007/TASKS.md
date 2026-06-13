@@ -23,7 +23,9 @@
 - `US007-T001` implementation review passed on 2026-06-12.
 - `US007-T002` completed on 2026-06-13.
 - `US007-T002` implementation review passed on 2026-06-13.
-- Recommended next step: start `US007-T003`.
+- `US007-T003` completed on 2026-06-13.
+- `US007-T003` implementation review passed on 2026-06-13.
+- Recommended next step: start `US007-T004`.
 
 ## Task Overview
 
@@ -31,7 +33,7 @@
 |---|---|---|---|---|---|
 | US007-T001 | Define campaign-log outcome and material contracts | tdd | Completed | US-006, DESIGN.md, ADR-016 | Session Processing and Campaign Record core tests |
 | US007-T002 | Persist structured draft campaign-log materials | Database implementation focus | Completed | US007-T001 | Migration and repository integration tests |
-| US007-T003 | Store campaign-log outcomes from fake/local processing | Backend integration focus | Planned | US007-T001, US007-T002 | Server wiring and fake/local integration tests |
+| US007-T003 | Store campaign-log outcomes from fake/local processing | Backend integration focus | Completed | US007-T001, US007-T002 | Server wiring and fake/local integration tests |
 | US007-T004 | Expose draft campaign log through Campaign Record reads | Backend integration focus | Planned | US007-T001, US007-T002, US007-T003 | Core, remote-driver, and access-control integration tests |
 | US007-T005 | Build member-facing draft campaign-log UI | svelte-5 | Planned | US007-T004, DESIGN.md | Component and browser validation |
 | US007-T006 | Add US-007 acceptance, security, and validation evidence | Validation and security evidence | Planned | US007-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
@@ -248,7 +250,7 @@ Persist Campaign Record-owned draft campaign-log materials with structured MVP s
 
 ### US007-T003 - Store Campaign-Log Outcomes From Fake/Local Processing
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-007
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Backend integration focus
@@ -300,6 +302,39 @@ Wire fake/local Session Processing so a successful campaign-log generation step 
 
 **Risks / Assumptions:**
 - Real provider callback and structured-output repair details remain future implementation work behind the same core-owned outcome contract.
+
+**Implementation Result (2026-06-13):**
+- Fake/local Session Processing now accepts an explicit Campaign Record `DraftCampaignLogMaterialWriter` and deterministic fake campaign-log output options for produced timestamp, sections, and uncertainties.
+- Successful fake/local campaign-log generation maps the `DraftCampaignLogOutcome` into Campaign Record `draftCampaignLogMaterial` and stores it through the writer.
+- Processing now transitions to `generating_campaign_log` before generation and reaches `ready_for_review` only after draft campaign-log storage succeeds. Runtimes without a campaign-log writer remain in `generating_campaign_log` rather than claiming that review material is ready.
+- The default fake Campaign Record runtime passes the same material repository as both the draft transcript writer and draft campaign-log writer.
+- Fake/local campaign-log diagnostics include identifiers, schema version, and section count without transcript or generated campaign-log content.
+- Duplicate fake/local processing safely overwrites the single draft campaign-log material instead of creating contradictory draft campaign-log state.
+
+**TDD Evidence (2026-06-13):**
+- Red: `npm run test:integration -- src/lib/server/modules/us007-processing-outcome-wiring.integration.spec.ts` failed with 1 file and 3 failing tests because accepted fake/local processing left status at `transcribing` and stored no draft campaign-log material.
+- Green: the same focused command passed with 1 file and 4 tests after adding fake/local campaign-log writer support, output-to-material mapping, ready-status gating, deterministic fake output options, duplicate-overwrite coverage, and content-redaction assertions.
+- Refactor: adjacent US-005 expectations were aligned to the new guarded status behavior for runtimes without a campaign-log writer, formatting/lint cleanup was applied, and the full validation path passed.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us007-processing-outcome-wiring.integration.spec.ts` with 1 file and 4 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us005-processing-wiring.integration.spec.ts src/lib/server/modules/us006-processing-outcome-wiring.integration.spec.ts src/lib/server/modules/us007-processing-outcome-wiring.integration.spec.ts` with 3 files and 12 tests.
+- Passed: `npm run check` with 0 Svelte diagnostics.
+- Passed: `npm run check:boundaries` with no dependency violations across 147 modules and 113 dependencies.
+- Passed: no-real-provider scan across Session Processing and Campaign Record module areas for default fake/local paths: `rg -n '(@mistralai|new Mistral|MistralClient|GoogleSpeech|SpeechClient|fetch\(|https://|api\.mistral|api\.openai|process\.env\.(MISTRAL|OPENAI|GOOGLE))' src/lib/server/modules/session-processing src/lib/server/modules/campaign-record src/lib/modules/session-processing src/lib/modules/campaign-record` returned no matches.
+- Passed: `npm run lint`.
+- Passed: `git diff --check`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 11 unit test files, 82 tests passed; all-files coverage 88.34% statements, 78.57% branches, 87.03% functions, 88.28% lines.
+- Integration in final validation: 14 integration test files, 73 tests passed.
+
+**Implementation Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside fake/local Session Processing runtime and wiring, Campaign Record fake default runtime composition, adjacent status expectations, and focused integration coverage for `US007-T003`.
+- Core contracts, real provider adapters, queue consumers, remote response expansion, UI rendering, draft revisions, retry UI, and publication behavior remain deferred to the appropriate later tasks.
+- Boundaries remained intact: Campaign Record writer access is injected through explicit SPIs and server-only wiring; Session Processing core did not import Campaign Record server repositories or UI code.
+- Redaction posture is acceptable for this task: diagnostics and upload operational records were tested to avoid transcript and generated campaign-log content.
+- Product-surface/browser review was not applicable because this task changed fake/local processing and server wiring only.
 
 ### US007-T004 - Expose Draft Campaign Log Through Campaign Record Reads
 

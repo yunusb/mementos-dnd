@@ -1,5 +1,9 @@
-import { draftTranscriptMaterial } from '$lib/modules/campaign-record/core/api';
+import {
+	draftCampaignLogMaterial,
+	draftTranscriptMaterial
+} from '$lib/modules/campaign-record/core/api';
 import type {
+	DraftCampaignLogMaterialWriter,
 	DraftTranscriptMaterialWriter,
 	SessionProcessingStartRequest,
 	SessionProcessingStartPort
@@ -44,11 +48,19 @@ export interface FakeLocalSessionProcessingDiagnosticRecord {
 	preferredVocabularyTermCount: number;
 	rawAudioReferenceId?: string;
 	transcriptReferenceId?: string;
+	schemaVersion?: 'campaign_log.v1';
+	campaignLogSectionCount?: number;
 }
 
 export interface FakeLocalTranscriptionProviderOptions {
 	producedAt?: string;
 	segments?: readonly DraftTranscriptSegment[];
+}
+
+export interface FakeLocalCampaignLogGenerationProviderOptions {
+	producedAt?: string;
+	sections?: DraftCampaignLogSections;
+	uncertainties?: DraftCampaignLogOutcome['uncertainties'];
 }
 
 export class FakeLocalTranscriptionProviderAdapter implements TranscriptionProviderPort {
@@ -92,11 +104,15 @@ export class FakeLocalTranscriptionProviderAdapter implements TranscriptionProvi
 export class FakeLocalCampaignLogGenerationProviderAdapter implements CampaignLogGenerationProviderPort {
 	readonly requests: CampaignLogGenerationProviderRequest[] = [];
 
-	constructor(private readonly diagnosticRecords: FakeLocalSessionProcessingDiagnosticRecord[]) {}
+	constructor(
+		private readonly diagnosticRecords: FakeLocalSessionProcessingDiagnosticRecord[],
+		private readonly options: FakeLocalCampaignLogGenerationProviderOptions = {}
+	) {}
 
 	async generateCampaignLog(
 		request: CampaignLogGenerationProviderRequest
 	): Promise<DraftCampaignLogOutcome> {
+		const sections = this.options.sections ?? defaultCampaignLogSections();
 		this.requests.push(cloneCampaignLogGenerationRequest(request));
 		this.diagnosticRecords.push({
 			step: 'campaign_log_generation',
@@ -107,7 +123,9 @@ export class FakeLocalCampaignLogGenerationProviderAdapter implements CampaignLo
 			attemptKind: request.attemptKind,
 			primaryLanguage: request.vocabularyContext.primaryLanguage,
 			preferredVocabularyTermCount: request.vocabularyContext.preferredVocabulary.length,
-			transcriptReferenceId: String(request.transcript.transcriptReferenceId)
+			transcriptReferenceId: String(request.transcript.transcriptReferenceId),
+			schemaVersion: 'campaign_log.v1',
+			campaignLogSectionCount: campaignLogSectionCount(sections)
 		});
 
 		return draftCampaignLogOutcome({
@@ -121,9 +139,9 @@ export class FakeLocalCampaignLogGenerationProviderAdapter implements CampaignLo
 			sourceTranscriptReferenceId: request.transcript.transcriptReferenceId,
 			schemaVersion: 'campaign_log.v1',
 			language: request.transcript.language,
-			producedAt: '2026-06-12T16:00:00.000Z',
-			sections: defaultCampaignLogSections(),
-			uncertainties: []
+			producedAt: this.options.producedAt ?? '2026-06-12T16:00:00.000Z',
+			sections,
+			uncertainties: this.options.uncertainties ?? []
 		});
 	}
 }
@@ -131,7 +149,8 @@ export class FakeLocalCampaignLogGenerationProviderAdapter implements CampaignLo
 export class FakeLocalSessionProcessingStartPort implements SessionProcessingStartPort {
 	constructor(
 		private readonly sessionProcessing: SessionProcessingServiceApi,
-		private readonly draftTranscripts?: DraftTranscriptMaterialWriter
+		private readonly draftTranscripts?: DraftTranscriptMaterialWriter,
+		private readonly draftCampaignLogs?: DraftCampaignLogMaterialWriter
 	) {}
 
 	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
@@ -168,6 +187,7 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 			throw new Error('Fake local Session Processing transcription produced no transcript outcome');
 		}
 		await this.storeDraftTranscriptOutcome(request, transcriptionResult.transcript);
+		await this.sessionProcessing.markCampaignLogGenerationStarted(jobReference);
 
 		const campaignLogResult = await this.sessionProcessing.runCampaignLogGenerationStep({
 			...jobReference,
@@ -186,6 +206,16 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 			throw new Error(
 				`Fake local Session Processing ${campaignLogResult.step} provider unavailable`
 			);
+		}
+		if (!('campaignLog' in campaignLogResult)) {
+			throw new Error('Fake local Session Processing campaign-log generation produced no outcome');
+		}
+		const storedCampaignLog = await this.storeDraftCampaignLogOutcome(
+			request,
+			campaignLogResult.campaignLog
+		);
+		if (storedCampaignLog) {
+			await this.sessionProcessing.markCampaignLogGenerationSucceeded(jobReference);
 		}
 	}
 
@@ -220,6 +250,31 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 			sessionId: request.upload.sessionId,
 			transcript: material.transcript
 		});
+	}
+
+	private async storeDraftCampaignLogOutcome(
+		request: SessionProcessingStartRequest,
+		outcome: DraftCampaignLogOutcome
+	): Promise<boolean> {
+		if (this.draftCampaignLogs === undefined) {
+			return false;
+		}
+
+		const material = draftCampaignLogMaterial({
+			schemaVersion: outcome.schemaVersion,
+			language: outcome.language,
+			updatedAt: outcome.producedAt,
+			sourceTranscriptReferenceId: String(outcome.sourceTranscriptReferenceId),
+			sections: outcome.sections,
+			uncertainties: outcome.uncertainties
+		});
+
+		await this.draftCampaignLogs.saveDraftCampaignLogMaterial({
+			campaignId: request.upload.campaignId,
+			sessionId: request.upload.sessionId,
+			campaignLog: material.campaignLog
+		});
+		return true;
 	}
 }
 
@@ -323,4 +378,18 @@ function defaultCampaignLogSections(): DraftCampaignLogSections {
 			}
 		]
 	};
+}
+
+function campaignLogSectionCount(sections: DraftCampaignLogSections): number {
+	return (
+		1 +
+		sections.keyEvents.length +
+		sections.npcsEncountered.length +
+		sections.locationsVisited.length +
+		sections.questUpdates.length +
+		sections.lootRewards.length +
+		sections.characterMoments.length +
+		sections.unresolvedQuestions.length +
+		sections.nextSessionHooks.length
+	);
 }
