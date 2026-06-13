@@ -1,14 +1,14 @@
 ---
 name: task-breakdown
-description: Convert accepted Milestones, User Stories, acceptance criteria, relevant design direction, and architecture constraints into concrete executable Tasks. Use after milestone-planner, design-direction when UI is involved, and architecture-direction when product intent, design direction, and technical direction are stable enough to plan sequencing, dependencies, validation, and specialist-skill routing. Do not write code, create Milestones/User Stories, make design or architecture decisions, run migrations, deploy, or perform review.
+description: Convert accepted Milestones, User Stories, acceptance criteria, relevant product direction, story design, and architecture constraints into concrete executable Tasks. Use after milestone-planner, product-direction when UI is involved, and architecture-direction when product intent, story design, and technical direction are stable enough to plan sequencing, dependencies, validation, and specialist-skill routing. Do not write code, create Milestones/User Stories, make product or architecture decisions, run migrations, deploy, or perform review.
 ---
 
 # Task Breakdown
 
-Turn accepted product, design, and architecture direction into reviewable engineering Tasks.
+Turn accepted product, story design, and architecture direction into reviewable engineering Tasks.
 
 ```text
-Milestone + User Stories + Design Direction + Architecture Direction -> Tasks -> Implementation Skills
+Milestone + User Stories + Product Direction + Architecture Direction -> Tasks -> Implementation Skills
 ```
 
 This skill creates the execution plan. It does not execute the plan.
@@ -17,9 +17,9 @@ This skill creates the execution plan. It does not execute the plan.
 
 - Do not write production code.
 - Do not create or change Milestones, User Stories, acceptance criteria, or product scope.
-- Do not make design direction or wireframe decisions; use `design-direction`.
+- Do not make product direction, story design, or wireframe decisions; use `product-direction`.
 - Do not make architecture decisions or write ADRs; use `architecture-direction`.
-- Do not invent missing product/domain intent; return to `product-discovery` or `milestone-planner`.
+- Do not invent missing product/domain intent; return to `product-direction` or `milestone-planner`.
 - Do not perform implementation review; use `review`.
 - Do not create vague backlog items such as "build backend" or "add tests".
 - Do not create Tasks that cannot be validated.
@@ -28,12 +28,12 @@ This skill creates the execution plan. It does not execute the plan.
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
 2. Read `docs/STATE.md` first; it is the canonical current lifecycle state and next action.
-3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/DESIGN_DIRECTION.md`, `docs/ARCHITECTURE_DIRECTION.md`, relevant ADRs, and relevant `docs/work/**/DESIGN.md`.
+3. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, relevant ADRs, and relevant `docs/work/**/DESIGN.md`.
 4. Identify the accepted Milestone, target User Story or Stories, acceptance criteria, affected bounded contexts, design constraints, architecture constraints, and validation expectations.
 5. Inspect code topology only when needed to assign Tasks to realistic modules, packages, file areas, or specialist skills.
 6. Check readiness before producing Tasks.
 
-If `docs/STATE.md` says task breakdown is ready but inspected milestone, design, architecture, context, or user-story docs still contain current-looking blockers or old `Recommended Next Skill` instructions, surface the drift before creating Tasks. Treat old phase recommendations as historical only when they are labeled that way or clearly superseded by `docs/STATE.md`.
+If `docs/STATE.md` says task breakdown is ready but inspected milestone, product direction, story design, architecture, context, or user-story docs still contain current-looking blockers or old `Recommended Next Skill` instructions, surface the drift before creating Tasks. Treat old phase recommendations as historical only when they are labeled that way or clearly superseded by `docs/STATE.md`.
 
 ## Readiness gate
 
@@ -43,7 +43,7 @@ Task breakdown is ready only when most are true:
 - target User Stories and acceptance criteria are observable enough;
 - affected actors and bounded contexts are known;
 - relevant domain language and business rules are stable enough;
-- relevant design direction is known enough to avoid product-surface guesswork;
+- relevant product direction and story design are known enough to avoid product-surface guesswork;
 - architecture constraints are known enough to avoid unsafe implementation;
 - validation expectations are explicit or can be derived from acceptance criteria;
 - non-goals and out-of-scope items are stated;
@@ -61,7 +61,7 @@ If readiness fails, ask one blocking question and recommend the previous skill t
 5. Sequence Tasks by dependency, risk reduction, and learning value.
 6. Assign each Task one primary installed skill when one clearly applies; use `tdd` for behavior implementation when applicable, otherwise assign a concrete implementation focus and list validation/security/observability as concerns, not fake skill names.
 7. Add validation and Definition of Done for each Task.
-8. Flag missing discovery, product, design, architecture, security, or operational decisions.
+8. Flag missing product, story design, architecture, security, or operational decisions.
 9. Update task/planning docs only after the Task set is accepted or requested.
 
 Read `references/task-types-and-sequencing.md` when ordering, granularity, or validation is non-trivial.
@@ -75,7 +75,7 @@ A good Task has:
 - one primary outcome;
 - bounded scope and explicit non-goals;
 - affected bounded context, module, or file area;
-- design constraints to respect, including per-story `DESIGN.md` for UI-facing work or a design-not-applicable note;
+- product/story design constraints to respect, including per-story `DESIGN.md` for UI-facing work or a design-not-applicable note;
 - architecture constraints to respect;
 - primary installed skill or concrete implementation focus;
 - dependencies and ordering;
@@ -126,7 +126,7 @@ Assign one primary skill per Task, plus secondary skills only when useful:
 - database implementation focus for schema, migration, persistence correctness, constraints, transactions, or concurrency when no installed database skill exists.
 - DevOps/IaC implementation focus for CI/CD, infrastructure, environment, deployment, or operations when no installed DevOps skill exists.
 - `tdd` for framework-free core/domain/application behavior, regression fixes, authorization/security rules, and adapter contracts that can be test-driven.
-- `design-direction` when UI-facing work lacks story design, first-screen contract, state matrix, responsive direction, or product-surface direction.
+- `product-direction` when UI-facing work lacks story design, first-screen contract, state matrix, responsive direction, or product-surface direction.
 - `architecture-direction` when the Task exposes unresolved technical decisions.
 - `review` after the Task set or implementation needs critique.
 - `handoff-writer` when accepted Tasks or execution state must be preserved.
@@ -146,9 +146,8 @@ Read `references/task-doc-contracts.md` before writing task-planning docs.
 
 ## Route next
 
-- `product-discovery` when domain language, actors, business rules, or context ownership block Task creation.
+- `product-direction` when domain language, actors, business rules, context ownership, product-surface direction, story design, or frontend state design block Task creation.
 - `milestone-planner` when Milestone/User Story boundaries or acceptance criteria are unstable.
-- `design-direction` when product-surface direction, story design, or frontend state design is missing.
 - `architecture-direction` when technical decisions, dependencies, boundaries, persistence, security, or deployment constraints are unresolved.
 - implementation skills when Tasks are accepted and the user asks to execute.
 - `review` when the Task set needs critique before execution.
@@ -166,7 +165,7 @@ Return either:
 **Question:** <one question>
 **Recommended answer:** <recommendation and rationale>
 **Consequence if accepted:** <what this enables or excludes>
-**Recommended next skill:** product-discovery | design-direction | milestone-planner | architecture-direction | task-breakdown
+**Recommended next skill:** product-direction | milestone-planner | architecture-direction | task-breakdown
 ```
 
 or:
@@ -183,5 +182,5 @@ or:
 **Deferred work:** <what is intentionally not planned now>
 **Risks / assumptions / open questions:** <summary>
 **Docs to update:** <minimal list>
-**Recommended next skill:** implementation skills | design-direction | architecture-direction | review | handoff-writer
+**Recommended next skill:** implementation skills | product-direction | architecture-direction | review | handoff-writer
 ```

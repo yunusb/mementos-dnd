@@ -7,7 +7,8 @@ This repository uses a Custom Development Life Cycle (CDLC) for product, archite
 ## Source of Truth
 
 - Current lifecycle state: `docs/STATE.md`
-- Design direction: `docs/DESIGN_DIRECTION.md`
+- Product direction: `docs/PRODUCT_DIRECTION.md`
+- Visual design context: `docs/DESIGN.md`
 - Architecture and technical direction: `docs/ARCHITECTURE_DIRECTION.md`
 - Context map: `docs/CONTEXT_MAP.md`
 - Milestones and User Stories: `docs/product/milestones/`
@@ -19,12 +20,11 @@ Do not rely on chat history when these docs answer the question. If docs and cha
 ## Workflow Rules
 
 - Use `workflow-router` first for ambiguous, product, domain, architecture, workflow, or multi-step repository work.
-- Use `product-discovery` when actors, product outcome, terms, rules, or bounded-context ownership are unclear.
-- Use `design-direction` after product discovery and before architecture direction when look and feel, UX direction, information hierarchy, responsive behavior, state design, or story-level UI design needs to be defined.
-- Keep `docs/DESIGN_DIRECTION.md` implementation-agnostic: do not put UI component libraries, frameworks, route structure, providers, or file paths there. Tailwind CSS may be referenced only as a styling-token compatibility constraint.
-- Use `architecture-direction` after product and design direction are stable enough for technical direction, boundaries, deployment, persistence, integrations, cost, security, and ADRs.
+- Use `product-direction` when actors, product outcome, domain terms, business rules, bounded-context ownership, UX direction, information hierarchy, responsive behavior, state design, visual design context, or story-level UI design need to be defined.
+- Keep `docs/PRODUCT_DIRECTION.md` implementation-agnostic: do not put UI component libraries, frameworks, route structure, providers, or file paths there. Keep concrete visual-system context in `docs/DESIGN.md`.
+- Use `architecture-direction` after product direction is stable enough for technical direction, boundaries, deployment, persistence, integrations, cost, security, and ADRs.
 - Use `milestone-planner` for Milestones, User Stories, and acceptance criteria.
-- Use `task-breakdown` only after Milestone/User Stories, relevant design direction, and architecture constraints are stable enough.
+- Use `task-breakdown` only after Milestone/User Stories, relevant product direction or story design, and architecture constraints are stable enough.
 - For UI-facing User Stories, create or update `docs/work/<milestone-story>/DESIGN.md` before frontend task breakdown, or explicitly record why design is not applicable.
 - Do not implement before accepted Tasks exist, unless the user asks for a concrete, low-risk mechanical edit.
 - Use `review` before implementation when the plan needs critique, and after implementation when validation, product-surface quality, or risks need review.

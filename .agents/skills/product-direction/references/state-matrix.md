@@ -36,4 +36,3 @@ Record:
 ## Sensitive Data Rule
 
 Denied and unauthenticated states should explain access without leaking private campaign material.
-

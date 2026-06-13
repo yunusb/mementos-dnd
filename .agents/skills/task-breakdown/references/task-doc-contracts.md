@@ -16,7 +16,7 @@ Recommended structure:
 - Milestone: <name/link>
 - User Stories: <name/link>
 - Acceptance Criteria: <summary or links>
-- Design Direction: <global link and story DESIGN.md link, or not applicable>
+- Product Direction: <PRODUCT_DIRECTION.md, DESIGN.md when UI-facing, and story DESIGN.md link or not applicable>
 - Architecture Direction: <link>
 - ADRs: <links or none>
 
@@ -95,7 +95,7 @@ Recommended fields:
 **Milestone:** <name or none>
 **User Story:** <name or none>
 **Task:** <task ID/title or none>
-**Stage:** Discovery | Design Direction | Architecture Direction | Milestone Planning | Task Breakdown | Implementation | Review | Retrospective | Handoff
+**Stage:** Product Direction | Architecture Direction | Milestone Planning | Task Breakdown | Implementation | Review | Retrospective | Handoff
 **Status:** Planned | In Progress | Blocked | Done | Deferred
 
 ## Current Next Action

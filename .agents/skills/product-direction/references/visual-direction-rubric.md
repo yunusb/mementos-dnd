@@ -24,4 +24,3 @@ Use this when creating or reviewing the overall look and feel.
 ## Recommendation Shape
 
 Make a concrete choice and state the tradeoff. Avoid saying "modern and clean" without product-specific meaning.
-

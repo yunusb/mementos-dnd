@@ -61,7 +61,7 @@ Recommended structure:
 
 ## Lifecycle
 
-- Stage: Discovery | Design Direction | Architecture Direction | Milestone Planning | Task Breakdown | Implementation | Review | Retrospective | Handoff
+- Stage: Product Direction | Architecture Direction | Milestone Planning | Task Breakdown | Implementation | Review | Retrospective | Handoff
 - Depth: D0 | D1 | D2 | D3 | D4
 - Last updated:
 - Recommended next skill:
@@ -178,38 +178,40 @@ Rules:
 - Do not move concepts between contexts without accepted discovery or architecture direction.
 - Mark unstable language as candidate language.
 
-## `docs/DESIGN_DIRECTION.md`
+## `docs/PRODUCT_DIRECTION.md`
 
-Purpose: current product-level design direction.
+Purpose: current product and product-surface direction.
 
 Recommended structure:
 
 ```markdown
-# Design Direction
+# Product Direction
 
 ## Purpose
 
-## Product Experience Thesis
+## Product Thesis
 
-## Design Principles
+## Actors And Jobs
 
-## Visual Direction
+## Product Scope
+
+## Primary Product Artifacts
+
+## Product Modes
+
+## Experience Principles
 
 ## Information Architecture Direction
 
-## Interaction Direction
+## State And Privacy Direction
 
-## State Design
-
-## Responsive Direction
-
-## Accessibility Baseline
+## Responsive And Accessibility Direction
 
 ## Content Tone
 
-## Anti-Patterns
+## Visual Design Context
 
-## Relationship To Other Direction Docs
+## Non-Goals
 
 ## Readiness
 ```
@@ -218,7 +220,48 @@ Rules:
 
 - Keep this document implementation-agnostic.
 - Do not name UI component libraries, frontend frameworks, providers, route structure, or file paths.
-- Tailwind CSS may be referenced only as a styling-token compatibility constraint.
+- Keep detailed visual-system direction in `docs/DESIGN.md`.
+- Route technical choices to `architecture-direction`.
+
+## `docs/DESIGN.md`
+
+Purpose: concrete visual design context.
+
+Recommended structure:
+
+```markdown
+# Design
+
+## Purpose
+
+## Register
+
+## Moodboard Direction
+
+## Color Direction
+
+## Typography Direction
+
+## Layout And Density
+
+## Elevation, Texture, And Motion
+
+## Component Vocabulary
+
+## Generated Examples
+
+## Do's And Don'ts
+
+## Relationship To Product Direction
+
+## Readiness
+```
+
+Rules:
+
+- Do not create product scope or architecture decisions here.
+- Do not specify component import paths, route structure, providers, persistence, or auth.
+- Record generated image prompts and interpretation notes when image examples are used.
 - Route technical choices to `architecture-direction`.
 
 ## `docs/ARCHITECTURE_DIRECTION.md`
@@ -309,9 +352,8 @@ When existing docs conflict with the new source event:
 
 Route conflicts to:
 
-- `product-discovery` for terminology, actor, outcome, domain ownership, or business-rule conflicts;
+- `product-direction` for terminology, actor, outcome, domain ownership, business-rule, product-surface, visual-context, or story-design conflicts;
 - `milestone-planner` for Milestone/User Story/scope conflicts;
-- `design-direction` for product-surface, look and feel, state design, or story-design conflicts;
 - `architecture-direction` for technical decision or boundary conflicts;
 - `review` when evidence is disputed or work quality is uncertain;
 - `retrospective` when a completed effort, incident, or process failure needs lessons learned.

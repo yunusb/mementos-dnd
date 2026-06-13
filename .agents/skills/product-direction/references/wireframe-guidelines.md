@@ -29,4 +29,3 @@ ASCII wireframes are enough for planning:
 ## Output
 
 Prefer one recommended wireframe. Add alternatives only when information architecture is genuinely unsettled.
-

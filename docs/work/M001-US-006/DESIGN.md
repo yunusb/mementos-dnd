@@ -4,7 +4,8 @@
 
 - User Story: [US-006 - Receive a Draft Transcript](../../product/milestones/M001/user-stories/US-006-receive-a-draft-transcript.md)
 - Milestone: [M001](../../product/milestones/M001/M001.md)
-- Global Design Direction: [Design Direction](../../DESIGN_DIRECTION.md)
+- Global Product Direction: [Product Direction](../../PRODUCT_DIRECTION.md)
+- Visual Design Context: [Design](../../DESIGN.md)
 - Architecture Direction: [Architecture Direction](../../ARCHITECTURE_DIRECTION.md)
 - Related decisions: [ADR-004](../../decisions/ADR-004-split-session-processing-from-campaign-record.md), [ADR-009](../../decisions/ADR-009-use-mistral-only-ai-processing-for-m001.md), [ADR-010](../../decisions/ADR-010-use-hexagonal-modules-with-drizzle-postgres.md), [ADR-011](../../decisions/ADR-011-enforce-hexagonal-import-boundaries.md), [ADR-012](../../decisions/ADR-012-adopt-local-first-development-with-fake-provider-adapters.md), [ADR-014](../../decisions/ADR-014-define-default-validation-gates.md), [ADR-015](../../decisions/ADR-015-use-provider-limit-aware-audio-chunking.md)
 

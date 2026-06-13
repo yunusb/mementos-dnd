@@ -18,4 +18,3 @@ Use this to avoid common AI-generated or incoherent product surfaces.
 ## Review Prompt
 
 Ask: "Could a real user understand where they are, why this state exists, and what to do next without reading our task docs?"
-

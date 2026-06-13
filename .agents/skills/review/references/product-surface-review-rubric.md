@@ -9,7 +9,7 @@ Use for screenshots, browser reviews, route/page/component surfaces, or frontend
 - Mobile is usable, not merely non-overflowing.
 - Accessibility basics are credible: semantics, labels, focus, keyboard behavior, contrast, and non-color status.
 - Visual hierarchy supports scanning and repeated use.
-- Product surface follows `docs/DESIGN_DIRECTION.md`.
+- Product surface follows `docs/PRODUCT_DIRECTION.md` and relevant visual context from `docs/DESIGN.md`.
 - UI implementation follows the accepted architecture and component rules.
 - Sensitive material remains protected in denied and unauthenticated states.
 - Local fake/dev identity is understandable when it affects testing.
@@ -24,4 +24,3 @@ Flag:
 - oversized empty areas;
 - vague unavailable states;
 - repeated helper copy that does not help the user act.
-

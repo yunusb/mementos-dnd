@@ -14,7 +14,7 @@ active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-06-12
+last_updated: 2026-06-13
 ---
 
 # State
@@ -48,9 +48,10 @@ US-001 through US-006 are implemented. The current lifecycle focus is implementi
 - Milestone M001 has been drafted with 19 indexed User Stories, individual story files, and acceptance criteria.
 - User Stories have been reviewed, split, and renumbered for INVEST-style independence, smaller validation surfaces, observable BDD criteria, and explicit dependency notes.
 - Project-level agent instructions now live in `AGENTS.md`; future Codex sessions should read it before changing docs or code.
-- Product-level design direction now lives in `docs/DESIGN_DIRECTION.md`. It is the library-neutral look-and-feel and product-surface direction that sits after product discovery and before architecture direction. UI-facing User Stories should get a per-story `docs/work/<milestone-story>/DESIGN.md` before frontend task breakdown, unless design is explicitly not applicable.
-- `docs/DESIGN_DIRECTION.md` now defines the experience expression of the accepted product identity: the UI should present Mementos DnD as the table's shared memory keeper while keeping scope decisions in product discovery, milestone, and state docs.
-- `docs/DESIGN_DIRECTION.md` has been refined around Mementos' product modes: capture, process, review, and publish. It now makes the campaign log the primary player-facing artifact, transcript supporting material, raw audio retained private material, and vocabulary hints lightweight processing context.
+- Product and experience direction now live in `docs/PRODUCT_DIRECTION.md`; concrete visual design context lives in `docs/DESIGN.md`. The consolidated `product-direction` skill owns product discovery, domain discovery, UX direction, visual context, and per-story `DESIGN.md` docs.
+- `docs/PRODUCT_DIRECTION.md` defines Mementos DnD as the table's shared campaign memory workspace and keeps the campaign log as the primary player-facing artifact, with transcript as supporting material, raw audio as retained private material, and vocabulary hints as lightweight processing context.
+- UI-facing User Stories should get a per-story `docs/work/<milestone-story>/DESIGN.md` before frontend task breakdown, unless design is explicitly not applicable.
+- The CDLC product/design workflow was consolidated on 2026-06-13. First-wave details and second-wave realignment plan live in `docs/work/CDLC-PRODUCT-DIRECTION-CONSOLIDATION.md`.
 - Architecture and technical direction are consolidated in `docs/ARCHITECTURE_DIRECTION.md`; the former separate technical direction document was removed to avoid competing architecture sources.
 - The CDLC now separates `review` and `retrospective`: `review` is the quality gate for plans, implementations, validation, lifecycle drift, and product surfaces; `retrospective` is reserved for learning after completed work, incidents, failed workflows, user-reported process failures, or significant drift.
 - Architecture direction is ready for task breakdown.

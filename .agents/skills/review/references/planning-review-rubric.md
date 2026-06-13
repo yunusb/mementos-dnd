@@ -1,12 +1,12 @@
 # Planning Review Rubric
 
-Use for discovery, design direction, Milestones, User Stories, architecture direction, and Task breakdowns.
+Use for product direction, Milestones, User Stories, architecture direction, and Task breakdowns.
 
 ## Checks
 
 - Product fit: actor, job, outcome, and success signal are clear.
 - Design fit: look/feel/state direction supports the product outcome and remains implementation-agnostic at direction level.
-- Architecture fit: technical choices support product and design direction without leaking implementation into product/design docs.
+- Architecture fit: technical choices support product direction without leaking implementation into product-facing docs.
 - Story fit: acceptance criteria are observable and independently valuable.
 - Task fit: tasks are executable, sequenced, bounded, and validated.
 - Traceability: product -> design -> architecture -> story -> task is coherent.
@@ -18,4 +18,3 @@ Use for discovery, design direction, Milestones, User Stories, architecture dire
 - Architecture is driving product or design instead of supporting it.
 - Frontend tasks exist without a story design doc or explicit design-not-applicable note.
 - Tasks mix unrelated outcomes or cannot be validated.
-

@@ -4,7 +4,7 @@
 
 - Milestone: [M001](../../product/milestones/M001/M001.md)
 - User Story: [US-006 - Receive a Draft Transcript](../../product/milestones/M001/user-stories/US-006-receive-a-draft-transcript.md)
-- Design Direction: [Design Direction](../../DESIGN_DIRECTION.md); story design: [US-006 Design](DESIGN.md)
+- Product Direction: [Product Direction](../../PRODUCT_DIRECTION.md); [Design](../../DESIGN.md); story design: [US-006 Design](DESIGN.md)
 - Architecture Direction: [Architecture Direction](../../ARCHITECTURE_DIRECTION.md)
 - ADRs: [ADR-004](../../decisions/ADR-004-split-session-processing-from-campaign-record.md), [ADR-009](../../decisions/ADR-009-use-mistral-only-ai-processing-for-m001.md), [ADR-010](../../decisions/ADR-010-use-hexagonal-modules-with-drizzle-postgres.md), [ADR-011](../../decisions/ADR-011-enforce-hexagonal-import-boundaries.md), [ADR-012](../../decisions/ADR-012-adopt-local-first-development-with-fake-provider-adapters.md), [ADR-014](../../decisions/ADR-014-define-default-validation-gates.md), [ADR-015](../../decisions/ADR-015-use-provider-limit-aware-audio-chunking.md)
 
@@ -31,7 +31,7 @@
 - `US006-T005` implementation review passed on 2026-06-12.
 - `US006-T006` completed on 2026-06-12.
 - `US006-T006` final implementation, validation, product-surface, and lifecycle review passed on 2026-06-12.
-- Recommended next step: start story-level design direction for `US-007 - Receive a Draft Campaign Log`.
+- Recommended next step: start story-level design for `US-007 - Receive a Draft Campaign Log`.
 
 ## Task Overview
 

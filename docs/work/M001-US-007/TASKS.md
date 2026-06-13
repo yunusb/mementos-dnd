@@ -4,7 +4,7 @@
 
 - Milestone: [M001](../../product/milestones/M001/M001.md)
 - User Story: [US-007 - Receive a Draft Campaign Log](../../product/milestones/M001/user-stories/US-007-receive-a-draft-campaign-log.md)
-- Design Direction: [Design Direction](../../DESIGN_DIRECTION.md); story design: [US-007 Design](DESIGN.md)
+- Product Direction: [Product Direction](../../PRODUCT_DIRECTION.md); [Design](../../DESIGN.md); story design: [US-007 Design](DESIGN.md)
 - Architecture Direction: [Architecture Direction](../../ARCHITECTURE_DIRECTION.md)
 - ADRs: [ADR-004](../../decisions/ADR-004-split-session-processing-from-campaign-record.md), [ADR-009](../../decisions/ADR-009-use-mistral-processing-and-mvp-cost-guardrails.md), [ADR-010](../../decisions/ADR-010-use-hexagonal-modules-with-drizzle-postgres.md), [ADR-011](../../decisions/ADR-011-enforce-hexagonal-import-boundaries.md), [ADR-012](../../decisions/ADR-012-adopt-local-first-development-with-fake-provider-adapters.md), [ADR-014](../../decisions/ADR-014-define-default-validation-gates.md), [ADR-016](../../decisions/ADR-016-use-mistral-small-4-for-campaign-log-generation.md)
 

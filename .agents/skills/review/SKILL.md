@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review and critique discovery checkpoints, design direction, architecture direction, Milestone/User Story plans, Task breakdowns, implementation diffs, validation evidence, rendered product surfaces, and lifecycle consistency. Use before implementation when a plan needs critique and after implementation before handoff or commit. Do not create plans, tasks, architecture decisions, retrospectives, production code, or handoff records.
+description: Review and critique product direction, architecture direction, Milestone/User Story plans, Task breakdowns, implementation diffs, validation evidence, rendered product surfaces, and lifecycle consistency. Use before implementation when a plan needs critique and after implementation before handoff or commit. Do not create plans, tasks, architecture decisions, retrospectives, production code, or handoff records.
 ---
 
 # Review
@@ -12,7 +12,7 @@ Use this as a quality gate. A review produces findings and recommends the next w
 ## Non-goals
 
 - Do not write production code.
-- Do not create or change Milestones, User Stories, Tasks, ADRs, architecture direction, or design direction.
+- Do not create or change Milestones, User Stories, Tasks, ADRs, architecture direction, or product direction.
 - Do not perform retrospectives or lessons-learned analysis; use `retrospective`.
 - Do not update handoff records; route accepted findings to `handoff-writer`.
 - Do not rubber-stamp work because tests pass.
@@ -20,14 +20,14 @@ Use this as a quality gate. A review produces findings and recommends the next w
 ## First Actions
 
 1. Read `AGENTS.md` and `docs/STATE.md`.
-2. Identify the review target: discovery, design direction, architecture direction, Milestone/User Story plan, Task breakdown, implementation diff, validation output, rendered product surface, or lifecycle state.
+2. Identify the review target: product direction, architecture direction, Milestone/User Story plan, Task breakdown, implementation diff, validation output, rendered product surface, or lifecycle state.
 3. Inspect only relevant docs, diffs, tests, logs, screenshots, browser state, and validation output.
 4. Choose the review mode and load only the relevant reference.
 
 ## Reference Map
 
 - `references/review-contract.md` - use for output structure and severity.
-- `references/planning-review-rubric.md` - use for discovery, design, milestone, architecture, and task plans.
+- `references/planning-review-rubric.md` - use for product direction, milestone, architecture, and task plans.
 - `references/implementation-review-rubric.md` - use for changed code or completed Tasks.
 - `references/validation-review-rubric.md` - use for test/coverage/build/evidence checks.
 - `references/product-surface-review-rubric.md` - use for rendered UI, screenshots, app surfaces, mobile/desktop, accessibility, and state clarity.
@@ -68,6 +68,5 @@ Passing review means "safe to hand off and commit", not "future Tasks are done".
 **Traceability:** <product/design/architecture/story/task -> validation status>
 **Missing evidence:** <tests/docs/logs/screenshots not found>
 **Risks / assumptions:** <summary>
-**Recommended next skill:** product-discovery | design-direction | milestone-planner | architecture-direction | task-breakdown | implementation skills | retrospective | handoff-writer
+**Recommended next skill:** product-direction | milestone-planner | architecture-direction | task-breakdown | implementation skills | retrospective | handoff-writer
 ```
-

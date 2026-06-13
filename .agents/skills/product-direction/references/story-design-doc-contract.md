@@ -4,7 +4,7 @@ Use this for `docs/work/<milestone-story>/DESIGN.md` when a User Story affects u
 
 ## Purpose
 
-A story design doc translates global design direction into concrete surfaces before frontend task breakdown. It is not a technical task plan.
+A story design doc translates product direction and visual context into concrete story surfaces before frontend task breakdown. It is not a technical task plan.
 
 ## Required When
 
@@ -33,7 +33,7 @@ For backend-only stories, explicitly record "Design not applicable" in task brea
 ## Interaction Notes
 ## Responsive Notes
 ## Accessibility Notes
-## Component Strategy
+## Visual Notes
 ## Validation Plan
 ## Open Questions
 ## Readiness
@@ -53,6 +53,6 @@ Frontend task breakdown is ready only when:
 - the first-screen contract is explicit;
 - relevant states are listed;
 - mobile behavior is considered;
+- visual notes reference `docs/DESIGN.md` when relevant;
 - validation expectations are stated;
 - open UX questions are either resolved or marked non-blocking.
-

@@ -37,7 +37,7 @@ This is not the normal review gate. Use `review` before implementation is accept
 2. Separate symptoms from root causes.
 3. Identify what worked, what failed, what surprised us, and what we learned.
 4. Convert lessons into concrete follow-ups.
-5. Recommend whether `handoff-writer`, `design-direction`, `architecture-direction`, `task-breakdown`, or implementation should run next.
+5. Recommend whether `handoff-writer`, `product-direction`, `architecture-direction`, `task-breakdown`, or implementation should run next.
 
 ## Output Contract
 
@@ -52,6 +52,5 @@ This is not the normal review gate. Use `review` before implementation is accept
 **Lessons learned:** <actionable insights>
 **Follow-up actions:** <action, owner skill, priority>
 **Docs to update:** <minimal list>
-**Recommended next skill:** product-discovery | design-direction | milestone-planner | architecture-direction | task-breakdown | review | handoff-writer
+**Recommended next skill:** product-direction | milestone-planner | architecture-direction | task-breakdown | review | handoff-writer
 ```
-

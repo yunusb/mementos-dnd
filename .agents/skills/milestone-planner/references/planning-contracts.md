@@ -61,7 +61,7 @@ Rewrite them around the real actor and product outcome.
 **Question:** <one question>
 **Recommended answer:** <recommendation and rationale>
 **Consequence if accepted:** <what this enables or excludes>
-**Recommended next skill:** product-discovery | design-direction | milestone-planner
+**Recommended next skill:** product-direction | milestone-planner
 ```
 
 ## Output when ready
@@ -89,7 +89,7 @@ Rewrite them around the real actor and product outcome.
 **Planning risks:** <risks>
 **Assumptions:** <assumptions>
 **Docs to create/update:** <paths>
-**Recommended next skill:** product-discovery | design-direction | architecture-direction | task-breakdown | handoff-writer
+**Recommended next skill:** product-direction | architecture-direction | task-breakdown | handoff-writer
 **Why:** <one or two sentences>
 ```
 

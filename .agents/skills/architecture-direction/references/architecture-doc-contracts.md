@@ -13,9 +13,9 @@ Use for the canonical system-level architecture and technical direction.
 
 <short summary of the accepted direction>
 
-## Relationship To Design Direction
+## Relationship To Product Direction
 
-<how the technical direction supports docs/DESIGN_DIRECTION.md without redefining look and feel>
+<how the technical direction supports docs/PRODUCT_DIRECTION.md and docs/DESIGN.md without redefining product or visual direction>
 
 ## Product / Domain Forces
 

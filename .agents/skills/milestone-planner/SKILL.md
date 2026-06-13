@@ -1,6 +1,6 @@
 ---
 name: milestone-planner
-description: Convert stabilized product, design, and architecture direction into outcome-based Milestones and User Stories with acceptance criteria. Use when goals, actors, domain language, design direction, architecture constraints, and major open questions are clear enough to plan product outcomes. Do not create design direction, architecture decisions, technical Tasks, code, schemas, or deployment plans; route those to design-direction, architecture-direction, or task-breakdown.
+description: Convert stabilized product direction and architecture direction into outcome-based Milestones and User Stories with acceptance criteria. Use when goals, actors, domain language, product-surface direction, architecture constraints, and major open questions are clear enough to plan product outcomes. Do not create product direction, architecture decisions, technical Tasks, code, schemas, or deployment plans; route those to product-direction, architecture-direction, or task-breakdown.
 ---
 
 # Milestone Planner
@@ -17,15 +17,15 @@ Plan **what outcome should be delivered**, not **how to implement it**.
 
 - Do not write code.
 - Do not create technical Tasks; use `task-breakdown` later.
-- Do not decide product look and feel, state design, information hierarchy, or wireframes; use `design-direction`.
+- Do not decide product strategy, look and feel, state design, information hierarchy, visual context, or wireframes; use `product-direction`.
 - Do not decide architecture, frameworks, schemas, integrations, deployment, or ADRs; use `architecture-direction`.
-- Do not invent missing domain facts; return to `product-discovery`.
+- Do not invent missing domain facts; return to `product-direction`.
 - Do not create a large backlog when one Milestone or one User Story is enough.
 
 ## First actions
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
-2. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/contexts/**/DECISIONS.md`, `docs/DESIGN_DIRECTION.md`, and `docs/ARCHITECTURE_DIRECTION.md`.
+2. Inspect only relevant memory: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/contexts/**/DECISIONS.md`, and `docs/ARCHITECTURE_DIRECTION.md`.
 3. Find the active candidate Milestone and latest `discovery/CHECKPOINT.md`.
 4. Check planning readiness.
 5. Produce the smallest useful plan.
@@ -40,9 +40,9 @@ Planning is ready only when most are true:
 - key business rules and constraints are known;
 - affected bounded contexts are identified or intentionally unnecessary;
 - open questions are explicit and non-blocking.
-- product, design, and architecture direction are stable enough for outcome planning, or unresolved direction questions are explicit and non-blocking.
+- product and architecture direction are stable enough for outcome planning, or unresolved direction questions are explicit and non-blocking.
 
-If not ready, ask one missing discovery question and recommend `product-discovery`.
+If not ready, ask one missing discovery question and recommend `product-direction`.
 
 ## Milestone rules
 
@@ -115,9 +115,8 @@ Promote `M###.md` from `discovering` to `proposed`; do not rename the stable `M#
 
 ## Route next
 
-- `product-discovery` when actors, terminology, impact, business rules, or context ownership are unclear.
-- `design-direction` when product behavior is stable but look and feel, UX direction, information hierarchy, state design, or per-story UI design is needed.
-- `architecture-direction` when product and design direction are stable but technical trade-offs, boundaries, integrations, persistence, security, deployment, or ADRs are needed.
+- `product-direction` when actors, terminology, impact, business rules, context ownership, look and feel, UX direction, information hierarchy, state design, or per-story UI design are unclear.
+- `architecture-direction` when product direction is stable but technical trade-offs, boundaries, integrations, persistence, security, deployment, or ADRs are needed.
 - `task-breakdown` when Milestone/User Stories are accepted and architecture constraints are known enough to create concrete Tasks.
 - `handoff-writer` when accepted planning decisions must be preserved.
 
@@ -133,7 +132,7 @@ Return either:
 **Question:** <one question>
 **Recommended answer:** <recommendation and rationale>
 **Consequence if accepted:** <what this enables or excludes>
-**Recommended next skill:** product-discovery | design-direction | milestone-planner
+**Recommended next skill:** product-direction | milestone-planner
 ```
 
 or:
@@ -151,5 +150,5 @@ or:
 **User Stories:** <story titles with acceptance criteria>
 **Risks / assumptions / open questions:** <summary>
 **Docs to update:** <minimal list>
-**Recommended next skill:** product-discovery | design-direction | architecture-direction | task-breakdown | handoff-writer
+**Recommended next skill:** product-direction | architecture-direction | task-breakdown | handoff-writer
 ```
