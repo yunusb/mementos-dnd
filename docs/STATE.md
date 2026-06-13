@@ -1,15 +1,15 @@
 ---
-stage: implementation
+stage: product-direction
 depth: D3
-recommended_next_skill: review
+recommended_next_skill: product-direction
 discovery_ready: true
-design_ready: true
+design_ready: false
 milestone_ready: true
 architecture_ready: true
-tasks_ready: true
+tasks_ready: false
 active_milestone: M001
-active_user_story: US-009
-active_task: US009-T005
+active_user_story: US-010
+active_task: null
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-13
 
 ## Current Focus
 
-US-001 through US-008A are implemented. The current lifecycle focus is `US-009 - Search the Draft Transcript`. US-009 has an accepted User Story, reviewed story-level design under `docs/work/M001-US-009/DESIGN.md`, and reviewed Tasks under `docs/work/M001-US-009/TASKS.md`. `US009-T001 - Define Campaign Record transcript search contracts`, `US009-T002 - Add transcript search persistence adapters`, `US009-T003 - Expose transcript search through SvelteKit remote query`, and `US009-T004 - Build member-facing transcript search UI` are complete. The active Task is `US009-T005 - Add US-009 acceptance, security, and validation evidence`.
+US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - Correct Draft Transcript Text`. US-010 has an accepted User Story, but it does not yet have story-level design under `docs/work/M001-US-010/DESIGN.md` or concrete Tasks.
 
 ## Stable Product Direction
 
@@ -133,13 +133,14 @@ US-001 through US-008A are implemented. The current lifecycle focus is `US-009 -
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 through US-008A task sets are complete. `US-009` is the active User Story and has reviewed story-level design ready for task breakdown.
-- US-009 story design is reviewed and ready for task breakdown in `docs/work/M001-US-009/DESIGN.md`. It frames transcript search as a focused supporting-material tool for detail recovery, keeps the draft campaign log primary when present, and records member access, no-match, multiple-match, blank-query, mobile, accessibility, and privacy validation expectations.
-- US-009 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-009/TASKS.md` with five planned Tasks covering Campaign Record transcript search contracts, database-backed and fake/local search adapters, SvelteKit remote query exposure, member-facing transcript search UI, and final acceptance/security validation.
+- Product/domain architecture and concrete technical direction are stable. The US-001 through US-009 task sets are complete. `US-010` is the active User Story and needs story-level design before task breakdown.
+- US-009 story design is reviewed in `docs/work/M001-US-009/DESIGN.md`. It frames transcript search as a focused supporting-material tool for detail recovery, keeps the draft campaign log primary when present, and records member access, no-match, multiple-match, blank-query, mobile, accessibility, and privacy validation expectations.
+- US-009 task breakdown is complete in `docs/work/M001-US-009/TASKS.md`, covering Campaign Record transcript search contracts, database-backed and fake/local search adapters, SvelteKit remote query exposure, member-facing transcript search UI, and final acceptance/security validation.
 - `US009-T001` is complete. Campaign Record now exposes a framework-free `searchDraftTranscript` service query with core-owned query/result/view/SPI contracts, member-authorized `draft_transcript` material access, blank-term validation, UI-safe match/no-match/unavailable/denied outcomes, and no persistence, remote, or UI implementation. TDD evidence, implementation review, import-boundary checks, coverage, integration, build, and full `npm run validate` passed.
 - `US009-T002` is complete. Campaign Record server-only Drizzle and fake/local session-material repositories now implement `DraftTranscriptSearchReader` over existing structured draft transcript segments. Search is scoped to the requested campaign/session, uses case-insensitive substring matching with SQL `LIKE` wildcard escaping in the Drizzle adapter, preserves segment order, offsets, language, updated timestamp, speaker-label state, and optional speaker labels, returns explicit no-match results, distinguishes missing sessions from unavailable or segmentless draft transcripts, and keeps transcript text out of operational logs. Focused persistence integration, import-boundary checks, coverage, integration, build, implementation review, and full `npm run validate` passed.
 - `US009-T003` is complete. Campaign Record now exposes a SvelteKit remote `searchDraftTranscript` query through the session-materials remote driver. The driver validates campaign id, session id, and nonblank term before caller extraction, maps fake/local callers through the existing auth seam, delegates authorization/search policy to Campaign Record core, returns UI-safe match/no-match/invalid-input/access-denied/not-found/unavailable outcomes, wires fake/local and Drizzle `draftTranscriptSearch` SPIs through server-only service composition, and avoids raw-audio storage keys, provider payloads, prompts, private URLs, unrelated campaign material, and denied-path match details. Focused remote integration, import-boundary checks, coverage, integration, build, implementation review, and full `npm run validate` passed.
 - `US009-T004` is complete. The session workspace now renders transcript-local search controls on the draft transcript supporting-material surface for invited members, including match/no-match feedback, multiple-match navigation, blank-query validation, clear behavior, pending state, unavailable speaker-label rendering, mobile reachability/no-horizontal-overflow coverage, and non-member concealment. Focused component tests, typecheck, lint, import-boundary checks, focused route E2E, implementation review, and product-surface review passed.
+- `US009-T005` is complete. US-009 final acceptance, security/privacy, redaction, no-real-provider, product-surface, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence is recorded in `docs/work/M001-US-009/TASKS.md`. `npm run validate`, `npm run validate:browser`, focused core/persistence/remote/component/E2E validation, and the no-real-provider added-line scan passed. US-009 is implemented.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -152,8 +153,8 @@ US-001 through US-008A are implemented. The current lifecycle focus is `US-009 -
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before starting `US009-T005`.
+- None blocking before starting `US010` product-direction/story-design work.
 
 ## Next Action
 
-Start `US009-T005`: run and record final US-009 acceptance, security/privacy, no-real-provider, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence before advancing beyond US-009.
+Start `US010`: create `docs/work/M001-US-010/DESIGN.md` with `product-direction`, then review and break down implementation/validation tasks.

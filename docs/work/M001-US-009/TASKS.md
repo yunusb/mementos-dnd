@@ -27,7 +27,9 @@
 - `US009-T003` implementation review passed on 2026-06-13.
 - `US009-T004` completed on 2026-06-13.
 - `US009-T004` implementation and product-surface review passed on 2026-06-13.
-- Recommended next step: start `US009-T005`.
+- `US009-T005` completed on 2026-06-13.
+- `US009-T005` validation, security/privacy, implementation, product-surface, and lifecycle review passed on 2026-06-13.
+- Recommended next step: start `US010` product direction and story-level design.
 
 ## Task Overview
 
@@ -37,7 +39,7 @@
 | US009-T002 | Add transcript search persistence adapters | Database implementation focus | Completed | US009-T001 | Drizzle/fake repository integration tests |
 | US009-T003 | Expose transcript search through SvelteKit remote query | sveltekit | Completed | US009-T001, US009-T002 | Remote-driver and access-control integration tests |
 | US009-T004 | Build member-facing transcript search UI | svelte-5 | Completed | US009-T003, DESIGN.md | Component and browser validation |
-| US009-T005 | Add US-009 acceptance, security, and validation evidence | Validation and security evidence | Planned | US009-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| US009-T005 | Add US-009 acceptance, security, and validation evidence | Validation and security evidence | Completed | US009-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -428,7 +430,7 @@ Add transcript-local search controls and result states to the draft transcript s
 
 ### US009-T005 - Add US-009 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-009
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -478,3 +480,53 @@ Record final US-009 acceptance, security/privacy, validation, review, and lifecy
 
 **Risks / Assumptions:**
 - Full browser validation may need deterministic seeded transcript fixtures with match and no-match terms. If existing fixtures are insufficient, implementation should add focused fake/local fixtures without expanding product scope.
+
+**Implementation Result (2026-06-13):**
+- Completed US-009 evidence and lifecycle closure without new production behavior changes in this task.
+- Verified acceptance coverage across Campaign Record transcript search core contracts, Drizzle/fake persistence readers, SvelteKit remote query mapping, member-facing transcript search UI, and non-member denial paths.
+- Marked `US-009` implemented in the User Story and milestone index.
+- Updated canonical lifecycle state so the next work is `US-010 - Correct Draft Transcript Text`.
+
+**TDD / Test-First Evidence (2026-06-13):**
+- Not applicable for `US009-T005`; this task recorded validation, review, and lifecycle evidence only.
+- TDD/pragmatic test-first evidence for behavior and UI implementation lives in `US009-T001` through `US009-T004`.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/transcript-search.service.spec.ts` with 1 file and 6 tests, covering member search, no-match, blank-query validation, non-member denial, unavailable transcript, speaker-label states, and session scoping.
+- Passed: `npm run test:integration -- src/lib/server/modules/us009-transcript-search-persistence.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 2 files and 22 tests, covering Drizzle/fake search parity and remote query/access mapping.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts src/lib/components/campaign-record/session-materials.svelte.spec.ts` with 2 files and 15 tests, covering search affordance, match navigation, no-match, blank-query, clear, pending, duplicate-submit guard, and unavailable speaker-label rendering.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 16 Playwright tests, including member transcript search match/no-match, mobile search reachability/no-horizontal-overflow, campaign-log primacy, and non-member concealment.
+- Passed: no-real-provider/privacy added-line scan, `git diff 1ae4959..HEAD -- src | rg -n "^\\+.*(Mistral|Voxtral|Google|Speech-to-Text|WorkOS|PostHog|R2|Queues|fetch\\(|apiKey|Authorization|storageKey|privateUrl|prompt)"`; returned only permitted redaction assertions for `storageKey`/`prompt` and authorization test type names, with no provider SDKs, direct provider calls, credentials, prompts, private URLs, or raw-audio URLs introduced.
+- Passed: `npm run validate`, including typecheck, lint, import boundaries, unit coverage, all integration tests, and production build. Coverage summary: 88.62% statements, 79.18% branches, 86.83% functions, 88.57% lines. Integration summary: 17 files and 101 tests passed. Build completed with the Cloudflare adapter.
+- Passed: `npm run validate:browser`, including all component-browser tests with 5 files and 36 tests plus all Playwright tests with 16 tests.
+
+**Acceptance Evidence (2026-06-13):**
+- `AC1`: Covered by the existing structured draft transcript read path plus component and Playwright evidence that a member sees the draft transcript as supporting material in the session workspace.
+- `AC2`: Covered by Campaign Record core search tests, Drizzle/fake persistence tests, remote query tests, component match/navigation tests, and Playwright member search for a seeded transcript term with a visible match.
+- `AC3`: Covered by Campaign Record core no-match tests, Drizzle/fake no-match tests, remote query no-match mapping, component no-match state, and Playwright member search for a term absent from the seeded transcript.
+
+**Security / Privacy Evidence (2026-06-13):**
+- Non-member remote search paths are denied without searched-term echoes, transcript text, speaker labels, match counts, query results, raw-audio storage keys, provider payloads, prompts, private URLs, or unrelated campaign material.
+- Non-member direct session and listing Playwright paths do not expose transcript text, speaker labels, search controls, query results, match counts, processing details, retry controls, upload controls, raw-audio private details, or latest official metadata for private sessions.
+- Search controls are rendered only for authorized session views with available structured draft transcript segments.
+- Transcript text and searched terms remain campaign material returned only to authorized members; no US-009 code writes them to operational logs.
+- Default validation remains fake/local and introduces no real provider calls.
+
+**Final Review (2026-06-13):**
+- Verdict: pass.
+- Review mode: mixed implementation, validation, product surface, security/redaction, and lifecycle drift.
+- Findings: no blocking findings.
+- Traceability is complete from `US-009` acceptance criteria through core, persistence, remote, UI, component, Playwright, coverage, integration, build, and browser validation evidence.
+- Boundary posture passed: Campaign Record owns transcript search over product-accessible draft transcript materials, Membership and Access remains the source of campaign material authorization, Session Processing is unchanged, core remains framework-free, remote functions stay at driver boundaries, and shadcn/Svelte UI primitives stay in presentation components.
+- Product-surface posture passed: the draft campaign log remains primary when present, transcript search stays a compact supporting-material tool, match/no-match/blank/pending/clear/multiple-match states are explicit, mobile has no horizontal overflow in the tested route, and denied states conceal transcript/search detail.
+- Missing evidence: none blocking for M001. Real-provider validation, accent-insensitive matching, ranking, full-text indexing, campaign-wide search, transcript correction, speaker mapping, and search performance benchmarking remain out of US-009 scope.
+- Runtime cleanup passed: a process scan after validation found no leftover `vite dev`, `wrangler dev`, Playwright, Vitest, `npm run test`, or `npm run validate` processes beyond the scan command itself.
+
+**Handoff Update (2026-06-13):**
+- Source event: `US009-T005` validation and lifecycle closure.
+- Docs updated: `docs/work/M001-US-009/TASKS.md`, `docs/product/milestones/M001/user-stories/US-009-search-the-draft-transcript.md`, `docs/product/milestones/M001/M001.md`, and `docs/STATE.md`.
+- Current state: US-009 is implemented; US-010 is the next active User Story and needs product-direction/story-design work before task breakdown.
+- Validation status: Passed.
+- Open questions / risks: exact matching remains case-insensitive substring matching for M001; accent-insensitive matching, ranking, full-text indexes, campaign-wide search, and transcript correction behavior are later scoped work.
+- Next action: create `docs/work/M001-US-010/DESIGN.md` with `product-direction`, then review and break down implementation/validation tasks.
+- Recommended next skill: `product-direction`.
