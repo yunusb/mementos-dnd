@@ -14,7 +14,8 @@ import type {
 	ListVisibleCampaignSessionsQuery,
 	OpenCampaignSessionQuery,
 	ReadLatestPublishedSessionRecordQuery,
-	ReadSessionAudioUploadStateQuery
+	ReadSessionAudioUploadStateQuery,
+	SearchDraftTranscriptQuery
 } from './queries';
 import type {
 	AbortSessionAudioUploadResult,
@@ -29,6 +30,7 @@ import type {
 	ReadLatestPublishedSessionRecordResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
+	SearchDraftTranscriptResult,
 	StoreDraftCampaignLogResult,
 	StoreDraftTranscriptResult
 } from './results';
@@ -55,6 +57,7 @@ export interface CampaignRecordServiceApi {
 	readSessionAudioUploadState(
 		query: ReadSessionAudioUploadStateQuery
 	): Promise<ReadSessionAudioUploadStateResult>;
+	searchDraftTranscript(query: SearchDraftTranscriptQuery): Promise<SearchDraftTranscriptResult>;
 	listCampaignVocabularyHints(
 		query: ListCampaignVocabularyHintsQuery
 	): Promise<ListCampaignVocabularyHintsResult>;

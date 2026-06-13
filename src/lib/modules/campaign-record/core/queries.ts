@@ -29,6 +29,13 @@ export interface ReadSessionAudioUploadStateQuery {
 	uploadAttemptId: SessionAudioUploadAttemptId;
 }
 
+export interface SearchDraftTranscriptQuery {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	term: string;
+}
+
 export interface ListCampaignVocabularyHintsQuery {
 	person: AuthenticatedPerson | null;
 	campaignId: CampaignId;
@@ -39,4 +46,5 @@ export type CampaignRecordQuery =
 	| ListVisibleCampaignSessionsQuery
 	| ReadLatestPublishedSessionRecordQuery
 	| ReadSessionAudioUploadStateQuery
+	| SearchDraftTranscriptQuery
 	| ListCampaignVocabularyHintsQuery;

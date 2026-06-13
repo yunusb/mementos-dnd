@@ -1,15 +1,15 @@
 ---
-stage: product-direction
+stage: implementation
 depth: D3
-recommended_next_skill: product-direction
+recommended_next_skill: tdd
 discovery_ready: true
-design_ready: false
+design_ready: true
 milestone_ready: true
 architecture_ready: true
-tasks_ready: false
+tasks_ready: true
 active_milestone: M001
 active_user_story: US-009
-active_task: null
+active_task: US009-T002
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-13
 
 ## Current Focus
 
-US-001 through US-008A are implemented. The current lifecycle focus is `US-009 - Search the Draft Transcript`. US-009 has an accepted User Story, but it does not yet have story-level design under `docs/work/M001-US-009/DESIGN.md` or concrete Tasks.
+US-001 through US-008A are implemented. The current lifecycle focus is `US-009 - Search the Draft Transcript`. US-009 has an accepted User Story, reviewed story-level design under `docs/work/M001-US-009/DESIGN.md`, and reviewed Tasks under `docs/work/M001-US-009/TASKS.md`. `US009-T001 - Define Campaign Record transcript search contracts` is complete. The active Task is `US009-T002 - Add transcript search persistence adapters`.
 
 ## Stable Product Direction
 
@@ -133,7 +133,10 @@ US-001 through US-008A are implemented. The current lifecycle focus is `US-009 -
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 through US-008A task sets are complete. `US-009` is the active User Story and needs story-level design before task breakdown.
+- Product/domain architecture and concrete technical direction are stable. The US-001 through US-008A task sets are complete. `US-009` is the active User Story and has reviewed story-level design ready for task breakdown.
+- US-009 story design is reviewed and ready for task breakdown in `docs/work/M001-US-009/DESIGN.md`. It frames transcript search as a focused supporting-material tool for detail recovery, keeps the draft campaign log primary when present, and records member access, no-match, multiple-match, blank-query, mobile, accessibility, and privacy validation expectations.
+- US-009 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-009/TASKS.md` with five planned Tasks covering Campaign Record transcript search contracts, database-backed and fake/local search adapters, SvelteKit remote query exposure, member-facing transcript search UI, and final acceptance/security validation.
+- `US009-T001` is complete. Campaign Record now exposes a framework-free `searchDraftTranscript` service query with core-owned query/result/view/SPI contracts, member-authorized `draft_transcript` material access, blank-term validation, UI-safe match/no-match/unavailable/denied outcomes, and no persistence, remote, or UI implementation. TDD evidence, implementation review, import-boundary checks, coverage, integration, build, and full `npm run validate` passed.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -146,8 +149,8 @@ US-001 through US-008A are implemented. The current lifecycle focus is `US-009 -
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before starting US-009 story-level product/design direction.
+- None blocking before starting `US009-T002`.
 
 ## Next Action
 
-Start `product-direction` for `US-009 - Search the Draft Transcript`, creating `docs/work/M001-US-009/DESIGN.md` before task breakdown.
+Start `US009-T002`: add Drizzle/Postgres and fake/local transcript search readers over existing draft transcript segments, using pragmatic test-first integration coverage and preserving the core search contract from `US009-T001`.

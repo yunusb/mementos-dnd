@@ -7,6 +7,7 @@ import type { CampaignVocabularyHintId } from './domain/value-objects';
 import type {
 	CampaignVocabularyHintView,
 	CampaignSessionView,
+	DraftTranscriptSearchView,
 	MultipartUploadInstructionsView,
 	OfficialPublishedSessionRecordSummaryView,
 	VisibleCampaignSessionView
@@ -87,6 +88,28 @@ export interface ReadSessionAudioUploadStateSuccessResult {
 
 export type ReadSessionAudioUploadStateResult =
 	| ReadSessionAudioUploadStateSuccessResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
+export interface SearchDraftTranscriptSuccessResult {
+	ok: true;
+	search: DraftTranscriptSearchView;
+}
+
+export interface SearchDraftTranscriptInvalidInputResult {
+	ok: false;
+	reason: 'invalid_search_term';
+}
+
+export interface SearchDraftTranscriptUnavailableResult {
+	ok: false;
+	reason: 'draft_transcript_unavailable';
+}
+
+export type SearchDraftTranscriptResult =
+	| SearchDraftTranscriptSuccessResult
+	| SearchDraftTranscriptInvalidInputResult
+	| SearchDraftTranscriptUnavailableResult
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
@@ -180,6 +203,7 @@ export type CampaignRecordResult =
 	| CompleteSessionAudioUploadResult
 	| AbortSessionAudioUploadResult
 	| ReadSessionAudioUploadStateResult
+	| SearchDraftTranscriptResult
 	| ListCampaignVocabularyHintsResult
 	| AddCampaignVocabularyHintResult
 	| EditCampaignVocabularyHintResult

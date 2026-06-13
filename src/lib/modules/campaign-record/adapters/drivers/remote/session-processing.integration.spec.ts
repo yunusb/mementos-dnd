@@ -226,6 +226,9 @@ function recordingRetryService(
 		readSessionAudioUploadState: async () => {
 			throw new Error('Not implemented for processing remote tests');
 		},
+		searchDraftTranscript: async () => {
+			throw new Error('Not implemented for processing remote tests');
+		},
 		listCampaignVocabularyHints: async () => {
 			throw new Error('Not implemented for processing remote tests');
 		},

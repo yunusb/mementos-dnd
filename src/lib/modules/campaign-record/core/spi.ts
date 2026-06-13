@@ -8,6 +8,8 @@ import type {
 	CampaignVocabularyHintsAction,
 	DraftTranscriptMaterialWrite,
 	DraftCampaignLogMaterialWrite,
+	DraftTranscriptSegment,
+	DraftTranscriptSpeakerLabelState,
 	RetainedRawAudioReference,
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
@@ -108,6 +110,33 @@ export interface SessionMaterialReader {
 
 export interface DraftTranscriptMaterialWriter {
 	saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void>;
+}
+
+export interface DraftTranscriptSearchLookup extends SessionMaterialsLookup {
+	term: string;
+}
+
+export interface DraftTranscriptSearchMatch extends DraftTranscriptSegment {
+	segmentIndex: number;
+}
+
+export type DraftTranscriptSearchRecord =
+	| {
+			status: 'found';
+			language?: string;
+			updatedAt?: string;
+			speakerLabelState?: DraftTranscriptSpeakerLabelState;
+			matches: readonly DraftTranscriptSearchMatch[];
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'draft_transcript_unavailable';
+	  };
+
+export interface DraftTranscriptSearchReader {
+	searchDraftTranscript(lookup: DraftTranscriptSearchLookup): Promise<DraftTranscriptSearchRecord>;
 }
 
 export interface DraftCampaignLogMaterialWriter {
@@ -373,6 +402,7 @@ export interface CampaignRecordSpi {
 	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
 	draftTranscripts?: DraftTranscriptMaterialWriter;
+	draftTranscriptSearch?: DraftTranscriptSearchReader;
 	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
 	vocabularyHints?: CampaignVocabularyHintRepository;
 	observability?: CampaignRecordObservabilityPort;
@@ -432,6 +462,10 @@ export const unavailableSessionProcessingRetryPort: SessionProcessingRetryPort =
 
 export const noopDraftTranscriptMaterialWriter: DraftTranscriptMaterialWriter = {
 	saveDraftTranscriptMaterial: async () => {}
+};
+
+export const emptyDraftTranscriptSearchReader: DraftTranscriptSearchReader = {
+	searchDraftTranscript: async () => ({ status: 'session_not_found' })
 };
 
 export const noopDraftCampaignLogMaterialWriter: DraftCampaignLogMaterialWriter = {
@@ -503,6 +537,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	draftTranscriptProcessingReferences: emptyDraftTranscriptProcessingReferenceReader,
 	sessionProcessingRetry: unavailableSessionProcessingRetryPort,
 	draftTranscripts: noopDraftTranscriptMaterialWriter,
+	draftTranscriptSearch: emptyDraftTranscriptSearchReader,
 	draftCampaignLogs: noopDraftCampaignLogMaterialWriter,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,
 	observability: noopCampaignRecordObservabilityPort,

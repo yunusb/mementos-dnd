@@ -33,7 +33,8 @@ import type {
 	ListVisibleCampaignSessionsQuery,
 	OpenCampaignSessionQuery,
 	ReadLatestPublishedSessionRecordQuery,
-	ReadSessionAudioUploadStateQuery
+	ReadSessionAudioUploadStateQuery,
+	SearchDraftTranscriptQuery
 } from './queries';
 import type {
 	AbortSessionAudioUploadResult,
@@ -50,6 +51,7 @@ import type {
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
 	RetryFailedProcessingStepNotRetryableReason,
+	SearchDraftTranscriptResult,
 	SessionAudioUploadFailureResult,
 	StoreDraftCampaignLogResult,
 	StoreDraftTranscriptResult
@@ -60,6 +62,7 @@ import type {
 	CampaignRecordSpi,
 	ClockPort,
 	CampaignVocabularyHintRepository,
+	DraftTranscriptSearchRecord,
 	DraftTranscriptProcessingReferenceReader,
 	MultipartObjectStoragePort,
 	RetainedRawAudioReader,
@@ -72,6 +75,7 @@ import {
 	denyAllCampaignRecordSpi,
 	deterministicCampaignRecordIdPort,
 	emptyCampaignVocabularyHintRepository,
+	emptyDraftTranscriptSearchReader,
 	emptyDraftTranscriptProcessingReferenceReader,
 	emptyRetainedRawAudioReader,
 	emptySessionAudioUploadRepository,
@@ -91,6 +95,7 @@ import type {
 	CampaignVocabularyHintView,
 	CampaignSessionProcessingStatusView,
 	CampaignSessionMaterialView,
+	DraftTranscriptSearchView,
 	DraftTranscriptMaterialView,
 	OfficialPublishedSessionRecordSummaryView
 } from './views';
@@ -111,6 +116,7 @@ export function createCampaignRecordServiceApi(
 		completeSessionAudioUpload: async (command) => completeSessionAudioUpload(spi, command),
 		abortSessionAudioUpload: async (command) => abortSessionAudioUpload(spi, command),
 		readSessionAudioUploadState: async (query) => readSessionAudioUploadState(spi, query),
+		searchDraftTranscript: async (query) => searchDraftTranscript(spi, query),
 		listCampaignVocabularyHints: async (query) => listCampaignVocabularyHints(spi, query),
 		addCampaignVocabularyHint: async (command) => addCampaignVocabularyHint(spi, command),
 		editCampaignVocabularyHint: async (command) => editCampaignVocabularyHint(spi, command),
@@ -673,6 +679,52 @@ async function readSessionAudioUploadState(
 	};
 }
 
+async function searchDraftTranscript(
+	spi: CampaignRecordSpi,
+	query: SearchDraftTranscriptQuery
+): Promise<SearchDraftTranscriptResult> {
+	const term = normalizeTranscriptSearchTerm(query.term);
+	if (term === null) {
+		return invalidSearchTermResult();
+	}
+
+	const decision = await spi.access.authorizeMaterialRead({
+		person: query.person,
+		material: campaignMaterial({
+			campaignId: query.campaignId,
+			sessionId: query.sessionId,
+			materialType: 'draft_transcript'
+		}),
+		action: 'read'
+	});
+
+	if (!decision.allowed) {
+		await recordMaterialAccessDenied(spi, query, 'draft_transcript', decision);
+		return accessDeniedResult(decision);
+	}
+
+	const record = await (
+		spi.draftTranscriptSearch ?? emptyDraftTranscriptSearchReader
+	).searchDraftTranscript({
+		campaignId: query.campaignId,
+		sessionId: query.sessionId,
+		term
+	});
+
+	if (record.status === 'session_not_found') {
+		return notFoundResult();
+	}
+
+	if (record.status === 'draft_transcript_unavailable') {
+		return draftTranscriptUnavailableResult();
+	}
+
+	return {
+		ok: true,
+		search: toDraftTranscriptSearchView(term, record)
+	};
+}
+
 async function listCampaignVocabularyHints(
 	spi: CampaignRecordSpi,
 	query: ListCampaignVocabularyHintsQuery
@@ -849,7 +901,10 @@ async function recordSessionAccessDenied(
 
 async function recordMaterialAccessDenied(
 	spi: CampaignRecordSpi,
-	query: OpenCampaignSessionQuery | ReadLatestPublishedSessionRecordQuery,
+	query:
+		| OpenCampaignSessionQuery
+		| ReadLatestPublishedSessionRecordQuery
+		| SearchDraftTranscriptQuery,
 	materialType: CampaignRecordMaterial['materialType'],
 	decision: CampaignRecordAccessDeniedDecision
 ): Promise<void> {
@@ -919,6 +974,20 @@ function notFoundResult() {
 	} as const;
 }
 
+function invalidSearchTermResult(): SearchDraftTranscriptResult {
+	return {
+		ok: false,
+		reason: 'invalid_search_term'
+	};
+}
+
+function draftTranscriptUnavailableResult(): SearchDraftTranscriptResult {
+	return {
+		ok: false,
+		reason: 'draft_transcript_unavailable'
+	};
+}
+
 function retryAcceptedResult(
 	retriedStep: CampaignRecordProcessingFailedStep
 ): RetryFailedProcessingStepResult {
@@ -949,6 +1018,36 @@ function isCampaignRecordProcessingFailedStep(
 	failedStep: unknown
 ): failedStep is CampaignRecordProcessingFailedStep {
 	return failedStep === 'transcription' || failedStep === 'campaign_log_generation';
+}
+
+function normalizeTranscriptSearchTerm(term: string): string | null {
+	const normalized = term.trim();
+	return normalized.length === 0 ? null : normalized;
+}
+
+function toDraftTranscriptSearchView(
+	term: string,
+	record: Extract<DraftTranscriptSearchRecord, { status: 'found' }>
+): DraftTranscriptSearchView {
+	const view: DraftTranscriptSearchView = {
+		term,
+		matchCount: record.matches.length,
+		matches: record.matches.map((match) => ({ ...match }))
+	};
+
+	if (record.language !== undefined) {
+		view.language = record.language;
+	}
+
+	if (record.updatedAt !== undefined) {
+		view.updatedAt = record.updatedAt;
+	}
+
+	if (record.speakerLabelState !== undefined) {
+		view.speakerLabelState = record.speakerLabelState;
+	}
+
+	return view;
 }
 
 async function authorizeSessionUpload(

@@ -32,6 +32,19 @@ export interface DraftTranscriptMaterialView {
 	};
 }
 
+export interface DraftTranscriptSearchMatchView extends DraftTranscriptSegment {
+	segmentIndex: number;
+}
+
+export interface DraftTranscriptSearchView {
+	term: string;
+	matchCount: number;
+	language?: string;
+	updatedAt?: string;
+	speakerLabelState?: DraftTranscriptSpeakerLabelState;
+	matches: readonly DraftTranscriptSearchMatchView[];
+}
+
 export interface DraftCampaignLogMaterialView {
 	materialType: 'draft_campaign_log';
 	campaignLog: {
@@ -129,6 +142,7 @@ export type CampaignRecordView =
 	| CampaignSessionMaterialView
 	| CampaignSessionProcessingStatusView
 	| VisibleCampaignSessionView
+	| DraftTranscriptSearchView
 	| CampaignVocabularyHintView
 	| OfficialPublishedSessionRecordSummaryView
 	| MultipartUploadInstructionsView;
