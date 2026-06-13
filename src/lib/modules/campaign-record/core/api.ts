@@ -4,6 +4,7 @@ import type {
 	CompleteSessionAudioUploadCommand,
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
+	MapDraftTranscriptSpeakerLabelsCommand,
 	RemoveCampaignVocabularyHintCommand,
 	RetryFailedProcessingStepCommand,
 	CorrectDraftTranscriptTextCommand,
@@ -26,6 +27,7 @@ import type {
 	InitiateSessionAudioUploadResult,
 	ListCampaignVocabularyHintsResult,
 	ListVisibleCampaignSessionsResult,
+	MapDraftTranscriptSpeakerLabelsResult,
 	RemoveCampaignVocabularyHintResult,
 	OpenCampaignSessionResult,
 	ReadLatestPublishedSessionRecordResult,
@@ -79,6 +81,9 @@ export interface CampaignRecordServiceApi {
 	correctDraftTranscriptText(
 		command: CorrectDraftTranscriptTextCommand
 	): Promise<CorrectDraftTranscriptTextResult>;
+	mapDraftTranscriptSpeakerLabels(
+		command: MapDraftTranscriptSpeakerLabelsCommand
+	): Promise<MapDraftTranscriptSpeakerLabelsResult>;
 	storeDraftCampaignLog(
 		command: StoreDraftCampaignLogCommand
 	): Promise<StoreDraftCampaignLogResult>;

@@ -745,6 +745,9 @@ function createSearchOnlyCampaignRecordServiceApi(
 		correctDraftTranscriptText: async () => {
 			throw new Error('Not implemented for transcript search remote tests');
 		},
+		mapDraftTranscriptSpeakerLabels: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
 		storeDraftCampaignLog: async () => {
 			throw new Error('Not implemented for transcript search remote tests');
 		}
@@ -802,6 +805,9 @@ function createCorrectionOnlyCampaignRecordServiceApi(
 			throw new Error('Not implemented for transcript correction remote tests');
 		},
 		storeDraftTranscript: async () => {
+			throw new Error('Not implemented for transcript correction remote tests');
+		},
+		mapDraftTranscriptSpeakerLabels: async () => {
 			throw new Error('Not implemented for transcript correction remote tests');
 		},
 		storeDraftCampaignLog: async () => {

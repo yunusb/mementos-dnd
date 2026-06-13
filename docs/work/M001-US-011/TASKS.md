@@ -19,13 +19,14 @@
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
 - Verdict: pass.
-- Recommended next step: implement `US011-T001` with `tdd`.
+- `US011-T001` completed on 2026-06-14.
+- Recommended next step: implement `US011-T002` with pragmatic test-first persistence/integration coverage.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US011-T001 | Define Campaign Record speaker-label mapping contracts | tdd | Planned | US-006, US-009, US-010, DESIGN.md | Campaign Record core tests |
+| US011-T001 | Define Campaign Record speaker-label mapping contracts | tdd | Completed | US-006, US-009, US-010, DESIGN.md | Campaign Record core tests |
 | US011-T002 | Persist mapped draft transcript speaker labels | Database implementation focus | Planned | US011-T001 | Drizzle/fake repository integration tests |
 | US011-T003 | Expose speaker-label mapping through SvelteKit remote command | sveltekit | Planned | US011-T001, US011-T002 | Remote-driver and access-control integration tests |
 | US011-T004 | Build member-facing speaker-label mapping UI | svelte-5 | Planned | US011-T003, DESIGN.md | Component and browser validation |
@@ -77,7 +78,7 @@ Each implementation Task should finish with implementation review, task/state do
 
 ### US011-T001 - Define Campaign Record Speaker-Label Mapping Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-011
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -141,6 +142,41 @@ Add framework-free Campaign Record command contracts for mapping or renaming dra
 
 **Risks / Assumptions:**
 - Current-session label mapping is sufficient for US-011. If stable cross-session speaker identity or simultaneous-save conflict behavior becomes necessary, pause and route to product/architecture direction instead of silently expanding scope.
+
+**Implementation Result (2026-06-14):**
+- Added a framework-free `mapDraftTranscriptSpeakerLabels` Campaign Record service command with core-owned command, result, and SPI contracts.
+- Added a speaker-label-specific `DraftTranscriptSpeakerLabelMappingRepository` SPI that loads the current structured draft transcript and saves mapped current draft transcript labels without importing persistence, SvelteKit, provider SDKs, UI code, or server-only wiring into core.
+- The command validates non-empty, well-formed, nonblank, non-duplicate mapping submissions before authorization or private transcript lookup.
+- Authorized mapping uses `draft_transcript` material access before loading current transcript labels.
+- Successful mapping matches current saved label descriptors by `kind` and `label`, updates all matching transcript segments, allows multiple current labels to map to the same displayed name, preserves transcript content/text, segment order, offsets, language, source raw-audio reference, and speaker-label state, and updates `updatedAt`.
+- Draft transcripts without reliable speaker labels return the UI-safe `draft_transcript_unavailable` result and do not block later transcript review/publication workflows.
+- Missing session and missing draft transcript map to UI-safe `not_found` and `draft_transcript_unavailable` results.
+- Denied mapping returns the concealed access-denied result without loading or saving private transcript labels or echoing submitted label values.
+- Updated three existing remote integration test doubles with throwing `mapDraftTranscriptSpeakerLabels` stubs to satisfy the expanded `CampaignRecordServiceApi`; no remote mapping behavior was implemented in this task.
+
+**TDD Evidence (2026-06-14):**
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/transcript-speaker-label-mapping.service.spec.ts` failed with 7 failing tests because `service.mapDraftTranscriptSpeakerLabels` did not exist.
+- Green: the same focused command passed with 1 file and 7 tests after adding the Campaign Record speaker-label mapping command, result types, mapping repository SPI, service orchestration, and default empty mapping repository.
+- Refactor/cleanup: `npm run check` initially failed because one helper needed TypeScript narrowing and three existing remote integration fake `CampaignRecordServiceApi` objects lacked the new method. Adding scoped narrowing and throwing test-double stubs restored typecheck. Prettier formatted the new focused spec.
+
+**Validation Evidence (2026-06-14):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/transcript-speaker-label-mapping.service.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core` with 9 files and 78 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint` after formatting touched files.
+- Passed: `npm run check:boundaries` with no dependency violations across 161 modules and 132 dependencies.
+- Passed: `npm run test:coverage` with 15 unit test files and 114 tests; all-files coverage 88.62% statements, 79.15% branches, 86.9% functions, 88.54% lines.
+- Passed: `npm run test:integration` with 18 files and 111 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Build in final validation passed with the Cloudflare adapter.
+
+**Implementation Review (2026-06-14):**
+- Verdict: pass.
+- Scope stayed inside Campaign Record framework-free command/result/SPI/service contracts plus focused core tests for `US011-T001`.
+- The only non-core code changes are throwing `mapDraftTranscriptSpeakerLabels` stubs in existing remote integration test doubles, required by the expanded `CampaignRecordServiceApi` shape.
+- Core remains free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, and browser code.
+- Denied, invalid, not-found, and unavailable outcomes avoid transcript text, submitted label values, raw-audio details, provider payloads, prompts, and private URLs.
+- Persistence adapter implementation, SvelteKit remote command exposure, member-facing UI, acceptance/security validation, and real-provider readiness remain correctly deferred to later Tasks or the tracked M001 release-readiness gap.
 
 ### US011-T002 - Persist Mapped Draft Transcript Speaker Labels
 

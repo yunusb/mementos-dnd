@@ -7,6 +7,7 @@ import type {
 	CampaignRecordUploadActor,
 	CampaignVocabularyHint,
 	DraftTranscript,
+	DraftTranscriptSpeakerLabel,
 	DraftTranscriptSegment,
 	PendingMultipartSessionAudioUpload,
 	PublishedSessionRecord,
@@ -26,6 +27,7 @@ import type {
 	CorrectDraftTranscriptTextCommand,
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
+	MapDraftTranscriptSpeakerLabelsCommand,
 	RemoveCampaignVocabularyHintCommand,
 	RetryFailedProcessingStepCommand,
 	StoreDraftCampaignLogCommand,
@@ -49,6 +51,7 @@ import type {
 	InitiateSessionAudioUploadResult,
 	ListCampaignVocabularyHintsResult,
 	ListVisibleCampaignSessionsResult,
+	MapDraftTranscriptSpeakerLabelsResult,
 	OpenCampaignSessionResult,
 	RemoveCampaignVocabularyHintResult,
 	ReadLatestPublishedSessionRecordResult,
@@ -67,6 +70,7 @@ import type {
 	ClockPort,
 	CampaignVocabularyHintRepository,
 	DraftTranscriptCorrectionRepository,
+	DraftTranscriptSpeakerLabelMappingRepository,
 	DraftTranscriptSearchRecord,
 	DraftTranscriptProcessingReferenceReader,
 	MultipartObjectStoragePort,
@@ -81,6 +85,7 @@ import {
 	deterministicCampaignRecordIdPort,
 	emptyCampaignVocabularyHintRepository,
 	emptyDraftTranscriptCorrectionRepository,
+	emptyDraftTranscriptSpeakerLabelMappingRepository,
 	emptyDraftTranscriptSearchReader,
 	emptyDraftTranscriptProcessingReferenceReader,
 	emptyRetainedRawAudioReader,
@@ -130,6 +135,8 @@ export function createCampaignRecordServiceApi(
 		retryFailedProcessingStep: async (command) => retryFailedProcessingStep(spi, command),
 		storeDraftTranscript: async (command) => storeDraftTranscript(spi, command),
 		correctDraftTranscriptText: async (command) => correctDraftTranscriptText(spi, command),
+		mapDraftTranscriptSpeakerLabels: async (command) =>
+			mapDraftTranscriptSpeakerLabels(spi, command),
 		storeDraftCampaignLog: async (command) => storeDraftCampaignLog(spi, command)
 	};
 }
@@ -196,6 +203,70 @@ async function correctDraftTranscriptText(
 	);
 
 	await corrections.saveCorrectedDraftTranscriptMaterial({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		transcript
+	});
+
+	return {
+		ok: true,
+		transcript
+	};
+}
+
+async function mapDraftTranscriptSpeakerLabels(
+	spi: CampaignRecordSpi,
+	command: MapDraftTranscriptSpeakerLabelsCommand
+): Promise<MapDraftTranscriptSpeakerLabelsResult> {
+	const mappings = normalizeDraftTranscriptSpeakerLabelMappings(command.mappings);
+	if (mappings === null) {
+		return invalidSpeakerLabelMappingResult();
+	}
+
+	const decision = await spi.access.authorizeMaterialRead({
+		person: command.person,
+		material: campaignMaterial({
+			campaignId: command.campaignId,
+			sessionId: command.sessionId,
+			materialType: 'draft_transcript'
+		}),
+		action: 'read'
+	});
+
+	if (!decision.allowed) {
+		await recordMaterialAccessDenied(spi, command, 'draft_transcript', decision);
+		return accessDeniedResult(decision);
+	}
+
+	const speakerLabels = draftTranscriptSpeakerLabelMappingRepository(spi);
+	const record = await speakerLabels.getCurrentDraftTranscript({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId
+	});
+
+	if (record.status === 'session_not_found') {
+		return notFoundResult();
+	}
+
+	if (record.status === 'draft_transcript_unavailable') {
+		return draftTranscriptSpeakerLabelMappingUnavailableResult();
+	}
+
+	if (!hasMappableSpeakerLabels(record.transcript)) {
+		return draftTranscriptSpeakerLabelMappingUnavailableResult();
+	}
+
+	if (!speakerLabelMappingsMatchTranscript(record.transcript, mappings)) {
+		return invalidSpeakerLabelMappingResult();
+	}
+
+	const transcript = mappedDraftTranscriptSpeakerLabels(
+		record.transcript,
+		mappings,
+		(spi.clock ?? systemClock).now()
+	);
+
+	await speakerLabels.saveMappedDraftTranscriptSpeakerLabels({
 		campaignId: command.campaignId,
 		sessionId: command.sessionId,
 		transcript
@@ -971,7 +1042,9 @@ async function recordMaterialAccessDenied(
 	query:
 		| OpenCampaignSessionQuery
 		| ReadLatestPublishedSessionRecordQuery
-		| SearchDraftTranscriptQuery,
+		| SearchDraftTranscriptQuery
+		| CorrectDraftTranscriptTextCommand
+		| MapDraftTranscriptSpeakerLabelsCommand,
 	materialType: CampaignRecordMaterial['materialType'],
 	decision: CampaignRecordAccessDeniedDecision
 ): Promise<void> {
@@ -1055,6 +1128,13 @@ function invalidTranscriptCorrectionResult(): CorrectDraftTranscriptTextResult {
 	};
 }
 
+function invalidSpeakerLabelMappingResult(): MapDraftTranscriptSpeakerLabelsResult {
+	return {
+		ok: false,
+		reason: 'invalid_speaker_label_mapping'
+	};
+}
+
 function draftTranscriptUnavailableResult(): SearchDraftTranscriptResult {
 	return {
 		ok: false,
@@ -1063,6 +1143,13 @@ function draftTranscriptUnavailableResult(): SearchDraftTranscriptResult {
 }
 
 function draftTranscriptCorrectionUnavailableResult(): CorrectDraftTranscriptTextResult {
+	return {
+		ok: false,
+		reason: 'draft_transcript_unavailable'
+	};
+}
+
+function draftTranscriptSpeakerLabelMappingUnavailableResult(): MapDraftTranscriptSpeakerLabelsResult {
 	return {
 		ok: false,
 		reason: 'draft_transcript_unavailable'
@@ -1130,6 +1217,97 @@ function normalizeCorrectedTranscriptSegmentTexts(
 	return correctedTexts;
 }
 
+interface NormalizedDraftTranscriptSpeakerLabelMapping {
+	currentLabel: DraftTranscriptSpeakerLabel;
+	mappedLabel: string;
+}
+
+function normalizeDraftTranscriptSpeakerLabelMappings(
+	mappings: MapDraftTranscriptSpeakerLabelsCommand['mappings']
+): NormalizedDraftTranscriptSpeakerLabelMapping[] | null {
+	if (!Array.isArray(mappings) || mappings.length === 0) {
+		return null;
+	}
+
+	const normalized: NormalizedDraftTranscriptSpeakerLabelMapping[] = [];
+	const currentLabels = new Set<string>();
+	for (const mapping of mappings) {
+		if (mapping === undefined || mapping === null) {
+			return null;
+		}
+
+		const currentLabel = normalizeDraftTranscriptSpeakerLabel(mapping.currentLabel);
+		if (currentLabel === null || typeof mapping.mappedLabel !== 'string') {
+			return null;
+		}
+
+		const mappedLabel = mapping.mappedLabel.trim();
+		if (mappedLabel.length === 0) {
+			return null;
+		}
+
+		const currentLabelKey = speakerLabelKey(currentLabel);
+		if (currentLabels.has(currentLabelKey)) {
+			return null;
+		}
+
+		currentLabels.add(currentLabelKey);
+		normalized.push({
+			currentLabel,
+			mappedLabel
+		});
+	}
+
+	return normalized;
+}
+
+function normalizeDraftTranscriptSpeakerLabel(
+	label: DraftTranscriptSpeakerLabel
+): DraftTranscriptSpeakerLabel | null {
+	if (label === undefined || label === null) {
+		return null;
+	}
+
+	if (label.kind !== 'named' && label.kind !== 'placeholder') {
+		return null;
+	}
+
+	if (typeof label.label !== 'string') {
+		return null;
+	}
+
+	const normalizedLabel = label.label.trim();
+	if (normalizedLabel.length === 0) {
+		return null;
+	}
+
+	return {
+		kind: label.kind,
+		label: normalizedLabel
+	};
+}
+
+function hasMappableSpeakerLabels(transcript: StructuredDraftTranscript): boolean {
+	return (
+		transcript.speakerLabelState === 'best_effort' &&
+		transcript.segments.some((segment) => segment.speakerLabel !== undefined)
+	);
+}
+
+function speakerLabelMappingsMatchTranscript(
+	transcript: StructuredDraftTranscript,
+	mappings: readonly NormalizedDraftTranscriptSpeakerLabelMapping[]
+): boolean {
+	const currentLabels = new Set(
+		transcript.segments
+			.map((segment) => segment.speakerLabel)
+			.filter((label): label is DraftTranscriptSpeakerLabel => label !== undefined)
+			.map((label) => speakerLabelKey(label))
+	);
+
+	return mappings.every((mapping) => currentLabels.has(speakerLabelKey(mapping.currentLabel)));
+}
+
 function correctedDraftTranscript(
 	current: StructuredDraftTranscript,
 	correctedTexts: readonly string[],
@@ -1146,6 +1324,52 @@ function correctedDraftTranscript(
 		updatedAt,
 		segments
 	};
+}
+
+function mappedDraftTranscriptSpeakerLabels(
+	current: StructuredDraftTranscript,
+	mappings: readonly NormalizedDraftTranscriptSpeakerLabelMapping[],
+	updatedAt: string
+): StructuredDraftTranscript {
+	const segments: DraftTranscriptSegment[] = current.segments.map((segment) => {
+		const currentLabel = segment.speakerLabel;
+		if (currentLabel === undefined) {
+			return { ...segment };
+		}
+
+		const mapping = mappings.find((candidate) =>
+			speakerLabelsEqual(candidate.currentLabel, currentLabel)
+		);
+
+		if (mapping === undefined) {
+			return { ...segment };
+		}
+
+		return {
+			...segment,
+			speakerLabel: {
+				kind: mapping.mappedLabel === currentLabel.label ? currentLabel.kind : 'named',
+				label: mapping.mappedLabel
+			}
+		};
+	});
+
+	return {
+		...current,
+		updatedAt,
+		segments
+	};
+}
+
+function speakerLabelsEqual(
+	left: DraftTranscriptSpeakerLabel,
+	right: DraftTranscriptSpeakerLabel
+): boolean {
+	return left.kind === right.kind && left.label === right.label;
+}
+
+function speakerLabelKey(label: DraftTranscriptSpeakerLabel): string {
+	return JSON.stringify([label.kind, label.label]);
 }
 
 function toDraftTranscriptSearchView(
@@ -1228,6 +1452,12 @@ function draftTranscriptCorrectionRepository(
 	spi: CampaignRecordSpi
 ): DraftTranscriptCorrectionRepository {
 	return spi.draftTranscriptCorrections ?? emptyDraftTranscriptCorrectionRepository;
+}
+
+function draftTranscriptSpeakerLabelMappingRepository(
+	spi: CampaignRecordSpi
+): DraftTranscriptSpeakerLabelMappingRepository {
+	return spi.draftTranscriptSpeakerLabels ?? emptyDraftTranscriptSpeakerLabelMappingRepository;
 }
 
 function sessionProcessingRetry(spi: CampaignRecordSpi): SessionProcessingRetryPort {

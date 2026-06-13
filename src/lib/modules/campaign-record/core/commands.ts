@@ -1,5 +1,6 @@
 import type {
 	CampaignRecordUploadActor,
+	DraftTranscriptSpeakerLabel,
 	DraftTranscriptSegment,
 	StructuredDraftCampaignLog,
 	StructuredDraftTranscript,
@@ -88,6 +89,18 @@ export interface CorrectDraftTranscriptTextCommand {
 	correctedSegments: readonly CorrectedDraftTranscriptSegmentText[];
 }
 
+export interface DraftTranscriptSpeakerLabelMapping {
+	currentLabel: DraftTranscriptSpeakerLabel;
+	mappedLabel: string;
+}
+
+export interface MapDraftTranscriptSpeakerLabelsCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	mappings: readonly DraftTranscriptSpeakerLabelMapping[];
+}
+
 export interface StoreDraftCampaignLogCommand {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
@@ -104,4 +117,5 @@ export type CampaignRecordCommand =
 	| RetryFailedProcessingStepCommand
 	| StoreDraftTranscriptCommand
 	| CorrectDraftTranscriptTextCommand
+	| MapDraftTranscriptSpeakerLabelsCommand
 	| StoreDraftCampaignLogCommand;

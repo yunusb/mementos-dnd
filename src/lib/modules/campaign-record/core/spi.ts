@@ -132,6 +132,15 @@ export interface DraftTranscriptCorrectionRepository {
 	saveCorrectedDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void>;
 }
 
+export type DraftTranscriptSpeakerLabelMappingRecord = DraftTranscriptCorrectionRecord;
+
+export interface DraftTranscriptSpeakerLabelMappingRepository {
+	getCurrentDraftTranscript(
+		lookup: SessionMaterialsLookup
+	): Promise<DraftTranscriptSpeakerLabelMappingRecord>;
+	saveMappedDraftTranscriptSpeakerLabels(write: DraftTranscriptMaterialWrite): Promise<void>;
+}
+
 export interface DraftTranscriptSearchLookup extends SessionMaterialsLookup {
 	term: string;
 }
@@ -423,6 +432,7 @@ export interface CampaignRecordSpi {
 	sessionProcessingRetry?: SessionProcessingRetryPort;
 	draftTranscripts?: DraftTranscriptMaterialWriter;
 	draftTranscriptCorrections?: DraftTranscriptCorrectionRepository;
+	draftTranscriptSpeakerLabels?: DraftTranscriptSpeakerLabelMappingRepository;
 	draftTranscriptSearch?: DraftTranscriptSearchReader;
 	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
 	vocabularyHints?: CampaignVocabularyHintRepository;
@@ -489,6 +499,12 @@ export const emptyDraftTranscriptCorrectionRepository: DraftTranscriptCorrection
 	getCurrentDraftTranscript: async () => ({ status: 'session_not_found' }),
 	saveCorrectedDraftTranscriptMaterial: async () => {}
 };
+
+export const emptyDraftTranscriptSpeakerLabelMappingRepository: DraftTranscriptSpeakerLabelMappingRepository =
+	{
+		getCurrentDraftTranscript: async () => ({ status: 'session_not_found' }),
+		saveMappedDraftTranscriptSpeakerLabels: async () => {}
+	};
 
 export const emptyDraftTranscriptSearchReader: DraftTranscriptSearchReader = {
 	searchDraftTranscript: async () => ({ status: 'session_not_found' })
@@ -564,6 +580,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	sessionProcessingRetry: unavailableSessionProcessingRetryPort,
 	draftTranscripts: noopDraftTranscriptMaterialWriter,
 	draftTranscriptCorrections: emptyDraftTranscriptCorrectionRepository,
+	draftTranscriptSpeakerLabels: emptyDraftTranscriptSpeakerLabelMappingRepository,
 	draftTranscriptSearch: emptyDraftTranscriptSearchReader,
 	draftCampaignLogs: noopDraftCampaignLogMaterialWriter,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,

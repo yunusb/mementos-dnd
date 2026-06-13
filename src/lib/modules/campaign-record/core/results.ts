@@ -212,6 +212,28 @@ export type CorrectDraftTranscriptTextResult =
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
+export interface MapDraftTranscriptSpeakerLabelsSuccessResult {
+	ok: true;
+	transcript: DraftTranscriptMaterialView['transcript'];
+}
+
+export interface MapDraftTranscriptSpeakerLabelsInvalidInputResult {
+	ok: false;
+	reason: 'invalid_speaker_label_mapping';
+}
+
+export interface MapDraftTranscriptSpeakerLabelsUnavailableResult {
+	ok: false;
+	reason: 'draft_transcript_unavailable';
+}
+
+export type MapDraftTranscriptSpeakerLabelsResult =
+	| MapDraftTranscriptSpeakerLabelsSuccessResult
+	| MapDraftTranscriptSpeakerLabelsInvalidInputResult
+	| MapDraftTranscriptSpeakerLabelsUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
 export interface StoreDraftCampaignLogSuccessResult {
 	ok: true;
 }
@@ -234,4 +256,5 @@ export type CampaignRecordResult =
 	| RetryFailedProcessingStepResult
 	| StoreDraftTranscriptResult
 	| CorrectDraftTranscriptTextResult
+	| MapDraftTranscriptSpeakerLabelsResult
 	| StoreDraftCampaignLogResult;
