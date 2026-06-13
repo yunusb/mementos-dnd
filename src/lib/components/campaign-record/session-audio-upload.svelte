@@ -374,6 +374,9 @@
 				<CheckCircle2 class="mt-0.5 size-4 text-emerald-700" aria-hidden="true" />
 				<AlertTitle>Upload accepted</AlertTitle>
 				<AlertDescription class="space-y-2 text-emerald-800">
+					<span class="block text-xs font-medium text-emerald-900">
+						Latest accepted upload attempt
+					</span>
 					<span>{message}</span>
 					<span class="block text-emerald-900">
 						{upload.rawAudio.fileName} · {formatBytes(upload.rawAudio.sizeBytes)}

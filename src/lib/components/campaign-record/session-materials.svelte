@@ -4,7 +4,13 @@
 
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
+	import {
+		Card,
+		CardContent,
+		CardDescription,
+		CardHeader,
+		CardTitle
+	} from '$lib/components/ui/card';
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
 	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
@@ -193,6 +199,18 @@
 
 		return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 	}
+
+	function materialDescription(material: RemoteCampaignSessionMaterial): string {
+		switch (material.materialType) {
+			case 'raw_audio':
+				return 'Retained private recording';
+			case 'published_session_record':
+				return 'Stable published version';
+			case 'draft_transcript':
+			case 'draft_campaign_log':
+				return '';
+		}
+	}
 </script>
 
 <section class="space-y-6" aria-labelledby="session-heading">
@@ -282,17 +300,20 @@
 	material: RemoteCampaignSessionMaterial;
 })}
 	<Card aria-labelledby={`material-${tone}`}>
-		<CardHeader class="flex flex-row items-center gap-2">
+		<CardHeader class="flex flex-row items-start gap-2">
 			<span
 				class={[
-					'inline-flex size-8 items-center justify-center rounded-md border',
+					'inline-flex size-8 shrink-0 items-center justify-center rounded-md border',
 					tone === 'official' && 'border-emerald-200 bg-emerald-50 text-emerald-700',
 					tone === 'audio' && 'border-sky-200 bg-sky-50 text-sky-700'
 				]}
 			>
 				<Icon class="size-4" aria-hidden="true" />
 			</span>
-			<CardTitle id={`material-${tone}`} role="heading" aria-level={2}>{title}</CardTitle>
+			<div class="min-w-0 space-y-1">
+				<CardTitle id={`material-${tone}`} role="heading" aria-level={2}>{title}</CardTitle>
+				<CardDescription class="text-xs">{materialDescription(material)}</CardDescription>
+			</div>
 		</CardHeader>
 
 		<CardContent>

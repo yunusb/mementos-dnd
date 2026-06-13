@@ -334,6 +334,11 @@ test.describe('US-008 member-facing retry UI', () => {
 		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
 		await expect(transcriptSection).toBeVisible();
 		await expect(transcriptSection.getByText('A draft transcript for the table.')).toBeVisible();
+		await expect(page.getByText('Latest accepted upload attempt')).toBeVisible();
+		await expect(page.getByText('us008-fail-campaign-log.webm')).toBeVisible();
+		await expect(page.getByText('Retained private recording')).toBeVisible();
+		await expect(page.getByText('session-001.webm')).toBeVisible();
+		await expect(page.getByText('Stable published version')).toBeVisible();
 		const hasNoHorizontalOverflow = await page.evaluate(
 			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 		);

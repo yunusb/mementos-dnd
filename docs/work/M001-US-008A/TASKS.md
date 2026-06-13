@@ -27,7 +27,9 @@
 - `US008A-T002` implementation and product-surface review passed on 2026-06-13.
 - `US008A-T003` completed on 2026-06-13.
 - `US008A-T003` implementation and product-surface review passed with routed follow-ups on 2026-06-13.
-- Recommended next step: start `US008A-T004`.
+- `US008A-T004` completed on 2026-06-13.
+- `US008A-T004` implementation and product-surface review passed on 2026-06-13.
+- Recommended next step: start `US008A-T005`.
 
 ## Task Overview
 
@@ -36,7 +38,7 @@
 | US008A-T001 | Audit implemented M001 product surfaces against design direction | Product-surface audit | Completed | DESIGN.md | Browser screenshots/checks and prioritized findings |
 | US008A-T002 | Align campaign workspace hierarchy and supporting context | svelte-5 | Completed | US008A-T001 | Component/browser validation for campaign desktop/mobile states |
 | US008A-T003 | Align session workspace document hierarchy and material density | svelte-5 | Completed | US008A-T001 | Component/browser validation for session desktop/mobile states |
-| US008A-T004 | Align state treatments, accessibility, and privacy-safe responsive behavior | svelte-5 | Planned | US008A-T002, US008A-T003 | Component/Playwright accessibility, denial, and no-overflow checks |
+| US008A-T004 | Align state treatments, accessibility, and privacy-safe responsive behavior | svelte-5 | Completed | US008A-T002, US008A-T003 | Component/Playwright accessibility, denial, and no-overflow checks |
 | US008A-T005 | Add US-008A acceptance, visual, security, and validation evidence | Validation and lifecycle evidence | Planned | US008A-T004 | Full browser, validation, review, and lifecycle evidence |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run validate:browser` for visual-surface changes and `npm run validate` before story completion.
@@ -292,7 +294,7 @@ Apply audit findings for the session workspace so the draft campaign log reads a
 
 ### US008A-T004 - Align State Treatments, Accessibility, And Privacy-Safe Responsive Behavior
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-008A
 **Acceptance Criteria Covered:** AC2, AC3, AC5
 **Primary Skill / Focus:** svelte-5
@@ -336,6 +338,38 @@ Unify state treatment across implemented M001 surfaces so empty, denied, loading
 
 **Risks / Assumptions:**
 - If a privacy leak is found in remote data rather than rendering, route back to the owning implementation area before treating it as visual-only work.
+
+**Implementation Result (2026-06-13):**
+- Added visible supporting-state labels that clarify provenance without exposing private storage/provider details:
+  - accepted upload alerts now identify the shown file as the `Latest accepted upload attempt`;
+  - raw-audio support cards identify retained material as `Retained private recording`;
+  - official record support cards identify published material as a `Stable published version`.
+- The failed campaign-log retry surface now distinguishes the current upload attempt, retained raw audio, and stable official record instead of visually implying one current successful material flow.
+- Added component coverage for retained/private and stable/published supporting-state labels.
+- Added Playwright coverage to the failed campaign-log retry path for the latest accepted upload attempt, retained raw audio, stable official version, mobile no-overflow, and non-member concealment coverage through the existing route suite.
+
+**Pragmatic Test-First Evidence (2026-06-13):**
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` failed because `Retained private recording` and `Stable published version` were not rendered.
+- Red: `npm run test:e2e -- src/routes/campaign-session.e2e.ts -g "an invited table member can retry failed campaign-log generation from the transcript"` failed because `Latest accepted upload attempt` was not rendered.
+- Green: the focused component command passed with 1 file and 3 tests after the supporting-state labels were added.
+- Green: the focused Playwright command passed with 1 test after the accepted-upload label was added.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` with 1 file and 3 tests.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts -g "an invited table member can retry failed campaign-log generation from the transcript"` with 1 test.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with no dependency violations across 156 modules and 123 dependencies.
+- Passed: `npm run validate:browser`, including 5 component files with 30 tests and 16 Playwright tests.
+- Not run: full `npm run validate`; US-008A task guidance reserves full `validate` for story completion in `US008A-T005`.
+
+**Implementation / Product-Surface Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside app-owned Campaign Record presentation components and route E2E assertions; no authorization, remote, persistence, provider, or core behavior changed.
+- Accessibility/state clarity improved through explicit visible text labels rather than color-only distinctions.
+- Denied and non-member privacy expectations remained covered by existing Playwright tests; no new private URLs, storage keys, provider details, prompts, transcript text, or campaign-log content are exposed to denied surfaces.
+- Audit finding `F2` is addressed for the failed campaign-log retry surface; final acceptance/product-surface evidence remains for `US008A-T005`.
+- No required dev server, preview server, or watch process remains running.
 
 ### US008A-T005 - Add US-008A Acceptance, Visual, Security, And Validation Evidence
 

@@ -22,6 +22,8 @@ describe('SessionMaterials retry UI', () => {
 		await expect.element(screen.getByText('Upload is the next step.')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Draft, not official')).toBeVisible();
 		await expect.element(screen.getByText('Official v2')).toBeVisible();
+		await expect.element(screen.getByText('Retained private recording')).toBeVisible();
+		await expect.element(screen.getByText('Stable published version')).toBeVisible();
 	});
 
 	it('submits a failed transcription retry from retained raw audio and refreshes the session', async () => {
