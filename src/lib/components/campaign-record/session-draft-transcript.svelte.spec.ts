@@ -115,7 +115,11 @@ describe('SessionDraftTranscript', () => {
 			.element(screen.getByText('Transcription failed. No draft transcript is available.'))
 			.toBeVisible();
 		await expect
-			.element(screen.getByText('Retry support is planned for a later recovery flow.'))
+			.element(
+				screen.getByText(
+					'Retry transcription from the processing status panel. Retained raw audio is available; no re-upload is needed.'
+				)
+			)
 			.toBeVisible();
 		await expect
 			.element(screen.getByText('A draft transcript for the table.'))

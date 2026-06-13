@@ -245,7 +245,7 @@ test.describe('US-005 member-facing processing status UI', () => {
 
 		const statusRegion = page.getByRole('region', { name: 'Processing status' });
 		await expect(statusRegion).toBeVisible();
-		await expect(statusRegion.getByText('Ready for Review')).toBeVisible();
+		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
 		await expect(statusRegion.getByText('Draft transcript and draft campaign log')).toBeVisible();
 
 		const statusBox = await statusRegion.boundingBox();
@@ -269,6 +269,96 @@ test.describe('US-005 member-facing processing status UI', () => {
 		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Processing status' })).not.toBeVisible();
 		await expect(page.getByText('Transcribing')).not.toBeVisible();
+	});
+});
+
+test.describe('US-008 member-facing retry UI', () => {
+	test('an invited table member can retry failed transcription without re-upload', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-retry-transcription');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await completeFakeUpload(page, 'us008-fail-transcription.webm');
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		const statusRegion = page.getByRole('region', { name: 'Processing status' });
+		await expect(statusRegion.getByText('Failed', { exact: true })).toBeVisible();
+		await expect(
+			statusRegion.getByText(
+				'Transcription failed. Retry will use the retained raw audio. No re-upload is needed.'
+			)
+		).toBeVisible();
+		await expect(statusRegion.getByRole('button', { name: 'Retry transcription' })).toBeVisible();
+
+		await statusRegion.getByRole('button', { name: 'Retry transcription' }).click();
+
+		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(
+			statusRegion.getByText('Retry finished. Draft materials are ready for review.')
+		).toBeVisible();
+		await expect(
+			statusRegion.getByRole('button', { name: 'Retry transcription' })
+		).not.toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Session audio upload' })).toBeVisible();
+		await expect(page.getByText('us008-fail-transcription.webm')).toBeVisible();
+	});
+
+	test('an invited table member can retry failed campaign-log generation from the transcript', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-retry-campaign-log');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await completeFakeUpload(page, 'us008-fail-campaign-log.webm');
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		const statusRegion = page.getByRole('region', { name: 'Processing status' });
+		await expect(statusRegion.getByText('Failed', { exact: true })).toBeVisible();
+		await expect(
+			statusRegion.getByText(
+				'Campaign Log Generation failed. Retry will use the existing draft transcript. Transcription will not rerun.'
+			)
+		).toBeVisible();
+		await expect(
+			statusRegion.getByRole('button', { name: 'Retry campaign-log generation' })
+		).toBeVisible();
+
+		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
+		await expect(transcriptSection).toBeVisible();
+		await expect(transcriptSection.getByText('A draft transcript for the table.')).toBeVisible();
+		const hasNoHorizontalOverflow = await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+		);
+		expect(hasNoHorizontalOverflow).toBe(true);
+
+		await statusRegion.getByRole('button', { name: 'Retry campaign-log generation' }).click();
+
+		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(
+			statusRegion.getByText('Retry finished. Draft materials are ready for review.')
+		).toBeVisible();
+		await expect(page.locator('[aria-labelledby="draft-campaign-log-heading"]')).toContainText(
+			'Draft, not official'
+		);
+	});
+
+	test('a non-member direct session link does not expose retry controls or processing detail', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-non-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
+		await expect(page.getByRole('button', { name: /Retry/ })).not.toBeVisible();
+		await expect(page.getByText('Retry will use')).not.toBeVisible();
+		await expect(page.getByText('No re-upload is needed')).not.toBeVisible();
+		await expect(page.getByText('Transcription will not rerun')).not.toBeVisible();
 	});
 });
 

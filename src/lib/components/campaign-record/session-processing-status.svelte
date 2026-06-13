@@ -1,13 +1,36 @@
 <script lang="ts">
-	import { AlertTriangle, CheckCircle2, Clock3, FileClock, LoaderCircle } from '@lucide/svelte';
+	import {
+		AlertTriangle,
+		CheckCircle2,
+		Clock3,
+		FileClock,
+		LoaderCircle,
+		RotateCcw
+	} from '@lucide/svelte';
 
 	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
 	import type { RemoteCampaignSessionProcessingStatus } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+
+	type ProcessingFailedStep = NonNullable<RemoteCampaignSessionProcessingStatus['failedStep']>;
+	type RetryUiState = 'idle' | 'submitting' | 'active';
+	type RetryFeedbackTone = 'status' | 'success' | 'error';
+
+	interface RetryFeedback {
+		tone: RetryFeedbackTone;
+		message: string;
+	}
 
 	interface Props {
 		status: RemoteCampaignSessionProcessingStatus | null;
 		variant?: 'panel' | 'compact';
 		headingLevel?: 2 | 3 | 4;
+		onRetry?: (failedStep: ProcessingFailedStep) => void | Promise<void>;
+		retryState?: RetryUiState;
+		retryStep?: ProcessingFailedStep | null;
+		retryFeedback?: RetryFeedback | null;
+		retryUnavailable?: boolean;
+		retryUnavailableMessage?: string | null;
 	}
 
 	type StatusTone = 'idle' | 'transcribing' | 'generating' | 'ready' | 'failed';
@@ -20,15 +43,51 @@
 		tone: StatusTone;
 	}
 
-	let { status, variant = 'panel', headingLevel = 2 }: Props = $props();
+	let {
+		status,
+		variant = 'panel',
+		headingLevel = 2,
+		onRetry = undefined,
+		retryState = 'idle',
+		retryStep = null,
+		retryFeedback = null,
+		retryUnavailable = false,
+		retryUnavailableMessage = null
+	}: Props = $props();
 
-	const descriptor = $derived(describeStatus(status));
+	const failedStepForAction = $derived(
+		status?.status === 'failed' && status.failedStep !== undefined ? status.failedStep : null
+	);
+	const activeRetryStep = $derived(retryStep ?? failedStepForAction);
+	const descriptor = $derived(describeStatus(status, retryState, activeRetryStep));
 	const updatedText = $derived(status === null ? null : formatUpdatedAt(status.updatedAt));
 	const headingTag = $derived(`h${headingLevel}`);
+	const canShowRetryAction = $derived(
+		variant === 'panel' &&
+			failedStepForAction !== null &&
+			onRetry !== undefined &&
+			retryState !== 'active' &&
+			!retryUnavailable
+	);
+	const retryMessage = $derived(
+		retryState === 'submitting'
+			? retryFeedbackMessage('status', 'Retry starting.')
+			: retryState === 'active'
+				? null
+				: retryUnavailable && retryUnavailableMessage !== null
+					? retryFeedbackMessage('error', retryUnavailableMessage)
+					: retryFeedback
+	);
 
 	function describeStatus(
-		processingStatus: RemoteCampaignSessionProcessingStatus | null
+		processingStatus: RemoteCampaignSessionProcessingStatus | null,
+		currentRetryState: RetryUiState,
+		currentRetryStep: ProcessingFailedStep | null
 	): StatusDescriptor {
+		if (currentRetryState === 'active' && currentRetryStep !== null) {
+			return retryActiveDescriptor(currentRetryStep);
+		}
+
 		if (processingStatus === null) {
 			return {
 				label: 'No processing yet',
@@ -67,16 +126,70 @@
 				};
 			case 'failed': {
 				const failedStep = processingStatus.failedStepLabel ?? 'Processing';
+				const retryCopy = retryRecoveryCopy(processingStatus.failedStep);
 
 				return {
 					label: processingStatus.label,
 					compactLabel: `${processingStatus.label}: ${failedStep}`,
-					description: `${failedStep} failed. Retry support is planned for a later recovery flow.`,
+					description:
+						retryCopy === null
+							? `${failedStep} failed. Retry is available from the failed processing step.`
+							: `${failedStep} failed. ${retryCopy}`,
 					nextAction: 'Provider details stay hidden from this table-facing view.',
 					tone: 'failed'
 				};
 			}
 		}
+	}
+
+	function retryActiveDescriptor(failedStep: ProcessingFailedStep): StatusDescriptor {
+		switch (failedStep) {
+			case 'transcription':
+				return {
+					label: 'Transcribing',
+					compactLabel: 'Transcribing',
+					description: 'Retry started from transcription. Retained raw audio is being reused.',
+					nextAction: 'No re-upload is needed. You can leave and return later.',
+					tone: 'transcribing'
+				};
+			case 'campaign_log_generation':
+				return {
+					label: 'Generating Campaign Log',
+					compactLabel: 'Generating Campaign Log',
+					description:
+						'Retry started from campaign-log generation. The draft transcript is being reused.',
+					nextAction: 'Successful transcription will not rerun. You can leave and return later.',
+					tone: 'generating'
+				};
+		}
+	}
+
+	function retryRecoveryCopy(failedStep: ProcessingFailedStep | undefined): string | null {
+		switch (failedStep) {
+			case 'transcription':
+				return 'Retry will use the retained raw audio. No re-upload is needed.';
+			case 'campaign_log_generation':
+				return 'Retry will use the existing draft transcript. Transcription will not rerun.';
+			default:
+				return null;
+		}
+	}
+
+	function retryActionLabel(failedStep: ProcessingFailedStep): string {
+		switch (failedStep) {
+			case 'transcription':
+				return 'Retry transcription';
+			case 'campaign_log_generation':
+				return 'Retry campaign-log generation';
+		}
+	}
+
+	function requestRetry(failedStep: ProcessingFailedStep) {
+		if (retryState === 'submitting' || retryState === 'active') {
+			return;
+		}
+
+		void onRetry?.(failedStep);
 	}
 
 	function formatUpdatedAt(value: string): string {
@@ -141,6 +254,21 @@
 				return 'border-red-200 bg-red-50 text-red-800';
 		}
 	}
+
+	function retryMessageClass(tone: RetryFeedbackTone): string {
+		switch (tone) {
+			case 'status':
+				return 'border-sky-200 bg-sky-50 text-sky-900';
+			case 'success':
+				return 'border-emerald-200 bg-emerald-50 text-emerald-900';
+			case 'error':
+				return 'border-red-200 bg-red-50 text-red-900';
+		}
+	}
+
+	function retryFeedbackMessage(tone: RetryFeedbackTone, message: string): RetryFeedback {
+		return { tone, message };
+	}
 </script>
 
 {#if variant === 'compact'}
@@ -185,6 +313,35 @@
 			</div>
 			<p class="text-sm leading-6 text-foreground">{descriptor.description}</p>
 			<p class="text-sm leading-6 text-muted-foreground">{descriptor.nextAction}</p>
+			{#if retryMessage !== null}
+				<p
+					role={retryMessage.tone === 'error' ? 'alert' : 'status'}
+					class={[
+						'rounded-md border px-3 py-2 text-sm leading-6',
+						retryMessageClass(retryMessage.tone)
+					]}
+				>
+					{retryMessage.message}
+				</p>
+			{/if}
+			{#if canShowRetryAction && failedStepForAction !== null}
+				<div class="flex flex-wrap items-center gap-2 pt-1">
+					<Button
+						type="button"
+						variant={retryState === 'submitting' ? 'secondary' : 'default'}
+						disabled={retryState === 'submitting'}
+						onclick={() => requestRetry(failedStepForAction)}
+					>
+						{#if retryState === 'submitting'}
+							<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+							<span>Retry starting</span>
+						{:else}
+							<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+							<span>{retryActionLabel(failedStepForAction)}</span>
+						{/if}
+					</Button>
+				</div>
+			{/if}
 		</div>
 	</section>
 {/if}

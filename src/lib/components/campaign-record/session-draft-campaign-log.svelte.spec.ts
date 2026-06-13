@@ -125,7 +125,11 @@ describe('SessionDraftCampaignLog', () => {
 			)
 			.toBeVisible();
 		await expect
-			.element(screen.getByText('Retry support is planned for a later recovery flow.'))
+			.element(
+				screen.getByText(
+					'Retry campaign-log generation from the processing status panel. The existing draft transcript remains available below.'
+				)
+			)
 			.toBeVisible();
 		await expect.element(screen.getByText('provider')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Return to the chapel')).not.toBeInTheDocument();

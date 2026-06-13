@@ -28,7 +28,9 @@
 - `US008-T003` implementation review passed on 2026-06-13.
 - `US008-T004` completed on 2026-06-13.
 - `US008-T004` implementation review passed on 2026-06-13.
-- Recommended next step: start `US008-T005`.
+- `US008-T005` completed on 2026-06-13.
+- `US008-T005` implementation and product-surface review passed on 2026-06-13.
+- Recommended next step: start `US008-T006`.
 
 ## Task Overview
 
@@ -38,7 +40,7 @@
 | US008-T002 | Add Campaign Record member retry command contracts | tdd | Completed | US008-T001 | Campaign Record core access and orchestration tests |
 | US008-T003 | Wire fake/local retry processing outcomes | Backend integration focus | Completed | US008-T001, US008-T002 | Server wiring and fake/local integration tests |
 | US008-T004 | Expose retry through SvelteKit remote command | sveltekit | Completed | US008-T002, US008-T003 | Remote-driver and access-control integration tests |
-| US008-T005 | Build member-facing retry UI | svelte-5 | Planned | US008-T004, DESIGN.md | Component and browser validation |
+| US008-T005 | Build member-facing retry UI | svelte-5 | Completed | US008-T004, DESIGN.md | Component and browser validation |
 | US008-T006 | Add US-008 acceptance, security, and validation evidence | Validation and security evidence | Planned | US008-T005 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -409,7 +411,7 @@ Expose the Campaign Record retry command to the member-facing app through a Svel
 
 ### US008-T005 - Build Member-Facing Retry UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-008
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4
 **Primary Skill / Focus:** svelte-5
@@ -459,6 +461,41 @@ Render retry controls and retry-aware failed/active states in the session worksp
 
 **Risks / Assumptions:**
 - The UI can refresh session state after retry through existing route/remote-function patterns without introducing a live progress channel.
+
+**Implementation Result (2026-06-13):**
+- Extended the session processing status panel with step-specific retry copy, retry buttons, pending submission state, active retry context, repeated-failure feedback, unavailable retry feedback, and UI-safe success/error messages.
+- Wired the session workspace to call the `retryFailedProcessingStep` SvelteKit remote command and refresh the `openCampaignSession` remote query after accepted retry commands.
+- Updated failed draft transcript and failed draft campaign-log copy to point members back to the processing status retry action instead of describing retry as future work.
+- Preserved transcript visibility after campaign-log failure and kept retry controls near the processing status summary.
+- Added fake/local browser-validation support where uploaded filenames containing `fail-transcription` or `fail-campaign-log` produce deterministic initial fake processing failures; default fake/local processing success remains unchanged.
+- Added dedicated fake/local campaign members for retry browser scenarios so the accepted-upload guardrail tests do not interfere with retry validation.
+
+**Pragmatic Test-First Evidence (2026-06-13):**
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-processing-status.svelte.spec.ts src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts` failed with 9 expected failures because the old UI still used planned-retry copy and had no retry action, pending state, active retry context, or repeated-failure feedback.
+- Green: the same focused component command passed with 3 files and 23 tests after adding retry-aware status, transcript, and campaign-log copy.
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` failed with 2 expected failures because the session workspace had no retry command dispatch.
+- Green: the same workspace component command passed with 1 file and 2 tests after adding injectable retry command wiring and session refresh behavior.
+- Refactor/selector tightening: Playwright initially reached the intended states but failed on strict text matches for `Failed` and `Ready for Review`; exact-label selectors restored a stable browser suite.
+
+**Validation Evidence (2026-06-13):**
+- Passed: focused component command for processing status, draft campaign log, draft transcript, and session materials with 4 files and 25 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us008-retry-processing-wiring.integration.spec.ts` with 1 file and 3 tests.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts` with 1 file and 10 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with no dependency violations across 155 modules and 122 dependencies.
+- Passed: no-real-provider scan across touched Session Processing, Campaign Record server/remote/UI, and browser-test paths returned no matches for real provider calls or provider SDK names.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 16 Playwright tests, including US-008 retry transcription success, retry campaign-log success with mobile no-horizontal-overflow check, and non-member retry concealment.
+- Passed: `npm run validate`, including typecheck, lint, boundaries, unit coverage, all integration tests, and build. Coverage summary: 88.42% statements, 79.03% branches, 86.8% functions, 88.37% lines; integration summary: 16 files and 86 tests passed.
+- Passed: `npm run validate:browser`, including all component-browser tests with 4 files and 25 tests plus all Playwright tests with 16 tests.
+
+**Implementation Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside member-facing Campaign Record UI, the session route refresh seam, fake/local browser-validation controls, and focused component/Playwright tests.
+- UI copy follows the US-008 first-screen contract: failed transcription names retained raw audio and no re-upload; failed campaign-log generation names existing transcript reuse and no transcription rerun; provider internals remain hidden.
+- Non-member browser paths continue to conceal processing status, retry controls, raw audio, transcript, campaign-log, and retry details.
+- Product-surface validation covers desktop retry success, mobile campaign-log failure/retry with no horizontal overflow, pending/active/repeated-failure component states, compact failed-step cues, and supporting transcript visibility after campaign-log failure.
+- No cancellation, retry-attempt history, provider selection, transcript editing, campaign-log editing, publication, real provider calls, or queue/provider changes were introduced.
 
 ### US008-T006 - Add US-008 Acceptance, Security, And Validation Evidence
 

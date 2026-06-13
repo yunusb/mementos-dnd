@@ -180,10 +180,13 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 			campaignId: campaignId(String(request.upload.campaignId)),
 			sessionId: campaignSessionId(String(request.upload.sessionId))
 		};
+		const initialFailureStep =
+			this.controls.initialFailureStep ??
+			initialFailureStepFromFileName(request.upload.rawAudio.fileName);
 
 		await this.sessionProcessing.startProcessingJob(jobReference);
 
-		if (this.controls.initialFailureStep === 'transcription') {
+		if (initialFailureStep === 'transcription') {
 			await this.sessionProcessing.recordProcessingStepFailure({
 				...jobReference,
 				failedStep: 'transcription',
@@ -218,7 +221,7 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 		await this.storeDraftTranscriptOutcome(request, transcriptionResult.transcript);
 		await this.sessionProcessing.markCampaignLogGenerationStarted(jobReference);
 
-		if (this.controls.initialFailureStep === 'campaign_log_generation') {
+		if (initialFailureStep === 'campaign_log_generation') {
 			await this.sessionProcessing.recordProcessingStepFailure({
 				...jobReference,
 				failedStep: 'campaign_log_generation',
@@ -613,6 +616,20 @@ function sessionKey(lookup: { campaignId: string; sessionId: string }): string {
 
 function retryAttemptId(jobReference: ProcessingJobReference, step: ProcessingStep) {
 	return processingAttemptId(`processing-attempt-retry-${String(jobReference.jobId)}-${step}`);
+}
+
+function initialFailureStepFromFileName(fileName: string): ProcessingStep | undefined {
+	const normalized = fileName.toLowerCase();
+
+	if (normalized.includes('fail-transcription')) {
+		return 'transcription';
+	}
+
+	if (normalized.includes('fail-campaign-log')) {
+		return 'campaign_log_generation';
+	}
+
+	return undefined;
 }
 
 function defaultTranscriptSegments(): readonly DraftTranscriptSegment[] {

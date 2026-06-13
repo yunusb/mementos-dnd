@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
 import type { RemoteCampaignSessionProcessingStatus } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
@@ -40,7 +40,7 @@ describe('SessionProcessingStatus', () => {
 				failedStepLabel: 'Transcription'
 			}),
 			'Failed',
-			'Transcription failed. Retry support is planned for a later recovery flow.'
+			'Transcription failed. Retry will use the retained raw audio. No re-upload is needed.'
 		],
 		[
 			status({
@@ -50,7 +50,7 @@ describe('SessionProcessingStatus', () => {
 				failedStepLabel: 'Campaign Log Generation'
 			}),
 			'Failed',
-			'Campaign Log Generation failed. Retry support is planned for a later recovery flow.'
+			'Campaign Log Generation failed. Retry will use the existing draft transcript. Transcription will not rerun.'
 		]
 	])('renders the %s panel state', async (processingStatus, label, description) => {
 		expect.hasAssertions();
@@ -76,6 +76,139 @@ describe('SessionProcessingStatus', () => {
 		});
 
 		await expect.element(screen.getByText('Failed: Campaign Log Generation')).toBeVisible();
+	});
+
+	it('renders a step-specific retry action for failed transcription', async () => {
+		expect.hasAssertions();
+		const onRetry = vi.fn();
+
+		const screen = await render(SessionProcessingStatus, {
+			status: status({
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'transcription',
+				failedStepLabel: 'Transcription'
+			}),
+			onRetry
+		});
+
+		await expect
+			.element(
+				screen.getByText(
+					'Transcription failed. Retry will use the retained raw audio. No re-upload is needed.'
+				)
+			)
+			.toBeVisible();
+		const retryButton = screen.getByRole('button', { name: 'Retry transcription' });
+		await expect.element(retryButton).toBeVisible();
+
+		await retryButton.click();
+
+		expect(onRetry).toHaveBeenCalledOnce();
+		expect(onRetry).toHaveBeenCalledWith('transcription');
+	});
+
+	it('renders a step-specific retry action for failed campaign-log generation', async () => {
+		expect.hasAssertions();
+		const onRetry = vi.fn();
+
+		const screen = await render(SessionProcessingStatus, {
+			status: status({
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'campaign_log_generation',
+				failedStepLabel: 'Campaign Log Generation'
+			}),
+			onRetry
+		});
+
+		await expect
+			.element(
+				screen.getByText(
+					'Campaign Log Generation failed. Retry will use the existing draft transcript. Transcription will not rerun.'
+				)
+			)
+			.toBeVisible();
+		const retryButton = screen.getByRole('button', { name: 'Retry campaign-log generation' });
+		await expect.element(retryButton).toBeVisible();
+
+		await retryButton.click();
+
+		expect(onRetry).toHaveBeenCalledOnce();
+		expect(onRetry).toHaveBeenCalledWith('campaign_log_generation');
+	});
+
+	it('replaces the retry action with a disabled pending state while retry starts', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionProcessingStatus, {
+			status: status({
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'transcription',
+				failedStepLabel: 'Transcription'
+			}),
+			onRetry: vi.fn(),
+			retryState: 'submitting'
+		});
+
+		const retryButton = screen.getByRole('button', { name: 'Retry starting' });
+		await expect.element(retryButton).toBeVisible();
+		await expect.element(retryButton).toBeDisabled();
+		await expect.element(screen.getByText('Retry starting.')).toBeVisible();
+	});
+
+	it('renders active retry context without another retry action', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionProcessingStatus, {
+			status: status({
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'campaign_log_generation',
+				failedStepLabel: 'Campaign Log Generation'
+			}),
+			onRetry: vi.fn(),
+			retryState: 'active',
+			retryStep: 'campaign_log_generation'
+		});
+
+		await expect.element(screen.getByText(/^Generating Campaign Log$/)).toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'Retry started from campaign-log generation. The draft transcript is being reused.'
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Retry campaign-log generation' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('keeps retry available after a repeated failure message', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionProcessingStatus, {
+			status: status({
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'campaign_log_generation',
+				failedStepLabel: 'Campaign Log Generation'
+			}),
+			onRetry: vi.fn(),
+			retryFeedback: {
+				tone: 'error',
+				message: 'The last retry did not complete. Retry is still available.'
+			}
+		});
+
+		await expect
+			.element(screen.getByText('The last retry did not complete. Retry is still available.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Retry campaign-log generation' }))
+			.toBeVisible();
 	});
 });
 

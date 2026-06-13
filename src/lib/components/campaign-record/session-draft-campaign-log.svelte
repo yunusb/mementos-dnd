@@ -85,7 +85,8 @@
 			return {
 				badge: 'Unavailable',
 				description: 'Campaign-log generation failed. No draft campaign log is available.',
-				detail: 'Retry support is planned for a later recovery flow.',
+				detail:
+					'Retry campaign-log generation from the processing status panel. The existing draft transcript remains available below.',
 				tone: 'failed'
 			};
 		}

@@ -13,12 +13,45 @@
 		RemoteCampaignSessionMaterial,
 		RemoteCampaignSessionView
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import { retryFailedProcessingStep } from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.remote';
+	import type {
+		ProcessingRetryRemoteNotRetryable,
+		RetryFailedProcessingStepRemoteResult
+	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
+
+	type ProcessingFailedStep = NonNullable<
+		NonNullable<RemoteCampaignSessionView['processingStatus']>['failedStep']
+	>;
+	type RetryUiState = 'idle' | 'submitting' | 'active';
+
+	interface RetryFeedback {
+		tone: 'status' | 'success' | 'error';
+		message: string;
+	}
+
+	type RetryProcessingStep = (input: {
+		campaignId: string;
+		sessionId: string;
+		failedStep: ProcessingFailedStep;
+	}) => Promise<RetryFailedProcessingStepRemoteResult>;
 
 	interface Props {
 		session: RemoteCampaignSessionView;
+		retryProcessingStep?: RetryProcessingStep;
+		onSessionRefresh?: () => void | Promise<void>;
 	}
 
-	let { session }: Props = $props();
+	let {
+		session,
+		retryProcessingStep = retryFailedProcessingStep,
+		onSessionRefresh = undefined
+	}: Props = $props();
+
+	let retryState: RetryUiState = $state('idle');
+	let retryStep: ProcessingFailedStep | null = $state(null);
+	let retryFeedback: RetryFeedback | null = $state(null);
+	let retryUnavailableStep: ProcessingFailedStep | null = $state(null);
+	let currentSessionKey = $state('');
 
 	const materials = $derived({
 		rawAudio: session.materials.find((material) => material.materialType === 'raw_audio'),
@@ -30,6 +63,120 @@
 			(material) => material.materialType === 'published_session_record'
 		)
 	});
+	const sessionKey = $derived(`${session.campaignId}:${session.sessionId}`);
+
+	$effect(() => {
+		if (currentSessionKey === sessionKey) {
+			return;
+		}
+
+		currentSessionKey = sessionKey;
+		retryState = 'idle';
+		retryStep = null;
+		retryFeedback = null;
+		retryUnavailableStep = null;
+	});
+
+	$effect(() => {
+		if (retryState !== 'active' || retryStep === null) {
+			return;
+		}
+
+		const currentStatus = session.processingStatus?.status;
+		if (currentStatus === 'ready_for_review') {
+			retryState = 'idle';
+			retryStep = null;
+			retryFeedback = {
+				tone: 'success',
+				message: 'Retry finished. Draft materials are ready for review.'
+			};
+			return;
+		}
+
+		if (retryStep === 'transcription' && currentStatus === 'generating_campaign_log') {
+			retryState = 'idle';
+			retryStep = null;
+			retryFeedback = {
+				tone: 'status',
+				message: 'Transcription retry finished. Campaign-log generation is continuing.'
+			};
+		}
+	});
+
+	async function retryFailedStep(failedStep: ProcessingFailedStep) {
+		if (retryState === 'submitting' || retryState === 'active') {
+			return;
+		}
+
+		retryState = 'submitting';
+		retryStep = failedStep;
+		retryFeedback = null;
+		retryUnavailableStep = null;
+
+		const result = await retryProcessingStep({
+			campaignId: session.campaignId,
+			sessionId: session.sessionId,
+			failedStep
+		});
+
+		if (!result.ok) {
+			retryState = 'idle';
+			retryFeedback = {
+				tone: 'error',
+				message: retryFailureMessage(result)
+			};
+			if (result.code === 'NOT_RETRYABLE') {
+				retryUnavailableStep = failedStep;
+			}
+			return;
+		}
+
+		retryState = 'active';
+		retryFeedback = {
+			tone: 'status',
+			message: retryStartedMessage(result.retriedStep)
+		};
+
+		await onSessionRefresh?.();
+	}
+
+	function retryStartedMessage(failedStep: ProcessingFailedStep): string {
+		switch (failedStep) {
+			case 'transcription':
+				return 'Retry started from transcription. Retained raw audio is being reused.';
+			case 'campaign_log_generation':
+				return 'Retry started from campaign-log generation. The draft transcript is being reused.';
+		}
+	}
+
+	function retryFailureMessage(
+		result: Exclude<RetryFailedProcessingStepRemoteResult, { ok: true }>
+	): string {
+		switch (result.code) {
+			case 'ACCESS_DENIED':
+				return 'Retry is only available to campaign members.';
+			case 'INVALID_INPUT':
+				return 'Retry could not start from this processing state.';
+			case 'SESSION_NOT_FOUND':
+				return 'This session is no longer available.';
+			case 'NOT_RETRYABLE':
+				return notRetryableMessage(result);
+		}
+	}
+
+	function notRetryableMessage(result: ProcessingRetryRemoteNotRetryable): string {
+		switch (result.notRetryableReason) {
+			case 'missing_retained_raw_audio':
+				return 'Retry cannot start because the retained raw audio is no longer available.';
+			case 'missing_draft_transcript':
+				return 'Retry cannot start because the draft transcript needed for campaign-log generation is not available.';
+			case 'processing_status_not_failed':
+			case 'failed_step_mismatch':
+				return 'Retry is not available from the current processing state.';
+			case 'session_processing_rejected':
+				return 'Retry could not start. The failed step remains visible if retry becomes available again.';
+		}
+	}
 
 	function formatDuration(seconds: number | undefined): string {
 		if (seconds === undefined) {
@@ -63,7 +210,17 @@
 		</Button>
 	</div>
 
-	<SessionProcessingStatus status={session.processingStatus} />
+	<SessionProcessingStatus
+		status={session.processingStatus}
+		onRetry={retryFailedStep}
+		{retryState}
+		{retryStep}
+		{retryFeedback}
+		retryUnavailable={retryUnavailableStep !== null &&
+			session.processingStatus?.status === 'failed' &&
+			session.processingStatus.failedStep === retryUnavailableStep}
+		retryUnavailableMessage={retryFeedback?.tone === 'error' ? retryFeedback.message : null}
+	/>
 
 	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)]">
 		<div class="space-y-4">

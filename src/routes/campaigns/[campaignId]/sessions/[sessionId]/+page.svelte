@@ -35,7 +35,7 @@
 	{:else if sessionQuery.ready}
 		{@const result = sessionQuery.current}
 		{#if result.ok}
-			<SessionMaterials session={result.session} />
+			<SessionMaterials session={result.session} onSessionRefresh={() => sessionQuery.refresh()} />
 		{:else}
 			<SessionUnavailableState campaignId={data.campaignId} />
 		{/if}

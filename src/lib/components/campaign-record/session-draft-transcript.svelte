@@ -66,7 +66,8 @@
 			return {
 				badge: 'Unavailable',
 				description: 'Transcription failed. No draft transcript is available.',
-				detail: 'Retry support is planned for a later recovery flow.',
+				detail:
+					'Retry transcription from the processing status panel. Retained raw audio is available; no re-upload is needed.',
 				tone: 'failed'
 			};
 		}
