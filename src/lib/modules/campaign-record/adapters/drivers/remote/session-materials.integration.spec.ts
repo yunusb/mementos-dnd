@@ -562,6 +562,9 @@ function createSearchOnlyCampaignRecordServiceApi(
 		storeDraftTranscript: async () => {
 			throw new Error('Not implemented for transcript search remote tests');
 		},
+		correctDraftTranscriptText: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
 		storeDraftCampaignLog: async () => {
 			throw new Error('Not implemented for transcript search remote tests');
 		}

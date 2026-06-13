@@ -19,13 +19,14 @@
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
 - Verdict: pass.
-- Recommended next step: implement `US010-T001`.
+- `US010-T001` completed on 2026-06-14.
+- Recommended next step: implement `US010-T002`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US010-T001 | Define Campaign Record transcript correction contracts | tdd | Planned | US-006, US-009, DESIGN.md | Campaign Record core tests |
+| US010-T001 | Define Campaign Record transcript correction contracts | tdd | Completed | US-006, US-009, DESIGN.md | Campaign Record core tests |
 | US010-T002 | Persist corrected draft transcript text | Database implementation focus | Planned | US010-T001 | Drizzle/fake repository integration tests |
 | US010-T003 | Expose transcript correction through SvelteKit remote command | sveltekit | Planned | US010-T001, US010-T002 | Remote-driver and access-control integration tests |
 | US010-T004 | Build member-facing transcript correction UI | svelte-5 | Planned | US010-T003, DESIGN.md | Component and browser validation |
@@ -74,7 +75,7 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 
 ### US010-T001 - Define Campaign Record Transcript Correction Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-010
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -133,6 +134,40 @@ Add framework-free Campaign Record command contracts for saving corrected draft 
 
 **Risks / Assumptions:**
 - Current-draft transcript correction is sufficient for US-010. If stale-save protection is required for transcript correction, pause implementation and route to product/architecture direction instead of silently inventing a conflict model.
+
+**Implementation Result (2026-06-14):**
+- Added a framework-free `correctDraftTranscriptText` Campaign Record service command with core-owned command, result, and SPI contracts.
+- Added a correction-specific `DraftTranscriptCorrectionRepository` SPI that loads the current structured draft transcript and saves the corrected current draft transcript without importing persistence, SvelteKit, provider SDKs, UI code, or server-only wiring into core.
+- The command accepts corrected segment text only, trims and rejects blank text, and returns a typed `invalid_transcript_correction` result before private transcript lookup for invalid submitted text.
+- Authorized correction uses `draft_transcript` material access before loading current transcript content.
+- Successful correction preserves segment order, offsets, speaker labels, speaker-label state, language, source raw-audio reference, and material context while updating synthesized transcript content and `updatedAt`.
+- Missing session and missing draft transcript map to UI-safe `not_found` and `draft_transcript_unavailable` results.
+- Denied correction returns the existing concealed access-denied result without loading or saving private transcript content or echoing corrected text.
+- Updated two existing remote integration test doubles with throwing `correctDraftTranscriptText` stubs to satisfy the expanded `CampaignRecordServiceApi`; no remote correction behavior was implemented in this task.
+
+**TDD Evidence (2026-06-14):**
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/transcript-correction.service.spec.ts` failed with 6 failing tests because `service.correctDraftTranscriptText` did not exist.
+- Green: the same focused command passed with 1 file and 6 tests after adding the Campaign Record correction command contracts, result types, correction repository SPI, service orchestration, and default empty correction repository.
+- Refactor/cleanup: `npm run check` initially failed because two existing remote integration fake `CampaignRecordServiceApi` objects lacked the new method. Adding throwing test-double stubs restored typecheck. Prettier formatted the new focused spec.
+
+**Validation Evidence (2026-06-14):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/transcript-correction.service.spec.ts` with 1 file and 6 tests.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core` with 8 files and 71 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint` after formatting touched files.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:coverage` with 14 unit test files and 107 tests; all-files coverage 88.82% statements, 79.29% branches, 86.61% functions, 88.76% lines.
+- Passed: `npm run test:integration` with 17 files and 101 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Build in final validation passed with the Cloudflare adapter.
+
+**Implementation Review (2026-06-14):**
+- Verdict: pass.
+- Scope stayed inside Campaign Record framework-free command/result/SPI/service contracts plus focused core tests for `US010-T001`.
+- The only non-core code changes are throwing `correctDraftTranscriptText` stubs in existing remote integration test doubles, required by the expanded `CampaignRecordServiceApi` shape.
+- Core remains free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, and browser code.
+- Denied, invalid, not-found, and unavailable outcomes avoid transcript text, corrected text, speaker labels, raw-audio details, provider payloads, prompts, and private URLs.
+- Persistence adapter implementation, SvelteKit remote command exposure, member-facing UI, acceptance/security validation, and real-provider readiness remain correctly deferred to later Tasks or the tracked M001 release-readiness gap.
 
 ### US010-T002 - Persist Corrected Draft Transcript Text
 

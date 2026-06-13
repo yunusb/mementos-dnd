@@ -244,6 +244,9 @@ function recordingRetryService(
 		storeDraftTranscript: async () => {
 			throw new Error('Not implemented for processing remote tests');
 		},
+		correctDraftTranscriptText: async () => {
+			throw new Error('Not implemented for processing remote tests');
+		},
 		storeDraftCampaignLog: async () => {
 			throw new Error('Not implemented for processing remote tests');
 		}

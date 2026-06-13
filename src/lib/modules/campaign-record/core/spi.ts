@@ -10,6 +10,7 @@ import type {
 	DraftCampaignLogMaterialWrite,
 	DraftTranscriptSegment,
 	DraftTranscriptSpeakerLabelState,
+	StructuredDraftTranscript,
 	RetainedRawAudioReference,
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
@@ -110,6 +111,25 @@ export interface SessionMaterialReader {
 
 export interface DraftTranscriptMaterialWriter {
 	saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void>;
+}
+
+export type DraftTranscriptCorrectionRecord =
+	| {
+			status: 'found';
+			transcript: StructuredDraftTranscript;
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'draft_transcript_unavailable';
+	  };
+
+export interface DraftTranscriptCorrectionRepository {
+	getCurrentDraftTranscript(
+		lookup: SessionMaterialsLookup
+	): Promise<DraftTranscriptCorrectionRecord>;
+	saveCorrectedDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void>;
 }
 
 export interface DraftTranscriptSearchLookup extends SessionMaterialsLookup {
@@ -402,6 +422,7 @@ export interface CampaignRecordSpi {
 	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
 	draftTranscripts?: DraftTranscriptMaterialWriter;
+	draftTranscriptCorrections?: DraftTranscriptCorrectionRepository;
 	draftTranscriptSearch?: DraftTranscriptSearchReader;
 	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
 	vocabularyHints?: CampaignVocabularyHintRepository;
@@ -462,6 +483,11 @@ export const unavailableSessionProcessingRetryPort: SessionProcessingRetryPort =
 
 export const noopDraftTranscriptMaterialWriter: DraftTranscriptMaterialWriter = {
 	saveDraftTranscriptMaterial: async () => {}
+};
+
+export const emptyDraftTranscriptCorrectionRepository: DraftTranscriptCorrectionRepository = {
+	getCurrentDraftTranscript: async () => ({ status: 'session_not_found' }),
+	saveCorrectedDraftTranscriptMaterial: async () => {}
 };
 
 export const emptyDraftTranscriptSearchReader: DraftTranscriptSearchReader = {
@@ -537,6 +563,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	draftTranscriptProcessingReferences: emptyDraftTranscriptProcessingReferenceReader,
 	sessionProcessingRetry: unavailableSessionProcessingRetryPort,
 	draftTranscripts: noopDraftTranscriptMaterialWriter,
+	draftTranscriptCorrections: emptyDraftTranscriptCorrectionRepository,
 	draftTranscriptSearch: emptyDraftTranscriptSearchReader,
 	draftCampaignLogs: noopDraftCampaignLogMaterialWriter,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,

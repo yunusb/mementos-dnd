@@ -8,6 +8,7 @@ import type {
 	CampaignVocabularyHintView,
 	CampaignSessionView,
 	DraftTranscriptSearchView,
+	DraftTranscriptMaterialView,
 	MultipartUploadInstructionsView,
 	OfficialPublishedSessionRecordSummaryView,
 	VisibleCampaignSessionView
@@ -189,6 +190,28 @@ export interface StoreDraftTranscriptSuccessResult {
 
 export type StoreDraftTranscriptResult = StoreDraftTranscriptSuccessResult;
 
+export interface CorrectDraftTranscriptTextSuccessResult {
+	ok: true;
+	transcript: DraftTranscriptMaterialView['transcript'];
+}
+
+export interface CorrectDraftTranscriptTextInvalidInputResult {
+	ok: false;
+	reason: 'invalid_transcript_correction';
+}
+
+export interface CorrectDraftTranscriptTextUnavailableResult {
+	ok: false;
+	reason: 'draft_transcript_unavailable';
+}
+
+export type CorrectDraftTranscriptTextResult =
+	| CorrectDraftTranscriptTextSuccessResult
+	| CorrectDraftTranscriptTextInvalidInputResult
+	| CorrectDraftTranscriptTextUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
 export interface StoreDraftCampaignLogSuccessResult {
 	ok: true;
 }
@@ -210,4 +233,5 @@ export type CampaignRecordResult =
 	| RemoveCampaignVocabularyHintResult
 	| RetryFailedProcessingStepResult
 	| StoreDraftTranscriptResult
+	| CorrectDraftTranscriptTextResult
 	| StoreDraftCampaignLogResult;

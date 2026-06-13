@@ -6,6 +6,7 @@ import type {
 	InitiateSessionAudioUploadCommand,
 	RemoveCampaignVocabularyHintCommand,
 	RetryFailedProcessingStepCommand,
+	CorrectDraftTranscriptTextCommand,
 	StoreDraftCampaignLogCommand,
 	StoreDraftTranscriptCommand
 } from './commands';
@@ -31,6 +32,7 @@ import type {
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
 	SearchDraftTranscriptResult,
+	CorrectDraftTranscriptTextResult,
 	StoreDraftCampaignLogResult,
 	StoreDraftTranscriptResult
 } from './results';
@@ -74,6 +76,9 @@ export interface CampaignRecordServiceApi {
 		command: RetryFailedProcessingStepCommand
 	): Promise<RetryFailedProcessingStepResult>;
 	storeDraftTranscript(command: StoreDraftTranscriptCommand): Promise<StoreDraftTranscriptResult>;
+	correctDraftTranscriptText(
+		command: CorrectDraftTranscriptTextCommand
+	): Promise<CorrectDraftTranscriptTextResult>;
 	storeDraftCampaignLog(
 		command: StoreDraftCampaignLogCommand
 	): Promise<StoreDraftCampaignLogResult>;

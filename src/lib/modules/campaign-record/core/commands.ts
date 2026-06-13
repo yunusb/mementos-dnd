@@ -1,5 +1,6 @@
 import type {
 	CampaignRecordUploadActor,
+	DraftTranscriptSegment,
 	StructuredDraftCampaignLog,
 	StructuredDraftTranscript,
 	SessionAudioFileCandidate
@@ -78,6 +79,15 @@ export interface StoreDraftTranscriptCommand {
 	transcript: StructuredDraftTranscript;
 }
 
+export type CorrectedDraftTranscriptSegmentText = Pick<DraftTranscriptSegment, 'text'>;
+
+export interface CorrectDraftTranscriptTextCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	correctedSegments: readonly CorrectedDraftTranscriptSegmentText[];
+}
+
 export interface StoreDraftCampaignLogCommand {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
@@ -93,4 +103,5 @@ export type CampaignRecordCommand =
 	| RemoveCampaignVocabularyHintCommand
 	| RetryFailedProcessingStepCommand
 	| StoreDraftTranscriptCommand
+	| CorrectDraftTranscriptTextCommand
 	| StoreDraftCampaignLogCommand;

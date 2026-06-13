@@ -7,6 +7,7 @@ import type {
 	CampaignRecordUploadActor,
 	CampaignVocabularyHint,
 	DraftTranscript,
+	DraftTranscriptSegment,
 	PendingMultipartSessionAudioUpload,
 	PublishedSessionRecord,
 	RawAudioPrivateReference,
@@ -14,6 +15,7 @@ import type {
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
 	SessionAudioUploadState,
+	StructuredDraftTranscript,
 	UploadedSessionAudioUpload
 } from './domain/entities';
 import { campaignMaterial } from './domain/entities';
@@ -21,6 +23,7 @@ import type {
 	AbortSessionAudioUploadCommand,
 	AddCampaignVocabularyHintCommand,
 	CompleteSessionAudioUploadCommand,
+	CorrectDraftTranscriptTextCommand,
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
 	RemoveCampaignVocabularyHintCommand,
@@ -41,6 +44,7 @@ import type {
 	AddCampaignVocabularyHintResult,
 	CampaignRecordAccessDeniedResult,
 	CompleteSessionAudioUploadResult,
+	CorrectDraftTranscriptTextResult,
 	EditCampaignVocabularyHintResult,
 	InitiateSessionAudioUploadResult,
 	ListCampaignVocabularyHintsResult,
@@ -62,6 +66,7 @@ import type {
 	CampaignRecordSpi,
 	ClockPort,
 	CampaignVocabularyHintRepository,
+	DraftTranscriptCorrectionRepository,
 	DraftTranscriptSearchRecord,
 	DraftTranscriptProcessingReferenceReader,
 	MultipartObjectStoragePort,
@@ -75,6 +80,7 @@ import {
 	denyAllCampaignRecordSpi,
 	deterministicCampaignRecordIdPort,
 	emptyCampaignVocabularyHintRepository,
+	emptyDraftTranscriptCorrectionRepository,
 	emptyDraftTranscriptSearchReader,
 	emptyDraftTranscriptProcessingReferenceReader,
 	emptyRetainedRawAudioReader,
@@ -123,6 +129,7 @@ export function createCampaignRecordServiceApi(
 		removeCampaignVocabularyHint: async (command) => removeCampaignVocabularyHint(spi, command),
 		retryFailedProcessingStep: async (command) => retryFailedProcessingStep(spi, command),
 		storeDraftTranscript: async (command) => storeDraftTranscript(spi, command),
+		correctDraftTranscriptText: async (command) => correctDraftTranscriptText(spi, command),
 		storeDraftCampaignLog: async (command) => storeDraftCampaignLog(spi, command)
 	};
 }
@@ -138,6 +145,66 @@ async function storeDraftTranscript(
 	});
 
 	return { ok: true };
+}
+
+async function correctDraftTranscriptText(
+	spi: CampaignRecordSpi,
+	command: CorrectDraftTranscriptTextCommand
+): Promise<CorrectDraftTranscriptTextResult> {
+	const correctedTexts = normalizeCorrectedTranscriptSegmentTexts(command.correctedSegments);
+	if (correctedTexts === null) {
+		return invalidTranscriptCorrectionResult();
+	}
+
+	const decision = await spi.access.authorizeMaterialRead({
+		person: command.person,
+		material: campaignMaterial({
+			campaignId: command.campaignId,
+			sessionId: command.sessionId,
+			materialType: 'draft_transcript'
+		}),
+		action: 'read'
+	});
+
+	if (!decision.allowed) {
+		await recordMaterialAccessDenied(spi, command, 'draft_transcript', decision);
+		return accessDeniedResult(decision);
+	}
+
+	const corrections = draftTranscriptCorrectionRepository(spi);
+	const record = await corrections.getCurrentDraftTranscript({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId
+	});
+
+	if (record.status === 'session_not_found') {
+		return notFoundResult();
+	}
+
+	if (record.status === 'draft_transcript_unavailable') {
+		return draftTranscriptCorrectionUnavailableResult();
+	}
+
+	if (record.transcript.segments.length !== correctedTexts.length) {
+		return invalidTranscriptCorrectionResult();
+	}
+
+	const transcript = correctedDraftTranscript(
+		record.transcript,
+		correctedTexts,
+		(spi.clock ?? systemClock).now()
+	);
+
+	await corrections.saveCorrectedDraftTranscriptMaterial({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		transcript
+	});
+
+	return {
+		ok: true,
+		transcript
+	};
 }
 
 async function storeDraftCampaignLog(
@@ -981,7 +1048,21 @@ function invalidSearchTermResult(): SearchDraftTranscriptResult {
 	};
 }
 
+function invalidTranscriptCorrectionResult(): CorrectDraftTranscriptTextResult {
+	return {
+		ok: false,
+		reason: 'invalid_transcript_correction'
+	};
+}
+
 function draftTranscriptUnavailableResult(): SearchDraftTranscriptResult {
+	return {
+		ok: false,
+		reason: 'draft_transcript_unavailable'
+	};
+}
+
+function draftTranscriptCorrectionUnavailableResult(): CorrectDraftTranscriptTextResult {
 	return {
 		ok: false,
 		reason: 'draft_transcript_unavailable'
@@ -1023,6 +1104,48 @@ function isCampaignRecordProcessingFailedStep(
 function normalizeTranscriptSearchTerm(term: string): string | null {
 	const normalized = term.trim();
 	return normalized.length === 0 ? null : normalized;
+}
+
+function normalizeCorrectedTranscriptSegmentTexts(
+	segments: CorrectDraftTranscriptTextCommand['correctedSegments']
+): string[] | null {
+	if (!Array.isArray(segments) || segments.length === 0) {
+		return null;
+	}
+
+	const correctedTexts: string[] = [];
+	for (const segment of segments) {
+		if (segment === undefined || segment === null || typeof segment.text !== 'string') {
+			return null;
+		}
+
+		const text = segment.text.trim();
+		if (text.length === 0) {
+			return null;
+		}
+
+		correctedTexts.push(text);
+	}
+
+	return correctedTexts;
+}
+
+function correctedDraftTranscript(
+	current: StructuredDraftTranscript,
+	correctedTexts: readonly string[],
+	updatedAt: string
+): StructuredDraftTranscript {
+	const segments: DraftTranscriptSegment[] = current.segments.map((segment, index) => ({
+		...segment,
+		text: correctedTexts[index] ?? segment.text
+	}));
+
+	return {
+		...current,
+		content: segments.map((segment) => segment.text).join('\n'),
+		updatedAt,
+		segments
+	};
 }
 
 function toDraftTranscriptSearchView(
@@ -1099,6 +1222,12 @@ function draftTranscriptProcessingReferenceReader(
 	spi: CampaignRecordSpi
 ): DraftTranscriptProcessingReferenceReader {
 	return spi.draftTranscriptProcessingReferences ?? emptyDraftTranscriptProcessingReferenceReader;
+}
+
+function draftTranscriptCorrectionRepository(
+	spi: CampaignRecordSpi
+): DraftTranscriptCorrectionRepository {
+	return spi.draftTranscriptCorrections ?? emptyDraftTranscriptCorrectionRepository;
 }
 
 function sessionProcessingRetry(spi: CampaignRecordSpi): SessionProcessingRetryPort {
