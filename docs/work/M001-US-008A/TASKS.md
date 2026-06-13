@@ -29,7 +29,9 @@
 - `US008A-T003` implementation and product-surface review passed with routed follow-ups on 2026-06-13.
 - `US008A-T004` completed on 2026-06-13.
 - `US008A-T004` implementation and product-surface review passed on 2026-06-13.
-- Recommended next step: start `US008A-T005`.
+- `US008A-T005` completed on 2026-06-13.
+- US-008A final acceptance, validation, and product-surface review passed on 2026-06-13.
+- Recommended next step: start `product-direction` for `US-009 - Search the Draft Transcript` story-level design.
 
 ## Task Overview
 
@@ -39,7 +41,7 @@
 | US008A-T002 | Align campaign workspace hierarchy and supporting context | svelte-5 | Completed | US008A-T001 | Component/browser validation for campaign desktop/mobile states |
 | US008A-T003 | Align session workspace document hierarchy and material density | svelte-5 | Completed | US008A-T001 | Component/browser validation for session desktop/mobile states |
 | US008A-T004 | Align state treatments, accessibility, and privacy-safe responsive behavior | svelte-5 | Completed | US008A-T002, US008A-T003 | Component/Playwright accessibility, denial, and no-overflow checks |
-| US008A-T005 | Add US-008A acceptance, visual, security, and validation evidence | Validation and lifecycle evidence | Planned | US008A-T004 | Full browser, validation, review, and lifecycle evidence |
+| US008A-T005 | Add US-008A acceptance, visual, security, and validation evidence | Validation and lifecycle evidence | Completed | US008A-T004 | Full browser, validation, review, and lifecycle evidence |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run validate:browser` for visual-surface changes and `npm run validate` before story completion.
 
@@ -373,7 +375,7 @@ Unify state treatment across implemented M001 surfaces so empty, denied, loading
 
 ### US008A-T005 - Add US-008A Acceptance, Visual, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-008A
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** Validation and lifecycle evidence
@@ -420,3 +422,32 @@ Complete US-008A with fresh visual-alignment, browser, security/privacy, accessi
 
 **Risks / Assumptions:**
 - US-008A may intentionally leave future unimplemented story surfaces alone; findings should distinguish current M001 implemented surfaces from later product scope.
+
+**Implementation Result (2026-06-13):**
+- Completed final US-008A evidence and product-surface review over the implemented US-001 through US-008 campaign/session surfaces.
+- Confirmed the US-008A corrections from `US008A-T002` through `US008A-T004` are represented in component tests, Playwright route tests, full validation, browser validation, and a focused surface audit.
+- No production code changed in this task.
+
+**TDD / Implementation Notes (2026-06-13):**
+- TDD not applicable: `US008A-T005` is an evidence, validation, review, and lifecycle task with no production behavior changes.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, 12 unit coverage files with 95 tests, 16 integration files with 86 tests, and production build.
+- Passed: unit coverage thresholds during `npm run validate`; coverage summary was 88.42% statements, 79.03% branches, 86.8% functions, and 88.37% lines.
+- Passed: `npm run validate:browser`, including 5 component files with 30 tests and 16 Playwright tests.
+- Passed: focused Playwright surface audit against built preview for member campaign desktop/mobile, member session desktop/mobile, failed campaign-log retry mobile, and non-member session desktop.
+- Passed: focused surface audit checked campaign/session context, `No active processing`, campaign log before transcript on mobile, retained/private and stable/published labels, failed campaign-log no stale generated material, no horizontal overflow, denied-state concealment, no visible `private/raw-audio`, `storageKey`, `downloadUrl`, `upload-token`, or `private/campaign-m001`, and no raw-audio/upload-token links.
+- Failed then rerun: the first ad hoc surface audit command failed before app navigation because Node could not infer module format with `require` plus top-level `await`; the same audit wrapped in an async function passed.
+
+**Final Product-Surface Review (2026-06-13):**
+- Verdict: pass.
+- `AC1` passed: desktop campaign/session surfaces keep campaign/session context visible, suppress contradictory `No processing yet` success-state cues, keep the draft campaign log as the primary artifact when present, and keep transcript/raw audio/official material supporting.
+- `AC2` passed: mobile campaign/session and retry-failed surfaces had no horizontal overflow in Playwright checks; mobile session order keeps campaign log before transcript and primary retry/upload actions remain reachable in tested flows.
+- `AC3` passed: empty/denied/unavailable/failed/retryable/draft/ready/success states covered by existing component and Playwright suites remain specific and privacy-safe for implemented M001 flows.
+- `AC4` passed: implemented changes use the generated visual reference for mood, density, hierarchy, and restrained tabletop cues without pixel parity work or new domain behavior.
+- `AC5` passed: prior audit findings `F1` and `F2` are resolved for current implemented surfaces; no new generic hero, decorative fantasy styling, provider/debug surface, private token leak, or mobile overflow finding remains open for US-008A.
+- No required dev server, preview server, watch process, screenshots, or temporary artifacts remain running or committed.
+
+**Lifecycle Handoff (2026-06-13):**
+- US-008A is implemented.
+- Next workflow should start `product-direction` for `US-009 - Search the Draft Transcript` because the User Story exists but `docs/work/M001-US-009/DESIGN.md` and concrete Tasks do not exist yet.
