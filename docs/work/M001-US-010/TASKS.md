@@ -21,7 +21,8 @@
 - Verdict: pass.
 - `US010-T001` completed on 2026-06-14.
 - `US010-T002` completed on 2026-06-14.
-- Recommended next step: implement `US010-T003`.
+- `US010-T003` completed on 2026-06-14.
+- Recommended next step: implement `US010-T004`.
 
 ## Task Overview
 
@@ -29,7 +30,7 @@
 |---|---|---|---|---|---|
 | US010-T001 | Define Campaign Record transcript correction contracts | tdd | Completed | US-006, US-009, DESIGN.md | Campaign Record core tests |
 | US010-T002 | Persist corrected draft transcript text | Database implementation focus | Completed | US010-T001 | Drizzle/fake repository integration tests |
-| US010-T003 | Expose transcript correction through SvelteKit remote command | sveltekit | Planned | US010-T001, US010-T002 | Remote-driver and access-control integration tests |
+| US010-T003 | Expose transcript correction through SvelteKit remote command | sveltekit | Completed | US010-T001, US010-T002 | Remote-driver and access-control integration tests |
 | US010-T004 | Build member-facing transcript correction UI | svelte-5 | Planned | US010-T003, DESIGN.md | Component and browser validation |
 | US010-T005 | Add US-010 acceptance, security, and validation evidence | Validation and security evidence | Planned | US010-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
@@ -268,7 +269,7 @@ Implement Campaign Record persistence adapters for saving corrected draft transc
 
 ### US010-T003 - Expose Transcript Correction Through SvelteKit Remote Command
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-010
 **Acceptance Criteria Covered:** AC1, AC3
 **Primary Skill / Focus:** sveltekit
@@ -327,6 +328,39 @@ Expose a SvelteKit remote command for invited members to save corrected draft tr
 
 **Risks / Assumptions:**
 - The remote driver should not become the place where transcript correction policy lives. If result mapping needs new product semantics, route back to product-direction.
+
+**Implementation Result (2026-06-14):**
+- Added a SvelteKit `command` remote export named `correctDraftTranscriptText` in the Campaign Record session-materials remote module.
+- Extended the session-materials remote adapter with a typed `CorrectDraftTranscriptTextRemoteResult` success/failure contract.
+- Transport validation rejects missing campaign/session ids, missing segment arrays, empty segment arrays, non-object segments, and blank corrected segment text before caller extraction.
+- The remote handler extracts the fake/local caller through the existing auth seam, delegates authorization and correction policy to the Campaign Record core service API, and maps the core result to UI-safe remote codes.
+- Member success returns the corrected transcript view and persists through the fake/local wiring from `US010-T002`; later remote transcript search sees corrected text and no longer matches replaced generated text.
+- Non-member denial, missing session, invalid input, and missing draft transcript map to `ACCESS_DENIED`, `SESSION_NOT_FOUND`, `INVALID_INPUT`, and `DRAFT_TRANSCRIPT_UNAVAILABLE` without transcript/corrected-text leakage on denied or unavailable paths.
+- No UI controls, campaign-log regeneration, provider calls, public HTTP API, or real WorkOS/AuthKit integration were added.
+
+**TDD / Pragmatic Integration Evidence (2026-06-14):**
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` failed with 5 failing tests because `correctDraftTranscriptText` was not exported as a remote command and the remote handler did not expose a correction method.
+- Green: the same focused command passed with 1 file and 16 tests after adding the SvelteKit command export, transport parser, service delegation, result mapping, and fake/local persistence-through-remote coverage.
+- Refactor/cleanup: test wording was updated from query-only exports to reads/search/correction remote functions after adding the command.
+
+**Validation Evidence (2026-06-14):**
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 1 file and 16 tests.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/server/modules/us010-transcript-correction-persistence.integration.spec.ts` with 2 files and 22 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:coverage` with 14 unit test files and 107 tests; all-files coverage 88.82% statements, 79.29% branches, 86.61% functions, 88.76% lines.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Integration in final validation: 18 integration test files and 111 tests passed.
+- Build in final validation passed with the Cloudflare adapter.
+
+**Implementation Review (2026-06-14):**
+- Verdict: pass.
+- Scope stayed inside the Campaign Record session-materials remote driver, SvelteKit remote export, and focused remote integration tests for `US010-T003`.
+- Remote functions remain driver adapters: transport validation, caller extraction, core service delegation, and result mapping only.
+- Core, persistence adapters, UI components, route files, Session Processing, providers, and database schema were not changed.
+- Denied and unavailable responses avoid transcript text, corrected text, speaker labels, raw-audio storage keys, provider payloads, prompts, private URLs, and campaign-log content.
+- Member-facing correction UI, browser/product-surface validation, final acceptance/security validation, and real-provider readiness remain correctly deferred to later Tasks or the tracked M001 release-readiness gap.
 
 ### US010-T004 - Build Member-Facing Transcript Correction UI
 

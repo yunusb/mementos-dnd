@@ -1,4 +1,4 @@
-import { getRequestEvent, query } from '$app/server';
+import { command, getRequestEvent, query } from '$app/server';
 
 import { getAuthenticatedCallerFromEvent } from '$lib/server/auth/fake-local';
 import { getCampaignRecordServiceApi } from '$lib/server/modules/campaign-record/wiring';
@@ -24,4 +24,8 @@ export const readLatestPublishedSessionRecord = query('unchecked', (input: unkno
 
 export const searchDraftTranscript = query('unchecked', (input: unknown) =>
 	defaultHandlers.searchDraftTranscript(input)
+);
+
+export const correctDraftTranscriptText = command('unchecked', (input: unknown) =>
+	defaultHandlers.correctDraftTranscriptText(input)
 );

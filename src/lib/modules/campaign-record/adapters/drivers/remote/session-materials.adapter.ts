@@ -1,6 +1,7 @@
 import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
 import type {
 	CampaignRecordAccessDeniedResult,
+	CorrectDraftTranscriptTextResult,
 	OpenCampaignSessionResult,
 	SearchDraftTranscriptResult
 } from '$lib/modules/campaign-record/core/results';
@@ -15,6 +16,7 @@ import type {
 	CampaignSessionMaterialView,
 	CampaignSessionProcessingStatusView,
 	CampaignSessionView,
+	DraftTranscriptMaterialView,
 	DraftTranscriptSearchMatchView,
 	DraftTranscriptSearchView,
 	OfficialPublishedSessionRecordSummaryView,
@@ -238,6 +240,13 @@ export type SearchDraftTranscriptRemoteResult =
 	  }
 	| CampaignRecordRemoteFailure;
 
+export type CorrectDraftTranscriptTextRemoteResult =
+	| {
+			ok: true;
+			transcript: RemoteDraftTranscript;
+	  }
+	| CampaignRecordRemoteFailure;
+
 export interface CampaignRecordRemoteHandlers {
 	openCampaignSession(input: unknown): Promise<OpenCampaignSessionRemoteResult>;
 	listVisibleCampaignSessions(input: unknown): Promise<ListVisibleCampaignSessionsRemoteResult>;
@@ -245,6 +254,7 @@ export interface CampaignRecordRemoteHandlers {
 		input: unknown
 	): Promise<ReadLatestPublishedSessionRecordRemoteResult>;
 	searchDraftTranscript(input: unknown): Promise<SearchDraftTranscriptRemoteResult>;
+	correctDraftTranscriptText(input: unknown): Promise<CorrectDraftTranscriptTextRemoteResult>;
 }
 
 export interface CampaignRecordRemoteHandlerDependencies {
@@ -325,6 +335,22 @@ export function createCampaignRecordRemoteHandlers(
 			});
 
 			return mapSearchDraftTranscriptResult(result);
+		},
+		correctDraftTranscriptText: async (input) => {
+			const parsed = parseTranscriptCorrectionInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.correctDraftTranscriptText({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId),
+				correctedSegments: parsed.correctedSegments
+			});
+
+			return mapCorrectDraftTranscriptTextResult(result);
 		}
 	};
 }
@@ -372,6 +398,49 @@ function parseTranscriptSearchInput(
 				sessionId: sessionIdValue,
 				term: termValue
 			};
+}
+
+function parseTranscriptCorrectionInput(input: unknown): {
+	campaignId: string;
+	sessionId: string;
+	correctedSegments: { text: string }[];
+} | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const campaignIdValue = nonEmptyString(input.campaignId);
+	const sessionIdValue = nonEmptyString(input.sessionId);
+	const correctedSegmentsValue = input.correctedSegments;
+
+	if (
+		campaignIdValue === null ||
+		sessionIdValue === null ||
+		!Array.isArray(correctedSegmentsValue) ||
+		correctedSegmentsValue.length === 0
+	) {
+		return null;
+	}
+
+	const correctedSegments: { text: string }[] = [];
+	for (const segment of correctedSegmentsValue) {
+		if (!isPlainRecord(segment)) {
+			return null;
+		}
+
+		const text = nonEmptyString(segment.text);
+		if (text === null) {
+			return null;
+		}
+
+		correctedSegments.push({ text });
+	}
+
+	return {
+		campaignId: campaignIdValue,
+		sessionId: sessionIdValue,
+		correctedSegments
+	};
 }
 
 function callerToPerson(caller: AuthenticatedCaller | null) {
@@ -429,6 +498,34 @@ function mapSearchDraftTranscriptResult(
 				code: 'SESSION_NOT_FOUND'
 			};
 		case 'invalid_search_term':
+			return invalidInput();
+		case 'draft_transcript_unavailable':
+			return {
+				ok: false,
+				code: 'DRAFT_TRANSCRIPT_UNAVAILABLE'
+			};
+	}
+}
+
+function mapCorrectDraftTranscriptTextResult(
+	result: CorrectDraftTranscriptTextResult
+): CorrectDraftTranscriptTextRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			transcript: mapDraftTranscript(result.transcript)
+		};
+	}
+
+	switch (result.reason) {
+		case 'access_denied':
+			return accessDenied(result);
+		case 'not_found':
+			return {
+				ok: false,
+				code: 'SESSION_NOT_FOUND'
+			};
+		case 'invalid_transcript_correction':
 			return invalidInput();
 		case 'draft_transcript_unavailable':
 			return {
@@ -637,10 +734,7 @@ function mapDraftCampaignLogSourceReference(
 }
 
 function mapDraftTranscript(
-	transcript: Extract<
-		CampaignSessionMaterialView,
-		{ materialType: 'draft_transcript' }
-	>['transcript']
+	transcript: DraftTranscriptMaterialView['transcript']
 ): RemoteDraftTranscript {
 	const remote: RemoteDraftTranscript = {
 		content: transcript.content
