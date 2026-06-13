@@ -3,6 +3,8 @@ import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type {
 	CampaignSessionsLookup,
 	DraftCampaignLogMaterialWriter,
+	DraftTranscriptCorrectionRecord,
+	DraftTranscriptCorrectionRepository,
 	DraftTranscriptMaterialWriter,
 	DraftTranscriptSearchLookup,
 	DraftTranscriptSearchMatch,
@@ -19,9 +21,11 @@ import type {
 	DraftCampaignLogMaterialWrite,
 	DraftCampaignLogSectionItem,
 	DraftCampaignLogSections,
+	DraftTranscriptSegment,
 	DraftTranscriptSpeakerLabelState,
 	DraftTranscriptMaterialWrite,
-	PublishedSessionRecord
+	PublishedSessionRecord,
+	StructuredDraftTranscript
 } from '$lib/modules/campaign-record/core/domain/entities';
 import type { Us001DrizzleDatabase } from '$lib/server/db/types';
 
@@ -40,7 +44,10 @@ import {
 	campaignRecordSessionMaterials,
 	campaignRecordSessions
 } from './schema';
-import type { CampaignRecordDraftTranscriptSegmentRecord } from './schema';
+import type {
+	CampaignRecordDraftTranscriptRecord,
+	CampaignRecordDraftTranscriptSegmentRecord
+} from './schema';
 
 const campaignLogSectionOrder = [
 	{ sectionId: 'recap', property: 'recap' },
@@ -65,6 +72,7 @@ export class DrizzleCampaignSessionMaterialRepository
 		SessionMaterialReader,
 		LatestPublishedSessionRecordReader,
 		DraftTranscriptMaterialWriter,
+		DraftTranscriptCorrectionRepository,
 		DraftTranscriptSearchReader,
 		DraftCampaignLogMaterialWriter
 {
@@ -218,6 +226,45 @@ export class DrizzleCampaignSessionMaterialRepository
 				}))
 			);
 		});
+	}
+
+	async getCurrentDraftTranscript(
+		lookup: SessionMaterialsLookup
+	): Promise<DraftTranscriptCorrectionRecord> {
+		const [session] = await this.db
+			.select({ id: campaignRecordSessions.id })
+			.from(campaignRecordSessions)
+			.where(
+				and(
+					eq(campaignRecordSessions.campaignId, lookup.campaignId),
+					eq(campaignRecordSessions.id, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		const draftTranscript = await this.getDraftTranscript(lookup);
+
+		if (draftTranscript === null) {
+			return { status: 'draft_transcript_unavailable' };
+		}
+
+		const segments = await this.listDraftTranscriptSegments(lookup);
+		if (segments.length === 0) {
+			return { status: 'draft_transcript_unavailable' };
+		}
+
+		return {
+			status: 'found',
+			transcript: draftTranscriptRecordToStructuredTranscript(draftTranscript, segments)
+		};
+	}
+
+	async saveCorrectedDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
+		await this.saveDraftTranscriptMaterial(write);
 	}
 
 	async searchDraftTranscript(
@@ -443,6 +490,47 @@ function secondsToMilliseconds(value: number | undefined): number | null {
 
 function millisecondsToSeconds(value: number | null): number | undefined {
 	return value === null ? undefined : value / 1000;
+}
+
+function draftTranscriptRecordToStructuredTranscript(
+	record: CampaignRecordDraftTranscriptRecord,
+	segments: readonly CampaignRecordDraftTranscriptSegmentRecord[]
+): StructuredDraftTranscript {
+	return {
+		content: record.content,
+		language: record.language ?? undefined,
+		updatedAt: record.updatedAt ?? undefined,
+		sourceRawAudioReferenceId: record.sourceRawAudioReferenceId ?? undefined,
+		speakerLabelState: transcriptSpeakerLabelState(record.speakerLabelState),
+		segments: segments.map(draftTranscriptSegmentRecordToDomain)
+	};
+}
+
+function draftTranscriptSegmentRecordToDomain(
+	record: CampaignRecordDraftTranscriptSegmentRecord
+): DraftTranscriptSegment {
+	const segment: DraftTranscriptSegment = {
+		text: record.text
+	};
+
+	const startOffsetSeconds = millisecondsToSeconds(record.startOffsetMilliseconds);
+	if (startOffsetSeconds !== undefined) {
+		segment.startOffsetSeconds = startOffsetSeconds;
+	}
+
+	const endOffsetSeconds = millisecondsToSeconds(record.endOffsetMilliseconds);
+	if (endOffsetSeconds !== undefined) {
+		segment.endOffsetSeconds = endOffsetSeconds;
+	}
+
+	if (record.speakerLabelKind !== null && record.speakerLabel !== null) {
+		segment.speakerLabel = {
+			kind: transcriptSpeakerLabelKind(record.speakerLabelKind),
+			label: record.speakerLabel
+		};
+	}
+
+	return segment;
 }
 
 function transcriptSearchSegmentRecordToDomain(

@@ -22,6 +22,7 @@ import type {
 	RetainedRawAudioReader,
 	DraftTranscriptProcessingReferenceReader,
 	DraftTranscriptSearchReader,
+	DraftTranscriptCorrectionRepository,
 	SessionProcessingRetryPort,
 	AcceptedUploadCounter
 } from '$lib/modules/campaign-record/core/spi';
@@ -46,6 +47,7 @@ export interface FakeUs001CampaignRecordServiceOptions {
 	observability?: CampaignRecordObservabilityPort;
 	processingStatuses?: SessionProcessingStatusReader;
 	draftTranscriptSearch?: DraftTranscriptSearchReader;
+	draftTranscriptCorrections?: DraftTranscriptCorrectionRepository;
 }
 
 export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001CampaignRecordServiceOptions {
@@ -74,6 +76,7 @@ export interface DrizzleCampaignRecordServiceOptions {
 	retainedRawAudio?: RetainedRawAudioReader;
 	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
 	draftTranscriptSearch?: DraftTranscriptSearchReader;
+	draftTranscriptCorrections?: DraftTranscriptCorrectionRepository;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
@@ -104,6 +107,7 @@ export function createFakeUs001CampaignRecordServiceApi(
 		sessionMaterials: materials,
 		publishedRecords: materials,
 		draftTranscriptSearch: options.draftTranscriptSearch ?? materials,
+		draftTranscriptCorrections: options.draftTranscriptCorrections ?? materials,
 		processingStatuses: options.processingStatuses,
 		observability: options.observability
 	});
@@ -146,6 +150,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 		sessionMaterials: materials,
 		publishedRecords: materials,
 		draftTranscriptSearch: options.draftTranscriptSearch ?? materials,
+		draftTranscriptCorrections: options.draftTranscriptCorrections ?? materials,
 		processingStatuses:
 			options.processingStatuses ??
 			(defaultSessionProcessing === null
@@ -201,6 +206,7 @@ export function createDrizzleCampaignRecordServiceApi(
 		sessionMaterials: materials,
 		publishedRecords: materials,
 		draftTranscriptSearch: options.draftTranscriptSearch ?? materials,
+		draftTranscriptCorrections: options.draftTranscriptCorrections ?? materials,
 		processingStatuses: options.processingStatuses,
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,

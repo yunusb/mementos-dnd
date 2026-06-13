@@ -20,14 +20,15 @@
 - Task breakdown reviewed on 2026-06-14.
 - Verdict: pass.
 - `US010-T001` completed on 2026-06-14.
-- Recommended next step: implement `US010-T002`.
+- `US010-T002` completed on 2026-06-14.
+- Recommended next step: implement `US010-T003`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US010-T001 | Define Campaign Record transcript correction contracts | tdd | Completed | US-006, US-009, DESIGN.md | Campaign Record core tests |
-| US010-T002 | Persist corrected draft transcript text | Database implementation focus | Planned | US010-T001 | Drizzle/fake repository integration tests |
+| US010-T002 | Persist corrected draft transcript text | Database implementation focus | Completed | US010-T001 | Drizzle/fake repository integration tests |
 | US010-T003 | Expose transcript correction through SvelteKit remote command | sveltekit | Planned | US010-T001, US010-T002 | Remote-driver and access-control integration tests |
 | US010-T004 | Build member-facing transcript correction UI | svelte-5 | Planned | US010-T003, DESIGN.md | Component and browser validation |
 | US010-T005 | Add US-010 acceptance, security, and validation evidence | Validation and security evidence | Planned | US010-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
@@ -171,7 +172,7 @@ Add framework-free Campaign Record command contracts for saving corrected draft 
 
 ### US010-T002 - Persist Corrected Draft Transcript Text
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-010
 **Acceptance Criteria Covered:** AC1, AC2
 **Primary Skill / Focus:** Database implementation focus
@@ -230,6 +231,40 @@ Implement Campaign Record persistence adapters for saving corrected draft transc
 
 **Risks / Assumptions:**
 - Existing draft transcript tables are expected to support current-draft correction without a migration. If that assumption fails, keep schema changes narrowly scoped and validate migrations.
+
+**Implementation Result (2026-06-14):**
+- Implemented `DraftTranscriptCorrectionRepository` for the fake/local and Drizzle Campaign Record session material repositories.
+- Both repositories load the current structured draft transcript for correction, distinguish missing sessions from sessions without structured draft transcripts, and treat legacy segmentless draft transcripts as `draft_transcript_unavailable`.
+- Corrected transcript saves delegate to the existing transactional draft transcript replacement path, updating the current draft transcript metadata and ordered segment rows without adding a migration.
+- Later Campaign Record session reads return the corrected saved text, updated timestamp, preserved language, source raw-audio reference, speaker-label state, offsets, and speaker labels.
+- Existing draft transcript search reads corrected saved text and no longer matches replaced generated text.
+- Fake/local and Drizzle service wiring now pass the session material repository as `draftTranscriptCorrections` by default, while keeping override seams for tests.
+- No Session Processing, provider, campaign-log, publication, revision-history, or stale-save conflict behavior was added.
+
+**TDD / Pragmatic Integration Evidence (2026-06-14):**
+- Red: `npm run test:integration -- src/lib/server/modules/us010-transcript-correction-persistence.integration.spec.ts` failed with 6 failing tests because fake and Drizzle repositories did not implement `getCurrentDraftTranscript`.
+- Green: the same focused command passed with 1 file and 6 tests after adding fake/Drizzle correction repository methods, server wiring, and integration coverage for corrected read/search visibility.
+- Refactor/cleanup: the first green attempt exposed an expectation mismatch around an explicitly preserved optional `sourceRawAudioReferenceId: undefined`; the test was aligned with the existing transcript shape. `npm run check` then exposed an incorrectly typed repository factory tuple in the new spec; the type was corrected. The fake adapter was cleaned up to construct a structured transcript without a type assertion.
+
+**Validation Evidence (2026-06-14):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us010-transcript-correction-persistence.integration.spec.ts` with 1 file and 6 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us006-draft-transcript-persistence.integration.spec.ts src/lib/server/modules/us009-transcript-search-persistence.integration.spec.ts src/lib/server/modules/us010-transcript-correction-persistence.integration.spec.ts` with 3 files and 20 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:coverage` with 14 unit test files and 107 tests; all-files coverage 88.82% statements, 79.29% branches, 86.61% functions, 88.76% lines.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Integration in final validation: 18 integration test files and 107 tests passed.
+- Build in final validation passed with the Cloudflare adapter.
+
+**Implementation Review (2026-06-14):**
+- Verdict: pass.
+- Scope stayed inside Campaign Record server-only persistence adapters, server wiring, and focused persistence integration tests for `US010-T002`.
+- Core contracts from `US010-T001` were not expanded and remain framework-free.
+- Existing draft transcript tables support current-draft correction; no migration was needed.
+- Corrected transcript text remains Campaign Record material data and is not written to operational logs, diagnostics, provider payloads, prompts, private URLs, or unauthenticated surfaces.
+- Persistence writes remain scoped by campaign and session, preserve transcript metadata and segment shape, and leave adjacent sessions unchanged.
+- Remote command exposure, UI controls, final acceptance/security validation, and real-provider readiness remain correctly deferred to later Tasks or the tracked M001 release-readiness gap.
 
 ### US010-T003 - Expose Transcript Correction Through SvelteKit Remote Command
 

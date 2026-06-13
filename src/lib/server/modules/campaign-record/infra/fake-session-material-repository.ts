@@ -6,10 +6,13 @@ import {
 	type DraftCampaignLogMaterialWrite,
 	type DraftCampaignLogSections,
 	type DraftTranscriptMaterialWrite,
+	type StructuredDraftTranscript,
 	type PublishedSessionRecord
 } from '$lib/modules/campaign-record/core/domain/entities';
 import type {
 	DraftCampaignLogMaterialWriter,
+	DraftTranscriptCorrectionRecord,
+	DraftTranscriptCorrectionRepository,
 	DraftTranscriptMaterialWriter,
 	DraftTranscriptSearchLookup,
 	DraftTranscriptSearchMatch,
@@ -33,6 +36,7 @@ export class FakeCampaignSessionMaterialRepository
 		SessionMaterialReader,
 		LatestPublishedSessionRecordReader,
 		DraftTranscriptMaterialWriter,
+		DraftTranscriptCorrectionRepository,
 		DraftTranscriptSearchReader,
 		DraftCampaignLogMaterialWriter
 {
@@ -148,6 +152,51 @@ export class FakeCampaignSessionMaterialRepository
 				.map((segment, segmentIndex): DraftTranscriptSearchMatch => ({ ...segment, segmentIndex }))
 				.filter((segment) => segment.text.toLocaleLowerCase().includes(normalizedTerm))
 		};
+	}
+
+	async getCurrentDraftTranscript(
+		lookup: SessionMaterialsLookup
+	): Promise<DraftTranscriptCorrectionRecord> {
+		const session = this.sessions.find(
+			(candidate) =>
+				candidate.campaignId === lookup.campaignId && candidate.sessionId === lookup.sessionId
+		);
+
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		const transcriptMaterial = session.materials.find(
+			(material) => material.materialType === 'draft_transcript'
+		);
+
+		if (transcriptMaterial === undefined) {
+			return { status: 'draft_transcript_unavailable' };
+		}
+
+		const transcript = transcriptMaterial.transcript;
+		if (
+			transcript.segments === undefined ||
+			transcript.segments.length === 0 ||
+			transcript.speakerLabelState === undefined
+		) {
+			return { status: 'draft_transcript_unavailable' };
+		}
+
+		const structuredTranscript: StructuredDraftTranscript = {
+			...transcript,
+			speakerLabelState: transcript.speakerLabelState,
+			segments: transcript.segments
+		};
+
+		return {
+			status: 'found',
+			transcript: structuredTranscript
+		};
+	}
+
+	async saveCorrectedDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
+		await this.saveDraftTranscriptMaterial(write);
 	}
 
 	async saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
