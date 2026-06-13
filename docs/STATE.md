@@ -1,15 +1,15 @@
 ---
-stage: task-breakdown
+stage: implementation
 depth: D3
-recommended_next_skill: task-breakdown
+recommended_next_skill: review
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
-tasks_ready: false
+tasks_ready: true
 active_milestone: M001
 active_user_story: US-008A
-active_task: null
+active_task: US008A-T001
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-13
 
 ## Current Focus
 
-US-001 through US-008 are implemented. `US-008A - Align Visual Experience With Product Direction` has reviewed story-level design in `docs/work/M001-US-008A/DESIGN.md`. The current lifecycle focus is task breakdown.
+US-001 through US-008 are implemented. `US-008A - Align Visual Experience With Product Direction` has reviewed story-level design and reviewed task breakdown in `docs/work/M001-US-008A/TASKS.md`. The current lifecycle focus is `US008A-T001 - Audit implemented M001 product surfaces against design direction`.
 
 ## Stable Product Direction
 
@@ -93,6 +93,7 @@ US-001 through US-008 are implemented. `US-008A - Align Visual Experience With P
 - `US008-T005` is complete. The session workspace now renders step-specific retry controls for failed transcription and failed campaign-log generation, explains retained raw-audio or transcript reuse, disables retry while submission is pending, shows retry-active and repeated-failure states, preserves transcript support after campaign-log failure, refreshes the session query after accepted retries, conceals retry details from non-members, supports deterministic fake/local browser retry failures through filename conventions, and passes focused component, Playwright, full validation, browser validation, boundary, and no-real-provider evidence.
 - `US008-T006` is complete. US-008 final acceptance, security, redaction, no-real-provider, product-surface, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence is recorded in `docs/work/M001-US-008/TASKS.md`. US-008 is implemented.
 - US-008A story design is reviewed and ready for task breakdown in `docs/work/M001-US-008A/DESIGN.md`. It frames US-008A as a visual alignment and product-surface audit story over implemented US-001 through US-008 campaign/session surfaces, with desktop/mobile, accessibility, state clarity, anti-pattern, and privacy validation expectations.
+- US-008A task breakdown is reviewed and ready for implementation in `docs/work/M001-US-008A/TASKS.md` with five planned Tasks covering product-surface audit, campaign workspace alignment, session workspace alignment, state/accessibility/privacy responsive consistency, and final visual/security validation evidence.
 - US-001 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-001/TASKS.md` with seven Tasks from workspace bootstrap through acceptance/security/observability validation, using explicit unit/application, integration, component/UI, and Playwright E2E validation layers.
 - `US001-T001` is complete. The repository now has the Svelte 5/SvelteKit Cloudflare scaffold, Tailwind v4, shadcn-svelte initialized under `$lib/components/ui/**`, initial context module skeletons for `Campaign Record` and `Membership and Access`, server wiring/infra placeholders, fake/local adapter conventions, validation scripts, and dependency-cruiser/ESLint import-boundary guards.
 - `US001-T002` is complete. `Membership and Access` now exposes a framework-free service API for campaign material authorization and visible session filtering, core-owned identity/campaign/material decision types, a campaign membership lookup SPI, default-deny policy behavior, and unit tests with fake membership readers.
@@ -127,7 +128,7 @@ US-001 through US-008 are implemented. `US-008A - Align Visual Experience With P
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 through US-008 task sets are complete. `US-008A` is the next active User Story; story-level visual-alignment design is reviewed and ready for task breakdown.
+- Product/domain architecture and concrete technical direction are stable. The US-001 through US-008 task sets are complete. `US-008A` is the next active User Story; story-level visual-alignment design and task breakdown are reviewed and ready for `US008A-T001`.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -140,8 +141,8 @@ US-001 through US-008 are implemented. `US-008A - Align Visual Experience With P
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before `US-008A` task breakdown.
+- None blocking before starting `US008A-T001`.
 
 ## Next Action
 
-Create `docs/work/M001-US-008A/TASKS.md` with `task-breakdown`, using the US-008A User Story, reviewed story design, product/design direction, and implemented US-001 through US-008 surfaces as input.
+Start `US008A-T001 - Audit implemented M001 product surfaces against design direction`, using `review` and Browser evidence first, then record concrete findings or an explicit no-change verdict before any visual implementation work.
