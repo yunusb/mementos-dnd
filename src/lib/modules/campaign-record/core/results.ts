@@ -1,4 +1,8 @@
-import type { SessionAudioUploadRejectionReason, SessionAudioUploadState } from './domain/entities';
+import type {
+	CampaignRecordProcessingFailedStep,
+	SessionAudioUploadRejectionReason,
+	SessionAudioUploadState
+} from './domain/entities';
 import type { CampaignVocabularyHintId } from './domain/value-objects';
 import type {
 	CampaignVocabularyHintView,
@@ -126,6 +130,36 @@ export type RemoveCampaignVocabularyHintResult =
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
+export interface RetryFailedProcessingStepSuccessResult {
+	ok: true;
+	retriedStep: CampaignRecordProcessingFailedStep;
+}
+
+export type RetryFailedProcessingStepNotRetryableReason =
+	| 'processing_status_not_failed'
+	| 'failed_step_mismatch'
+	| 'missing_retained_raw_audio'
+	| 'missing_draft_transcript'
+	| 'session_processing_rejected';
+
+export interface RetryFailedProcessingStepNotRetryableResult {
+	ok: false;
+	reason: 'not_retryable';
+	notRetryableReason: RetryFailedProcessingStepNotRetryableReason;
+}
+
+export interface RetryFailedProcessingStepInvalidInputResult {
+	ok: false;
+	reason: 'invalid_input';
+}
+
+export type RetryFailedProcessingStepResult =
+	| RetryFailedProcessingStepSuccessResult
+	| RetryFailedProcessingStepNotRetryableResult
+	| RetryFailedProcessingStepInvalidInputResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
 export interface StoreDraftTranscriptSuccessResult {
 	ok: true;
 }
@@ -150,5 +184,6 @@ export type CampaignRecordResult =
 	| AddCampaignVocabularyHintResult
 	| EditCampaignVocabularyHintResult
 	| RemoveCampaignVocabularyHintResult
+	| RetryFailedProcessingStepResult
 	| StoreDraftTranscriptResult
 	| StoreDraftCampaignLogResult;

@@ -2,11 +2,14 @@ import type { CampaignRecordServiceApi } from './api';
 import type {
 	AuthenticatedPerson,
 	CampaignRecordMaterial,
+	CampaignRecordProcessingFailedStep,
+	CampaignSessionMaterials,
 	CampaignRecordUploadActor,
 	CampaignVocabularyHint,
 	DraftTranscript,
 	PendingMultipartSessionAudioUpload,
 	PublishedSessionRecord,
+	RawAudioPrivateReference,
 	RetainedRawAudioReference,
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
@@ -21,6 +24,7 @@ import type {
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
 	RemoveCampaignVocabularyHintCommand,
+	RetryFailedProcessingStepCommand,
 	StoreDraftCampaignLogCommand,
 	StoreDraftTranscriptCommand
 } from './commands';
@@ -44,6 +48,8 @@ import type {
 	RemoveCampaignVocabularyHintResult,
 	ReadLatestPublishedSessionRecordResult,
 	ReadSessionAudioUploadStateResult,
+	RetryFailedProcessingStepResult,
+	RetryFailedProcessingStepNotRetryableReason,
 	SessionAudioUploadFailureResult,
 	StoreDraftCampaignLogResult,
 	StoreDraftTranscriptResult
@@ -54,8 +60,11 @@ import type {
 	CampaignRecordSpi,
 	ClockPort,
 	CampaignVocabularyHintRepository,
+	DraftTranscriptProcessingReferenceReader,
 	MultipartObjectStoragePort,
+	RetainedRawAudioReader,
 	SessionAudioUploadRepository,
+	SessionProcessingRetryPort,
 	SessionProcessingStatusLookup,
 	SessionProcessingStatusSnapshot
 } from './spi';
@@ -63,6 +72,8 @@ import {
 	denyAllCampaignRecordSpi,
 	deterministicCampaignRecordIdPort,
 	emptyCampaignVocabularyHintRepository,
+	emptyDraftTranscriptProcessingReferenceReader,
+	emptyRetainedRawAudioReader,
 	emptySessionAudioUploadRepository,
 	emptySessionProcessingStatusReader,
 	noopDraftTranscriptMaterialWriter,
@@ -71,6 +82,7 @@ import {
 	noopCampaignRecordUploadObservabilityPort,
 	noopSessionProcessingStartPort,
 	systemClock,
+	unavailableSessionProcessingRetryPort,
 	unavailableMediaValidationPort,
 	unavailableMultipartObjectStoragePort,
 	zeroAcceptedUploadCounter
@@ -103,6 +115,7 @@ export function createCampaignRecordServiceApi(
 		addCampaignVocabularyHint: async (command) => addCampaignVocabularyHint(spi, command),
 		editCampaignVocabularyHint: async (command) => editCampaignVocabularyHint(spi, command),
 		removeCampaignVocabularyHint: async (command) => removeCampaignVocabularyHint(spi, command),
+		retryFailedProcessingStep: async (command) => retryFailedProcessingStep(spi, command),
 		storeDraftTranscript: async (command) => storeDraftTranscript(spi, command),
 		storeDraftCampaignLog: async (command) => storeDraftCampaignLog(spi, command)
 	};
@@ -132,6 +145,130 @@ async function storeDraftCampaignLog(
 	});
 
 	return { ok: true };
+}
+
+async function retryFailedProcessingStep(
+	spi: CampaignRecordSpi,
+	command: RetryFailedProcessingStepCommand
+): Promise<RetryFailedProcessingStepResult> {
+	if (!isCampaignRecordProcessingFailedStep(command.failedStep)) {
+		return invalidRetryFailedProcessingStepResult();
+	}
+
+	const sessionDecision = await spi.access.authorizeSessionRead({
+		person: command.person,
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		action: 'read'
+	});
+
+	if (!sessionDecision.allowed) {
+		await recordSessionAccessDenied(spi, command, sessionDecision);
+		return accessDeniedResult(sessionDecision);
+	}
+
+	const sessionMaterials = await spi.sessionMaterials.getSessionMaterials({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId
+	});
+
+	if (sessionMaterials === null) {
+		return notFoundResult();
+	}
+
+	const status = await (
+		spi.processingStatuses ?? emptySessionProcessingStatusReader
+	).getLatestProcessingStatus({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId
+	});
+
+	if (status?.status !== 'failed') {
+		return notRetryableResult('processing_status_not_failed');
+	}
+
+	if (status.failedStep !== command.failedStep) {
+		return notRetryableResult('failed_step_mismatch');
+	}
+
+	if (command.failedStep === 'transcription') {
+		return retryFailedTranscription(spi, command, sessionMaterials);
+	}
+
+	return retryFailedCampaignLogGeneration(spi, command, sessionMaterials);
+}
+
+async function retryFailedTranscription(
+	spi: CampaignRecordSpi,
+	command: RetryFailedProcessingStepCommand & { failedStep: 'transcription' },
+	sessionMaterials: CampaignSessionMaterials
+): Promise<RetryFailedProcessingStepResult> {
+	const rawAudioMaterial = sessionMaterials.materials.find(
+		(material) => material.materialType === 'raw_audio'
+	);
+
+	if (rawAudioMaterial === undefined) {
+		return notRetryableResult('missing_retained_raw_audio');
+	}
+
+	const rawAudio =
+		(await retainedRawAudioReader(spi).getRetainedRawAudio({
+			campaignId: command.campaignId,
+			sessionId: command.sessionId
+		})) ?? materialRawAudioForProcessing(rawAudioMaterial.rawAudio);
+
+	if (rawAudio === null) {
+		return notRetryableResult('missing_retained_raw_audio');
+	}
+
+	const result = await sessionProcessingRetry(spi).retryFailedProcessingStep({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		failedStep: 'transcription',
+		rawAudio,
+		vocabularyContext: await processingVocabularyContext(spi, command.campaignId)
+	});
+
+	return result.ok
+		? retryAcceptedResult(command.failedStep)
+		: notRetryableResult('session_processing_rejected');
+}
+
+async function retryFailedCampaignLogGeneration(
+	spi: CampaignRecordSpi,
+	command: RetryFailedProcessingStepCommand & { failedStep: 'campaign_log_generation' },
+	sessionMaterials: CampaignSessionMaterials
+): Promise<RetryFailedProcessingStepResult> {
+	const transcriptMaterial = sessionMaterials.materials.find(
+		(material) => material.materialType === 'draft_transcript'
+	);
+
+	if (transcriptMaterial === undefined) {
+		return notRetryableResult('missing_draft_transcript');
+	}
+
+	const transcript = await draftTranscriptProcessingReferenceReader(
+		spi
+	).getDraftTranscriptProcessingReference({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId
+	});
+
+	if (transcript === null) {
+		return notRetryableResult('missing_draft_transcript');
+	}
+
+	const result = await sessionProcessingRetry(spi).retryFailedProcessingStep({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		failedStep: 'campaign_log_generation',
+		transcript,
+		vocabularyContext: await processingVocabularyContext(spi, command.campaignId)
+	});
+
+	return result.ok
+		? retryAcceptedResult(command.failedStep)
+		: notRetryableResult('session_processing_rejected');
 }
 
 async function openCampaignSession(
@@ -783,6 +920,38 @@ function notFoundResult() {
 	} as const;
 }
 
+function retryAcceptedResult(
+	retriedStep: CampaignRecordProcessingFailedStep
+): RetryFailedProcessingStepResult {
+	return {
+		ok: true,
+		retriedStep
+	};
+}
+
+function notRetryableResult(
+	notRetryableReason: RetryFailedProcessingStepNotRetryableReason
+): RetryFailedProcessingStepResult {
+	return {
+		ok: false,
+		reason: 'not_retryable',
+		notRetryableReason
+	};
+}
+
+function invalidRetryFailedProcessingStepResult(): RetryFailedProcessingStepResult {
+	return {
+		ok: false,
+		reason: 'invalid_input'
+	};
+}
+
+function isCampaignRecordProcessingFailedStep(
+	failedStep: unknown
+): failedStep is CampaignRecordProcessingFailedStep {
+	return failedStep === 'transcription' || failedStep === 'campaign_log_generation';
+}
+
 async function authorizeSessionUpload(
 	spi: CampaignRecordSpi,
 	actor: CampaignRecordUploadActor,
@@ -824,6 +993,20 @@ function vocabularyHintRepository(spi: CampaignRecordSpi): CampaignVocabularyHin
 	return spi.vocabularyHints ?? emptyCampaignVocabularyHintRepository;
 }
 
+function retainedRawAudioReader(spi: CampaignRecordSpi): RetainedRawAudioReader {
+	return spi.retainedRawAudio ?? emptyRetainedRawAudioReader;
+}
+
+function draftTranscriptProcessingReferenceReader(
+	spi: CampaignRecordSpi
+): DraftTranscriptProcessingReferenceReader {
+	return spi.draftTranscriptProcessingReferences ?? emptyDraftTranscriptProcessingReferenceReader;
+}
+
+function sessionProcessingRetry(spi: CampaignRecordSpi): SessionProcessingRetryPort {
+	return spi.sessionProcessingRetry ?? unavailableSessionProcessingRetryPort;
+}
+
 async function readProcessingStatusView(
 	spi: CampaignRecordSpi,
 	lookup: SessionProcessingStatusLookup
@@ -851,6 +1034,28 @@ async function processingVocabularyContext(
 
 function objectStorage(spi: CampaignRecordSpi): MultipartObjectStoragePort {
 	return spi.objectStorage ?? unavailableMultipartObjectStoragePort;
+}
+
+function materialRawAudioForProcessing(
+	rawAudio: RawAudioPrivateReference
+): RetainedRawAudioReference | null {
+	if (
+		rawAudio.storageKey === undefined ||
+		rawAudio.fileName === undefined ||
+		rawAudio.contentType === undefined ||
+		rawAudio.sizeBytes === undefined
+	) {
+		return null;
+	}
+
+	return {
+		referenceId: rawAudio.referenceId,
+		storageKey: rawAudio.storageKey,
+		fileName: rawAudio.fileName,
+		contentType: rawAudio.contentType,
+		sizeBytes: rawAudio.sizeBytes,
+		durationSeconds: rawAudio.durationSeconds
+	};
 }
 
 async function getUploadAttempt(

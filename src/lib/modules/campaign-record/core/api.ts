@@ -5,6 +5,7 @@ import type {
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
 	RemoveCampaignVocabularyHintCommand,
+	RetryFailedProcessingStepCommand,
 	StoreDraftCampaignLogCommand,
 	StoreDraftTranscriptCommand
 } from './commands';
@@ -27,6 +28,7 @@ import type {
 	OpenCampaignSessionResult,
 	ReadLatestPublishedSessionRecordResult,
 	ReadSessionAudioUploadStateResult,
+	RetryFailedProcessingStepResult,
 	StoreDraftCampaignLogResult,
 	StoreDraftTranscriptResult
 } from './results';
@@ -65,6 +67,9 @@ export interface CampaignRecordServiceApi {
 	removeCampaignVocabularyHint(
 		command: RemoveCampaignVocabularyHintCommand
 	): Promise<RemoveCampaignVocabularyHintResult>;
+	retryFailedProcessingStep(
+		command: RetryFailedProcessingStepCommand
+	): Promise<RetryFailedProcessingStepResult>;
 	storeDraftTranscript(command: StoreDraftTranscriptCommand): Promise<StoreDraftTranscriptResult>;
 	storeDraftCampaignLog(
 		command: StoreDraftCampaignLogCommand
@@ -77,6 +82,7 @@ export type {
 	CampaignRecordMaterial,
 	CampaignRecordMaterialAction,
 	CampaignRecordMaterialType,
+	CampaignRecordProcessingFailedStep,
 	CampaignRecordUploadActor,
 	CampaignVocabularyHint,
 	DraftCampaignLog,

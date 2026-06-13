@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-008
-active_task: US008-T002
+active_task: US008-T003
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-13
 
 ## Current Focus
 
-US-001 through US-007 are implemented. `US008-T001 - Define Session Processing retry lifecycle behavior` is complete. The current lifecycle focus is implementing `US008-T002 - Add Campaign Record member retry command contracts`.
+US-001 through US-007 are implemented. `US008-T001 - Define Session Processing retry lifecycle behavior` and `US008-T002 - Add Campaign Record member retry command contracts` are complete. The current lifecycle focus is implementing `US008-T003 - Wire fake/local retry processing outcomes`.
 
 ## Stable Product Direction
 
@@ -87,6 +87,7 @@ US-001 through US-007 are implemented. `US008-T001 - Define Session Processing r
 - US-008 story design is ready in `docs/work/M001-US-008/DESIGN.md`. The design review passed on 2026-06-13 and keeps retry as a failed-step recovery action that reuses retained raw audio or the existing transcript without exposing provider internals, adding cancellation, or changing the campaign-log/transcript hierarchy.
 - US-008 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-008/TASKS.md` with six planned Tasks covering Session Processing retry lifecycle behavior, Campaign Record member retry command contracts, fake/local retry outcomes, SvelteKit remote command exposure, member-facing retry UI, and final acceptance/security validation.
 - `US008-T001` is complete. Session Processing core now rejects invalid retry requests with typed `retry_not_allowed` results, moves failed transcription retries back to `transcribing`, moves failed campaign-log retries back to `generating_campaign_log`, preserves `attemptKind: retry`, prevents duplicate visible retry outcomes after the active transition, and allows repeated retry failure to leave the same failed step visible again. Focused TDD evidence, implementation review, boundaries, coverage, integration, build, and full `npm run validate` passed.
+- `US008-T002` is complete. Campaign Record core now exposes a member-authorized `retryFailedProcessingStep` command, checks failed-step retry eligibility through the latest processing status, validates retained raw-audio or draft-transcript processing prerequisites, calls a Campaign Record-owned Session Processing retry SPI, returns UI-safe success/not-retryable/access-denied/not-found/invalid-input outcomes, and avoids exposing raw-audio storage keys, transcript text, campaign-log content, provider payloads, or private URLs in command results. Focused TDD evidence, implementation review, boundaries, coverage, integration, build, and full `npm run validate` passed.
 - US-001 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-001/TASKS.md` with seven Tasks from workspace bootstrap through acceptance/security/observability validation, using explicit unit/application, integration, component/UI, and Playwright E2E validation layers.
 - `US001-T001` is complete. The repository now has the Svelte 5/SvelteKit Cloudflare scaffold, Tailwind v4, shadcn-svelte initialized under `$lib/components/ui/**`, initial context module skeletons for `Campaign Record` and `Membership and Access`, server wiring/infra placeholders, fake/local adapter conventions, validation scripts, and dependency-cruiser/ESLint import-boundary guards.
 - `US001-T002` is complete. `Membership and Access` now exposes a framework-free service API for campaign material authorization and visible session filtering, core-owned identity/campaign/material decision types, a campaign membership lookup SPI, default-deny policy behavior, and unit tests with fake membership readers.
@@ -121,7 +122,7 @@ US-001 through US-007 are implemented. `US008-T001 - Define Session Processing r
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable. The US-001 through US-007 task sets are complete. `US-008` story design and task breakdown are ready, `US008-T001` is complete, and `US008-T002` is the next implementation task.
+- Product/domain architecture and concrete technical direction are stable. The US-001 through US-007 task sets are complete. `US-008` story design and task breakdown are ready, `US008-T001` and `US008-T002` are complete, and `US008-T003` is the next implementation task.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -134,8 +135,8 @@ US-001 through US-007 are implemented. `US008-T001 - Define Session Processing r
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before starting `US008-T002`.
+- None blocking before starting `US008-T003`.
 
 ## Next Action
 
-Start `US008-T002 - Add Campaign Record member retry command contracts`, using `docs/work/M001-US-008/TASKS.md`, `docs/work/M001-US-008/DESIGN.md`, the accepted architecture direction, the US-008 acceptance criteria, the completed `US008-T001` Session Processing retry behavior, and the completed US-005/US-006/US-007 processing and material paths as input. Use `tdd`.
+Start `US008-T003 - Wire fake/local retry processing outcomes`, using `docs/work/M001-US-008/TASKS.md`, `docs/work/M001-US-008/DESIGN.md`, the accepted architecture direction, the US-008 acceptance criteria, the completed `US008-T001` Session Processing retry behavior, the completed `US008-T002` Campaign Record retry command contracts, and the completed US-005/US-006/US-007 processing and material paths as input. Use pragmatic test-first validation for fake/local adapters.

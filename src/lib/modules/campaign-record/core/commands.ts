@@ -54,6 +54,24 @@ export interface RemoveCampaignVocabularyHintCommand {
 	hintId: CampaignVocabularyHintId;
 }
 
+export type RetryFailedProcessingStepCommand =
+	| RetryFailedTranscriptionCommand
+	| RetryFailedCampaignLogGenerationCommand;
+
+interface RetryFailedProcessingStepCommandBase {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+}
+
+export interface RetryFailedTranscriptionCommand extends RetryFailedProcessingStepCommandBase {
+	failedStep: 'transcription';
+}
+
+export interface RetryFailedCampaignLogGenerationCommand extends RetryFailedProcessingStepCommandBase {
+	failedStep: 'campaign_log_generation';
+}
+
 export interface StoreDraftTranscriptCommand {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
@@ -73,5 +91,6 @@ export type CampaignRecordCommand =
 	| AddCampaignVocabularyHintCommand
 	| EditCampaignVocabularyHintCommand
 	| RemoveCampaignVocabularyHintCommand
+	| RetryFailedProcessingStepCommand
 	| StoreDraftTranscriptCommand
 	| StoreDraftCampaignLogCommand;

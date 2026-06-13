@@ -22,14 +22,16 @@
 - Verdict: pass.
 - `US008-T001` completed on 2026-06-13.
 - `US008-T001` implementation review passed on 2026-06-13.
-- Recommended next step: start `US008-T002`.
+- `US008-T002` completed on 2026-06-13.
+- `US008-T002` implementation review passed on 2026-06-13.
+- Recommended next step: start `US008-T003`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US008-T001 | Define Session Processing retry lifecycle behavior | tdd | Completed | US-005, US-006, US-007, DESIGN.md | Session Processing core tests |
-| US008-T002 | Add Campaign Record member retry command contracts | tdd | Planned | US008-T001 | Campaign Record core access and orchestration tests |
+| US008-T002 | Add Campaign Record member retry command contracts | tdd | Completed | US008-T001 | Campaign Record core access and orchestration tests |
 | US008-T003 | Wire fake/local retry processing outcomes | Backend integration focus | Planned | US008-T001, US008-T002 | Server wiring and fake/local integration tests |
 | US008-T004 | Expose retry through SvelteKit remote command | sveltekit | Planned | US008-T002, US008-T003 | Remote-driver and access-control integration tests |
 | US008-T005 | Build member-facing retry UI | svelte-5 | Planned | US008-T004, DESIGN.md | Component and browser validation |
@@ -156,7 +158,7 @@ Define framework-free Session Processing behavior for retrying the latest failed
 
 ### US008-T002 - Add Campaign Record Member Retry Command Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-008
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4
 **Primary Skill / Focus:** tdd
@@ -205,6 +207,39 @@ Add a Campaign Record service command that lets an invited table member retry th
 
 **Risks / Assumptions:**
 - Existing material readers expose enough retained raw audio and transcript metadata to prepare retry requests. If not, implementation should add minimal core-owned lookup support rather than leaking persistence rows.
+
+**Implementation Result (2026-06-13):**
+- Added a Campaign Record `retryFailedProcessingStep` service command with typed success, access-denied, not-found, invalid-input, and not-retryable outcomes.
+- Authorized retry through the existing session-read membership rule before looking up private retry prerequisites.
+- Required the latest processing status to be `failed` for the requested failed step before retry can proceed.
+- Added a Campaign Record-owned `SessionProcessingRetryPort` SPI plus minimal prerequisite readers for retained raw audio and draft transcript processing references, because existing material reads did not expose every private processing input needed for retry.
+- Failed transcription retry requests now use retained raw-audio processing input and return no raw-audio content in the command result.
+- Failed campaign-log generation retry requests now use an existing draft transcript processing reference and return no transcript or campaign-log content in the command result.
+- Invalid, non-member, missing-material, non-failed, and mismatched-step paths do not call the retry SPI and do not include private material content.
+- The command currently uses the existing current campaign vocabulary-context helper when preparing retry requests; the broader snapshot-vs-latest vocabulary question remains open and is not settled by this task.
+
+**TDD Evidence (2026-06-13):**
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/retry-processing.service.spec.ts` failed with 8 failing tests because `retryFailedProcessingStep` and the retry SPI/result contracts did not exist.
+- Green: the same focused command passed after adding the command, result types, prerequisite readers, retry SPI, and service orchestration.
+- Refactor/typing: `npm run check` initially failed because the retry command type was not discriminated for step narrowing and a fake access helper had an incorrect visible-session return type; converting the command to a discriminated union and correcting the fake restored typecheck.
+- Contract gap found during review: added an invalid failed-step guard and test; the focused retry spec passed with 9 tests.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/retry-processing.service.spec.ts` with 1 file and 9 tests.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/service.spec.ts src/lib/modules/campaign-record/core/upload.service.spec.ts src/lib/modules/campaign-record/core/vocabulary-hints.service.spec.ts src/lib/modules/campaign-record/core/transcript-material.service.spec.ts src/lib/modules/campaign-record/core/campaign-log-material.service.spec.ts src/lib/modules/campaign-record/core/retry-processing.service.spec.ts` with 6 files and 59 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:coverage` with 12 unit test files and 95 tests; all-files coverage 88.3% statements, 78.83% branches, 86.8% functions, 88.25% lines.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Integration in final validation: 14 integration test files and 73 tests passed.
+
+**Implementation Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside Campaign Record framework-free core command/result/API/SPI/service contracts plus focused core tests for `US008-T002`.
+- Core remained free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, and browser code.
+- Access-denied and invalid/not-retryable results avoid failed-step prerequisite content, raw-audio storage keys, transcript text, campaign-log content, prompts, provider payloads, and private URLs.
+- Fake/local and persistence wiring for the new retry/prerequisite SPIs remains correctly deferred to `US008-T003`.
 
 ### US008-T003 - Wire Fake/Local Retry Processing Outcomes
 

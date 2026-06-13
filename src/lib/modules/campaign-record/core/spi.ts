@@ -3,6 +3,7 @@ import type {
 	CampaignMaterialReference,
 	CampaignRecordMaterialAction,
 	CampaignRecordMaterialType,
+	CampaignRecordProcessingFailedStep,
 	CampaignVocabularyHint,
 	CampaignVocabularyHintsAction,
 	DraftTranscriptMaterialWrite,
@@ -135,7 +136,7 @@ export type SessionProcessingStatusCode =
 	| 'ready_for_review'
 	| 'failed';
 
-export type SessionProcessingFailedStep = 'transcription' | 'campaign_log_generation';
+export type SessionProcessingFailedStep = CampaignRecordProcessingFailedStep;
 
 export interface SessionProcessingStatusSnapshot extends SessionProcessingStatusLookup {
 	status: SessionProcessingStatusCode;
@@ -147,6 +148,51 @@ export interface SessionProcessingStatusReader {
 	getLatestProcessingStatus(
 		lookup: SessionProcessingStatusLookup
 	): Promise<SessionProcessingStatusSnapshot | null>;
+}
+
+export type RetainedRawAudioLookup = SessionProcessingStatusLookup;
+
+export interface RetainedRawAudioReader {
+	getRetainedRawAudio(lookup: RetainedRawAudioLookup): Promise<RetainedRawAudioReference | null>;
+}
+
+export interface DraftTranscriptProcessingReference {
+	transcriptReferenceId: string;
+	language: string;
+}
+
+export interface DraftTranscriptProcessingReferenceReader {
+	getDraftTranscriptProcessingReference(
+		lookup: SessionProcessingStatusLookup
+	): Promise<DraftTranscriptProcessingReference | null>;
+}
+
+export type SessionProcessingRetryRequest =
+	| (SessionProcessingStatusLookup & {
+			failedStep: 'transcription';
+			rawAudio: RetainedRawAudioReference;
+			vocabularyContext: VocabularyContext;
+	  })
+	| (SessionProcessingStatusLookup & {
+			failedStep: 'campaign_log_generation';
+			transcript: DraftTranscriptProcessingReference;
+			vocabularyContext: VocabularyContext;
+	  });
+
+export type SessionProcessingRetryResult =
+	| {
+			ok: true;
+	  }
+	| {
+			ok: false;
+			reason: 'retry_not_allowed' | 'provider_unavailable';
+			step: CampaignRecordProcessingFailedStep;
+	  };
+
+export interface SessionProcessingRetryPort {
+	retryFailedProcessingStep(
+		request: SessionProcessingRetryRequest
+	): Promise<SessionProcessingRetryResult>;
 }
 
 export interface CampaignVocabularyHintsLookup {
@@ -323,6 +369,9 @@ export interface CampaignRecordSpi {
 	sessionMaterials: SessionMaterialReader;
 	publishedRecords: LatestPublishedSessionRecordReader;
 	processingStatuses?: SessionProcessingStatusReader;
+	retainedRawAudio?: RetainedRawAudioReader;
+	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
+	sessionProcessingRetry?: SessionProcessingRetryPort;
 	draftTranscripts?: DraftTranscriptMaterialWriter;
 	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
 	vocabularyHints?: CampaignVocabularyHintRepository;
@@ -362,6 +411,23 @@ export const emptyLatestPublishedSessionRecordReader: LatestPublishedSessionReco
 
 export const emptySessionProcessingStatusReader: SessionProcessingStatusReader = {
 	getLatestProcessingStatus: async () => null
+};
+
+export const emptyRetainedRawAudioReader: RetainedRawAudioReader = {
+	getRetainedRawAudio: async () => null
+};
+
+export const emptyDraftTranscriptProcessingReferenceReader: DraftTranscriptProcessingReferenceReader =
+	{
+		getDraftTranscriptProcessingReference: async () => null
+	};
+
+export const unavailableSessionProcessingRetryPort: SessionProcessingRetryPort = {
+	retryFailedProcessingStep: async (request) => ({
+		ok: false,
+		reason: 'retry_not_allowed',
+		step: request.failedStep
+	})
 };
 
 export const noopDraftTranscriptMaterialWriter: DraftTranscriptMaterialWriter = {
@@ -433,6 +499,9 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	sessionMaterials: emptySessionMaterialReader,
 	publishedRecords: emptyLatestPublishedSessionRecordReader,
 	processingStatuses: emptySessionProcessingStatusReader,
+	retainedRawAudio: emptyRetainedRawAudioReader,
+	draftTranscriptProcessingReferences: emptyDraftTranscriptProcessingReferenceReader,
+	sessionProcessingRetry: unavailableSessionProcessingRetryPort,
 	draftTranscripts: noopDraftTranscriptMaterialWriter,
 	draftCampaignLogs: noopDraftCampaignLogMaterialWriter,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,

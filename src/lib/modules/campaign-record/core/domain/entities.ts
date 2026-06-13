@@ -22,6 +22,8 @@ export type CampaignRecordMaterialAction = 'read';
 
 export type CampaignVocabularyHintsAction = 'read' | 'maintain';
 
+export type CampaignRecordProcessingFailedStep = 'transcription' | 'campaign_log_generation';
+
 export interface AuthenticatedPerson {
 	personId: AuthenticatedPersonId;
 }
