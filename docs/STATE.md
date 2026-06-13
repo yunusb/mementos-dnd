@@ -1,12 +1,12 @@
 ---
-stage: product-direction
+stage: task-breakdown
 depth: D3
-recommended_next_skill: product-direction
+recommended_next_skill: task-breakdown
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
-tasks_ready: true
+tasks_ready: false
 active_milestone: M001
 active_user_story: US-012
 active_task: null
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-011 are implemented. The current lifecycle focus is `US-012 - Review Draft Campaign Log Sections`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-012-review-draft-campaign-log-sections.md`. US-012 needs story-level product/design direction before architecture or task breakdown. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-011 are implemented. The current lifecycle focus is `US-012 - Review Draft Campaign Log Sections`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-012-review-draft-campaign-log-sections.md`. US-012 story-level design is ready and reviewed under `docs/work/M001-US-012/DESIGN.md`; the next step is task breakdown for US-012. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -161,4 +161,4 @@ US-001 through US-011 are implemented. The current lifecycle focus is `US-012 - 
 
 ## Next Action
 
-Start `US-012 - Review Draft Campaign Log Sections` story-level product/design direction with `product-direction`, using `docs/product/milestones/M001/user-stories/US-012-review-draft-campaign-log-sections.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/work/M001-US-007/DESIGN.md`, and the existing draft campaign-log surface. Preserve the M001 real-provider release-readiness gap: it does not block independent US-012 planning, but it must remain visible before MVP release readiness is claimed.
+Create the US-012 task breakdown with `task-breakdown`, using `docs/product/milestones/M001/user-stories/US-012-review-draft-campaign-log-sections.md`, `docs/work/M001-US-012/DESIGN.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE_DIRECTION.md`, and the existing US-007 draft campaign-log implementation evidence. Preserve the M001 real-provider release-readiness gap: it does not block independent US-012 planning, but it must remain visible before MVP release readiness is claimed.
