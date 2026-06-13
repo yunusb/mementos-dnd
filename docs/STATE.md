@@ -45,7 +45,7 @@ US-001 through US-006 are implemented. The current lifecycle focus is implementi
   - `discovery/CHECKPOINT.md`, `discovery/DECISIONS.md`, and `discovery/questions.jsonl` for milestone-owned discovery history.
   - context docs for domain language and rules.
 - Scenario drilling, bounded-context challenge, and publication confirmation rules are complete.
-- Milestone M001 has been drafted with 19 indexed User Stories, individual story files, and acceptance criteria.
+- Milestone M001 has been drafted with 20 indexed User Stories, individual story files, and acceptance criteria, including `US-008A - Align Visual Experience With Product Direction` inserted after `US-008` without renumbering the stable `US-009` through `US-019` story IDs.
 - User Stories have been reviewed, split, and renumbered for INVEST-style independence, smaller validation surfaces, observable BDD criteria, and explicit dependency notes.
 - Project-level agent instructions now live in `AGENTS.md`; future Codex sessions should read it before changing docs or code.
 - Product and experience direction now live in `docs/PRODUCT_DIRECTION.md`; concrete visual design context lives in `docs/DESIGN.md`. The consolidated `product-direction` skill owns product discovery, domain discovery, UX direction, visual context, and per-story `DESIGN.md` docs.
