@@ -6,6 +6,7 @@ import type {
 	DraftTranscriptCorrectionRecord,
 	DraftTranscriptCorrectionRepository,
 	DraftTranscriptMaterialWriter,
+	DraftTranscriptSpeakerLabelMappingRepository,
 	DraftTranscriptSearchLookup,
 	DraftTranscriptSearchMatch,
 	DraftTranscriptSearchReader,
@@ -73,6 +74,7 @@ export class DrizzleCampaignSessionMaterialRepository
 		LatestPublishedSessionRecordReader,
 		DraftTranscriptMaterialWriter,
 		DraftTranscriptCorrectionRepository,
+		DraftTranscriptSpeakerLabelMappingRepository,
 		DraftTranscriptSearchReader,
 		DraftCampaignLogMaterialWriter
 {
@@ -264,6 +266,10 @@ export class DrizzleCampaignSessionMaterialRepository
 	}
 
 	async saveCorrectedDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
+		await this.saveDraftTranscriptMaterial(write);
+	}
+
+	async saveMappedDraftTranscriptSpeakerLabels(write: DraftTranscriptMaterialWrite): Promise<void> {
 		await this.saveDraftTranscriptMaterial(write);
 	}
 

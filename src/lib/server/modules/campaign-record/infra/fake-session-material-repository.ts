@@ -14,6 +14,7 @@ import type {
 	DraftTranscriptCorrectionRecord,
 	DraftTranscriptCorrectionRepository,
 	DraftTranscriptMaterialWriter,
+	DraftTranscriptSpeakerLabelMappingRepository,
 	DraftTranscriptSearchLookup,
 	DraftTranscriptSearchMatch,
 	DraftTranscriptSearchReader,
@@ -37,6 +38,7 @@ export class FakeCampaignSessionMaterialRepository
 		LatestPublishedSessionRecordReader,
 		DraftTranscriptMaterialWriter,
 		DraftTranscriptCorrectionRepository,
+		DraftTranscriptSpeakerLabelMappingRepository,
 		DraftTranscriptSearchReader,
 		DraftCampaignLogMaterialWriter
 {
@@ -196,6 +198,10 @@ export class FakeCampaignSessionMaterialRepository
 	}
 
 	async saveCorrectedDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
+		await this.saveDraftTranscriptMaterial(write);
+	}
+
+	async saveMappedDraftTranscriptSpeakerLabels(write: DraftTranscriptMaterialWrite): Promise<void> {
 		await this.saveDraftTranscriptMaterial(write);
 	}
 

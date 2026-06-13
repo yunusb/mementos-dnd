@@ -20,14 +20,15 @@
 - Task breakdown reviewed on 2026-06-14.
 - Verdict: pass.
 - `US011-T001` completed on 2026-06-14.
-- Recommended next step: implement `US011-T002` with pragmatic test-first persistence/integration coverage.
+- `US011-T002` completed on 2026-06-14.
+- Recommended next step: implement `US011-T003` with `sveltekit`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US011-T001 | Define Campaign Record speaker-label mapping contracts | tdd | Completed | US-006, US-009, US-010, DESIGN.md | Campaign Record core tests |
-| US011-T002 | Persist mapped draft transcript speaker labels | Database implementation focus | Planned | US011-T001 | Drizzle/fake repository integration tests |
+| US011-T002 | Persist mapped draft transcript speaker labels | Database implementation focus | Completed | US011-T001 | Drizzle/fake repository integration tests |
 | US011-T003 | Expose speaker-label mapping through SvelteKit remote command | sveltekit | Planned | US011-T001, US011-T002 | Remote-driver and access-control integration tests |
 | US011-T004 | Build member-facing speaker-label mapping UI | svelte-5 | Planned | US011-T003, DESIGN.md | Component and browser validation |
 | US011-T005 | Add US-011 acceptance, security, and validation evidence | Validation and security evidence | Planned | US011-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
@@ -180,7 +181,7 @@ Add framework-free Campaign Record command contracts for mapping or renaming dra
 
 ### US011-T002 - Persist Mapped Draft Transcript Speaker Labels
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-011
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Database implementation focus
@@ -244,6 +245,37 @@ Implement Campaign Record persistence adapters for saving mapped speaker labels 
 
 **Risks / Assumptions:**
 - Existing draft transcript tables are expected to support current-draft label mapping without a migration. If that assumption fails, keep schema changes narrowly scoped and validate migrations.
+
+**Implementation Result (2026-06-14):**
+- Fake/local and Drizzle Campaign Record material repositories now implement `DraftTranscriptSpeakerLabelMappingRepository`.
+- Both adapters satisfy `getCurrentDraftTranscript` through the existing structured draft transcript lookup and satisfy `saveMappedDraftTranscriptSpeakerLabels` by reusing the existing current draft transcript material replacement path.
+- Drizzle-backed saves remain transactional through `saveDraftTranscriptMaterial`, replacing the current transcript row and segment rows for the requested campaign/session only.
+- Fake/local saves use the same current-session material replacement behavior as transcript storage and correction.
+- Fake/local and Drizzle Campaign Record service wiring now default `draftTranscriptSpeakerLabels` to the same material repository used for transcript reads/search/correction.
+- No schema or migration change was required because existing draft transcript segment rows already persist `speakerLabelKind` and `speakerLabel`.
+
+**TDD / Test-First Evidence (2026-06-14):**
+- Red: `npm run test:integration -- src/lib/server/modules/us011-speaker-label-mapping-persistence.integration.spec.ts` failed with 2 failing adapter cases because `speakerLabels.saveMappedDraftTranscriptSpeakerLabels` was not a function.
+- Green: the same focused command passed with 1 file and 4 tests after adding the fake/Drizzle adapter method implementations and server wiring defaults.
+- Refactor/cleanup: no schema refactor was needed; the existing transactional transcript material writer remained the single persistence path for current draft transcript replacement.
+
+**Validation Evidence (2026-06-14):**
+- Passed: `npm run test:integration -- src/lib/server/modules/us011-speaker-label-mapping-persistence.integration.spec.ts` with 1 file and 4 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with no dependency violations across 162 modules and 132 dependencies.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Full validation integration passed with 19 files and 115 tests.
+- Coverage in full validation passed with 15 unit test files and 114 tests; all-files coverage 88.62% statements, 79.15% branches, 86.9% functions, 88.54% lines.
+- Build in final validation passed with the Cloudflare adapter.
+
+**Implementation Review (2026-06-14):**
+- Verdict: pass.
+- Scope stayed inside server-only Campaign Record fake/Drizzle material repositories, server-only wiring, and focused integration tests for `US011-T002`.
+- The adapters reuse existing current draft transcript material persistence rather than introducing speaker identity tables, profile data, revision tables, search indexes, provider calls, or migrations.
+- Fake/local and Drizzle behavior are covered by the same integration cases for saved label visibility through read/search, multiple current labels mapping to one displayed name, adjacent-session scoping, unavailable-label handling, segmentless transcripts, and missing sessions.
+- Import-boundary validation passed; core remains free of infrastructure imports and server-only adapters remain outside core.
+- Session Processing/provider readiness remains correctly deferred to the tracked M001 release-readiness gap.
 
 ### US011-T003 - Expose Speaker-Label Mapping Through SvelteKit Remote Command
 
