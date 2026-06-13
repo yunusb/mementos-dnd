@@ -53,6 +53,51 @@ describe('SessionDraftCampaignLog', () => {
 		);
 	});
 
+	it('renders a section review overview without editing or publication controls', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionDraftCampaignLog, {
+			campaignLog: campaignLog(),
+			processingStatus: status({ status: 'ready_for_review', label: 'Ready for Review' }),
+			hasDraftTranscript: true
+		});
+
+		await expect
+			.element(screen.getByText('Review generated sections before editing or publication.'))
+			.toBeVisible();
+		const sectionOverview = screen.getByRole('navigation', {
+			name: 'Campaign log section overview'
+		});
+		await expect.element(sectionOverview).toBeVisible();
+		await expect.element(sectionOverview.getByRole('link', { name: 'Recap' })).toBeVisible();
+		await expect.element(sectionOverview.getByRole('link', { name: 'Key events' })).toBeVisible();
+		await expect
+			.element(sectionOverview.getByRole('link', { name: 'NPCs encountered' }))
+			.toBeVisible();
+		await expect
+			.element(sectionOverview.getByRole('link', { name: 'Locations visited' }))
+			.toBeVisible();
+		await expect
+			.element(sectionOverview.getByRole('link', { name: 'Quest updates' }))
+			.toBeVisible();
+		await expect
+			.element(sectionOverview.getByRole('link', { name: 'Loot / rewards' }))
+			.toBeVisible();
+		await expect
+			.element(sectionOverview.getByRole('link', { name: 'Character moments' }))
+			.toBeVisible();
+		await expect
+			.element(sectionOverview.getByRole('link', { name: 'Unresolved questions' }))
+			.toBeVisible();
+		await expect
+			.element(sectionOverview.getByRole('link', { name: 'Next-session hooks' }))
+			.toBeVisible();
+		await expect.element(screen.getByRole('button', { name: /edit/i })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: /save/i })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: /publish/i })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: /approve/i })).not.toBeInTheDocument();
+	});
+
 	it('keeps empty sections visible with explicit empty copy', async () => {
 		expect.hasAssertions();
 
@@ -82,6 +127,22 @@ describe('SessionDraftCampaignLog', () => {
 			.element(screen.getByText('The transcript does not identify who sent the raven warning.'))
 			.toBeVisible();
 		await expect.element(screen.getByText('Official v2')).not.toBeInTheDocument();
+	});
+
+	it('renders source references as review support without transcript text or provider details', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionDraftCampaignLog, {
+			campaignLog: campaignLog(),
+			processingStatus: status({ status: 'ready_for_review', label: 'Ready for Review' }),
+			hasDraftTranscript: true
+		});
+
+		await expect.element(screen.getByText('Source: 00:00-00:04')).toBeVisible();
+		await expect.element(screen.getByText('Source: transcript segment')).toBeVisible();
+		await expect.element(screen.getByText('Source: 00:10-00:16')).toBeVisible();
+		await expect.element(screen.getByText('draft transcript text')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('provider')).not.toBeInTheDocument();
 	});
 
 	it('renders generating state without speculative campaign-log content', async () => {
@@ -170,12 +231,14 @@ function campaignLog(overrides: Partial<RemoteDraftCampaignLog> = {}): RemoteDra
 		isOfficial: false,
 		sections: {
 			recap: {
-				description: 'The party crossed the old bridge before dawn.'
+				description: 'The party crossed the old bridge before dawn.',
+				sourceReferences: [{ startOffsetSeconds: 0, endOffsetSeconds: 4 }]
 			},
 			keyEvents: [
 				{
 					title: 'Ravens above the road',
-					description: 'The ravens circled while the party approached the bridge.'
+					description: 'The ravens circled while the party approached the bridge.',
+					sourceReferences: [{ transcriptSegmentId: 'segment-001' }]
 				}
 			],
 			npcsEncountered: [
@@ -220,7 +283,8 @@ function campaignLog(overrides: Partial<RemoteDraftCampaignLog> = {}): RemoteDra
 		uncertainties: [
 			{
 				description: 'The transcript does not identify who sent the raven warning.',
-				confidence: 'low'
+				confidence: 'low',
+				sourceReferences: [{ startOffsetSeconds: 10, endOffsetSeconds: 16 }]
 			}
 		],
 		...overrides

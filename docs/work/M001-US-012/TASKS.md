@@ -23,10 +23,10 @@
 
 ## Task Overview
 
-| ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
-|---|---|---|---|---|---|
-| US012-T001 | Refine member-facing campaign-log section review surface | svelte-5 | Planned | US-007, DESIGN.md | Component and browser validation |
-| US012-T002 | Add US-012 acceptance, security, and validation evidence | Validation and security evidence | Planned | US012-T001 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| ID         | Task                                                     | Primary Skill / Focus            | Status    | Depends On        | Validation                                                                         |
+| ---------- | -------------------------------------------------------- | -------------------------------- | --------- | ----------------- | ---------------------------------------------------------------------------------- |
+| US012-T001 | Refine member-facing campaign-log section review surface | svelte-5                         | Completed | US-007, DESIGN.md | Component and browser validation                                                   |
+| US012-T002 | Add US-012 acceptance, security, and validation evidence | Validation and security evidence | Planned   | US012-T001        | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -41,11 +41,13 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 **Findings:** No blocking findings.
 
 **Traceability:**
+
 - `AC1` is covered by the campaign-log review surface task and final acceptance validation proving draft/non-official framing.
 - `AC2` is covered by section-order component/browser validation and final acceptance evidence for the accepted MVP sections.
 - `AC3` is covered by review framing that keeps generated output draft/non-canonical, excludes edit/save/publish controls from US-012, and leaves later editing behavior to US-013.
 
 **Boundary review:**
+
 - Campaign Record owns product-accessible draft campaign-log materials and the session workspace surface.
 - Membership and Access remains the authorization source for campaign materials before campaign-log content is exposed.
 - Session Processing is not changed by US-012; the story reviews already-produced or seeded Campaign Record draft campaign-log material.
@@ -53,22 +55,25 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 - US-013 editing/revision history, US-014 stale-save conflict behavior, US-015 publication, provider diagnostics, comments, suggestions, approval workflows, and real-time collaboration remain out of scope.
 
 **Validation review:**
+
 - UI/component-first validation is appropriate for `US012-T001` because no new core, persistence, or remote contracts are planned.
 - Existing US-007 campaign-log contracts and read behavior can be reused, but US-012 must add fresh evidence for review framing, no edit/publish control leakage, mobile behavior, and denied-state concealment.
 - Acceptance, no-real-provider, redaction, coverage, integration, browser, build, review, handoff, and lifecycle evidence is represented in `US012-T002`.
 
 **Release-readiness review:**
+
 - US-012 remains independently valid with seeded draft campaign logs and fake/local adapters.
 - The M001 real Voxtral/Mistral provider-readiness gap remains tracked in `docs/STATE.md` and is not closed by this task set.
 
 **Residual risks / assumptions:**
+
 - The existing US-007 campaign-log surface may already satisfy much of US-012. Implementation should avoid adding review controls that imply saved review state, approvals, editing, or publication.
 
 ## Tasks
 
 ### US012-T001 - Refine Member-Facing Campaign-Log Section Review Surface
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-012
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -83,6 +88,7 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 Make the existing draft campaign-log surface explicitly support section-by-section review while preserving draft/non-official framing and campaign-log-first hierarchy.
 
 **Scope:**
+
 - Keep the draft campaign log visible as non-canonical draft content.
 - Preserve all accepted MVP sections in stable order.
 - Add or refine lightweight section-review orientation, such as a section overview or equivalent review framing, without creating a saved checklist.
@@ -95,14 +101,17 @@ Make the existing draft campaign-log surface explicitly support section-by-secti
 - Validate mobile layout with no horizontal overflow, readable sections, usable review orientation, and no overlapping text.
 
 **Non-goals:**
+
 - Campaign-log editing, saving revisions, stale-save conflict handling, comments, suggestions, approvals, publication, compare/restore, correction drafts, deletion, provider diagnostics, benchmark scores, admin controls, or real provider calls.
 
 **Dependencies:**
+
 - Completed US-007 structured draft campaign-log read surface.
 - Completed US-009/US-010/US-011 transcript support tools, which remain secondary.
 - US-012 story design.
 
 **Implementation Notes:**
+
 - Prefer extending the app-owned draft campaign-log component rather than adding review markup directly in a route file.
 - Use Svelte 5 runes only where local presentation state is needed; this story should not add saved review state.
 - Use existing app-owned UI primitives and visual language.
@@ -110,6 +119,7 @@ Make the existing draft campaign-log surface explicitly support section-by-secti
 - Avoid logging campaign-log content, transcript text, or private section details in diagnostics.
 
 **Validation:**
+
 - Component tests for:
   - draft/non-official campaign-log framing;
   - all accepted MVP sections in stable order;
@@ -127,6 +137,7 @@ Make the existing draft campaign-log surface explicitly support section-by-secti
 - Run focused component/browser checks plus `npm run validate:browser` when browser behavior is implemented.
 
 **Definition of Done:**
+
 - Invited members can review the draft campaign log section by section from the session workspace.
 - The surface remains draft/non-official and does not imply editing, saving, approval, or publication.
 - All accepted MVP sections remain visible in stable order, including empty sections.
@@ -134,7 +145,40 @@ Make the existing draft campaign-log surface explicitly support section-by-secti
 - M001 real-provider release-readiness gap remains tracked and unclosed by this Task.
 
 **Risks / Assumptions:**
+
 - Much of US-012 may already be covered by US-007. If implementation confirms the existing surface satisfies most review needs, keep changes focused on review orientation, missing validation, and documentation rather than adding new product scope.
+
+**Implementation Notes (2026-06-14):**
+
+- Updated the app-owned draft campaign-log component to frame existing structured campaign-log material as section review with the copy `Review generated sections before editing or publication.`
+- Added a lightweight `Campaign log section overview` navigation surface with links for all accepted MVP sections in stable order.
+- Rendered existing campaign-log source references as review support only: timestamp ranges such as `Source: 00:00-00:04` or generic `Source: transcript segment`, without raw transcript text, provider IDs, prompts, or provider payloads.
+- Preserved draft/non-official badges, empty-section copy, uncertainty review notes, transcript support below the campaign log, and latest official record separation.
+- Did not add edit, save-revision, approval, compare/restore, publish, provider diagnostic, or real-provider controls.
+
+**TDD / Component-First Evidence (2026-06-14):**
+
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` failed 2 new tests for missing section-review orientation and source-reference rendering.
+- Green: the same focused component spec passed after implementation: 1 file, 8 tests.
+- Regression fix: full `npm run validate:browser` initially found a fixture-variant locator issue in the new route test after earlier E2E flows mutated fake campaign-log content. The test was corrected to scope the recap assertion to the `Recap` region, then focused and full browser validation passed.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` (1 file, 8 tests).
+- Passed: `npm run test:e2e -- --grep "US-012"` (2 tests).
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run validate:browser` (5 component files / 52 tests, 20 E2E tests).
+- Not applicable: core/application coverage, import-boundary, integration, migration, and real-provider validation for this Task because only app-owned presentation and browser tests changed.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Findings: no blocking findings.
+- Scope review: changes are limited to the draft campaign-log presentation component, component tests, and member/non-member route E2E coverage.
+- Boundary review: no core, persistence, remote, server-only, provider, or logging code changed; UI-safe remote data remains the input boundary.
+- Product-surface review: campaign-log-first hierarchy is preserved, section overview wraps for mobile, denied paths hide review affordances, and no edit/save/publish/approval controls are introduced.
+- Release-readiness review: this Task uses seeded/fake draft campaign-log material and does not close the M001 real Voxtral/Mistral provider-readiness gap.
 
 ### US012-T002 - Add US-012 Acceptance, Security, And Validation Evidence
 
@@ -153,6 +197,7 @@ Make the existing draft campaign-log surface explicitly support section-by-secti
 Record final US-012 acceptance, security/privacy, product-surface, validation, review, and lifecycle evidence.
 
 **Scope:**
+
 - Prove `AC1`: invited members see draft campaign-log content as draft/non-canonical material.
 - Prove `AC2`: the draft campaign log contains all accepted MVP sections in stable order.
 - Prove `AC3`: wrong or incomplete generated output remains draft material for later editing behavior and is not treated as the official record.
@@ -165,6 +210,7 @@ Record final US-012 acceptance, security/privacy, product-surface, validation, r
 - Update lifecycle docs and commit after review/validation pass.
 
 **Non-goals:**
+
 - New product scope.
 - New architecture decisions.
 - Real-provider tests.
@@ -172,15 +218,18 @@ Record final US-012 acceptance, security/privacy, product-surface, validation, r
 - Revision history, stale-save conflict validation, or provider-quality benchmarking.
 
 **Dependencies:**
+
 - `US012-T001`.
 - All relevant existing US-007 validation evidence for draft campaign-log read behavior.
 
 **Implementation Notes:**
+
 - Include no-real-provider evidence for touched lines if Session Processing/provider modules are nearby or if validation could be ambiguous.
 - Keep validation notes concise and evidence-based.
 - Do not advance to `US-013` until review, handoff/state update, commit, and runtime/context cleanup are complete.
 
 **Validation:**
+
 - Focused tests from `US012-T001`.
 - Existing US-007 campaign-log component/route validation where still relevant.
 - `npm run check`.
@@ -194,6 +243,7 @@ Record final US-012 acceptance, security/privacy, product-surface, validation, r
 - Redaction review that transcript text, campaign-log content, prompts, raw provider responses, and private storage details are not written to operational logs.
 
 **Definition of Done:**
+
 - US-012 acceptance criteria have fresh validation evidence.
 - Security/privacy and redaction expectations are recorded.
 - Product-surface review has passed or has accepted follow-ups.
@@ -202,4 +252,5 @@ Record final US-012 acceptance, security/privacy, product-surface, validation, r
 - Commit exists for the completed task set.
 
 **Risks / Assumptions:**
+
 - Since US-012 uses seeded/fake draft campaign-log material for independent validation, the task set must not claim deployable MVP processing readiness.

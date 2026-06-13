@@ -69,7 +69,11 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(
 			campaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
 		).toBeVisible();
-		await expect(campaignLogSection.getByText('The party crossed the old bridge.')).toBeVisible();
+		await expect(
+			campaignLogSection
+				.getByRole('region', { name: 'Recap' })
+				.getByText(/The party crossed the old bridge/)
+		).toBeVisible();
 		await expect(campaignLogSection.getByText('Return to the chapel')).toBeVisible();
 		await expect(
 			campaignLogSection.getByText('No loot or rewards detected in this draft.')
@@ -580,6 +584,128 @@ test.describe('US-011 member-facing speaker-label mapping UI', () => {
 		} finally {
 			await otherContext.close();
 		}
+	});
+});
+
+test.describe('US-012 member-facing campaign-log section review UI', () => {
+	test('an invited table member reviews draft campaign-log sections as primary material', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
+		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
+		await expect(campaignLogSection).toBeVisible();
+		await expect(transcriptSection).toBeVisible();
+		await expect(officialRecordSection).toBeVisible();
+		await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
+		await expect(
+			campaignLogSection.getByText('Review generated sections before editing or publication.')
+		).toBeVisible();
+
+		const sectionOverview = campaignLogSection.getByRole('navigation', {
+			name: 'Campaign log section overview'
+		});
+		await expect(sectionOverview).toBeVisible();
+		await expect(sectionOverview.getByText('Sections to review')).toBeVisible();
+		await expect(sectionOverview.getByRole('link', { name: 'Recap' })).toBeVisible();
+		await expect(sectionOverview.getByRole('link', { name: 'Key events' })).toBeVisible();
+		await expect(sectionOverview.getByRole('link', { name: 'NPCs encountered' })).toBeVisible();
+		await expect(sectionOverview.getByRole('link', { name: 'Locations visited' })).toBeVisible();
+		await expect(sectionOverview.getByRole('link', { name: 'Quest updates' })).toBeVisible();
+		await expect(sectionOverview.getByRole('link', { name: 'Loot / rewards' })).toBeVisible();
+		await expect(sectionOverview.getByRole('link', { name: 'Character moments' })).toBeVisible();
+		await expect(sectionOverview.getByRole('link', { name: 'Unresolved questions' })).toBeVisible();
+		await expect(sectionOverview.getByRole('link', { name: 'Next-session hooks' })).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Recap' })).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Key events' })).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'NPCs encountered' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Locations visited' })
+		).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Quest updates' })).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Loot / rewards' })).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Character moments' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Unresolved questions' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection
+				.getByRole('region', { name: 'Recap' })
+				.getByText(/The party crossed the old bridge/)
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByText('No loot or rewards detected in this draft.')
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('button', { name: /edit|save|publish|approve/i })
+		).toHaveCount(0);
+
+		const campaignLogBefore = await campaignLogSection.innerText();
+		const officialRecordBefore = await officialRecordSection.innerText();
+		await sectionOverview.getByRole('link', { name: 'Next-session hooks' }).click();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
+		).toBeVisible();
+		expect(await campaignLogSection.innerText()).toBe(campaignLogBefore);
+		expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
+
+		const campaignLogBox = await campaignLogSection.boundingBox();
+		const transcriptBox = await transcriptSection.boundingBox();
+		expect(campaignLogBox).not.toBeNull();
+		expect(transcriptBox).not.toBeNull();
+		expect(campaignLogBox?.y).toBeLessThan(transcriptBox?.y ?? Number.POSITIVE_INFINITY);
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		const mobileCampaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		const mobileTranscriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
+		await expect(
+			mobileCampaignLogSection.getByRole('navigation', {
+				name: 'Campaign log section overview'
+			})
+		).toBeVisible();
+		await expect(
+			mobileCampaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
+		).toBeVisible();
+		await expect(mobileTranscriptSection).toBeVisible();
+		const hasNoHorizontalOverflow = await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+		);
+		expect(hasNoHorizontalOverflow).toBe(true);
+	});
+
+	test('a non-member direct session link hides campaign-log review affordances', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-non-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
+		await expect(
+			page.getByText('Review generated sections before editing or publication.')
+		).not.toBeVisible();
+		await expect(
+			page.getByRole('navigation', { name: 'Campaign log section overview' })
+		).not.toBeVisible();
+		await expect(page.getByText('Sections to review')).not.toBeVisible();
+		await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();
+		await expect(page.getByText('Return to the chapel')).not.toBeVisible();
+		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
+		await expect(page.getByText('Latest official account.')).not.toBeVisible();
 	});
 });
 

@@ -7,7 +7,8 @@
 		RemoteCampaignSessionProcessingStatus,
 		RemoteDraftCampaignLog,
 		RemoteDraftCampaignLogSectionItem,
-		RemoteDraftCampaignLogSections
+		RemoteDraftCampaignLogSections,
+		RemoteDraftCampaignLogSourceReference
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 	interface Props {
@@ -33,6 +34,7 @@
 		emptyCopy: string;
 		items: readonly RemoteDraftCampaignLogSectionItem[];
 		recap?: string;
+		sourceReferences?: readonly RemoteDraftCampaignLogSourceReference[];
 	}
 
 	let {
@@ -79,8 +81,7 @@
 		if (currentCampaignLog !== null) {
 			return {
 				badge: 'Draft, not official',
-				description:
-					'Generated from the draft transcript for the table to read before later review and publication.',
+				description: 'Review generated sections before editing or publication.',
 				detail: transcriptAvailable
 					? 'Use the draft transcript below as supporting material.'
 					: 'Review against the transcript when it becomes available.',
@@ -130,7 +131,8 @@
 				label: 'Recap',
 				emptyCopy: 'No recap was detected in this draft.',
 				items: [],
-				recap: sections.recap.description
+				recap: sections.recap.description,
+				sourceReferences: sections.recap.sourceReferences
 			},
 			{
 				key: 'keyEvents',
@@ -246,6 +248,55 @@
 
 		return `Confidence: ${confidence}`;
 	}
+
+	function sourceReferenceLabels(
+		sourceReferences: readonly RemoteDraftCampaignLogSourceReference[] | undefined
+	): readonly string[] {
+		if (sourceReferences === undefined) {
+			return [];
+		}
+
+		return sourceReferences
+			.map(sourceReferenceLabel)
+			.filter((label): label is string => label !== null);
+	}
+
+	function sourceReferenceLabel(
+		sourceReference: RemoteDraftCampaignLogSourceReference
+	): string | null {
+		const range = sourceRangeText(sourceReference);
+
+		if (range !== null) {
+			return `Source: ${range}`;
+		}
+
+		if (sourceReference.transcriptSegmentId !== undefined) {
+			return 'Source: transcript segment';
+		}
+
+		return null;
+	}
+
+	function sourceRangeText(sourceReference: RemoteDraftCampaignLogSourceReference): string | null {
+		if (
+			sourceReference.startOffsetSeconds === undefined ||
+			sourceReference.endOffsetSeconds === undefined
+		) {
+			return null;
+		}
+
+		return `${formatOffset(sourceReference.startOffsetSeconds)}-${formatOffset(
+			sourceReference.endOffsetSeconds
+		)}`;
+	}
+
+	function formatOffset(seconds: number): string {
+		const totalSeconds = Math.max(0, Math.floor(seconds));
+		const minutes = Math.floor(totalSeconds / 60);
+		const remainingSeconds = totalSeconds % 60;
+
+		return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+	}
 </script>
 
 <Card aria-labelledby="draft-campaign-log-heading" class="border-amber-200/70">
@@ -297,6 +348,27 @@
 			{/if}
 		</div>
 
+		{#if visibleCampaignLog !== null && visibleCampaignLog.sections !== undefined}
+			<nav
+				aria-label="Campaign log section overview"
+				class="min-w-0 rounded-md border border-border bg-muted/30 px-3 py-3"
+			>
+				<p class="text-sm font-medium text-foreground">Sections to review</p>
+				<ul class="mt-3 flex flex-wrap gap-2">
+					{#each sectionDescriptors as section (section.key)}
+						<li class="min-w-0">
+							<a
+								href={`#${section.id}`}
+								class="inline-flex max-w-full items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium break-words text-foreground underline-offset-4 hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+							>
+								{section.label}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</nav>
+		{/if}
+
 		{#if uncertainties.length > 0}
 			<section
 				aria-labelledby="campaign-log-uncertainties"
@@ -307,8 +379,18 @@
 				</h3>
 				<ul class="mt-2 space-y-2">
 					{#each uncertainties as uncertainty, uncertaintyIndex (uncertaintyIndex)}
+						{@const sourceLabels = sourceReferenceLabels(uncertainty.sourceReferences)}
 						<li class="text-sm leading-6 break-words text-amber-950">
 							{uncertainty.description}
+							{#if sourceLabels.length > 0}
+								<p class="mt-1 text-xs leading-5 break-words text-amber-900">
+									{#each sourceLabels as sourceLabel, sourceIndex (sourceIndex)}
+										<span>{sourceLabel}</span>{#if sourceIndex < sourceLabels.length - 1}
+											<span aria-hidden="true"> · </span>
+										{/if}
+									{/each}
+								</p>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -327,12 +409,23 @@
 						</h3>
 
 						{#if section.recap !== undefined}
+							{@const sourceLabels = sourceReferenceLabels(section.sourceReferences)}
 							<p class="mt-2 text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
 								{section.recap}
 							</p>
+							{#if sourceLabels.length > 0}
+								<p class="mt-1 text-xs leading-5 break-words text-muted-foreground">
+									{#each sourceLabels as sourceLabel, sourceIndex (sourceIndex)}
+										<span>{sourceLabel}</span>{#if sourceIndex < sourceLabels.length - 1}
+											<span aria-hidden="true"> · </span>
+										{/if}
+									{/each}
+								</p>
+							{/if}
 						{:else if section.items.length > 0}
 							<ol class="mt-3 space-y-3">
 								{#each section.items as item, itemIndex (itemIndex)}
+									{@const sourceLabels = sourceReferenceLabels(item.sourceReferences)}
 									<li class="min-w-0">
 										{#if itemLabel(item) !== null}
 											<p class="text-sm font-medium break-words text-foreground">
@@ -353,6 +446,15 @@
 													·
 												{/if}
 												{confidenceText(item.confidence)}
+											</p>
+										{/if}
+										{#if sourceLabels.length > 0}
+											<p class="mt-1 text-xs leading-5 break-words text-muted-foreground">
+												{#each sourceLabels as sourceLabel, sourceIndex (sourceIndex)}
+													<span>{sourceLabel}</span>{#if sourceIndex < sourceLabels.length - 1}
+														<span aria-hidden="true"> · </span>
+													{/if}
+												{/each}
 											</p>
 										{/if}
 									</li>
