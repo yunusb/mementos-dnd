@@ -21,3 +21,7 @@ export const listVisibleCampaignSessions = query('unchecked', (input: unknown) =
 export const readLatestPublishedSessionRecord = query('unchecked', (input: unknown) =>
 	defaultHandlers.readLatestPublishedSessionRecord(input)
 );
+
+export const searchDraftTranscript = query('unchecked', (input: unknown) =>
+	defaultHandlers.searchDraftTranscript(input)
+);

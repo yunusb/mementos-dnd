@@ -1,7 +1,8 @@
 import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
 import type {
 	CampaignRecordAccessDeniedResult,
-	OpenCampaignSessionResult
+	OpenCampaignSessionResult,
+	SearchDraftTranscriptResult
 } from '$lib/modules/campaign-record/core/results';
 import type {
 	DraftCampaignLogRecap,
@@ -14,6 +15,8 @@ import type {
 	CampaignSessionMaterialView,
 	CampaignSessionProcessingStatusView,
 	CampaignSessionView,
+	DraftTranscriptSearchMatchView,
+	DraftTranscriptSearchView,
 	OfficialPublishedSessionRecordSummaryView,
 	VisibleCampaignSessionView
 } from '$lib/modules/campaign-record/core/views';
@@ -29,7 +32,11 @@ export interface AuthenticatedCaller {
 	personId: string;
 }
 
-export type CampaignRecordRemoteErrorCode = 'ACCESS_DENIED' | 'INVALID_INPUT' | 'SESSION_NOT_FOUND';
+export type CampaignRecordRemoteErrorCode =
+	| 'ACCESS_DENIED'
+	| 'INVALID_INPUT'
+	| 'SESSION_NOT_FOUND'
+	| 'DRAFT_TRANSCRIPT_UNAVAILABLE';
 
 export interface CampaignRecordRemoteAccessDenied {
 	ok: false;
@@ -48,10 +55,16 @@ export interface CampaignRecordRemoteSessionNotFound {
 	code: 'SESSION_NOT_FOUND';
 }
 
+export interface CampaignRecordRemoteDraftTranscriptUnavailable {
+	ok: false;
+	code: 'DRAFT_TRANSCRIPT_UNAVAILABLE';
+}
+
 export type CampaignRecordRemoteFailure =
 	| CampaignRecordRemoteAccessDenied
 	| CampaignRecordRemoteInvalidInput
-	| CampaignRecordRemoteSessionNotFound;
+	| CampaignRecordRemoteSessionNotFound
+	| CampaignRecordRemoteDraftTranscriptUnavailable;
 
 export interface RemoteOfficialPublishedSessionRecordSummary {
 	recordId: string;
@@ -80,6 +93,19 @@ export interface RemoteDraftTranscript {
 	sourceRawAudioReferenceId?: string;
 	speakerLabelState?: 'best_effort' | 'unavailable';
 	segments?: readonly RemoteDraftTranscriptSegment[];
+}
+
+export interface RemoteDraftTranscriptSearchMatch extends RemoteDraftTranscriptSegment {
+	segmentIndex: number;
+}
+
+export interface RemoteDraftTranscriptSearch {
+	term: string;
+	matchCount: number;
+	language?: string;
+	updatedAt?: string;
+	speakerLabelState?: 'best_effort' | 'unavailable';
+	matches: readonly RemoteDraftTranscriptSearchMatch[];
 }
 
 export interface RemoteDraftCampaignLogSourceReference {
@@ -205,12 +231,20 @@ export type ReadLatestPublishedSessionRecordRemoteResult =
 	| CampaignRecordRemoteAccessDenied
 	| CampaignRecordRemoteInvalidInput;
 
+export type SearchDraftTranscriptRemoteResult =
+	| {
+			ok: true;
+			search: RemoteDraftTranscriptSearch;
+	  }
+	| CampaignRecordRemoteFailure;
+
 export interface CampaignRecordRemoteHandlers {
 	openCampaignSession(input: unknown): Promise<OpenCampaignSessionRemoteResult>;
 	listVisibleCampaignSessions(input: unknown): Promise<ListVisibleCampaignSessionsRemoteResult>;
 	readLatestPublishedSessionRecord(
 		input: unknown
 	): Promise<ReadLatestPublishedSessionRecordRemoteResult>;
+	searchDraftTranscript(input: unknown): Promise<SearchDraftTranscriptRemoteResult>;
 }
 
 export interface CampaignRecordRemoteHandlerDependencies {
@@ -275,6 +309,22 @@ export function createCampaignRecordRemoteHandlers(
 				ok: true,
 				record: result.record === null ? null : mapOfficialPublishedRecord(result.record)
 			};
+		},
+		searchDraftTranscript: async (input) => {
+			const parsed = parseTranscriptSearchInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.searchDraftTranscript({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId),
+				term: parsed.term
+			});
+
+			return mapSearchDraftTranscriptResult(result);
 		}
 	};
 }
@@ -301,6 +351,26 @@ function parseSessionInput(input: unknown): { campaignId: string; sessionId: str
 		: {
 				campaignId: campaignIdValue,
 				sessionId: sessionIdValue
+			};
+}
+
+function parseTranscriptSearchInput(
+	input: unknown
+): { campaignId: string; sessionId: string; term: string } | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const campaignIdValue = nonEmptyString(input.campaignId);
+	const sessionIdValue = nonEmptyString(input.sessionId);
+	const termValue = nonEmptyString(input.term);
+
+	return campaignIdValue === null || sessionIdValue === null || termValue === null
+		? null
+		: {
+				campaignId: campaignIdValue,
+				sessionId: sessionIdValue,
+				term: termValue
 			};
 }
 
@@ -338,6 +408,34 @@ function mapOpenCampaignSessionResult(
 	}
 
 	return accessDenied(result);
+}
+
+function mapSearchDraftTranscriptResult(
+	result: SearchDraftTranscriptResult
+): SearchDraftTranscriptRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			search: mapDraftTranscriptSearch(result.search)
+		};
+	}
+
+	switch (result.reason) {
+		case 'access_denied':
+			return accessDenied(result);
+		case 'not_found':
+			return {
+				ok: false,
+				code: 'SESSION_NOT_FOUND'
+			};
+		case 'invalid_search_term':
+			return invalidInput();
+		case 'draft_transcript_unavailable':
+			return {
+				ok: false,
+				code: 'DRAFT_TRANSCRIPT_UNAVAILABLE'
+			};
+	}
 }
 
 function mapSession(session: CampaignSessionView): RemoteCampaignSessionView {
@@ -573,6 +671,50 @@ function mapDraftTranscript(
 							label: segment.speakerLabel.label
 						}
 		}));
+	}
+
+	return remote;
+}
+
+function mapDraftTranscriptSearch(search: DraftTranscriptSearchView): RemoteDraftTranscriptSearch {
+	const remote: RemoteDraftTranscriptSearch = {
+		term: search.term,
+		matchCount: search.matchCount,
+		matches: search.matches.map(mapDraftTranscriptSearchMatch)
+	};
+
+	if (search.language !== undefined) {
+		remote.language = search.language;
+	}
+	if (search.updatedAt !== undefined) {
+		remote.updatedAt = search.updatedAt;
+	}
+	if (search.speakerLabelState !== undefined) {
+		remote.speakerLabelState = search.speakerLabelState;
+	}
+
+	return remote;
+}
+
+function mapDraftTranscriptSearchMatch(
+	match: DraftTranscriptSearchMatchView
+): RemoteDraftTranscriptSearchMatch {
+	const remote: RemoteDraftTranscriptSearchMatch = {
+		segmentIndex: match.segmentIndex,
+		text: match.text
+	};
+
+	if (match.startOffsetSeconds !== undefined) {
+		remote.startOffsetSeconds = match.startOffsetSeconds;
+	}
+	if (match.endOffsetSeconds !== undefined) {
+		remote.endOffsetSeconds = match.endOffsetSeconds;
+	}
+	if (match.speakerLabel !== undefined) {
+		remote.speakerLabel = {
+			kind: match.speakerLabel.kind,
+			label: match.speakerLabel.label
+		};
 	}
 
 	return remote;

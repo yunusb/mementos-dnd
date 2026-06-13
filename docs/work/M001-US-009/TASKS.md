@@ -23,7 +23,9 @@
 - `US009-T001` implementation review passed on 2026-06-13.
 - `US009-T002` completed on 2026-06-13.
 - `US009-T002` implementation review passed on 2026-06-13 after a segmentless-transcript regression was added and fixed.
-- Recommended next step: start `US009-T003`.
+- `US009-T003` completed on 2026-06-13.
+- `US009-T003` implementation review passed on 2026-06-13.
+- Recommended next step: start `US009-T004`.
 
 ## Task Overview
 
@@ -31,7 +33,7 @@
 |---|---|---|---|---|---|
 | US009-T001 | Define Campaign Record transcript search contracts | tdd | Completed | US-006, DESIGN.md | Campaign Record core tests |
 | US009-T002 | Add transcript search persistence adapters | Database implementation focus | Completed | US009-T001 | Drizzle/fake repository integration tests |
-| US009-T003 | Expose transcript search through SvelteKit remote query | sveltekit | Planned | US009-T001, US009-T002 | Remote-driver and access-control integration tests |
+| US009-T003 | Expose transcript search through SvelteKit remote query | sveltekit | Completed | US009-T001, US009-T002 | Remote-driver and access-control integration tests |
 | US009-T004 | Build member-facing transcript search UI | svelte-5 | Planned | US009-T003, DESIGN.md | Component and browser validation |
 | US009-T005 | Add US-009 acceptance, security, and validation evidence | Validation and security evidence | Planned | US009-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
@@ -249,7 +251,7 @@ Implement Campaign Record transcript search readers for Drizzle/Postgres-backed 
 
 ### US009-T003 - Expose Transcript Search Through SvelteKit Remote Query
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-009
 **Acceptance Criteria Covered:** AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -300,6 +302,36 @@ Expose transcript search to the session page through a SvelteKit remote query dr
 
 **Risks / Assumptions:**
 - Existing fake/local auth and session page data-loading patterns are sufficient. If search requires a different client/server interaction model, route to architecture-direction before implementing it.
+
+**Implementation Result (2026-06-13):**
+- Extended the Campaign Record session-materials remote driver with a `searchDraftTranscript` SvelteKit `query`.
+- Added remote result types for transcript search success, ordered match results, explicit no-match responses, invalid input, access denial, missing session, and unavailable draft transcript.
+- The adapter validates campaign id, session id, and nonblank search term before extracting the caller.
+- The adapter extracts the fake/local caller through the existing auth seam, delegates authorization and search behavior to Campaign Record core, and maps core results to UI-safe transport codes.
+- Server-only fake/local and Drizzle Campaign Record service factories now wire `draftTranscriptSearch` to the existing session-material repository adapters.
+- Remote responses avoid raw-audio storage keys, provider payloads, prompts, private URLs, and unrelated campaign material; denied responses also avoid searched-term echoes, transcript text, speaker labels, and match counts.
+
+**Pragmatic Test-First Evidence (2026-06-13):**
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` failed with 6 failing tests because `searchDraftTranscript` was not yet exported from the remote wrapper and the remote handlers did not expose the method.
+- Green: the same focused command passed with 1 integration file and 12 tests after adding the remote query, handler mapping, redaction assertions, and server-only search SPI wiring.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 1 integration file and 12 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 13 unit test files and 101 tests passed; all-files coverage 88.62% statements, 79.18% branches, 86.83% functions, 88.57% lines.
+- Integration in final validation: 17 integration test files and 101 tests passed.
+- Build in final validation passed with the Cloudflare adapter.
+
+**Implementation Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside the Campaign Record remote driver, SvelteKit remote wrapper, focused remote integration tests, and server-only wiring needed to satisfy the Campaign Record core search SPI.
+- Remote functions remain driver adapters: they validate transport input, extract caller context, call Campaign Record service APIs, and map typed core results.
+- The adapter does not import Drizzle, Cloudflare bindings, provider SDKs, or concrete persistence adapters.
+- Core remains free of SvelteKit, `$app/*`, request events, server-only wiring, database clients, provider SDKs, route code, UI imports, and browser code.
+- Product-surface review remains deferred to `US009-T004` because this task exposes transport behavior only.
 
 ### US009-T004 - Build Member-Facing Transcript Search UI
 

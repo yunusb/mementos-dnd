@@ -21,6 +21,7 @@ import type {
 	SessionProcessingStartPort,
 	RetainedRawAudioReader,
 	DraftTranscriptProcessingReferenceReader,
+	DraftTranscriptSearchReader,
 	SessionProcessingRetryPort,
 	AcceptedUploadCounter
 } from '$lib/modules/campaign-record/core/spi';
@@ -44,6 +45,7 @@ export interface FakeUs001CampaignRecordServiceOptions {
 	membershipAndAccess?: MembershipAndAccessServiceApi;
 	observability?: CampaignRecordObservabilityPort;
 	processingStatuses?: SessionProcessingStatusReader;
+	draftTranscriptSearch?: DraftTranscriptSearchReader;
 }
 
 export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001CampaignRecordServiceOptions {
@@ -71,6 +73,7 @@ export interface DrizzleCampaignRecordServiceOptions {
 	processingStatuses?: SessionProcessingStatusReader;
 	retainedRawAudio?: RetainedRawAudioReader;
 	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
+	draftTranscriptSearch?: DraftTranscriptSearchReader;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
@@ -100,6 +103,7 @@ export function createFakeUs001CampaignRecordServiceApi(
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
 		sessionMaterials: materials,
 		publishedRecords: materials,
+		draftTranscriptSearch: options.draftTranscriptSearch ?? materials,
 		processingStatuses: options.processingStatuses,
 		observability: options.observability
 	});
@@ -141,6 +145,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
 		sessionMaterials: materials,
 		publishedRecords: materials,
+		draftTranscriptSearch: options.draftTranscriptSearch ?? materials,
 		processingStatuses:
 			options.processingStatuses ??
 			(defaultSessionProcessing === null
@@ -195,6 +200,7 @@ export function createDrizzleCampaignRecordServiceApi(
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
 		sessionMaterials: materials,
 		publishedRecords: materials,
+		draftTranscriptSearch: options.draftTranscriptSearch ?? materials,
 		processingStatuses: options.processingStatuses,
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,

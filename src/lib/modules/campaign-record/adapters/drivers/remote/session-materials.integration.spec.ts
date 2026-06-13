@@ -7,6 +7,8 @@ import type {
 	SessionProcessingStatusReader,
 	SessionProcessingStatusSnapshot
 } from '$lib/modules/campaign-record/core/spi';
+import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
+import type { SearchDraftTranscriptResult } from '$lib/modules/campaign-record/core/results';
 import {
 	campaignId,
 	campaignSessionId
@@ -19,7 +21,8 @@ import {
 import {
 	listVisibleCampaignSessions,
 	openCampaignSession,
-	readLatestPublishedSessionRecord
+	readLatestPublishedSessionRecord,
+	searchDraftTranscript
 } from './session-materials.remote';
 
 describe('Campaign Record remote driver adapter', () => {
@@ -29,6 +32,7 @@ describe('Campaign Record remote driver adapter', () => {
 		expect(remoteTypeOf(openCampaignSession)).toBe('query');
 		expect(remoteTypeOf(listVisibleCampaignSessions)).toBe('query');
 		expect(remoteTypeOf(readLatestPublishedSessionRecord)).toBe('query');
+		expect(remoteTypeOf(searchDraftTranscript)).toBe('query');
 	});
 
 	it('rejects invalid transport input before extracting the caller', async () => {
@@ -45,6 +49,31 @@ describe('Campaign Record remote driver adapter', () => {
 
 		await expect(
 			handlers.openCampaignSession({ campaignId: 'campaign-m001', sessionId: '' })
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'INVALID_INPUT'
+		});
+		expect(callerExtractions).toBe(0);
+	});
+
+	it('rejects blank transcript search input before extracting the caller', async () => {
+		expect.hasAssertions();
+
+		let callerExtractions = 0;
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => {
+				callerExtractions += 1;
+				return { personId: 'person-member' };
+			}
+		});
+
+		await expect(
+			handlers.searchDraftTranscript({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				term: '   '
+			})
 		).resolves.toStrictEqual({
 			ok: false,
 			code: 'INVALID_INPUT'
@@ -137,6 +166,96 @@ describe('Campaign Record remote driver adapter', () => {
 			accessReason: 'not_campaign_member',
 			denialBehavior: 'conceal_resource'
 		});
+	});
+
+	it('maps member transcript search matches to UI-safe remote results', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const result = await handlers.searchDraftTranscript({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			term: 'DRAFT TRANSCRIPT'
+		});
+
+		expect(result).toStrictEqual({
+			ok: true,
+			search: {
+				term: 'DRAFT TRANSCRIPT',
+				matchCount: 1,
+				language: 'fr',
+				updatedAt: '2026-06-06T18:30:00.000Z',
+				speakerLabelState: 'best_effort',
+				matches: [
+					{
+						segmentIndex: 0,
+						text: 'A draft transcript for the table.',
+						startOffsetSeconds: 0,
+						endOffsetSeconds: 4,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 1' }
+					}
+				]
+			}
+		});
+		expectTranscriptSearchResponseRedacted(result);
+	});
+
+	it('maps member transcript search no-match results explicitly', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const result = await handlers.searchDraftTranscript({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			term: 'silver key'
+		});
+
+		expect(result).toStrictEqual({
+			ok: true,
+			search: {
+				term: 'silver key',
+				matchCount: 0,
+				language: 'fr',
+				updatedAt: '2026-06-06T18:30:00.000Z',
+				speakerLabelState: 'best_effort',
+				matches: []
+			}
+		});
+		expectTranscriptSearchResponseRedacted(result);
+	});
+
+	it('maps non-member transcript search denial without transcript or match detail', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-non-member' })
+		});
+
+		const result = await handlers.searchDraftTranscript({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			term: 'draft transcript'
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(JSON.stringify(result)).not.toContain('draft transcript');
+		expect(JSON.stringify(result)).not.toContain('A draft transcript for the table.');
+		expect(JSON.stringify(result)).not.toContain('matchCount');
+		expectTranscriptSearchResponseRedacted(result);
 	});
 
 	it('maps member processing status to UI-safe remote session and list responses', async () => {
@@ -270,10 +389,69 @@ describe('Campaign Record remote driver adapter', () => {
 			}
 		});
 	});
+
+	it('maps missing and unavailable transcript search targets to UI-safe codes', async () => {
+		expect.hasAssertions();
+
+		const defaultHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const missingResult = await defaultHandlers.searchDraftTranscript({
+			campaignId: 'campaign-m001',
+			sessionId: 'missing-session',
+			term: 'draft'
+		});
+
+		expect(missingResult).toStrictEqual({
+			ok: false,
+			code: 'SESSION_NOT_FOUND'
+		});
+		expectTranscriptSearchResponseRedacted(missingResult);
+
+		const unavailableHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createSearchOnlyCampaignRecordServiceApi({
+				ok: false,
+				reason: 'draft_transcript_unavailable'
+			}),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const unavailableResult = await unavailableHandlers.searchDraftTranscript({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			term: 'draft'
+		});
+
+		expect(unavailableResult).toStrictEqual({
+			ok: false,
+			code: 'DRAFT_TRANSCRIPT_UNAVAILABLE'
+		});
+		expectTranscriptSearchResponseRedacted(unavailableResult);
+	});
 });
 
 function remoteTypeOf(remoteFunction: unknown): string | undefined {
 	return (remoteFunction as { __?: { type?: string } }).__?.type;
+}
+
+function expectTranscriptSearchResponseRedacted(value: unknown) {
+	const serialized = JSON.stringify(value);
+
+	for (const forbidden of [
+		'raw-audio-session-001',
+		'storageKey',
+		'private/raw-audio',
+		'provider',
+		'prompt',
+		'upload-token',
+		'The ambush at dawn',
+		'Latest official account.',
+		'Return to the chapel'
+	]) {
+		expect(serialized).not.toContain(forbidden);
+	}
 }
 
 function expectStructuredDraftCampaignLogMaterial(
@@ -338,4 +516,54 @@ class FakeSessionProcessingStatusReader implements SessionProcessingStatusReader
 			) ?? null
 		);
 	}
+}
+
+function createSearchOnlyCampaignRecordServiceApi(
+	result: SearchDraftTranscriptResult
+): CampaignRecordServiceApi {
+	return {
+		searchDraftTranscript: async () => result,
+		openCampaignSession: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		listVisibleCampaignSessions: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		readLatestPublishedSessionRecord: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		initiateSessionAudioUpload: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		completeSessionAudioUpload: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		abortSessionAudioUpload: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		readSessionAudioUploadState: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		listCampaignVocabularyHints: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		addCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		editCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		removeCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		retryFailedProcessingStep: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		storeDraftTranscript: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		storeDraftCampaignLog: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		}
+	};
 }
