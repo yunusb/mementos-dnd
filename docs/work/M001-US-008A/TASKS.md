@@ -22,13 +22,14 @@
 - Task breakdown drafted on 2026-06-13.
 - Task breakdown reviewed on 2026-06-13.
 - Verdict: pass.
-- Recommended next step: start `US008A-T001`.
+- `US008A-T001` completed on 2026-06-13.
+- Recommended next step: start `US008A-T002`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US008A-T001 | Audit implemented M001 product surfaces against design direction | Product-surface audit | Planned | DESIGN.md | Browser screenshots/checks and prioritized findings |
+| US008A-T001 | Audit implemented M001 product surfaces against design direction | Product-surface audit | Completed | DESIGN.md | Browser screenshots/checks and prioritized findings |
 | US008A-T002 | Align campaign workspace hierarchy and supporting context | svelte-5 | Planned | US008A-T001 | Component/browser validation for campaign desktop/mobile states |
 | US008A-T003 | Align session workspace document hierarchy and material density | svelte-5 | Planned | US008A-T001 | Component/browser validation for session desktop/mobile states |
 | US008A-T004 | Align state treatments, accessibility, and privacy-safe responsive behavior | svelte-5 | Planned | US008A-T002, US008A-T003 | Component/Playwright accessibility, denial, and no-overflow checks |
@@ -70,7 +71,7 @@ Strict TDD is not expected for purely visual alignment tasks unless behavior or 
 
 ### US008A-T001 - Audit Implemented M001 Product Surfaces Against Design Direction
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-008A
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** Product-surface audit
@@ -115,6 +116,26 @@ Create a concrete visual-alignment audit of implemented US-001 through US-008 ca
 
 **Risks / Assumptions:**
 - Visual alignment may uncover only small refinements; implementation tasks should stay proportional to audit findings.
+
+**Implementation Result (2026-06-13):**
+- Completed a local Playwright product-surface audit over representative member, non-member, desktop, mobile, normal session, and retry-failed campaign-log surfaces.
+- Recorded findings in [AUDIT.md](AUDIT.md).
+- Found no sampled horizontal overflow and no visible private-token leaks in audited body text.
+- Found two state-coherence issues:
+  - `F1`: seeded session surfaces can show `No processing yet` while draft campaign log, draft transcript, official record, and raw audio are visible.
+  - `F2`: failed campaign-log retry state can show stale draft campaign log/official material and mismatched upload/raw-audio context.
+
+**Validation Evidence (2026-06-13):**
+- Passed: local Playwright audit script against `http://127.0.0.1:56001`.
+- Passed: audited desktop/mobile overflow checks for campaign member, session member, non-member, and retry-failed campaign-log states.
+- Passed: visible body-text scan for `private/raw-audio`, `storageKey`, `downloadUrl`, `upload-token`, and `private/campaign-m001` in audited pages.
+- Manual only: screenshot review of temporary files under `/tmp/mementos-us008a-audit/`; screenshots were not committed.
+
+**Review / Handoff (2026-06-13):**
+- Verdict: pass with follow-up implementation findings.
+- `F1` is routed to `US008A-T002`, `US008A-T003`, and `US008A-T004`.
+- `F2` is routed to `US008A-T003` and `US008A-T004`.
+- No production code changed in this task.
 
 ### US008A-T002 - Align Campaign Workspace Hierarchy And Supporting Context
 
