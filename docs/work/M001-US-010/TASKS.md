@@ -23,7 +23,9 @@
 - `US010-T002` completed on 2026-06-14.
 - `US010-T003` completed on 2026-06-14.
 - `US010-T004` completed on 2026-06-14.
-- Recommended next step: implement `US010-T005`.
+- `US010-T005` completed on 2026-06-14.
+- US-010 is implemented.
+- Recommended next step: start `US-011 - Map Speaker Labels` story design with `product-direction`.
 
 ## Task Overview
 
@@ -33,7 +35,7 @@
 | US010-T002 | Persist corrected draft transcript text | Database implementation focus | Completed | US010-T001 | Drizzle/fake repository integration tests |
 | US010-T003 | Expose transcript correction through SvelteKit remote command | sveltekit | Completed | US010-T001, US010-T002 | Remote-driver and access-control integration tests |
 | US010-T004 | Build member-facing transcript correction UI | svelte-5 | Completed | US010-T003, DESIGN.md | Component and browser validation |
-| US010-T005 | Add US-010 acceptance, security, and validation evidence | Validation and security evidence | Planned | US010-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| US010-T005 | Add US-010 acceptance, security, and validation evidence | Validation and security evidence | Completed | US010-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -470,7 +472,7 @@ Add member-facing transcript correction controls to the draft transcript support
 
 ### US010-T005 - Add US-010 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-010
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -534,3 +536,41 @@ Record final US-010 acceptance, security/privacy, product-surface, validation, r
 
 **Risks / Assumptions:**
 - Since US-010 uses seeded/fake draft transcript material for independent validation, the task set must not claim deployable MVP processing readiness.
+
+**Final Acceptance Evidence (2026-06-14):**
+- `AC1` passed: invited-member correction is proven by Campaign Record core command tests, persistence/remote integration tests, focused component tests, and the US-010 Playwright route test.
+- `AC2` passed: corrected transcript text remains visible on later read/search through persistence integration coverage and is visible after route reopen in the US-010 Playwright test.
+- `AC3` passed: unsaved local edits remain local in component coverage and in the US-010 Playwright test, where a second authenticated member context sees only the last saved transcript before save.
+- Save/discard/failure behavior passed: component tests cover edit entry, save success, discard without remote mutation, and save failure preserving the edited text.
+- Search coexistence passed: edit mode clears/suspends transcript search, and saved transcript text is visible/search-ready after save.
+
+**Security / Privacy / Redaction Evidence (2026-06-14):**
+- Non-member remote command denial is covered by `session-materials.integration.spec.ts`; denied and unavailable responses do not return transcript/corrected text.
+- Non-member route denial is covered by `campaign-session.e2e.ts`; denied paths hide transcript text, speaker labels, transcript search, correction controls, campaign-log content, and official-record content.
+- US-010 code range did not touch Session Processing provider modules: `git diff --name-only 7c43141..HEAD -- src/lib/modules/session-processing src/lib/server/modules/session-processing` returned no changed files.
+- Added-line provider scan passed: `git diff 7c43141..HEAD -- src | rg -n "^\\+.*(MISTRAL|VOXTRAL|mistral|voxtral|fetch\\(|apiKey|Mistral|Voxtral)" || true` returned no matches.
+- Added-line browser/log leak scan found only existing E2E redaction marker assertions for `storageKey` and `private/raw-audio`; no new `console`, browser storage, private URL, or download URL exposure was added.
+- No real-provider tests were run or needed for US-010 because transcript correction edits existing Campaign Record draft transcript material. The M001 real Voxtral/Mistral provider-readiness gap remains open.
+
+**Focused Validation Evidence (2026-06-14):**
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/transcript-correction.service.spec.ts` with 1 file and 6 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us010-transcript-correction-persistence.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 2 files and 22 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts src/lib/components/campaign-record/session-materials.svelte.spec.ts` with 2 files and 20 tests.
+- Passed: `npm run test:e2e -- --grep "US-010"` with 1 Playwright route test.
+
+**Full Validation Evidence (2026-06-14):**
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 14 unit test files and 107 tests passed; all-files coverage 88.82% statements, 79.29% branches, 86.61% functions, 88.76% lines.
+- Integration in final validation: 18 integration test files and 111 tests passed.
+- Build in final validation passed with the Cloudflare adapter.
+- Passed: `npm run validate:browser`, including 5 component test files with 41 tests and 17 Playwright E2E tests.
+
+**Final Review / Handoff Evidence (2026-06-14):**
+- Verdict: pass.
+- Scope covers only US-010 transcript correction contracts, persistence, remote command exposure, member-facing UI, tests, and lifecycle docs.
+- Campaign Record remains the owner of product-accessible transcript correction. Membership and Access remains the authorization source. Session Processing and provider orchestration remain unchanged.
+- Transcript correction does not mutate campaign-log drafts, does not mutate published versions, does not imply automatic campaign-log regeneration, and does not introduce transcript revision history, stale-save conflict UX, real-time collaboration, speaker mapping, publication, deletion, provider diagnostics, or admin controls.
+- UI/product-surface evidence covers desktop/mobile reachability, no horizontal overflow, edit/save/discard/failure states, keyboard-focus behavior, denied-state concealment, and campaign-log-first hierarchy.
+- Runtime cleanup: no dev, preview, watch, or Playwright server sessions remain active after validation commands completed.
+- US-010 is implemented. The next lifecycle step is `US-011 - Map Speaker Labels` story design with `product-direction`, not task implementation.
+- The M001 real Voxtral/Mistral provider-readiness gap remains open and must be planned/closed before M001 release-readiness/final acceptance is claimed.

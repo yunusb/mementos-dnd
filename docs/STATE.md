@@ -1,15 +1,15 @@
 ---
-stage: implementation
+stage: product_direction
 depth: D3
-recommended_next_skill: review
+recommended_next_skill: product-direction
 discovery_ready: true
-design_ready: true
+design_ready: false
 milestone_ready: true
 architecture_ready: true
-tasks_ready: true
+tasks_ready: false
 active_milestone: M001
-active_user_story: US-010
-active_task: US010-T005
+active_user_story: US-011
+active_task: null
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - Correct Draft Transcript Text`. US-010 has an accepted User Story, story-level design under `docs/work/M001-US-010/DESIGN.md`, and reviewed Tasks under `docs/work/M001-US-010/TASKS.md`. `US010-T001 - Define Campaign Record Transcript Correction Contracts`, `US010-T002 - Persist Corrected Draft Transcript Text`, `US010-T003 - Expose Transcript Correction Through SvelteKit Remote Command`, and `US010-T004 - Build Member-Facing Transcript Correction UI` are complete. The next implementation task is `US010-T005 - Add US-010 Acceptance, Security, And Validation Evidence`. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-010 are implemented. The current lifecycle focus is `US-011 - Map Speaker Labels`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-011-map-speaker-labels.md`. US-011 does not yet have story-level design under `docs/work/M001-US-011/DESIGN.md`, and no US-011 Tasks are accepted. The next step is product-direction for US-011 story design before architecture/task breakdown or implementation. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -133,7 +133,7 @@ US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - 
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-009 work. `US-010` is the active User Story and is in implementation.
+- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-010 work. `US-011` is the active proposed User Story for product-direction/design work.
 - US-009 story design is reviewed in `docs/work/M001-US-009/DESIGN.md`. It frames transcript search as a focused supporting-material tool for detail recovery, keeps the draft campaign log primary when present, and records member access, no-match, multiple-match, blank-query, mobile, accessibility, and privacy validation expectations.
 - US-009 task breakdown is complete in `docs/work/M001-US-009/TASKS.md`, covering Campaign Record transcript search contracts, database-backed and fake/local search adapters, SvelteKit remote query exposure, member-facing transcript search UI, and final acceptance/security validation.
 - `US009-T001` is complete. Campaign Record now exposes a framework-free `searchDraftTranscript` service query with core-owned query/result/view/SPI contracts, member-authorized `draft_transcript` material access, blank-term validation, UI-safe match/no-match/unavailable/denied outcomes, and no persistence, remote, or UI implementation. TDD evidence, implementation review, import-boundary checks, coverage, integration, build, and full `npm run validate` passed.
@@ -142,7 +142,9 @@ US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - 
 - `US009-T004` is complete. The session workspace now renders transcript-local search controls on the draft transcript supporting-material surface for invited members, including match/no-match feedback, multiple-match navigation, blank-query validation, clear behavior, pending state, unavailable speaker-label rendering, mobile reachability/no-horizontal-overflow coverage, and non-member concealment. Focused component tests, typecheck, lint, import-boundary checks, focused route E2E, implementation review, and product-surface review passed.
 - `US009-T005` is complete. US-009 final acceptance, security/privacy, redaction, no-real-provider, product-surface, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence is recorded in `docs/work/M001-US-009/TASKS.md`. `npm run validate`, `npm run validate:browser`, focused core/persistence/remote/component/E2E validation, and the no-real-provider added-line scan passed. US-009 is implemented.
 - US-010 story design is ready in `docs/work/M001-US-010/DESIGN.md`. It frames transcript correction as local draft transcript text editing inside the supporting transcript surface, keeps unsaved edits private until save, preserves campaign-log primacy, does not automatically regenerate campaign logs or mutate published versions, and records mobile, accessibility, save failure, denied-state, and redaction validation expectations.
-- US-010 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-010/TASKS.md` with five planned Tasks covering Campaign Record transcript correction contracts, Drizzle/fake persistence, SvelteKit remote command exposure, member-facing correction UI, and final acceptance/security validation. `US010-T001`, `US010-T002`, `US010-T003`, and `US010-T004` are complete with TDD/pragmatic integration evidence, implementation/product-surface review, and full `npm run validate` evidence. `US010-T005` is the active next Task.
+- US-010 task breakdown is complete in `docs/work/M001-US-010/TASKS.md` with five completed Tasks covering Campaign Record transcript correction contracts, Drizzle/fake persistence, SvelteKit remote command exposure, member-facing correction UI, and final acceptance/security validation.
+- `US010-T001` through `US010-T005` are complete. US-010 final acceptance, security/privacy, redaction, no-real-provider, product-surface, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence is recorded in `docs/work/M001-US-010/TASKS.md`. `npm run validate`, `npm run validate:browser`, focused core/persistence/remote/component/E2E validation, and no-real-provider scans passed. US-010 is implemented.
+- US-011 is the next proposed User Story, `US-011 - Map Speaker Labels`. It needs product-direction/story design before task breakdown or implementation. No `docs/work/M001-US-011/` folder exists yet.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -155,8 +157,8 @@ US-001 through US-009 are implemented. The current lifecycle focus is `US-010 - 
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- Release-readiness gap, not blocking independent `US010` design: M001 needs a concrete provider-readiness path for real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, and gated/cost-capped real-provider validation. Fake/local and seeded-draft validation remain required for default CI, but they do not prove deployable MVP readiness.
+- Release-readiness gap, not blocking independent `US011` planning: M001 needs a concrete provider-readiness path for real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, and gated/cost-capped real-provider validation. Fake/local and seeded-draft validation remain required for default CI, but they do not prove deployable MVP readiness.
 
 ## Next Action
 
-Implement `US010-T005 - Add US-010 Acceptance, Security, And Validation Evidence` with `review` and `handoff-writer`, using the evidence from `US010-T001` through `US010-T004`, and preserving the M001 real-provider release-readiness gap. The gap does not block independent US-010 validation, but it must remain visible before MVP release readiness is claimed.
+Create story-level product/UX design for `US-011 - Map Speaker Labels` with `product-direction`, likely under `docs/work/M001-US-011/DESIGN.md`, before task breakdown or implementation. Preserve the M001 real-provider release-readiness gap: it does not block independent US-011 planning, but it must remain visible before MVP release readiness is claimed.
