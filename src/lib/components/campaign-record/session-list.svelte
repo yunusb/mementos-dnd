@@ -21,6 +21,10 @@
 			sessionId
 		});
 	}
+
+	function shouldShowProcessingCue(session: RemoteVisibleCampaignSessionView) {
+		return session.processingStatus !== null || session.latestPublishedRecord === null;
+	}
 </script>
 
 <section aria-labelledby="campaign-sessions-heading" class="space-y-5">
@@ -70,7 +74,9 @@
 									{session.title}
 								</a>
 								<div class="flex flex-wrap items-center gap-2">
-									<SessionProcessingStatus status={session.processingStatus} variant="compact" />
+									{#if shouldShowProcessingCue(session)}
+										<SessionProcessingStatus status={session.processingStatus} variant="compact" />
+									{/if}
 									{#if session.latestPublishedRecord}
 										<Badge
 											variant="outline"

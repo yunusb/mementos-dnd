@@ -23,14 +23,16 @@
 - Task breakdown reviewed on 2026-06-13.
 - Verdict: pass.
 - `US008A-T001` completed on 2026-06-13.
-- Recommended next step: start `US008A-T002`.
+- `US008A-T002` completed on 2026-06-13.
+- `US008A-T002` implementation and product-surface review passed on 2026-06-13.
+- Recommended next step: start `US008A-T003`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US008A-T001 | Audit implemented M001 product surfaces against design direction | Product-surface audit | Completed | DESIGN.md | Browser screenshots/checks and prioritized findings |
-| US008A-T002 | Align campaign workspace hierarchy and supporting context | svelte-5 | Planned | US008A-T001 | Component/browser validation for campaign desktop/mobile states |
+| US008A-T002 | Align campaign workspace hierarchy and supporting context | svelte-5 | Completed | US008A-T001 | Component/browser validation for campaign desktop/mobile states |
 | US008A-T003 | Align session workspace document hierarchy and material density | svelte-5 | Planned | US008A-T001 | Component/browser validation for session desktop/mobile states |
 | US008A-T004 | Align state treatments, accessibility, and privacy-safe responsive behavior | svelte-5 | Planned | US008A-T002, US008A-T003 | Component/Playwright accessibility, denial, and no-overflow checks |
 | US008A-T005 | Add US-008A acceptance, visual, security, and validation evidence | Validation and lifecycle evidence | Planned | US008A-T004 | Full browser, validation, review, and lifecycle evidence |
@@ -139,7 +141,7 @@ Create a concrete visual-alignment audit of implemented US-001 through US-008 ca
 
 ### US008A-T002 - Align Campaign Workspace Hierarchy And Supporting Context
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-008A
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** svelte-5
@@ -184,6 +186,32 @@ Apply audit findings for the campaign workspace so campaign identity, member con
 
 **Risks / Assumptions:**
 - If campaign and session shell styles are tightly coupled, shared style changes must be validated against session routes before the task is complete.
+
+**Implementation Result (2026-06-13):**
+- Addressed audit finding `F1` on the campaign workspace by suppressing the compact `No processing yet` cue when a visible session already has an official published record.
+- Kept `No processing yet` visible for sessions with no processing status and no official record.
+- Added `SessionList` component coverage for both states.
+- Added route-level Playwright coverage so the member campaign list shows `Official v2` without the contradictory `No processing yet` cue.
+
+**Pragmatic Test-First Evidence (2026-06-13):**
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-list.svelte.spec.ts` failed because `No processing yet` still appeared beside `Official v2`.
+- Green: the same focused component command passed with 1 file and 2 tests after the presentation change.
+- Typecheck initially failed because the new test fixture omitted required `RemoteOfficialPublishedSessionRecordSummary` fields; completing the fixture restored the validation path.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-list.svelte.spec.ts` with 1 file and 2 tests.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 16 tests, including the new campaign-list assertion.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with no dependency violations across 156 modules and 123 dependencies.
+- Passed: `npm run validate:browser`, including 5 component files with 27 tests and 16 Playwright tests.
+
+**Implementation Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside campaign workspace presentation and browser/component validation.
+- No domain, remote, persistence, provider, authorization, or route-composition behavior changed.
+- Campaign list state is now less contradictory for sessions with official records, while sessions with no processing or official record still show the no-processing cue.
+- Remaining audit finding `F1` session-workspace status/material inconsistency is still open for `US008A-T003` and `US008A-T004`; finding `F2` remains open for the same later tasks.
 
 ### US008A-T003 - Align Session Workspace Document Hierarchy And Material Density
 

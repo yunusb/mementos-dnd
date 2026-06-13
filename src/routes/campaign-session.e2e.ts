@@ -16,6 +16,7 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Session 1/ })).toBeVisible();
 		await expect(page.getByText('Official v2')).toBeVisible();
+		await expect(page.getByText('No processing yet')).not.toBeVisible();
 
 		await page.getByRole('link', { name: /Open session/ }).click();
 
