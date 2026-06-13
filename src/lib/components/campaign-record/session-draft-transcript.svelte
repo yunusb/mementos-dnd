@@ -1,10 +1,15 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import {
 		AlertTriangle,
 		ChevronLeft,
 		ChevronRight,
+		CheckCircle,
 		FileText,
 		LoaderCircle,
+		Pencil,
+		RotateCcw,
+		Save,
 		Search as SearchIcon,
 		X
 	} from '@lucide/svelte';
@@ -20,6 +25,7 @@
 		RemoteDraftTranscript,
 		RemoteDraftTranscriptSearch,
 		RemoteDraftTranscriptSearchMatch,
+		CorrectDraftTranscriptTextRemoteResult,
 		SearchDraftTranscriptRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
@@ -28,6 +34,11 @@
 		sessionId: string;
 		term: string;
 	}) => Promise<SearchDraftTranscriptRemoteResult>;
+	type CorrectTranscript = (input: {
+		campaignId: string;
+		sessionId: string;
+		correctedSegments: readonly { text: string }[];
+	}) => Promise<CorrectDraftTranscriptTextRemoteResult>;
 
 	interface Props {
 		campaignId?: string;
@@ -35,11 +46,14 @@
 		transcript: RemoteDraftTranscript | null;
 		processingStatus: RemoteCampaignSessionProcessingStatus | null;
 		searchTranscript?: SearchTranscript;
+		correctTranscript?: CorrectTranscript;
 		headingLevel?: 2 | 3 | 4;
 	}
 
 	type TranscriptStateTone = 'ready' | 'pending' | 'failed' | 'empty';
 	type TranscriptSearchState = 'idle' | 'submitting';
+	type TranscriptCorrectionState = 'idle' | 'editing' | 'submitting';
+	type RemoteDraftTranscriptSegment = NonNullable<RemoteDraftTranscript['segments']>[number];
 
 	interface TranscriptState {
 		badge: string;
@@ -53,34 +67,69 @@
 		message: string;
 	}
 
+	interface TranscriptCorrectionFeedback {
+		tone: 'status' | 'success' | 'error';
+		message: string;
+	}
+
 	let {
 		campaignId = undefined,
 		sessionId = undefined,
 		transcript,
 		processingStatus,
 		searchTranscript = undefined,
+		correctTranscript = undefined,
 		headingLevel = 2
 	}: Props = $props();
 
+	let savedTranscriptOverride = $state<RemoteDraftTranscript | null>(null);
+	let currentTranscriptKey = $state('');
 	let searchTerm = $state('');
 	let searchState: TranscriptSearchState = $state('idle');
 	let searchFeedback: TranscriptSearchFeedback | null = $state(null);
 	let searchResult: RemoteDraftTranscriptSearch | null = $state(null);
 	let currentMatchIndex = $state(0);
-	const transcriptState = $derived(describeTranscript(transcript, processingStatus));
+	let correctionState: TranscriptCorrectionState = $state('idle');
+	let correctionFeedback: TranscriptCorrectionFeedback | null = $state(null);
+	let correctedSegmentTexts = $state<string[]>([]);
+	const currentTranscript = $derived(savedTranscriptOverride ?? transcript);
+	const transcriptState = $derived(describeTranscript(currentTranscript, processingStatus));
 	const updatedText = $derived(
-		transcript?.updatedAt === undefined ? null : formatUpdatedAt(transcript.updatedAt)
+		currentTranscript?.updatedAt === undefined ? null : formatUpdatedAt(currentTranscript.updatedAt)
 	);
-	const segments = $derived(transcript?.segments ?? []);
+	const segments = $derived(currentTranscript?.segments ?? []);
+	const isEditingTranscript = $derived(correctionState !== 'idle');
 	const canSearchTranscript = $derived(
-		transcript !== null &&
+		currentTranscript !== null &&
 			segments.length > 0 &&
+			!isEditingTranscript &&
 			campaignId !== undefined &&
 			sessionId !== undefined &&
 			searchTranscript !== undefined
 	);
+	const canCorrectTranscript = $derived(
+		currentTranscript !== null &&
+			segments.length > 0 &&
+			campaignId !== undefined &&
+			sessionId !== undefined &&
+			correctTranscript !== undefined
+	);
 	const matchedSegmentIndexes = $derived(searchMatchIndexes(searchResult));
 	const activeMatch = $derived(activeSearchMatch(searchResult, currentMatchIndex));
+	const transcriptIdentityKey = $derived(
+		`${campaignId ?? ''}:${sessionId ?? ''}:${transcript?.updatedAt ?? ''}:${transcript?.content ?? ''}`
+	);
+
+	$effect(() => {
+		if (currentTranscriptKey === transcriptIdentityKey) {
+			return;
+		}
+
+		currentTranscriptKey = transcriptIdentityKey;
+		savedTranscriptOverride = null;
+		resetTranscriptCorrection();
+		clearTranscriptSearch();
+	});
 
 	async function submitTranscriptSearch() {
 		if (
@@ -143,6 +192,102 @@
 		searchFeedback = null;
 		searchResult = null;
 		currentMatchIndex = 0;
+	}
+
+	function startTranscriptCorrection() {
+		if (!canCorrectTranscript) {
+			return;
+		}
+
+		clearTranscriptSearch();
+		correctedSegmentTexts = segments.map((segment) => segment.text);
+		correctionState = 'editing';
+		correctionFeedback = {
+			tone: 'status',
+			message: 'Unsaved changes are only visible to you until saved.'
+		};
+		void focusFirstTranscriptEditor();
+	}
+
+	function discardTranscriptCorrection() {
+		resetTranscriptCorrection();
+	}
+
+	async function saveTranscriptCorrection() {
+		if (
+			!canCorrectTranscript ||
+			correctionState === 'submitting' ||
+			campaignId === undefined ||
+			sessionId === undefined ||
+			correctTranscript === undefined
+		) {
+			return;
+		}
+
+		const correctedSegments = correctedSegmentTexts.map((text) => ({ text: text.trim() }));
+		if (
+			correctedSegments.length !== segments.length ||
+			correctedSegments.some((segment) => segment.text.length === 0)
+		) {
+			correctionFeedback = {
+				tone: 'error',
+				message: 'Save failed. Transcript segments cannot be blank.'
+			};
+			return;
+		}
+
+		correctionState = 'submitting';
+		correctionFeedback = {
+			tone: 'status',
+			message: 'Saving transcript corrections...'
+		};
+
+		const result = await correctTranscript({
+			campaignId,
+			sessionId,
+			correctedSegments
+		});
+
+		if (result.ok) {
+			savedTranscriptOverride = result.transcript;
+			correctedSegmentTexts = [];
+			correctionState = 'idle';
+			correctionFeedback = {
+				tone: 'success',
+				message: 'Transcript corrections saved.'
+			};
+			clearTranscriptSearch();
+			void focusSavedCorrectionStatus();
+			return;
+		}
+
+		correctionState = 'editing';
+		correctionFeedback = {
+			tone: 'error',
+			message: correctionFailureMessage(result)
+		};
+	}
+
+	function updateCorrectedSegmentText(segmentIndex: number, text: string) {
+		correctedSegmentTexts = correctedSegmentTexts.map((existingText, index) =>
+			index === segmentIndex ? text : existingText
+		);
+	}
+
+	function resetTranscriptCorrection() {
+		correctionState = 'idle';
+		correctionFeedback = null;
+		correctedSegmentTexts = [];
+	}
+
+	async function focusFirstTranscriptEditor() {
+		await tick();
+		document.getElementById('draft-transcript-segment-editor-0')?.focus();
+	}
+
+	async function focusSavedCorrectionStatus() {
+		await tick();
+		document.getElementById('draft-transcript-correction-saved-status')?.focus();
 	}
 
 	function showPreviousMatch() {
@@ -252,6 +397,27 @@
 		}
 	}
 
+	function correctionFailureMessage(
+		result: Exclude<CorrectDraftTranscriptTextRemoteResult, { ok: true }>
+	): string {
+		switch (result.code) {
+			case 'ACCESS_DENIED':
+				return 'Save failed. Transcript correction is only available to campaign members.';
+			case 'INVALID_INPUT':
+				return 'Save failed. Transcript segments cannot be blank.';
+			case 'SESSION_NOT_FOUND':
+				return 'Save failed. This session is no longer available.';
+			case 'DRAFT_TRANSCRIPT_UNAVAILABLE':
+				return 'Save failed. Your local edits are still here.';
+		}
+	}
+
+	function segmentEditorLabel(segment: RemoteDraftTranscriptSegment, segmentIndex: number): string {
+		return segment.speakerLabel === undefined
+			? `Transcript segment ${segmentIndex + 1}`
+			: `Transcript segment ${segmentIndex + 1}, ${segment.speakerLabel.label}`;
+	}
+
 	function speakerLabelText(match: RemoteDraftTranscriptSearchMatch): string {
 		if (match.speakerLabel !== undefined) {
 			return match.speakerLabel.label;
@@ -351,13 +517,109 @@
 		<div class="space-y-1">
 			<p class="text-sm leading-6 text-foreground">{transcriptState.description}</p>
 			<p class="text-sm leading-6 text-muted-foreground">{transcriptState.detail}</p>
-			{#if transcript !== null && (transcript.language || updatedText)}
+			{#if currentTranscript !== null && (currentTranscript.language || updatedText)}
 				<p class="text-xs leading-5 text-muted-foreground">
-					{transcript.language ?? 'Draft'}{#if updatedText}
+					{currentTranscript.language ?? 'Draft'}{#if updatedText}
 						· Updated {updatedText}{/if}
 				</p>
 			{/if}
 		</div>
+
+		{#if canCorrectTranscript}
+			<div class="space-y-3 rounded-md border border-border bg-muted/25 p-3">
+				{#if correctionState === 'idle'}
+					<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+						<div class="min-w-0 space-y-1">
+							<p class="text-sm leading-6 font-medium text-foreground">
+								Correct draft transcript text
+							</p>
+							<p class="text-sm leading-6 text-muted-foreground">
+								Saves update the current draft transcript only, without regenerating the campaign
+								log or changing official versions.
+							</p>
+						</div>
+						<Button type="button" onclick={startTranscriptCorrection}>
+							<Pencil data-icon="inline-start" class="size-4" aria-hidden="true" />
+							<span>Correct transcript</span>
+						</Button>
+					</div>
+
+					{#if correctionFeedback !== null}
+						{#if correctionFeedback.tone === 'success'}
+							<p
+								id="draft-transcript-correction-saved-status"
+								role="status"
+								tabindex="-1"
+								class="flex gap-2 text-sm leading-6 text-emerald-700 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+							>
+								<CheckCircle class="mt-1 size-4 shrink-0" aria-hidden="true" />
+								<span>{correctionFeedback.message}</span>
+							</p>
+						{:else if correctionFeedback.tone === 'error'}
+							<Alert role="alert" variant="destructive" class="py-2">
+								<AlertDescription>{correctionFeedback.message}</AlertDescription>
+							</Alert>
+						{:else}
+							<p role="status" class="text-sm leading-6 text-muted-foreground">
+								{correctionFeedback.message}
+							</p>
+						{/if}
+					{/if}
+				{:else}
+					<form
+						class="space-y-3"
+						aria-label="Draft transcript correction"
+						onsubmit={(event) => {
+							event.preventDefault();
+							void saveTranscriptCorrection();
+						}}
+					>
+						<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+							<div class="min-w-0 space-y-1">
+								<p class="text-sm leading-6 font-medium text-foreground">
+									Editing draft transcript
+								</p>
+								<p class="text-sm leading-6 text-muted-foreground">
+									Unsaved changes are only visible to you until saved.
+								</p>
+							</div>
+							<div class="flex flex-col gap-2 sm:flex-row">
+								<Button type="submit" disabled={correctionState === 'submitting'}>
+									{#if correctionState === 'submitting'}
+										<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+										<span>Saving corrections</span>
+									{:else}
+										<Save data-icon="inline-start" class="size-4" aria-hidden="true" />
+										<span>Save corrections</span>
+									{/if}
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={correctionState === 'submitting'}
+									onclick={discardTranscriptCorrection}
+								>
+									<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+									<span>Discard changes</span>
+								</Button>
+							</div>
+						</div>
+
+						{#if correctionFeedback !== null && correctionFeedback.message !== 'Unsaved changes are only visible to you until saved.'}
+							{#if correctionFeedback.tone === 'error'}
+								<Alert role="alert" variant="destructive" class="py-2">
+									<AlertDescription>{correctionFeedback.message}</AlertDescription>
+								</Alert>
+							{:else}
+								<p role="status" class="text-sm leading-6 text-muted-foreground">
+									{correctionFeedback.message}
+								</p>
+							{/if}
+						{/if}
+					</form>
+				{/if}
+			</div>
+		{/if}
 
 		{#if canSearchTranscript}
 			<form
@@ -458,7 +720,7 @@
 			</form>
 		{/if}
 
-		{#if transcript !== null}
+		{#if currentTranscript !== null}
 			{#if segments.length > 0}
 				<ol class="space-y-3" aria-label="Draft transcript segments">
 					{#each segments as segment, segmentIndex (segmentIndex)}
@@ -482,15 +744,29 @@
 									{segment.speakerLabel.label}
 								</span>
 							{/if}
-							<p class="min-w-0 text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
-								{segment.text}
-							</p>
+							{#if isEditingTranscript}
+								<textarea
+									id={`draft-transcript-segment-editor-${segmentIndex}`}
+									class="min-h-24 w-full min-w-0 resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm leading-6 text-foreground shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+									aria-label={segmentEditorLabel(segment, segmentIndex)}
+									value={correctedSegmentTexts[segmentIndex] ?? segment.text}
+									disabled={correctionState === 'submitting'}
+									oninput={(event) =>
+										updateCorrectedSegmentText(segmentIndex, event.currentTarget.value)}
+								></textarea>
+							{:else}
+								<p
+									class="min-w-0 text-sm leading-6 break-words whitespace-pre-wrap text-foreground"
+								>
+									{segment.text}
+								</p>
+							{/if}
 						</li>
 					{/each}
 				</ol>
 			{:else}
 				<p class="text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
-					{transcript.content}
+					{currentTranscript.content}
 				</p>
 			{/if}
 		{/if}

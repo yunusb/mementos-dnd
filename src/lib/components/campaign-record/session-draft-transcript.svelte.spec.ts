@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import type {
 	RemoteCampaignSessionProcessingStatus,
 	RemoteDraftTranscript,
+	CorrectDraftTranscriptTextRemoteResult,
 	SearchDraftTranscriptRemoteResult
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
@@ -374,6 +375,130 @@ describe('SessionDraftTranscript', () => {
 		await expect.element(screen.getByText('Speaker label unavailable')).toBeVisible();
 		await expect.element(searchForm.getByText('The ravens circled above the road.')).toBeVisible();
 	});
+
+	it('enters transcript correction edit mode and saves corrected text', async () => {
+		expect.hasAssertions();
+
+		const correctTranscript = vi.fn(
+			async (): Promise<CorrectDraftTranscriptTextRemoteResult> => ({
+				ok: true,
+				transcript: transcript({
+					content: 'Corrected draft transcript for the table.',
+					updatedAt: '2026-06-14T11:00:00.000Z',
+					segments: [
+						{
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+							text: 'Corrected draft transcript for the table.'
+						}
+					]
+				})
+			})
+		);
+		const screen = await render(SessionDraftTranscript, {
+			...correctableTranscriptProps({ correctTranscript })
+		});
+
+		await screen.getByRole('button', { name: 'Correct transcript' }).click();
+
+		await expect.element(screen.getByText('Editing draft transcript')).toBeVisible();
+		await expect
+			.element(screen.getByText('Unsaved changes are only visible to you until saved.'))
+			.toBeVisible();
+
+		const editor = screen.getByRole('textbox', {
+			name: 'Transcript segment 1, Speaker 1'
+		});
+		await expect.element(editor).toHaveFocus();
+		await editor.fill('Corrected draft transcript for the table.');
+		await screen.getByRole('button', { name: 'Save corrections' }).click();
+
+		expect(correctTranscript).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			correctedSegments: [{ text: 'Corrected draft transcript for the table.' }]
+		});
+		await expect.element(screen.getByText('Transcript corrections saved.')).toBeVisible();
+		await expect.element(screen.getByRole('status')).toHaveFocus();
+		await expect
+			.element(screen.getByText('Corrected draft transcript for the table.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByText('A draft transcript for the table.'))
+			.not.toBeInTheDocument();
+	});
+
+	it('keeps unsaved transcript corrections local until save succeeds', async () => {
+		expect.hasAssertions();
+
+		const firstMember = await render(SessionDraftTranscript, {
+			...correctableTranscriptProps()
+		});
+
+		await firstMember.getByRole('button', { name: 'Correct transcript' }).click();
+		const firstMemberEditor = firstMember.getByRole('textbox', {
+			name: 'Transcript segment 1, Speaker 1'
+		});
+		await firstMemberEditor.fill('Unsaved local correction.');
+
+		const secondMember = await render(SessionDraftTranscript, {
+			...correctableTranscriptProps()
+		});
+
+		await expect.element(firstMemberEditor).toHaveValue('Unsaved local correction.');
+		await expect.element(secondMember.getByText('A draft transcript for the table.')).toBeVisible();
+		await expect
+			.element(secondMember.getByText('Unsaved local correction.'))
+			.not.toBeInTheDocument();
+	});
+
+	it('discards unsaved transcript corrections without calling the remote command', async () => {
+		expect.hasAssertions();
+
+		const correctTranscript = vi.fn();
+		const screen = await render(SessionDraftTranscript, {
+			...correctableTranscriptProps({ correctTranscript })
+		});
+
+		await screen.getByRole('button', { name: 'Correct transcript' }).click();
+		await screen
+			.getByRole('textbox', { name: 'Transcript segment 1, Speaker 1' })
+			.fill('Discarded local correction.');
+		await screen.getByRole('button', { name: 'Discard changes' }).click();
+
+		expect(correctTranscript).not.toHaveBeenCalled();
+		await expect.element(screen.getByText('A draft transcript for the table.')).toBeVisible();
+		await expect.element(screen.getByText('Discarded local correction.')).not.toBeInTheDocument();
+	});
+
+	it('preserves edited transcript text after save failure', async () => {
+		expect.hasAssertions();
+
+		const correctTranscript = vi.fn(
+			async (): Promise<CorrectDraftTranscriptTextRemoteResult> => ({
+				ok: false,
+				code: 'DRAFT_TRANSCRIPT_UNAVAILABLE'
+			})
+		);
+		const screen = await render(SessionDraftTranscript, {
+			...correctableTranscriptProps({ correctTranscript })
+		});
+
+		await screen.getByRole('button', { name: 'Correct transcript' }).click();
+		await screen
+			.getByRole('textbox', { name: 'Transcript segment 1, Speaker 1' })
+			.fill('Correction kept after failure.');
+		await screen.getByRole('button', { name: 'Save corrections' }).click();
+
+		await expect
+			.element(screen.getByText('Save failed. Your local edits are still here.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Transcript segment 1, Speaker 1' }))
+			.toHaveValue('Correction kept after failure.');
+		await expect.element(screen.getByRole('button', { name: 'Save corrections' })).toBeVisible();
+	});
 });
 
 type SearchTranscript = (input: {
@@ -381,6 +506,11 @@ type SearchTranscript = (input: {
 	sessionId: string;
 	term: string;
 }) => Promise<SearchDraftTranscriptRemoteResult>;
+type CorrectTranscript = (input: {
+	campaignId: string;
+	sessionId: string;
+	correctedSegments: readonly { text: string }[];
+}) => Promise<CorrectDraftTranscriptTextRemoteResult>;
 
 interface SearchableTranscriptProps {
 	campaignId: string;
@@ -388,6 +518,10 @@ interface SearchableTranscriptProps {
 	transcript: RemoteDraftTranscript;
 	processingStatus: RemoteCampaignSessionProcessingStatus;
 	searchTranscript: SearchTranscript;
+}
+
+interface CorrectableTranscriptProps extends SearchableTranscriptProps {
+	correctTranscript: CorrectTranscript;
 }
 
 function searchableTranscriptProps(
@@ -411,6 +545,21 @@ function searchableTranscriptProps(
 						}
 					]
 				}
+			})
+		),
+		...overrides
+	};
+}
+
+function correctableTranscriptProps(
+	overrides: Partial<CorrectableTranscriptProps> = {}
+): CorrectableTranscriptProps {
+	return {
+		...searchableTranscriptProps(),
+		correctTranscript: vi.fn(
+			async (): Promise<CorrectDraftTranscriptTextRemoteResult> => ({
+				ok: true,
+				transcript: transcript()
 			})
 		),
 		...overrides

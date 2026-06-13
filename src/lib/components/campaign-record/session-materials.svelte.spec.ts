@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
 import type { RetryFailedProcessingStepRemoteResult } from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
-import type { RemoteCampaignSessionView } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+import type {
+	CorrectDraftTranscriptTextRemoteResult,
+	RemoteCampaignSessionView
+} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 import SessionMaterials from './session-materials.svelte';
 
@@ -108,6 +111,50 @@ describe('SessionMaterials retry UI', () => {
 				)
 			)
 			.toBeVisible();
+	});
+
+	it('submits transcript corrections from the session workspace transcript surface', async () => {
+		expect.hasAssertions();
+		const correctTranscript = vi.fn(
+			async (): Promise<CorrectDraftTranscriptTextRemoteResult> => ({
+				ok: true,
+				transcript: {
+					content: 'Corrected bridge warning.',
+					language: 'fr',
+					updatedAt: '2026-06-14T11:00:00.000Z',
+					sourceRawAudioReferenceId: 'raw-audio-session-001',
+					speakerLabelState: 'best_effort',
+					segments: [
+						{
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+							text: 'Corrected bridge warning.'
+						}
+					]
+				}
+			})
+		);
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			correctTranscript
+		});
+
+		await screen.getByRole('button', { name: 'Correct transcript' }).click();
+		await screen
+			.getByRole('textbox', { name: 'Transcript segment 1, Speaker 1' })
+			.fill('Corrected bridge warning.');
+		await screen.getByRole('button', { name: 'Save corrections' }).click();
+
+		expect(correctTranscript).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			correctedSegments: [{ text: 'Corrected bridge warning.' }]
+		});
+		await expect.element(screen.getByText('Transcript corrections saved.')).toBeVisible();
+		await expect.element(screen.getByText('Corrected bridge warning.')).toBeVisible();
 	});
 });
 

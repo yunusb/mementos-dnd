@@ -22,7 +22,8 @@
 - `US010-T001` completed on 2026-06-14.
 - `US010-T002` completed on 2026-06-14.
 - `US010-T003` completed on 2026-06-14.
-- Recommended next step: implement `US010-T004`.
+- `US010-T004` completed on 2026-06-14.
+- Recommended next step: implement `US010-T005`.
 
 ## Task Overview
 
@@ -31,7 +32,7 @@
 | US010-T001 | Define Campaign Record transcript correction contracts | tdd | Completed | US-006, US-009, DESIGN.md | Campaign Record core tests |
 | US010-T002 | Persist corrected draft transcript text | Database implementation focus | Completed | US010-T001 | Drizzle/fake repository integration tests |
 | US010-T003 | Expose transcript correction through SvelteKit remote command | sveltekit | Completed | US010-T001, US010-T002 | Remote-driver and access-control integration tests |
-| US010-T004 | Build member-facing transcript correction UI | svelte-5 | Planned | US010-T003, DESIGN.md | Component and browser validation |
+| US010-T004 | Build member-facing transcript correction UI | svelte-5 | Completed | US010-T003, DESIGN.md | Component and browser validation |
 | US010-T005 | Add US-010 acceptance, security, and validation evidence | Validation and security evidence | Planned | US010-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -364,7 +365,7 @@ Expose a SvelteKit remote command for invited members to save corrected draft tr
 
 ### US010-T004 - Build Member-Facing Transcript Correction UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-010
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -432,6 +433,40 @@ Add member-facing transcript correction controls to the draft transcript support
 
 **Risks / Assumptions:**
 - Editing segment-by-segment is expected to preserve transcript structure and search behavior. If implementation discovers that the current component shape makes this unsafe, keep the alternative scoped to transcript text correction and document the reason in implementation notes.
+
+**Implementation Result (2026-06-14):**
+- Extended the app-owned draft transcript surface with a correction affordance for authorized members with structured draft transcripts.
+- Added a transcript-local edit mode that keeps speaker labels and segment context visible while editing segment text.
+- Added local unsaved state, discard behavior, save pending state, save success confirmation, invalid/save failure messaging, and preserved edited text after failed saves.
+- Wired the session workspace to the `correctDraftTranscriptText` remote command from `US010-T003`.
+- Successful saves update the visible current draft transcript in the component and keep search available only for saved transcript text.
+- Edit mode clears/suspends transcript search so unsaved text is not presented as searchable saved content.
+- Added focus movement to the first transcript editor on edit start and to the saved status message after successful save.
+- Route-level denied states now assert that non-members do not see transcript correction controls.
+- No Campaign Record core, persistence, Session Processing, provider, campaign-log generation, publication, or database schema behavior changed in this Task.
+
+**TDD / Pragmatic UI Evidence (2026-06-14):**
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts` failed with 4 failing tests because the `Correct transcript` control and edit/save/discard behavior did not exist.
+- Green: the same focused command passed with 1 file and 16 tests after adding the transcript correction UI behavior.
+- Refactor/cleanup: added workspace-level component coverage for command passthrough, route-level E2E coverage for saved/reopen/unsaved-local behavior, and focus assertions after review identified focus predictability as an accessibility gap.
+
+**Validation Evidence (2026-06-14):**
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts src/lib/components/campaign-record/session-materials.svelte.spec.ts` with 2 files and 20 tests.
+- Passed: `npm run test:e2e -- --grep "US-010"` with 1 Playwright route test.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Coverage in final validation: 14 unit test files and 107 tests passed; all-files coverage 88.82% statements, 79.29% branches, 86.61% functions, 88.76% lines.
+- Integration in final validation: 18 integration test files and 111 tests passed.
+- Build in final validation passed with the Cloudflare adapter.
+- Passed: `npm run validate:browser`, including 5 component test files with 41 tests and 17 Playwright E2E tests.
+
+**Implementation / Product-Surface Review (2026-06-14):**
+- Verdict: pass.
+- Scope stayed inside the app-owned transcript/session components, component tests, and route E2E coverage for `US010-T004`.
+- The correction surface remains local to the draft transcript supporting-material section; the campaign log remains visually primary and no copy claims campaign-log regeneration or official-version mutation.
+- Desktop and mobile route coverage confirms the correction affordance is visible to members, hidden from denied paths, does not introduce horizontal overflow, and preserves campaign-log-before-transcript hierarchy.
+- Component and E2E checks cover edit mode, unsaved-local behavior, save success, discard, save failure preserving local text, search suspension while editing, saved-text search return after save, and focus movement after edit/save.
+- UI code delegates authorization and save policy to the existing remote/core command path; no business rule moved into the component.
+- The M001 real Voxtral/Mistral provider-readiness gap remains tracked and unclosed.
 
 ### US010-T005 - Add US-010 Acceptance, Security, And Validation Evidence
 

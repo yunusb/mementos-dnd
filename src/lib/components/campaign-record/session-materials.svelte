@@ -16,16 +16,20 @@
 	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type {
+		CorrectDraftTranscriptTextRemoteResult,
 		RemoteCampaignSessionMaterial,
-		RemoteCampaignSessionView
+		RemoteCampaignSessionView,
+		SearchDraftTranscriptRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 	import { retryFailedProcessingStep } from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.remote';
 	import type {
 		ProcessingRetryRemoteNotRetryable,
 		RetryFailedProcessingStepRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
-	import { searchDraftTranscript } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
-	import type { SearchDraftTranscriptRemoteResult } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import {
+		correctDraftTranscriptText,
+		searchDraftTranscript
+	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
 
 	type ProcessingFailedStep = NonNullable<
 		NonNullable<RemoteCampaignSessionView['processingStatus']>['failedStep']
@@ -47,11 +51,17 @@
 		sessionId: string;
 		term: string;
 	}) => Promise<SearchDraftTranscriptRemoteResult>;
+	type CorrectTranscript = (input: {
+		campaignId: string;
+		sessionId: string;
+		correctedSegments: readonly { text: string }[];
+	}) => Promise<CorrectDraftTranscriptTextRemoteResult>;
 
 	interface Props {
 		session: RemoteCampaignSessionView;
 		retryProcessingStep?: RetryProcessingStep;
 		searchTranscript?: SearchTranscript;
+		correctTranscript?: CorrectTranscript;
 		onSessionRefresh?: () => void | Promise<void>;
 	}
 
@@ -59,6 +69,7 @@
 		session,
 		retryProcessingStep = retryFailedProcessingStep,
 		searchTranscript = searchDraftTranscript,
+		correctTranscript = correctDraftTranscriptText,
 		onSessionRefresh = undefined
 	}: Props = $props();
 
@@ -273,6 +284,7 @@
 					: null}
 				processingStatus={session.processingStatus}
 				{searchTranscript}
+				{correctTranscript}
 			/>
 
 			{#if materials.publishedRecord?.materialType === 'published_session_record'}

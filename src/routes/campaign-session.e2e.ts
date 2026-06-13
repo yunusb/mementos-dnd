@@ -30,6 +30,7 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByText('A draft transcript for the table.')).toBeVisible();
 		await expect(page.getByText('Speaker labels are best-effort')).toBeVisible();
 		await expect(page.getByText('Speaker 1')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Correct transcript' })).toBeVisible();
 		const transcriptSearch = page.locator('[aria-label="Draft transcript search"]');
 		await expect(
 			transcriptSearch.getByRole('searchbox', { name: 'Search transcript' })
@@ -111,6 +112,7 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
 		await expect(page.getByText('Speaker 1')).not.toBeVisible();
 		await expect(page.getByRole('searchbox', { name: 'Search transcript' })).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Correct transcript' })).not.toBeVisible();
 		await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();
 		await expect(page.getByText('Return to the chapel')).not.toBeVisible();
 		await expect(page.getByText('Latest official account.')).not.toBeVisible();
@@ -443,6 +445,67 @@ test.describe('US-003 member-facing vocabulary hints UI', () => {
 		await expect(page.getByRole('textbox', { name: 'Vocabulary hint' })).not.toBeVisible();
 		await expect(page.getByRole('button', { name: 'Add hint' })).not.toBeVisible();
 		await expect(page.getByText('Comte Strahd von Zarovich')).not.toBeVisible();
+	});
+});
+
+test.describe('US-010 member-facing transcript correction UI', () => {
+	test('an invited table member can correct the draft transcript while unsaved edits stay local', async ({
+		browser,
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
+		await expect(transcriptSection.getByText('A draft transcript for the table.')).toBeVisible();
+
+		await transcriptSection.getByRole('button', { name: 'Correct transcript' }).click();
+		await expect(transcriptSection.getByText('Editing draft transcript')).toBeVisible();
+		await expect(
+			transcriptSection.getByText('Unsaved changes are only visible to you until saved.')
+		).toBeVisible();
+		await expect(
+			transcriptSection.getByRole('searchbox', { name: 'Search transcript' })
+		).not.toBeVisible();
+
+		const correctedText = 'Corrected transcript text saved from the member workspace.';
+		await transcriptSection
+			.getByRole('textbox', { name: 'Transcript segment 1, Speaker 1' })
+			.fill(correctedText);
+
+		const otherContext = await browser.newContext();
+		try {
+			await authenticateAs(otherContext, 'person-member');
+			const otherMemberPage = await otherContext.newPage();
+			await otherMemberPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			const otherTranscriptSection = otherMemberPage.locator(
+				'[aria-labelledby="draft-transcript-heading"]'
+			);
+			await expect(
+				otherTranscriptSection.getByText('A draft transcript for the table.')
+			).toBeVisible();
+			await expect(otherTranscriptSection.getByText(correctedText)).not.toBeVisible();
+
+			await transcriptSection.getByRole('button', { name: 'Save corrections' }).click();
+
+			await expect(transcriptSection.getByText('Transcript corrections saved.')).toBeVisible();
+			await expect(transcriptSection.getByText(correctedText)).toBeVisible();
+			await expect(
+				transcriptSection.getByRole('searchbox', { name: 'Search transcript' })
+			).toBeVisible();
+
+			await page.goto(`${appUrl}/campaigns/campaign-m001`);
+			await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			await expect(
+				page.locator('[aria-labelledby="draft-transcript-heading"]').getByText(correctedText)
+			).toBeVisible();
+
+			await otherMemberPage.reload();
+			await expect(otherTranscriptSection.getByText(correctedText)).toBeVisible();
+		} finally {
+			await otherContext.close();
+		}
 	});
 });
 
