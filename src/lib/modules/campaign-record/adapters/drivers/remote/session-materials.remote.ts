@@ -29,3 +29,7 @@ export const searchDraftTranscript = query('unchecked', (input: unknown) =>
 export const correctDraftTranscriptText = command('unchecked', (input: unknown) =>
 	defaultHandlers.correctDraftTranscriptText(input)
 );
+
+export const mapDraftTranscriptSpeakerLabels = command('unchecked', (input: unknown) =>
+	defaultHandlers.mapDraftTranscriptSpeakerLabels(input)
+);

@@ -8,9 +8,13 @@ import type {
 	SessionProcessingStatusSnapshot
 } from '$lib/modules/campaign-record/core/spi';
 import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
-import type { CorrectDraftTranscriptTextCommand } from '$lib/modules/campaign-record/core/commands';
+import type {
+	CorrectDraftTranscriptTextCommand,
+	MapDraftTranscriptSpeakerLabelsCommand
+} from '$lib/modules/campaign-record/core/commands';
 import type {
 	CorrectDraftTranscriptTextResult,
+	MapDraftTranscriptSpeakerLabelsResult,
 	SearchDraftTranscriptResult
 } from '$lib/modules/campaign-record/core/results';
 import {
@@ -27,7 +31,8 @@ import {
 	openCampaignSession,
 	readLatestPublishedSessionRecord,
 	searchDraftTranscript,
-	correctDraftTranscriptText
+	correctDraftTranscriptText,
+	mapDraftTranscriptSpeakerLabels
 } from './session-materials.remote';
 
 describe('Campaign Record remote driver adapter', () => {
@@ -39,6 +44,7 @@ describe('Campaign Record remote driver adapter', () => {
 		expect(remoteTypeOf(readLatestPublishedSessionRecord)).toBe('query');
 		expect(remoteTypeOf(searchDraftTranscript)).toBe('query');
 		expect(remoteTypeOf(correctDraftTranscriptText)).toBe('command');
+		expect(remoteTypeOf(mapDraftTranscriptSpeakerLabels)).toBe('command');
 	});
 
 	it('rejects invalid transport input before extracting the caller', async () => {
@@ -104,6 +110,36 @@ describe('Campaign Record remote driver adapter', () => {
 				campaignId: 'campaign-m001',
 				sessionId: 'session-001',
 				correctedSegments: [{ text: '   ' }]
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'INVALID_INPUT'
+		});
+		expect(callerExtractions).toBe(0);
+	});
+
+	it('rejects invalid speaker-label mapping input before extracting the caller', async () => {
+		expect.hasAssertions();
+
+		let callerExtractions = 0;
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => {
+				callerExtractions += 1;
+				return { personId: 'person-member' };
+			}
+		});
+
+		await expect(
+			handlers.mapDraftTranscriptSpeakerLabels({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				mappings: [
+					{
+						currentLabel: { kind: 'placeholder', label: 'Speaker 1' },
+						mappedLabel: '   '
+					}
+				]
 			})
 		).resolves.toStrictEqual({
 			ok: false,
@@ -329,6 +365,65 @@ describe('Campaign Record remote driver adapter', () => {
 		expectTranscriptCorrectionResponseRedacted(result);
 	});
 
+	it('maps member speaker-label mapping success and persists through fake local wiring', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const result = await handlers.mapDraftTranscriptSpeakerLabels({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			mappings: [
+				{
+					currentLabel: { kind: 'placeholder', label: 'Speaker 1' },
+					mappedLabel: 'Ysolde'
+				}
+			]
+		});
+
+		expect(result).toStrictEqual({
+			ok: true,
+			transcript: {
+				content: 'A draft transcript for the table.',
+				language: 'fr',
+				updatedAt: expect.any(String),
+				sourceRawAudioReferenceId: 'raw-audio-session-001',
+				speakerLabelState: 'best_effort',
+				segments: [
+					{
+						startOffsetSeconds: 0,
+						endOffsetSeconds: 4,
+						speakerLabel: { kind: 'named', label: 'Ysolde' },
+						text: 'A draft transcript for the table.'
+					}
+				]
+			}
+		});
+
+		await expect(
+			handlers.searchDraftTranscript({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				term: 'draft transcript'
+			})
+		).resolves.toMatchObject({
+			ok: true,
+			search: {
+				matchCount: 1,
+				matches: [
+					{
+						speakerLabel: { kind: 'named', label: 'Ysolde' },
+						text: 'A draft transcript for the table.'
+					}
+				]
+			}
+		});
+		expectSpeakerLabelMappingResponseRedacted(result);
+	});
+
 	it('maps non-member transcript search denial without transcript or match detail', async () => {
 		expect.hasAssertions();
 
@@ -378,6 +473,37 @@ describe('Campaign Record remote driver adapter', () => {
 		expect(JSON.stringify(result)).not.toContain('Secret corrected');
 		expect(JSON.stringify(result)).not.toContain('A draft transcript for the table.');
 		expectTranscriptCorrectionResponseRedacted(result);
+	});
+
+	it('maps non-member speaker-label mapping denial without submitted labels or transcript detail', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-non-member' })
+		});
+
+		const result = await handlers.mapDraftTranscriptSpeakerLabels({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			mappings: [
+				{
+					currentLabel: { kind: 'placeholder', label: 'Speaker 1' },
+					mappedLabel: 'Secret label'
+				}
+			]
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(JSON.stringify(result)).not.toContain('Secret label');
+		expect(JSON.stringify(result)).not.toContain('Speaker 1');
+		expect(JSON.stringify(result)).not.toContain('A draft transcript for the table.');
+		expectSpeakerLabelMappingResponseRedacted(result);
 	});
 
 	it('maps member processing status to UI-safe remote session and list responses', async () => {
@@ -593,6 +719,57 @@ describe('Campaign Record remote driver adapter', () => {
 		});
 		expectTranscriptCorrectionResponseRedacted(unavailableResult);
 	});
+
+	it('maps missing and unavailable speaker-label mapping targets to UI-safe codes', async () => {
+		expect.hasAssertions();
+
+		const defaultHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const missingResult = await defaultHandlers.mapDraftTranscriptSpeakerLabels({
+			campaignId: 'campaign-m001',
+			sessionId: 'missing-session',
+			mappings: [
+				{
+					currentLabel: { kind: 'placeholder', label: 'Speaker 1' },
+					mappedLabel: 'Ysolde'
+				}
+			]
+		});
+
+		expect(missingResult).toStrictEqual({
+			ok: false,
+			code: 'SESSION_NOT_FOUND'
+		});
+		expectSpeakerLabelMappingResponseRedacted(missingResult);
+
+		const unavailableHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createSpeakerLabelMappingOnlyCampaignRecordServiceApi({
+				ok: false,
+				reason: 'draft_transcript_unavailable'
+			}),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const unavailableResult = await unavailableHandlers.mapDraftTranscriptSpeakerLabels({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			mappings: [
+				{
+					currentLabel: { kind: 'placeholder', label: 'Speaker 1' },
+					mappedLabel: 'Ysolde'
+				}
+			]
+		});
+
+		expect(unavailableResult).toStrictEqual({
+			ok: false,
+			code: 'DRAFT_TRANSCRIPT_UNAVAILABLE'
+		});
+		expectSpeakerLabelMappingResponseRedacted(unavailableResult);
+	});
 });
 
 function remoteTypeOf(remoteFunction: unknown): string | undefined {
@@ -618,6 +795,23 @@ function expectTranscriptSearchResponseRedacted(value: unknown) {
 }
 
 function expectTranscriptCorrectionResponseRedacted(value: unknown) {
+	const serialized = JSON.stringify(value);
+
+	for (const forbidden of [
+		'storageKey',
+		'private/raw-audio',
+		'provider',
+		'prompt',
+		'upload-token',
+		'The ambush at dawn',
+		'Latest official account.',
+		'Return to the chapel'
+	]) {
+		expect(serialized).not.toContain(forbidden);
+	}
+}
+
+function expectSpeakerLabelMappingResponseRedacted(value: unknown) {
 	const serialized = JSON.stringify(value);
 
 	for (const forbidden of [
@@ -812,6 +1006,68 @@ function createCorrectionOnlyCampaignRecordServiceApi(
 		},
 		storeDraftCampaignLog: async () => {
 			throw new Error('Not implemented for transcript correction remote tests');
+		}
+	};
+}
+
+function createSpeakerLabelMappingOnlyCampaignRecordServiceApi(
+	result: MapDraftTranscriptSpeakerLabelsResult
+): CampaignRecordServiceApi & { commands: MapDraftTranscriptSpeakerLabelsCommand[] } {
+	const commands: MapDraftTranscriptSpeakerLabelsCommand[] = [];
+
+	return {
+		commands,
+		mapDraftTranscriptSpeakerLabels: async (command) => {
+			commands.push(command);
+			return result;
+		},
+		openCampaignSession: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		listVisibleCampaignSessions: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		readLatestPublishedSessionRecord: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		initiateSessionAudioUpload: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		completeSessionAudioUpload: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		abortSessionAudioUpload: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		readSessionAudioUploadState: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		searchDraftTranscript: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		listCampaignVocabularyHints: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		addCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		editCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		removeCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		retryFailedProcessingStep: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		storeDraftTranscript: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		correctDraftTranscriptText: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		storeDraftCampaignLog: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
 		}
 	};
 }

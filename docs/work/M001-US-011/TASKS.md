@@ -21,7 +21,8 @@
 - Verdict: pass.
 - `US011-T001` completed on 2026-06-14.
 - `US011-T002` completed on 2026-06-14.
-- Recommended next step: implement `US011-T003` with `sveltekit`.
+- `US011-T003` completed on 2026-06-14.
+- Recommended next step: implement `US011-T004` with `svelte-5`.
 
 ## Task Overview
 
@@ -29,7 +30,7 @@
 |---|---|---|---|---|---|
 | US011-T001 | Define Campaign Record speaker-label mapping contracts | tdd | Completed | US-006, US-009, US-010, DESIGN.md | Campaign Record core tests |
 | US011-T002 | Persist mapped draft transcript speaker labels | Database implementation focus | Completed | US011-T001 | Drizzle/fake repository integration tests |
-| US011-T003 | Expose speaker-label mapping through SvelteKit remote command | sveltekit | Planned | US011-T001, US011-T002 | Remote-driver and access-control integration tests |
+| US011-T003 | Expose speaker-label mapping through SvelteKit remote command | sveltekit | Completed | US011-T001, US011-T002 | Remote-driver and access-control integration tests |
 | US011-T004 | Build member-facing speaker-label mapping UI | svelte-5 | Planned | US011-T003, DESIGN.md | Component and browser validation |
 | US011-T005 | Add US-011 acceptance, security, and validation evidence | Validation and security evidence | Planned | US011-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
@@ -279,7 +280,7 @@ Implement Campaign Record persistence adapters for saving mapped speaker labels 
 
 ### US011-T003 - Expose Speaker-Label Mapping Through SvelteKit Remote Command
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-011
 **Acceptance Criteria Covered:** AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -337,6 +338,37 @@ Expose speaker-label mapping through a SvelteKit remote command for UI/presentat
 
 **Risks / Assumptions:**
 - The remote driver should not become the place where speaker-label policy lives. If result mapping needs new product semantics, route back to product-direction.
+
+**Implementation Result (2026-06-14):**
+- Added a typed `mapDraftTranscriptSpeakerLabels` remote command export from the Campaign Record session-materials remote module.
+- Extended the session-materials remote adapter with `RemoteDraftTranscriptSpeakerLabelMapping`, `MapDraftTranscriptSpeakerLabelsRemoteResult`, and a `mapDraftTranscriptSpeakerLabels` handler.
+- The handler validates campaign ID, session ID, current label descriptors, and mapped labels before caller extraction or service mutation.
+- The handler extracts the fake/local authenticated caller through the existing caller seam, delegates authorization and mapping policy to Campaign Record core, and maps core success/failure results to UI-safe remote codes.
+- Success responses return the mapped draft transcript through the existing transcript mapper.
+- Invalid input maps to `INVALID_INPUT`; access denial maps to concealed `ACCESS_DENIED`; missing sessions map to `SESSION_NOT_FOUND`; missing/no-reliable draft transcripts map to `DRAFT_TRANSCRIPT_UNAVAILABLE`.
+- Fake/local remote validation proves saved mapped labels persist through the default service wiring and are visible through transcript search.
+
+**TDD / Test-First Evidence (2026-06-14):**
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` failed with 5 failing tests because the remote command export and handler method did not exist.
+- Green: the same focused command passed with 1 file and 20 tests after adding transport parsing, handler delegation, result mapping, and the SvelteKit remote command export.
+- Refactor/cleanup: no route or UI refactor was needed; the existing session-materials remote adapter remained the driver boundary.
+
+**Validation Evidence (2026-06-14):**
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 1 file and 20 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with no dependency violations across 162 modules and 132 dependencies.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Full validation integration passed with 19 files and 119 tests.
+- Coverage in full validation passed with 15 unit test files and 114 tests; all-files coverage 88.62% statements, 79.15% branches, 86.9% functions, 88.54% lines.
+- Build in final validation passed with the Cloudflare adapter.
+
+**Implementation Review (2026-06-14):**
+- Verdict: pass.
+- Scope stayed inside the Campaign Record SvelteKit remote driver adapter, remote export, and focused remote integration tests for `US011-T003`.
+- Remote functions remain driver adapters: transport validation, caller extraction, core service delegation, and result mapping only.
+- Invalid input is rejected before caller extraction. Denied and unavailable responses avoid transcript text, submitted labels, raw-audio storage keys, provider payloads, prompts, private URLs, campaign-log content, and published-record detail.
+- Core, server-only infrastructure, persistence, UI components, provider behavior, and release-readiness work remain correctly outside this Task.
 
 ### US011-T004 - Build Member-Facing Speaker-Label Mapping UI
 

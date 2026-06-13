@@ -2,6 +2,7 @@ import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core
 import type {
 	CampaignRecordAccessDeniedResult,
 	CorrectDraftTranscriptTextResult,
+	MapDraftTranscriptSpeakerLabelsResult,
 	OpenCampaignSessionResult,
 	SearchDraftTranscriptResult
 } from '$lib/modules/campaign-record/core/results';
@@ -108,6 +109,14 @@ export interface RemoteDraftTranscriptSearch {
 	updatedAt?: string;
 	speakerLabelState?: 'best_effort' | 'unavailable';
 	matches: readonly RemoteDraftTranscriptSearchMatch[];
+}
+
+export interface RemoteDraftTranscriptSpeakerLabelMapping {
+	currentLabel: {
+		kind: 'named' | 'placeholder';
+		label: string;
+	};
+	mappedLabel: string;
 }
 
 export interface RemoteDraftCampaignLogSourceReference {
@@ -247,6 +256,13 @@ export type CorrectDraftTranscriptTextRemoteResult =
 	  }
 	| CampaignRecordRemoteFailure;
 
+export type MapDraftTranscriptSpeakerLabelsRemoteResult =
+	| {
+			ok: true;
+			transcript: RemoteDraftTranscript;
+	  }
+	| CampaignRecordRemoteFailure;
+
 export interface CampaignRecordRemoteHandlers {
 	openCampaignSession(input: unknown): Promise<OpenCampaignSessionRemoteResult>;
 	listVisibleCampaignSessions(input: unknown): Promise<ListVisibleCampaignSessionsRemoteResult>;
@@ -255,6 +271,9 @@ export interface CampaignRecordRemoteHandlers {
 	): Promise<ReadLatestPublishedSessionRecordRemoteResult>;
 	searchDraftTranscript(input: unknown): Promise<SearchDraftTranscriptRemoteResult>;
 	correctDraftTranscriptText(input: unknown): Promise<CorrectDraftTranscriptTextRemoteResult>;
+	mapDraftTranscriptSpeakerLabels(
+		input: unknown
+	): Promise<MapDraftTranscriptSpeakerLabelsRemoteResult>;
 }
 
 export interface CampaignRecordRemoteHandlerDependencies {
@@ -351,6 +370,22 @@ export function createCampaignRecordRemoteHandlers(
 			});
 
 			return mapCorrectDraftTranscriptTextResult(result);
+		},
+		mapDraftTranscriptSpeakerLabels: async (input) => {
+			const parsed = parseSpeakerLabelMappingInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.mapDraftTranscriptSpeakerLabels({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId),
+				mappings: parsed.mappings
+			});
+
+			return mapDraftTranscriptSpeakerLabelsResult(result);
 		}
 	};
 }
@@ -443,6 +478,71 @@ function parseTranscriptCorrectionInput(input: unknown): {
 	};
 }
 
+function parseSpeakerLabelMappingInput(input: unknown): {
+	campaignId: string;
+	sessionId: string;
+	mappings: RemoteDraftTranscriptSpeakerLabelMapping[];
+} | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const campaignIdValue = nonEmptyString(input.campaignId);
+	const sessionIdValue = nonEmptyString(input.sessionId);
+	const mappingsValue = input.mappings;
+
+	if (
+		campaignIdValue === null ||
+		sessionIdValue === null ||
+		!Array.isArray(mappingsValue) ||
+		mappingsValue.length === 0
+	) {
+		return null;
+	}
+
+	const mappings: RemoteDraftTranscriptSpeakerLabelMapping[] = [];
+	for (const mapping of mappingsValue) {
+		if (!isPlainRecord(mapping)) {
+			return null;
+		}
+
+		const currentLabel = parseSpeakerLabelInput(mapping.currentLabel);
+		const mappedLabel = nonEmptyString(mapping.mappedLabel);
+		if (currentLabel === null || mappedLabel === null) {
+			return null;
+		}
+
+		mappings.push({
+			currentLabel,
+			mappedLabel
+		});
+	}
+
+	return {
+		campaignId: campaignIdValue,
+		sessionId: sessionIdValue,
+		mappings
+	};
+}
+
+function parseSpeakerLabelInput(
+	input: unknown
+): RemoteDraftTranscriptSpeakerLabelMapping['currentLabel'] | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const label = nonEmptyString(input.label);
+	if ((input.kind !== 'named' && input.kind !== 'placeholder') || label === null) {
+		return null;
+	}
+
+	return {
+		kind: input.kind,
+		label
+	};
+}
+
 function callerToPerson(caller: AuthenticatedCaller | null) {
 	if (caller === null) {
 		return null;
@@ -526,6 +626,34 @@ function mapCorrectDraftTranscriptTextResult(
 				code: 'SESSION_NOT_FOUND'
 			};
 		case 'invalid_transcript_correction':
+			return invalidInput();
+		case 'draft_transcript_unavailable':
+			return {
+				ok: false,
+				code: 'DRAFT_TRANSCRIPT_UNAVAILABLE'
+			};
+	}
+}
+
+function mapDraftTranscriptSpeakerLabelsResult(
+	result: MapDraftTranscriptSpeakerLabelsResult
+): MapDraftTranscriptSpeakerLabelsRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			transcript: mapDraftTranscript(result.transcript)
+		};
+	}
+
+	switch (result.reason) {
+		case 'access_denied':
+			return accessDenied(result);
+		case 'not_found':
+			return {
+				ok: false,
+				code: 'SESSION_NOT_FOUND'
+			};
+		case 'invalid_speaker_label_mapping':
 			return invalidInput();
 		case 'draft_transcript_unavailable':
 			return {
