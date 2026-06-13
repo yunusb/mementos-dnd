@@ -63,6 +63,11 @@
 			(material) => material.materialType === 'published_session_record'
 		)
 	});
+	const hasReviewableMaterials = $derived(
+		materials.transcript?.materialType === 'draft_transcript' ||
+			materials.campaignLog?.materialType === 'draft_campaign_log' ||
+			materials.publishedRecord?.materialType === 'published_session_record'
+	);
 	const sessionKey = $derived(`${session.campaignId}:${session.sessionId}`);
 
 	$effect(() => {
@@ -212,6 +217,7 @@
 
 	<SessionProcessingStatus
 		status={session.processingStatus}
+		idleMode={hasReviewableMaterials ? 'materials_available' : 'awaiting_upload'}
 		onRetry={retryFailedStep}
 		{retryState}
 		{retryStep}

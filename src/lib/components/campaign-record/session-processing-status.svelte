@@ -13,6 +13,7 @@
 	import type { RemoteCampaignSessionProcessingStatus } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 	type ProcessingFailedStep = NonNullable<RemoteCampaignSessionProcessingStatus['failedStep']>;
+	type IdleMode = 'awaiting_upload' | 'materials_available';
 	type RetryUiState = 'idle' | 'submitting' | 'active';
 	type RetryFeedbackTone = 'status' | 'success' | 'error';
 
@@ -25,6 +26,7 @@
 		status: RemoteCampaignSessionProcessingStatus | null;
 		variant?: 'panel' | 'compact';
 		headingLevel?: 2 | 3 | 4;
+		idleMode?: IdleMode;
 		onRetry?: (failedStep: ProcessingFailedStep) => void | Promise<void>;
 		retryState?: RetryUiState;
 		retryStep?: ProcessingFailedStep | null;
@@ -47,6 +49,7 @@
 		status,
 		variant = 'panel',
 		headingLevel = 2,
+		idleMode = 'awaiting_upload',
 		onRetry = undefined,
 		retryState = 'idle',
 		retryStep = null,
@@ -59,7 +62,7 @@
 		status?.status === 'failed' && status.failedStep !== undefined ? status.failedStep : null
 	);
 	const activeRetryStep = $derived(retryStep ?? failedStepForAction);
-	const descriptor = $derived(describeStatus(status, retryState, activeRetryStep));
+	const descriptor = $derived(describeStatus(status, idleMode, retryState, activeRetryStep));
 	const updatedText = $derived(status === null ? null : formatUpdatedAt(status.updatedAt));
 	const headingTag = $derived(`h${headingLevel}`);
 	const canShowRetryAction = $derived(
@@ -81,6 +84,7 @@
 
 	function describeStatus(
 		processingStatus: RemoteCampaignSessionProcessingStatus | null,
+		currentIdleMode: IdleMode,
 		currentRetryState: RetryUiState,
 		currentRetryStep: ProcessingFailedStep | null
 	): StatusDescriptor {
@@ -89,6 +93,17 @@
 		}
 
 		if (processingStatus === null) {
+			if (currentIdleMode === 'materials_available') {
+				return {
+					label: 'No active processing',
+					compactLabel: 'No active processing',
+					description: 'Session materials are available for review.',
+					nextAction:
+						'Review the materials below. Upload only if this session needs a new recording.',
+					tone: 'idle'
+				};
+			}
+
 			return {
 				label: 'No processing yet',
 				compactLabel: 'No processing yet',

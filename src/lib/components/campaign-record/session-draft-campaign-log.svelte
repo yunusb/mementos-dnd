@@ -42,16 +42,34 @@
 		headingLevel = 2
 	}: Props = $props();
 
+	const visibleCampaignLog = $derived(
+		shouldHideCurrentCampaignLog(campaignLog, processingStatus) ? null : campaignLog
+	);
 	const campaignLogState = $derived(
-		describeCampaignLog(campaignLog, processingStatus, hasDraftTranscript)
+		describeCampaignLog(visibleCampaignLog, processingStatus, hasDraftTranscript)
 	);
 	const sectionDescriptors = $derived(
-		campaignLog?.sections === undefined ? [] : campaignLogSections(campaignLog.sections)
+		visibleCampaignLog?.sections === undefined
+			? []
+			: campaignLogSections(visibleCampaignLog.sections)
 	);
 	const updatedText = $derived(
-		campaignLog?.updatedAt === undefined ? null : formatUpdatedAt(campaignLog.updatedAt)
+		visibleCampaignLog?.updatedAt === undefined
+			? null
+			: formatUpdatedAt(visibleCampaignLog.updatedAt)
 	);
-	const uncertainties = $derived(campaignLog?.uncertainties ?? []);
+	const uncertainties = $derived(visibleCampaignLog?.uncertainties ?? []);
+
+	function shouldHideCurrentCampaignLog(
+		currentCampaignLog: RemoteDraftCampaignLog | null,
+		status: RemoteCampaignSessionProcessingStatus | null
+	): boolean {
+		return (
+			currentCampaignLog !== null &&
+			(status?.status === 'generating_campaign_log' ||
+				(status?.status === 'failed' && status.failedStep === 'campaign_log_generation'))
+		);
+	}
 
 	function describeCampaignLog(
 		currentCampaignLog: RemoteDraftCampaignLog | null,
@@ -258,7 +276,7 @@
 				>
 					{campaignLogState.badge}
 				</Badge>
-				{#if campaignLog !== null}
+				{#if visibleCampaignLog !== null}
 					<Badge variant="outline" class="max-w-full whitespace-normal">
 						Generated draft material
 					</Badge>
@@ -271,9 +289,9 @@
 		<div class="space-y-1">
 			<p class="text-sm leading-6 text-foreground">{campaignLogState.description}</p>
 			<p class="text-sm leading-6 text-muted-foreground">{campaignLogState.detail}</p>
-			{#if campaignLog !== null && (campaignLog.language || updatedText)}
+			{#if visibleCampaignLog !== null && (visibleCampaignLog.language || updatedText)}
 				<p class="text-xs leading-5 text-muted-foreground">
-					{campaignLog.language ?? 'Draft'}{#if updatedText}
+					{visibleCampaignLog.language ?? 'Draft'}{#if updatedText}
 						· Updated {updatedText}{/if}
 				</p>
 			{/if}
@@ -297,7 +315,7 @@
 			</section>
 		{/if}
 
-		{#if campaignLog !== null && campaignLog.sections !== undefined}
+		{#if visibleCampaignLog !== null && visibleCampaignLog.sections !== undefined}
 			<div class="space-y-5" aria-label="Draft campaign log sections">
 				{#each sectionDescriptors as section (section.key)}
 					<section
@@ -346,9 +364,9 @@
 					</section>
 				{/each}
 			</div>
-		{:else if campaignLog !== null}
+		{:else if visibleCampaignLog !== null}
 			<p class="text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
-				{campaignLog.content}
+				{visibleCampaignLog.content}
 			</p>
 		{/if}
 	</CardContent>

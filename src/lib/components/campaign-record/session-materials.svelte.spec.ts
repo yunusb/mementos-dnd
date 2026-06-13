@@ -7,6 +7,23 @@ import type { RemoteCampaignSessionView } from '$lib/modules/campaign-record/ada
 import SessionMaterials from './session-materials.svelte';
 
 describe('SessionMaterials retry UI', () => {
+	it('shows no-active-processing copy when stored materials are already available', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn()
+		});
+
+		await expect.element(screen.getByText('No active processing')).toBeVisible();
+		await expect
+			.element(screen.getByText('Session materials are available for review.'))
+			.toBeVisible();
+		await expect.element(screen.getByText('Upload is the next step.')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Draft, not official')).toBeVisible();
+		await expect.element(screen.getByText('Official v2')).toBeVisible();
+	});
+
 	it('submits a failed transcription retry from retained raw audio and refreshes the session', async () => {
 		expect.hasAssertions();
 		const retryProcessingStep = vi.fn(
@@ -150,4 +167,62 @@ function failedCampaignLogSession(): RemoteCampaignSessionView {
 			}
 		]
 	};
+}
+
+function readyMaterialsSession(): RemoteCampaignSessionView {
+	return {
+		...failedTranscriptionSession(),
+		processingStatus: null,
+		materials: [
+			...failedCampaignLogSession().materials,
+			{
+				materialType: 'draft_campaign_log',
+				campaignLog: campaignLog()
+			},
+			{
+				materialType: 'published_session_record',
+				publishedRecord: {
+					recordId: 'published-session-001-v2',
+					campaignId: 'campaign-m001',
+					sessionId: 'session-001',
+					versionNumber: 2,
+					title: 'The ambush at dawn',
+					body: 'Latest official account.',
+					publishedAt: '2026-06-07T12:00:00.000Z',
+					isOfficial: true
+				}
+			}
+		]
+	};
+}
+
+function campaignLog() {
+	return {
+		title: 'The ambush at dawn',
+		content: 'Generated draft material.',
+		updatedAt: '2026-06-12T16:00:00.000Z',
+		schemaVersion: 'campaign_log.v1',
+		language: 'fr',
+		sourceTranscriptReferenceId: 'transcript-draft-session-001',
+		isOfficial: false,
+		sections: {
+			recap: {
+				description: 'The party crossed the old bridge before dawn.'
+			},
+			keyEvents: [],
+			npcsEncountered: [],
+			locationsVisited: [],
+			questUpdates: [],
+			lootRewards: [],
+			characterMoments: [],
+			unresolvedQuestions: [],
+			nextSessionHooks: []
+		},
+		uncertainties: []
+	} satisfies NonNullable<
+		Extract<
+			RemoteCampaignSessionView['materials'][number],
+			{ materialType: 'draft_campaign_log' }
+		>['campaignLog']
+	>;
 }

@@ -134,6 +134,29 @@ describe('SessionDraftCampaignLog', () => {
 		await expect.element(screen.getByText('provider')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Return to the chapel')).not.toBeInTheDocument();
 	});
+
+	it('hides stale draft content when campaign-log generation is failed', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionDraftCampaignLog, {
+			campaignLog: campaignLog(),
+			processingStatus: status({
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'campaign_log_generation',
+				failedStepLabel: 'Campaign Log Generation'
+			}),
+			hasDraftTranscript: true
+		});
+
+		await expect
+			.element(
+				screen.getByText('Campaign-log generation failed. No draft campaign log is available.')
+			)
+			.toBeVisible();
+		await expect.element(screen.getByText('Generated draft material')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Return to the chapel')).not.toBeInTheDocument();
+	});
 });
 
 function campaignLog(overrides: Partial<RemoteDraftCampaignLog> = {}): RemoteDraftCampaignLog {

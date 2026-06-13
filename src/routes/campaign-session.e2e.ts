@@ -21,6 +21,9 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await page.getByRole('link', { name: /Open session/ }).click();
 
 		await expect(page.getByRole('heading', { name: 'Session 1' })).toBeVisible();
+		const processingStatus = page.getByRole('region', { name: 'Processing status' });
+		await expect(processingStatus.getByText('No active processing')).toBeVisible();
+		await expect(processingStatus.getByText('Upload is the next step.')).not.toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Raw audio' })).toBeVisible();
 		await expect(page.getByText('session-001.webm')).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Draft transcript' })).toBeVisible();

@@ -25,7 +25,9 @@
 - `US008A-T001` completed on 2026-06-13.
 - `US008A-T002` completed on 2026-06-13.
 - `US008A-T002` implementation and product-surface review passed on 2026-06-13.
-- Recommended next step: start `US008A-T003`.
+- `US008A-T003` completed on 2026-06-13.
+- `US008A-T003` implementation and product-surface review passed with routed follow-ups on 2026-06-13.
+- Recommended next step: start `US008A-T004`.
 
 ## Task Overview
 
@@ -33,7 +35,7 @@
 |---|---|---|---|---|---|
 | US008A-T001 | Audit implemented M001 product surfaces against design direction | Product-surface audit | Completed | DESIGN.md | Browser screenshots/checks and prioritized findings |
 | US008A-T002 | Align campaign workspace hierarchy and supporting context | svelte-5 | Completed | US008A-T001 | Component/browser validation for campaign desktop/mobile states |
-| US008A-T003 | Align session workspace document hierarchy and material density | svelte-5 | Planned | US008A-T001 | Component/browser validation for session desktop/mobile states |
+| US008A-T003 | Align session workspace document hierarchy and material density | svelte-5 | Completed | US008A-T001 | Component/browser validation for session desktop/mobile states |
 | US008A-T004 | Align state treatments, accessibility, and privacy-safe responsive behavior | svelte-5 | Planned | US008A-T002, US008A-T003 | Component/Playwright accessibility, denial, and no-overflow checks |
 | US008A-T005 | Add US-008A acceptance, visual, security, and validation evidence | Validation and lifecycle evidence | Planned | US008A-T004 | Full browser, validation, review, and lifecycle evidence |
 
@@ -211,11 +213,11 @@ Apply audit findings for the campaign workspace so campaign identity, member con
 - Scope stayed inside campaign workspace presentation and browser/component validation.
 - No domain, remote, persistence, provider, authorization, or route-composition behavior changed.
 - Campaign list state is now less contradictory for sessions with official records, while sessions with no processing or official record still show the no-processing cue.
-- Remaining audit finding `F1` session-workspace status/material inconsistency is still open for `US008A-T003` and `US008A-T004`; finding `F2` remains open for the same later tasks.
+- At `US008A-T002` completion, audit finding `F1` remained open for the session workspace and `F2` remained open for later session/state treatment. `US008A-T003` resolved the session-workspace `F1` path; remaining `F2` state-treatment work is routed to `US008A-T004`.
 
 ### US008A-T003 - Align Session Workspace Document Hierarchy And Material Density
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-008A
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** svelte-5
@@ -259,6 +261,34 @@ Apply audit findings for the session workspace so the draft campaign log reads a
 
 **Risks / Assumptions:**
 - Some visual changes may affect broad shared components; keep edits scoped and validate adjacent US-001 through US-008 browser paths.
+
+**Implementation Result (2026-06-13):**
+- Added an explicit idle presentation mode to the processing status panel so sessions with reviewable stored materials render `No active processing` instead of the contradictory `No processing yet` / `Upload is the next step` copy.
+- Session materials now choose that idle mode when a draft transcript, draft campaign log, or official session record is present.
+- Draft campaign-log rendering now suppresses stale generated campaign-log content while campaign-log generation is current or has failed, keeping the failed state specific and avoiding outdated generated material in the primary document area.
+- Added component coverage for the direct status component, the composed session materials surface, and stale draft campaign-log suppression.
+- Added route-level Playwright coverage proving the member session detail shows `No active processing` with existing materials and does not show `Upload is the next step`.
+
+**Pragmatic Test-First Evidence (2026-06-13):**
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-processing-status.svelte.spec.ts src/lib/components/campaign-record/session-materials.svelte.spec.ts src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` failed with 3 expected failures: missing `No active processing` status copy, missing composed session-materials idle copy, and stale campaign-log content still visible during failed campaign-log generation.
+- Green: the same focused component command passed with 3 files and 22 tests after the scoped presentation changes.
+- Refactor/format: Prettier formatting was applied to touched Svelte/spec files; the same focused component command still passed with 3 files and 22 tests.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-processing-status.svelte.spec.ts src/lib/components/campaign-record/session-materials.svelte.spec.ts src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` with 3 files and 22 tests.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 16 tests, including desktop member session material hierarchy, mobile no-horizontal-overflow/order checks, retry failed-state checks, and the new `No active processing` assertion.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with no dependency violations across 156 modules and 123 dependencies.
+- Passed: `npm run validate:browser`, including 5 component files with 30 tests and 16 Playwright tests.
+- Not run: full `npm run validate`; US-008A task guidance requires `validate:browser` for visual-surface implementation tasks and reserves full `validate` for story completion in `US008A-T005`.
+
+**Implementation / Product-Surface Review (2026-06-13):**
+- Verdict: pass with follow-ups already routed to `US008A-T004`.
+- Scope stayed in app-owned Campaign Record presentation components and Playwright/component tests; no domain, remote, persistence, provider, authorization, or route-composition behavior changed.
+- T003 now addresses audit finding `F1` on the session workspace and the stale draft campaign-log part of `F2`.
+- Remaining `F2` state-treatment follow-up for upload/raw-audio context and official-material handling in failed/retry states remains routed to `US008A-T004`.
+- No required dev server, preview server, or watch process remains running.
 
 ### US008A-T004 - Align State Treatments, Accessibility, And Privacy-Safe Responsive Behavior
 

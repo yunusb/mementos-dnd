@@ -16,6 +16,29 @@ describe('SessionProcessingStatus', () => {
 		await expect.element(screen.getByText(/Upload audio to start transcription/)).toBeVisible();
 	});
 
+	it('renders no-active-processing copy when reviewable materials already exist', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionProcessingStatus, {
+			status: null,
+			idleMode: 'materials_available'
+		});
+
+		await expect.element(screen.getByRole('heading', { name: 'Processing status' })).toBeVisible();
+		await expect.element(screen.getByText('No active processing')).toBeVisible();
+		await expect
+			.element(screen.getByText('Session materials are available for review.'))
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'Review the materials below. Upload only if this session needs a new recording.'
+				)
+			)
+			.toBeVisible();
+		await expect.element(screen.getByText('Upload is the next step.')).not.toBeInTheDocument();
+	});
+
 	it.each([
 		[
 			status({ status: 'transcribing', label: 'Transcribing' }),
