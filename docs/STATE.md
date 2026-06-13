@@ -1,15 +1,15 @@
 ---
-stage: task-breakdown
+stage: implementation
 depth: D3
-recommended_next_skill: task-breakdown
+recommended_next_skill: svelte-5
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
-tasks_ready: false
+tasks_ready: true
 active_milestone: M001
 active_user_story: US-012
-active_task: null
+active_task: US012-T001
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-011 are implemented. The current lifecycle focus is `US-012 - Review Draft Campaign Log Sections`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-012-review-draft-campaign-log-sections.md`. US-012 story-level design is ready and reviewed under `docs/work/M001-US-012/DESIGN.md`; the next step is task breakdown for US-012. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-011 are implemented. The current lifecycle focus is `US-012 - Review Draft Campaign Log Sections`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-012-review-draft-campaign-log-sections.md`. US-012 story-level design is ready and reviewed under `docs/work/M001-US-012/DESIGN.md`; the US-012 task breakdown is reviewed and ready for implementation under `docs/work/M001-US-012/TASKS.md`. The next step is `US012-T001 - Refine Member-Facing Campaign-Log Section Review Surface` with `svelte-5`. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -161,4 +161,4 @@ US-001 through US-011 are implemented. The current lifecycle focus is `US-012 - 
 
 ## Next Action
 
-Create the US-012 task breakdown with `task-breakdown`, using `docs/product/milestones/M001/user-stories/US-012-review-draft-campaign-log-sections.md`, `docs/work/M001-US-012/DESIGN.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE_DIRECTION.md`, and the existing US-007 draft campaign-log implementation evidence. Preserve the M001 real-provider release-readiness gap: it does not block independent US-012 planning, but it must remain visible before MVP release readiness is claimed.
+Implement `US012-T001 - Refine Member-Facing Campaign-Log Section Review Surface` with `svelte-5`, using `docs/work/M001-US-012/TASKS.md`, `docs/work/M001-US-012/DESIGN.md`, and the existing US-007 draft campaign-log component/test patterns. Preserve the M001 real-provider release-readiness gap: it does not block independent US-012 implementation, but it must remain visible before MVP release readiness is claimed.
