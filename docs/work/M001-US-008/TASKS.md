@@ -20,13 +20,15 @@
 - Task breakdown drafted on 2026-06-13.
 - Task breakdown reviewed on 2026-06-13.
 - Verdict: pass.
-- Recommended next step: start `US008-T001`.
+- `US008-T001` completed on 2026-06-13.
+- `US008-T001` implementation review passed on 2026-06-13.
+- Recommended next step: start `US008-T002`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US008-T001 | Define Session Processing retry lifecycle behavior | tdd | Planned | US-005, US-006, US-007, DESIGN.md | Session Processing core tests |
+| US008-T001 | Define Session Processing retry lifecycle behavior | tdd | Completed | US-005, US-006, US-007, DESIGN.md | Session Processing core tests |
 | US008-T002 | Add Campaign Record member retry command contracts | tdd | Planned | US008-T001 | Campaign Record core access and orchestration tests |
 | US008-T003 | Wire fake/local retry processing outcomes | Backend integration focus | Planned | US008-T001, US008-T002 | Server wiring and fake/local integration tests |
 | US008-T004 | Expose retry through SvelteKit remote command | sveltekit | Planned | US008-T002, US008-T003 | Remote-driver and access-control integration tests |
@@ -73,7 +75,7 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 
 ### US008-T001 - Define Session Processing Retry Lifecycle Behavior
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-008
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4
 **Primary Skill / Focus:** tdd
@@ -122,6 +124,35 @@ Define framework-free Session Processing behavior for retrying the latest failed
 
 **Risks / Assumptions:**
 - The current status model is expected to be sufficient for US-008. If attempt history becomes necessary for correctness, it should be handled as an explicit architecture/persistence decision.
+
+**Implementation Result (2026-06-13):**
+- Added framework-free Session Processing retry eligibility so `retryProcessingStep` only runs when the latest status is `failed` for the same failed step.
+- Added a typed `retry_not_allowed` result for missing, active, ready, duplicate, or mismatched failed-step retry requests.
+- Retrying failed transcription now moves the durable processing status back to `transcribing` before sending a retry-shaped transcription provider request that uses the supplied retained raw-audio reference.
+- Retrying failed campaign-log generation now moves the durable processing status back to `generating_campaign_log` before sending a retry-shaped campaign-log provider request that uses the supplied transcript reference and does not call transcription.
+- Repeated retry failure remains representable by recording a new failure after the retry has returned the job to an active state.
+- Updated the adjacent vocabulary-context retry test to set up failed-step status first, preserving the existing `attemptKind: retry` vocabulary contract under the new lifecycle precondition.
+
+**TDD Evidence (2026-06-13):**
+- Red: `npm run test:unit -- src/lib/modules/session-processing/core/status.service.spec.ts` failed with 4 failing retry lifecycle tests because retry did not move failed status back to an active step, invalid retry requests still called the provider, and repeated retry failure kept the previous failure reason.
+- Green: the same focused command passed after adding retry eligibility, active-step status transitions, and typed `retry_not_allowed` results.
+- Refactor/adjacent: `npm run test:unit -- src/lib/modules/session-processing/core/service.spec.ts src/lib/modules/session-processing/core/status.service.spec.ts` initially failed because the older retry vocabulary-context test had no failed status setup; updating that test to establish the valid retry precondition restored the focused core suite.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:unit -- src/lib/modules/session-processing/core/service.spec.ts src/lib/modules/session-processing/core/status.service.spec.ts` with 2 files and 14 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:coverage` with 11 unit test files and 86 tests; all-files coverage 88.62% statements, 80.17% branches, 87.61% functions, 88.57% lines.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Integration in final validation: 14 integration test files and 73 tests passed.
+
+**Implementation Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside Session Processing framework-free core service/result contracts and focused core tests for `US008-T001`.
+- Core remained free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, and browser code.
+- No product-surface review was required because this task changed framework-free lifecycle behavior only.
+- No durable retry-attempt history was introduced; the existing status model remained sufficient for this task.
 
 ### US008-T002 - Add Campaign Record Member Retry Command Contracts
 

@@ -4,10 +4,16 @@ import { createSessionProcessingServiceApi } from './service';
 import type {
 	CampaignLogGenerationProviderPort,
 	CampaignLogGenerationProviderRequest,
+	ProcessingStatusLookup,
+	ProcessingStatusRepository,
 	TranscriptionProviderPort,
 	TranscriptionProviderRequest
 } from './spi';
-import { draftTranscriptOutcome, type DraftTranscriptOutcome } from './domain/entities';
+import {
+	draftTranscriptOutcome,
+	type DraftTranscriptOutcome,
+	type ProcessingJobStatus
+} from './domain/entities';
 import { draftCampaignLogOutcome, type DraftCampaignLogOutcome } from './domain/entities';
 import {
 	campaignId,
@@ -40,6 +46,25 @@ class FakeCampaignLogGenerationProvider implements CampaignLogGenerationProvider
 	): Promise<DraftCampaignLogOutcome> {
 		this.requests.push(request);
 		return this.outcome;
+	}
+}
+
+class FakeProcessingStatusRepository implements ProcessingStatusRepository {
+	private readonly statuses = new Map<string, ProcessingJobStatus>();
+
+	async getLatestProcessingStatus(
+		lookup: ProcessingStatusLookup
+	): Promise<ProcessingJobStatus | null> {
+		const status = [...this.statuses.values()].find(
+			(candidate) =>
+				candidate.campaignId === lookup.campaignId && candidate.sessionId === lookup.sessionId
+		);
+
+		return status === undefined ? null : { ...status };
+	}
+
+	async saveProcessingStatus(status: ProcessingJobStatus): Promise<void> {
+		this.statuses.set(String(status.jobId), { ...status });
 	}
 }
 
@@ -101,13 +126,27 @@ describe('Session Processing vocabulary context', () => {
 	});
 
 	it('uses the same vocabulary context contract for retry-shaped processing requests', async () => {
+		const statuses = new FakeProcessingStatusRepository();
 		const transcription = new FakeTranscriptionProvider();
 		const campaignLogGeneration = new FakeCampaignLogGenerationProvider();
-		const service = createSessionProcessingServiceApi({ transcription, campaignLogGeneration });
+		const service = createSessionProcessingServiceApi({
+			statuses,
+			transcription,
+			campaignLogGeneration
+		});
 
+		await service.startProcessingJob(processingJobReference());
+		await service.recordProcessingStepFailure({
+			...processingJobReference(),
+			failedStep: 'transcription'
+		});
 		await service.retryProcessingStep({
 			...transcriptionCommand(),
 			failedStep: 'transcription'
+		});
+		await service.recordProcessingStepFailure({
+			...processingJobReference(),
+			failedStep: 'campaign_log_generation'
 		});
 		await service.retryProcessingStep({
 			...campaignLogCommand(),
@@ -135,14 +174,20 @@ describe('Session Processing vocabulary context', () => {
 	});
 });
 
+function processingJobReference() {
+	return {
+		jobId: processingJobId('processing-job-001'),
+		campaignId: campaignId('campaign-m001'),
+		sessionId: campaignSessionId('session-001')
+	};
+}
+
 function transcriptionCommand(
 	vocabularyContext: RunTranscriptionStepCommand['vocabularyContext'] = defaultVocabularyContext()
 ): RunTranscriptionStepCommand {
 	return {
-		jobId: processingJobId('processing-job-001'),
+		...processingJobReference(),
 		attemptId: processingAttemptId('processing-attempt-001'),
-		campaignId: campaignId('campaign-m001'),
-		sessionId: campaignSessionId('session-001'),
 		rawAudio: {
 			referenceId: 'raw-audio-001',
 			storageKey: 'private/campaign-m001/session-001/audio.webm',
@@ -159,10 +204,8 @@ function campaignLogCommand(
 	vocabularyContext: RunCampaignLogGenerationStepCommand['vocabularyContext'] = defaultVocabularyContext()
 ): RunCampaignLogGenerationStepCommand {
 	return {
-		jobId: processingJobId('processing-job-001'),
+		...processingJobReference(),
 		attemptId: processingAttemptId('processing-attempt-002'),
-		campaignId: campaignId('campaign-m001'),
-		sessionId: campaignSessionId('session-001'),
 		transcript: {
 			transcriptReferenceId: transcriptDraftReferenceId('transcript-draft-001'),
 			language: 'fr'

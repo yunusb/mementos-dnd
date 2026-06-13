@@ -25,11 +25,18 @@ export interface SessionProcessingProviderUnavailableResult {
 	step: ProcessingStep;
 }
 
+export interface SessionProcessingRetryNotAllowedResult {
+	ok: false;
+	reason: 'retry_not_allowed';
+	step: ProcessingStep;
+}
+
 export type SessionProcessingStepResult =
 	| SessionProcessingStepSuccessResult
 	| SessionProcessingTranscriptionSuccessResult
 	| SessionProcessingCampaignLogSuccessResult
-	| SessionProcessingProviderUnavailableResult;
+	| SessionProcessingProviderUnavailableResult
+	| SessionProcessingRetryNotAllowedResult;
 
 export interface ProcessingStatusChangeSuccessResult {
 	ok: true;

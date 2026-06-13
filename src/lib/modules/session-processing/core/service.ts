@@ -214,11 +214,31 @@ async function retryProcessingStep(
 	spi: SessionProcessingSpi,
 	command: RetryProcessingStepCommand
 ): Promise<SessionProcessingStepResult> {
+	const existing = await getCurrentJobStatus(spi, command);
+
+	if (existing?.status !== 'failed' || existing.failedStep !== command.failedStep) {
+		return retryNotAllowed(command.failedStep);
+	}
+
+	await saveProcessingStatus(spi, {
+		jobId: command.jobId,
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		status: retryActiveStatus(command.failedStep),
+		updatedAt: clock(spi).now()
+	});
+
 	if (command.failedStep === 'transcription') {
 		return runTranscriptionStep(spi, command, 'retry');
 	}
 
 	return runCampaignLogGenerationStep(spi, command, 'retry');
+}
+
+function retryActiveStatus(
+	failedStep: RetryProcessingStepCommand['failedStep']
+): ProcessingStatusCode {
+	return failedStep === 'transcription' ? 'transcribing' : 'generating_campaign_log';
 }
 
 function copyVocabularyContext(context: VocabularyContext): VocabularyContext {
@@ -234,6 +254,16 @@ function providerUnavailable(
 	return {
 		ok: false,
 		reason: 'provider_unavailable',
+		step
+	};
+}
+
+function retryNotAllowed(
+	step: RetryProcessingStepCommand['failedStep']
+): SessionProcessingStepResult {
+	return {
+		ok: false,
+		reason: 'retry_not_allowed',
 		step
 	};
 }
