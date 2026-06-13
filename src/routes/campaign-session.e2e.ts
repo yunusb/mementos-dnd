@@ -30,6 +30,21 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByText('A draft transcript for the table.')).toBeVisible();
 		await expect(page.getByText('Speaker labels are best-effort')).toBeVisible();
 		await expect(page.getByText('Speaker 1')).toBeVisible();
+		const transcriptSearch = page.locator('[aria-label="Draft transcript search"]');
+		await expect(
+			transcriptSearch.getByRole('searchbox', { name: 'Search transcript' })
+		).toBeVisible();
+		await transcriptSearch
+			.getByRole('searchbox', { name: 'Search transcript' })
+			.fill('draft transcript');
+		await transcriptSearch.getByRole('button', { name: 'Search transcript' }).click();
+		await expect(transcriptSearch.getByText('1 match in draft transcript.')).toBeVisible();
+		await expect(transcriptSearch.getByText('Match 1 of 1')).toBeVisible();
+		await expect(transcriptSearch.getByText('A draft transcript for the table.')).toBeVisible();
+		await transcriptSearch.getByRole('button', { name: 'Clear transcript search' }).click();
+		await transcriptSearch.getByRole('searchbox', { name: 'Search transcript' }).fill('silver key');
+		await transcriptSearch.getByRole('button', { name: 'Search transcript' }).click();
+		await expect(transcriptSearch.getByText('No matches for silver key.')).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
 		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
 		await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
@@ -70,6 +85,9 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(transcriptSection).toBeVisible();
 		await expect(mobileCampaignLogSection.getByText('Return to the chapel')).toBeVisible();
 		await expect(transcriptSection.getByText('Speaker 1')).toBeVisible();
+		await expect(
+			transcriptSection.getByRole('searchbox', { name: 'Search transcript' })
+		).toBeVisible();
 		const hasNoHorizontalOverflow = await page.evaluate(
 			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 		);
@@ -92,6 +110,7 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
 		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
 		await expect(page.getByText('Speaker 1')).not.toBeVisible();
+		await expect(page.getByRole('searchbox', { name: 'Search transcript' })).not.toBeVisible();
 		await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();
 		await expect(page.getByText('Return to the chapel')).not.toBeVisible();
 		await expect(page.getByText('Latest official account.')).not.toBeVisible();

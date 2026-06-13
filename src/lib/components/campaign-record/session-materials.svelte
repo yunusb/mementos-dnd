@@ -24,6 +24,8 @@
 		ProcessingRetryRemoteNotRetryable,
 		RetryFailedProcessingStepRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
+	import { searchDraftTranscript } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
+	import type { SearchDraftTranscriptRemoteResult } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 	type ProcessingFailedStep = NonNullable<
 		NonNullable<RemoteCampaignSessionView['processingStatus']>['failedStep']
@@ -40,16 +42,23 @@
 		sessionId: string;
 		failedStep: ProcessingFailedStep;
 	}) => Promise<RetryFailedProcessingStepRemoteResult>;
+	type SearchTranscript = (input: {
+		campaignId: string;
+		sessionId: string;
+		term: string;
+	}) => Promise<SearchDraftTranscriptRemoteResult>;
 
 	interface Props {
 		session: RemoteCampaignSessionView;
 		retryProcessingStep?: RetryProcessingStep;
+		searchTranscript?: SearchTranscript;
 		onSessionRefresh?: () => void | Promise<void>;
 	}
 
 	let {
 		session,
 		retryProcessingStep = retryFailedProcessingStep,
+		searchTranscript = searchDraftTranscript,
 		onSessionRefresh = undefined
 	}: Props = $props();
 
@@ -257,10 +266,13 @@
 			/>
 
 			<SessionDraftTranscript
+				campaignId={session.campaignId}
+				sessionId={session.sessionId}
 				transcript={materials.transcript?.materialType === 'draft_transcript'
 					? materials.transcript.transcript
 					: null}
 				processingStatus={session.processingStatus}
+				{searchTranscript}
 			/>
 
 			{#if materials.publishedRecord?.materialType === 'published_session_record'}

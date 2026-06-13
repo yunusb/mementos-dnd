@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
 import type {
 	RemoteCampaignSessionProcessingStatus,
-	RemoteDraftTranscript
+	RemoteDraftTranscript,
+	SearchDraftTranscriptRemoteResult
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 import SessionDraftTranscript from './session-draft-transcript.svelte';
@@ -146,7 +148,274 @@ describe('SessionDraftTranscript', () => {
 			.toBeVisible();
 		await expect.element(screen.getByText('A draft transcript for the table.')).toBeVisible();
 	});
+
+	it('renders transcript search controls for available structured transcripts', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionDraftTranscript, {
+			...searchableTranscriptProps()
+		});
+
+		await expect
+			.element(screen.getByRole('searchbox', { name: 'Search transcript' }))
+			.toBeVisible();
+		await expect.element(screen.getByRole('button', { name: 'Search transcript' })).toBeVisible();
+		await expect.element(screen.getByText('A draft transcript for the table.')).toBeVisible();
+	});
+
+	it('submits transcript search and navigates multiple matches', async () => {
+		expect.hasAssertions();
+
+		const searchTranscript = vi.fn(
+			async (): Promise<SearchDraftTranscriptRemoteResult> => ({
+				ok: true,
+				search: {
+					term: 'old bridge',
+					matchCount: 2,
+					language: 'fr',
+					updatedAt: '2026-06-12T15:00:00.000Z',
+					speakerLabelState: 'best_effort',
+					matches: [
+						{
+							segmentIndex: 0,
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+							text: 'We reached the old bridge before dawn.'
+						},
+						{
+							segmentIndex: 2,
+							startOffsetSeconds: 9,
+							endOffsetSeconds: 14,
+							speakerLabel: { kind: 'named', label: 'Clara' },
+							text: 'The old bridge crosses the ravine.'
+						}
+					]
+				}
+			})
+		);
+		const screen = await render(SessionDraftTranscript, {
+			...searchableTranscriptProps({
+				searchTranscript,
+				transcript: transcript({
+					segments: [
+						{
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+							text: 'We reached the old bridge before dawn.'
+						},
+						{
+							startOffsetSeconds: 4,
+							endOffsetSeconds: 8,
+							text: 'The ravens circled above the road.'
+						},
+						{
+							startOffsetSeconds: 9,
+							endOffsetSeconds: 14,
+							speakerLabel: { kind: 'named', label: 'Clara' },
+							text: 'The old bridge crosses the ravine.'
+						}
+					]
+				})
+			})
+		});
+
+		await screen.getByRole('searchbox', { name: 'Search transcript' }).fill('old bridge');
+		await screen.getByRole('button', { name: 'Search transcript' }).click();
+
+		expect(searchTranscript).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			term: 'old bridge'
+		});
+		await expect.element(screen.getByText('2 matches in draft transcript.')).toBeVisible();
+		await expect.element(screen.getByText('Match 1 of 2')).toBeVisible();
+
+		await screen.getByRole('button', { name: 'Next match' }).click();
+
+		const searchForm = screen.getByRole('form', { name: 'Draft transcript search' });
+		await expect.element(screen.getByText('Match 2 of 2')).toBeVisible();
+		await expect.element(searchForm.getByText('Clara')).toBeVisible();
+	});
+
+	it('shows explicit no-match and clear states', async () => {
+		expect.hasAssertions();
+
+		const searchTranscript = vi.fn(
+			async (): Promise<SearchDraftTranscriptRemoteResult> => ({
+				ok: true,
+				search: {
+					term: 'silver key',
+					matchCount: 0,
+					language: 'fr',
+					speakerLabelState: 'best_effort',
+					matches: []
+				}
+			})
+		);
+		const screen = await render(SessionDraftTranscript, {
+			...searchableTranscriptProps({ searchTranscript })
+		});
+
+		await screen.getByRole('searchbox', { name: 'Search transcript' }).fill('silver key');
+		await screen.getByRole('button', { name: 'Search transcript' }).click();
+
+		await expect.element(screen.getByText('No matches for silver key.')).toBeVisible();
+
+		await screen.getByRole('button', { name: 'Clear transcript search' }).click();
+
+		await expect.element(screen.getByText('No matches for silver key.')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('A draft transcript for the table.')).toBeVisible();
+	});
+
+	it('validates blank search without calling the remote query', async () => {
+		expect.hasAssertions();
+
+		const searchTranscript = vi.fn();
+		const screen = await render(SessionDraftTranscript, {
+			...searchableTranscriptProps({ searchTranscript })
+		});
+
+		await screen.getByRole('button', { name: 'Search transcript' }).click();
+
+		expect(searchTranscript).not.toHaveBeenCalled();
+		await expect
+			.element(
+				screen.getByRole('alert').filter({ hasText: 'Enter a search term before searching.' })
+			)
+			.toBeVisible();
+	});
+
+	it('shows a pending search state while the remote query is in flight', async () => {
+		expect.hasAssertions();
+
+		let resolveSearch: (result: SearchDraftTranscriptRemoteResult) => void = () => {};
+		const searchTranscript = vi.fn(
+			() =>
+				new Promise<SearchDraftTranscriptRemoteResult>((resolve) => {
+					resolveSearch = resolve;
+				})
+		);
+		const screen = await render(SessionDraftTranscript, {
+			...searchableTranscriptProps({ searchTranscript })
+		});
+
+		await screen.getByRole('searchbox', { name: 'Search transcript' }).fill('draft');
+		await screen.getByRole('button', { name: 'Search transcript' }).click();
+
+		await expect.element(screen.getByText('Searching transcript...')).toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Searching transcript' }))
+			.toBeDisabled();
+		await screen.getByRole('searchbox', { name: 'Search transcript' }).click();
+		await userEvent.keyboard('{Enter}');
+		expect(searchTranscript).toHaveBeenCalledTimes(1);
+
+		resolveSearch({
+			ok: true,
+			search: {
+				term: 'draft',
+				matchCount: 1,
+				matches: [
+					{
+						segmentIndex: 0,
+						text: 'A draft transcript for the table.'
+					}
+				]
+			}
+		});
+
+		await expect.element(screen.getByText('1 match in draft transcript.')).toBeVisible();
+	});
+
+	it('renders unavailable speaker-label search matches without broken label columns', async () => {
+		expect.hasAssertions();
+
+		const searchTranscript = vi.fn(
+			async (): Promise<SearchDraftTranscriptRemoteResult> => ({
+				ok: true,
+				search: {
+					term: 'ravens',
+					matchCount: 1,
+					language: 'fr',
+					speakerLabelState: 'unavailable',
+					matches: [
+						{
+							segmentIndex: 0,
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							text: 'The ravens circled above the road.'
+						}
+					]
+				}
+			})
+		);
+		const screen = await render(SessionDraftTranscript, {
+			...searchableTranscriptProps({
+				searchTranscript,
+				transcript: transcript({
+					speakerLabelState: 'unavailable',
+					segments: [
+						{
+							startOffsetSeconds: 0,
+							endOffsetSeconds: 4,
+							text: 'The ravens circled above the road.'
+						}
+					]
+				})
+			})
+		});
+
+		await screen.getByRole('searchbox', { name: 'Search transcript' }).fill('ravens');
+		await screen.getByRole('button', { name: 'Search transcript' }).click();
+
+		const searchForm = screen.getByRole('form', { name: 'Draft transcript search' });
+		await expect.element(screen.getByText('Speaker label unavailable')).toBeVisible();
+		await expect.element(searchForm.getByText('The ravens circled above the road.')).toBeVisible();
+	});
 });
+
+type SearchTranscript = (input: {
+	campaignId: string;
+	sessionId: string;
+	term: string;
+}) => Promise<SearchDraftTranscriptRemoteResult>;
+
+interface SearchableTranscriptProps {
+	campaignId: string;
+	sessionId: string;
+	transcript: RemoteDraftTranscript;
+	processingStatus: RemoteCampaignSessionProcessingStatus;
+	searchTranscript: SearchTranscript;
+}
+
+function searchableTranscriptProps(
+	overrides: Partial<SearchableTranscriptProps> = {}
+): SearchableTranscriptProps {
+	return {
+		campaignId: 'campaign-m001',
+		sessionId: 'session-001',
+		transcript: transcript(),
+		processingStatus: status({ status: 'ready_for_review', label: 'Ready for Review' }),
+		searchTranscript: vi.fn(
+			async (): Promise<SearchDraftTranscriptRemoteResult> => ({
+				ok: true,
+				search: {
+					term: 'draft',
+					matchCount: 1,
+					matches: [
+						{
+							segmentIndex: 0,
+							text: 'A draft transcript for the table.'
+						}
+					]
+				}
+			})
+		),
+		...overrides
+	};
+}
 
 function transcript(overrides: Partial<RemoteDraftTranscript> = {}): RemoteDraftTranscript {
 	return {

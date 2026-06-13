@@ -1,7 +1,7 @@
 ---
 stage: implementation
 depth: D3
-recommended_next_skill: svelte-5
+recommended_next_skill: review
 discovery_ready: true
 design_ready: true
 milestone_ready: true
@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-009
-active_task: US009-T004
+active_task: US009-T005
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-13
 
 ## Current Focus
 
-US-001 through US-008A are implemented. The current lifecycle focus is `US-009 - Search the Draft Transcript`. US-009 has an accepted User Story, reviewed story-level design under `docs/work/M001-US-009/DESIGN.md`, and reviewed Tasks under `docs/work/M001-US-009/TASKS.md`. `US009-T001 - Define Campaign Record transcript search contracts`, `US009-T002 - Add transcript search persistence adapters`, and `US009-T003 - Expose transcript search through SvelteKit remote query` are complete. The active Task is `US009-T004 - Build member-facing transcript search UI`.
+US-001 through US-008A are implemented. The current lifecycle focus is `US-009 - Search the Draft Transcript`. US-009 has an accepted User Story, reviewed story-level design under `docs/work/M001-US-009/DESIGN.md`, and reviewed Tasks under `docs/work/M001-US-009/TASKS.md`. `US009-T001 - Define Campaign Record transcript search contracts`, `US009-T002 - Add transcript search persistence adapters`, `US009-T003 - Expose transcript search through SvelteKit remote query`, and `US009-T004 - Build member-facing transcript search UI` are complete. The active Task is `US009-T005 - Add US-009 acceptance, security, and validation evidence`.
 
 ## Stable Product Direction
 
@@ -139,6 +139,7 @@ US-001 through US-008A are implemented. The current lifecycle focus is `US-009 -
 - `US009-T001` is complete. Campaign Record now exposes a framework-free `searchDraftTranscript` service query with core-owned query/result/view/SPI contracts, member-authorized `draft_transcript` material access, blank-term validation, UI-safe match/no-match/unavailable/denied outcomes, and no persistence, remote, or UI implementation. TDD evidence, implementation review, import-boundary checks, coverage, integration, build, and full `npm run validate` passed.
 - `US009-T002` is complete. Campaign Record server-only Drizzle and fake/local session-material repositories now implement `DraftTranscriptSearchReader` over existing structured draft transcript segments. Search is scoped to the requested campaign/session, uses case-insensitive substring matching with SQL `LIKE` wildcard escaping in the Drizzle adapter, preserves segment order, offsets, language, updated timestamp, speaker-label state, and optional speaker labels, returns explicit no-match results, distinguishes missing sessions from unavailable or segmentless draft transcripts, and keeps transcript text out of operational logs. Focused persistence integration, import-boundary checks, coverage, integration, build, implementation review, and full `npm run validate` passed.
 - `US009-T003` is complete. Campaign Record now exposes a SvelteKit remote `searchDraftTranscript` query through the session-materials remote driver. The driver validates campaign id, session id, and nonblank term before caller extraction, maps fake/local callers through the existing auth seam, delegates authorization/search policy to Campaign Record core, returns UI-safe match/no-match/invalid-input/access-denied/not-found/unavailable outcomes, wires fake/local and Drizzle `draftTranscriptSearch` SPIs through server-only service composition, and avoids raw-audio storage keys, provider payloads, prompts, private URLs, unrelated campaign material, and denied-path match details. Focused remote integration, import-boundary checks, coverage, integration, build, implementation review, and full `npm run validate` passed.
+- `US009-T004` is complete. The session workspace now renders transcript-local search controls on the draft transcript supporting-material surface for invited members, including match/no-match feedback, multiple-match navigation, blank-query validation, clear behavior, pending state, unavailable speaker-label rendering, mobile reachability/no-horizontal-overflow coverage, and non-member concealment. Focused component tests, typecheck, lint, import-boundary checks, focused route E2E, implementation review, and product-surface review passed.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -151,8 +152,8 @@ US-001 through US-008A are implemented. The current lifecycle focus is `US-009 -
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- None blocking before starting `US009-T004`.
+- None blocking before starting `US009-T005`.
 
 ## Next Action
 
-Start `US009-T004`: build the member-facing transcript search UI on the existing draft transcript supporting-material surface, using Svelte 5 and existing app-owned UI patterns with component and browser validation for match, no-match, blank-query, clear, mobile, hierarchy, and denied states.
+Start `US009-T005`: run and record final US-009 acceptance, security/privacy, no-real-provider, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence before advancing beyond US-009.

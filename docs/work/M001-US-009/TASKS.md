@@ -25,7 +25,9 @@
 - `US009-T002` implementation review passed on 2026-06-13 after a segmentless-transcript regression was added and fixed.
 - `US009-T003` completed on 2026-06-13.
 - `US009-T003` implementation review passed on 2026-06-13.
-- Recommended next step: start `US009-T004`.
+- `US009-T004` completed on 2026-06-13.
+- `US009-T004` implementation and product-surface review passed on 2026-06-13.
+- Recommended next step: start `US009-T005`.
 
 ## Task Overview
 
@@ -34,7 +36,7 @@
 | US009-T001 | Define Campaign Record transcript search contracts | tdd | Completed | US-006, DESIGN.md | Campaign Record core tests |
 | US009-T002 | Add transcript search persistence adapters | Database implementation focus | Completed | US009-T001 | Drizzle/fake repository integration tests |
 | US009-T003 | Expose transcript search through SvelteKit remote query | sveltekit | Completed | US009-T001, US009-T002 | Remote-driver and access-control integration tests |
-| US009-T004 | Build member-facing transcript search UI | svelte-5 | Planned | US009-T003, DESIGN.md | Component and browser validation |
+| US009-T004 | Build member-facing transcript search UI | svelte-5 | Completed | US009-T003, DESIGN.md | Component and browser validation |
 | US009-T005 | Add US-009 acceptance, security, and validation evidence | Validation and security evidence | Planned | US009-T004 | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -335,7 +337,7 @@ Expose transcript search to the session page through a SvelteKit remote query dr
 
 ### US009-T004 - Build Member-Facing Transcript Search UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-009
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -394,6 +396,35 @@ Add transcript-local search controls and result states to the draft transcript s
 
 **Risks / Assumptions:**
 - Long transcript rendering remains acceptable with existing transcript segmentation. If UI performance degrades with realistic fixtures, add a focused follow-up task instead of introducing virtualization or pagination silently.
+
+**Implementation Result (2026-06-13):**
+- Extended the app-owned draft transcript presentation component with transcript-local search controls, pending feedback, blank-query validation, clear behavior, result status, no-match status, active match highlighting, and compact previous/next navigation for multiple matches.
+- Wired the session workspace to pass campaign id, session id, and the `searchDraftTranscript` remote query into the transcript component while keeping the route/session component focused on composition.
+- Preserved the existing draft transcript as supporting material and kept the draft campaign log above it as the primary memory artifact.
+- Search controls render only when an authorized session view includes a structured draft transcript with segments and the remote search function is available.
+- Matching search results preserve named, placeholder, and unavailable speaker-label states, and the UI does not rely on color alone for result, no-match, blank-query, or pending feedback.
+- Added a pending-state guard so keyboard re-submit cannot start a second transcript search while the first search is still in flight.
+
+**Pragmatic Test-First Evidence (2026-06-13):**
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts` failed with missing search-control, match, no-match, blank-query, loading, and speaker-label search-state expectations before the UI existed.
+- Green: the focused component tests passed after adding the search UI, result navigation, blank-query handling, clear behavior, loading state, and unavailable speaker-label rendering.
+- Refactor/cleanup: a pending-state guard was added after review of keyboard behavior; the component test now verifies Enter during an in-flight search does not start a duplicate remote query.
+
+**Validation Evidence (2026-06-13):**
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-transcript.svelte.spec.ts src/lib/components/campaign-record/session-materials.svelte.spec.ts` with 2 component files and 15 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 16 Playwright tests covering the member match/no-match transcript search path, mobile search reachability/no-horizontal-overflow, campaign-log primacy, and non-member concealment.
+
+**Implementation and Product-Surface Review (2026-06-13):**
+- Verdict: pass.
+- Scope stayed inside app-owned Campaign Record presentation components and the focused route browser test for `US009-T004`.
+- Svelte 5 local state uses runes for search term, pending state, feedback, result, and active match; core authorization/search policy remains in Campaign Record core and remote adapters.
+- shadcn-svelte primitives are used only in UI/presentation layers for form, alert, button, badge, card, input, and label affordances.
+- Route/session composition passes UI-safe remote search behavior into the product component without importing server-only modules, persistence adapters, provider SDKs, raw-audio storage details, or domain infrastructure.
+- Product-surface states are covered for initial affordance, match navigation, no-match, blank-query error, clear, loading/pending, unavailable speaker-label context, mobile reachability, and non-member denial.
+- No raw audio content, transcript content, speaker labels, match counts, or query results are exposed on denied direct-session paths.
 
 ### US009-T005 - Add US-009 Acceptance, Security, And Validation Evidence
 
