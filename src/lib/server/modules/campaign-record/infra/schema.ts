@@ -439,14 +439,14 @@ export const campaignRecordCampaignLogDraftRevisions = pgTable(
 		),
 		check(
 			'campaign_record_draft_revision_origin_check',
-			sql`${table.origin} IN ('generated', 'member_saved')`
+			sql`${table.origin} IN ('generated', 'member_saved', 'correction_started')`
 		),
 		check(
 			'campaign_record_draft_revision_actor_check',
 			sql`(
 				${table.origin} = 'generated' AND ${table.createdBy} IS NULL
 			) OR (
-				${table.origin} = 'member_saved'
+				${table.origin} IN ('member_saved', 'correction_started')
 				AND ${table.createdBy} IS NOT NULL
 				AND length(btrim(${table.createdBy})) > 0
 			)`
@@ -866,6 +866,79 @@ export const campaignRecordPublishedSessionRecordSectionItems = pgTable(
 	]
 );
 
+export const campaignRecordSessionCorrectionDrafts = pgTable(
+	'campaign_record_session_correction_drafts',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		sourcePublishedRecordId: text('source_published_record_id').notNull(),
+		sourceVersionNumber: integer('source_version_number').notNull(),
+		sourcePublishedAt: text('source_published_at').notNull(),
+		sourcePublishedBy: text('source_published_by').notNull(),
+		supportingTranscriptSnapshotReferenceId: text(
+			'supporting_transcript_snapshot_reference_id'
+		).notNull(),
+		activeRevisionId: text('active_revision_id').notNull(),
+		startedBy: text('started_by').notNull(),
+		startedAt: text('started_at').notNull(),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.sessionId] }),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId],
+			foreignColumns: [campaignRecordSessions.campaignId, campaignRecordSessions.id]
+		}).onDelete('cascade'),
+		foreignKey({
+			columns: [table.sourcePublishedRecordId],
+			foreignColumns: [campaignRecordPublishedSessionRecords.id]
+		}).onDelete('restrict'),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId, table.activeRevisionId],
+			foreignColumns: [
+				campaignRecordCampaignLogDraftRevisions.campaignId,
+				campaignRecordCampaignLogDraftRevisions.sessionId,
+				campaignRecordCampaignLogDraftRevisions.revisionId
+			]
+		}).onDelete('restrict'),
+		index('campaign_record_correction_drafts_by_source_idx').on(
+			table.sourcePublishedRecordId,
+			table.sourceVersionNumber
+		),
+		index('campaign_record_correction_drafts_by_started_at_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.startedAt
+		),
+		check(
+			'campaign_record_correction_source_record_not_blank',
+			sql`length(btrim(${table.sourcePublishedRecordId})) > 0`
+		),
+		check(
+			'campaign_record_correction_source_version_positive',
+			sql`${table.sourceVersionNumber} > 0`
+		),
+		check(
+			'campaign_record_correction_source_published_by_not_blank',
+			sql`length(btrim(${table.sourcePublishedBy})) > 0`
+		),
+		check(
+			'campaign_record_correction_transcript_snapshot_not_blank',
+			sql`length(btrim(${table.supportingTranscriptSnapshotReferenceId})) > 0`
+		),
+		check(
+			'campaign_record_correction_active_revision_not_blank',
+			sql`length(btrim(${table.activeRevisionId})) > 0`
+		),
+		check(
+			'campaign_record_correction_started_by_not_blank',
+			sql`length(btrim(${table.startedBy})) > 0`
+		)
+	]
+);
+
 export const campaignRecordAccessDenialEvents = pgTable(
 	'campaign_record_access_denial_events',
 	{
@@ -1069,6 +1142,8 @@ export type CampaignRecordPublishedSessionRecordSectionRecord =
 	typeof campaignRecordPublishedSessionRecordSections.$inferSelect;
 export type CampaignRecordPublishedSessionRecordSectionItemRecord =
 	typeof campaignRecordPublishedSessionRecordSectionItems.$inferSelect;
+export type CampaignRecordSessionCorrectionDraftRecord =
+	typeof campaignRecordSessionCorrectionDrafts.$inferSelect;
 export type CampaignRecordAccessDenialEventRecord =
 	typeof campaignRecordAccessDenialEvents.$inferSelect;
 export type CampaignRecordUploadAttemptRecord = typeof campaignRecordUploadAttempts.$inferSelect;

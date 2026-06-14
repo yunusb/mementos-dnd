@@ -34,7 +34,12 @@ import type {
 	SessionPublicationReadinessRecord,
 	SessionPublicationRepository,
 	PublishSessionRecordRequest,
-	PublishSessionRecordResultRecord
+	PublishSessionRecordResultRecord,
+	SessionCorrectionDraftReadinessRecord,
+	SessionCorrectionDraftRecord,
+	SessionCorrectionDraftRepository,
+	StartSessionCorrectionDraftRequest,
+	StartSessionCorrectionDraftResultRecord
 } from '$lib/modules/campaign-record/core/spi';
 import {
 	campaignId,
@@ -55,11 +60,13 @@ export class FakeCampaignSessionMaterialRepository
 		DraftTranscriptSearchReader,
 		DraftCampaignLogMaterialWriter,
 		DraftCampaignLogRevisionRepository,
-		SessionPublicationRepository
+		SessionPublicationRepository,
+		SessionCorrectionDraftRepository
 {
 	private readonly sessions: CampaignSessionMaterials[];
 	private readonly draftCampaignLogRevisions: CampaignLogDraftRevision[] = [];
 	private readonly publishedRecords: PublishedSessionRecord[];
+	private readonly correctionDrafts: SessionCorrectionDraftRecord[] = [];
 
 	constructor(
 		sessions: readonly CampaignSessionMaterials[] = [],
@@ -235,6 +242,106 @@ export class FakeCampaignSessionMaterialRepository
 			status: 'published',
 			record
 		};
+	}
+
+	async getSessionCorrectionDraftReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionCorrectionDraftReadinessRecord> {
+		const session = this.findSession(lookup);
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		const activeCorrectionDraft = this.activeCorrectionDraft(lookup);
+		if (activeCorrectionDraft !== null) {
+			return {
+				status: 'active',
+				correctionDraft: activeCorrectionDraft
+			};
+		}
+
+		const latestPublishedRecord = await this.getLatestPublishedSessionRecord(lookup);
+		if (latestPublishedRecord === null) {
+			return { status: 'no_published_session_record' };
+		}
+
+		const sourcePublishedRecord = publishedSessionRecordVersion(latestPublishedRecord);
+		if (sourcePublishedRecord === null) {
+			return { status: 'source_snapshot_unavailable' };
+		}
+
+		return {
+			status: 'ready_to_start',
+			latestPublishedRecord: sourcePublishedRecord,
+			supportingTranscriptSnapshotReferenceId:
+				sourcePublishedRecord.supportingTranscriptSnapshotReferenceId
+		};
+	}
+
+	async startSessionCorrectionDraft(
+		request: StartSessionCorrectionDraftRequest
+	): Promise<StartSessionCorrectionDraftResultRecord> {
+		const session = this.findSession(request);
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		const activeCorrectionDraft = this.activeCorrectionDraft(request);
+		if (activeCorrectionDraft !== null) {
+			return {
+				...activeCorrectionDraft,
+				status: 'active'
+			};
+		}
+
+		const latestPublishedRecord = await this.getLatestPublishedSessionRecord(request);
+		if (latestPublishedRecord === null) {
+			return { status: 'no_published_session_record' };
+		}
+
+		const sourcePublishedRecord = publishedSessionRecordVersion(latestPublishedRecord);
+		if (sourcePublishedRecord === null) {
+			return { status: 'source_snapshot_unavailable' };
+		}
+
+		if (sourcePublishedRecord.recordId !== request.sourcePublishedRecordId) {
+			return {
+				status: 'source_published_record_changed',
+				latestPublishedRecord: sourcePublishedRecord
+			};
+		}
+
+		const draftRevision: CampaignLogDraftRevision = {
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			revisionId: request.draftRevisionId,
+			origin: 'correction_started',
+			createdBy: request.startedBy,
+			createdAt: request.startedAt,
+			campaignLog: correctionCampaignLogFromPublishedRecord(
+				sourcePublishedRecord,
+				request.startedAt
+			)
+		};
+		const correctionDraft: SessionCorrectionDraftRecord = {
+			status: 'started',
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			sourcePublishedRecord,
+			supportingTranscriptSnapshotReferenceId:
+				sourcePublishedRecord.supportingTranscriptSnapshotReferenceId,
+			draftRevision
+		};
+
+		this.draftCampaignLogRevisions.push(draftRevision);
+		this.correctionDrafts.push(correctionDraft);
+		await this.saveDraftCampaignLogMaterial({
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			campaignLog: draftRevision.campaignLog
+		});
+
+		return correctionDraft;
 	}
 
 	async searchDraftTranscript(
@@ -517,6 +624,25 @@ export class FakeCampaignSessionMaterialRepository
 		);
 	}
 
+	private activeCorrectionDraft(
+		lookup: SessionMaterialsLookup
+	): SessionCorrectionDraftRecord | null {
+		const correctionDraft =
+			this.correctionDrafts.find(
+				(candidate) =>
+					candidate.campaignId === lookup.campaignId && candidate.sessionId === lookup.sessionId
+			) ?? null;
+
+		if (correctionDraft === null) {
+			return null;
+		}
+
+		return {
+			...correctionDraft,
+			status: 'active'
+		};
+	}
+
 	private supportingTranscriptSnapshotReferenceId(
 		session: CampaignSessionMaterials
 	): string | null {
@@ -616,6 +742,65 @@ function initialDraftCampaignLogRevisionId(
 	return campaignLogDraftRevisionId(
 		`draft-campaign-log-revision-generated-${lookup.campaignId}-${lookup.sessionId}`
 	);
+}
+
+function publishedSessionRecordVersion(
+	record: PublishedSessionRecord
+): PublishedSessionRecordVersion | null {
+	const candidate = record as Partial<PublishedSessionRecordVersion>;
+
+	if (
+		candidate.publishedBy === undefined ||
+		candidate.sourceDraftRevisionId === undefined ||
+		candidate.supportingTranscriptSnapshotReferenceId === undefined
+	) {
+		return null;
+	}
+
+	return {
+		recordId: record.recordId,
+		campaignId: record.campaignId,
+		sessionId: record.sessionId,
+		versionNumber: record.versionNumber,
+		title: record.title,
+		body: record.body,
+		publishedAt: record.publishedAt,
+		publishedBy: candidate.publishedBy,
+		sourceDraftRevisionId: candidate.sourceDraftRevisionId,
+		supportingTranscriptSnapshotReferenceId: candidate.supportingTranscriptSnapshotReferenceId
+	};
+}
+
+function correctionCampaignLogFromPublishedRecord(
+	record: PublishedSessionRecordVersion,
+	startedAt: string
+): CampaignLogDraftRevision['campaignLog'] {
+	const campaignLog = draftCampaignLogMaterial({
+		schemaVersion: 'campaign_log.v1',
+		title: record.title,
+		language: 'fr',
+		updatedAt: startedAt,
+		sourceTranscriptReferenceId: record.supportingTranscriptSnapshotReferenceId,
+		sections: {
+			recap: {
+				description: record.body
+			},
+			keyEvents: [],
+			npcsEncountered: [],
+			locationsVisited: [],
+			questUpdates: [],
+			lootRewards: [],
+			characterMoments: [],
+			unresolvedQuestions: [],
+			nextSessionHooks: []
+		},
+		uncertainties: []
+	}).campaignLog;
+
+	return {
+		...campaignLog,
+		content: record.body
+	};
 }
 
 function draftCampaignLogRevisionMetadata(

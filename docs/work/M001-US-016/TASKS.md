@@ -21,14 +21,16 @@
 - Task breakdown verdict: pass.
 - `US016-T001` implementation reviewed on 2026-06-14.
 - `US016-T001` implementation verdict: pass.
-- Recommended next step: implement `US016-T002`.
+- `US016-T002` implementation reviewed on 2026-06-14.
+- `US016-T002` implementation verdict: pass.
+- Recommended next step: implement `US016-T003`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US016-T001 | Define Campaign Record correction-draft contracts | tdd | Completed | US-015, DESIGN | Campaign Record core tests |
-| US016-T002 | Persist correction drafts and source-version metadata | Database implementation focus | Planned | US016-T001 | Drizzle/fake repository, migration, and immutability integration tests |
+| US016-T002 | Persist correction drafts and source-version metadata | Database implementation focus | Completed | US016-T001 | Drizzle/fake repository, migration, and immutability integration tests |
 | US016-T003 | Expose correction draft reads and start command through SvelteKit remote drivers | sveltekit | Planned | US016-T001, US016-T002 | Remote-driver and access-control integration tests |
 | US016-T004 | Build member-facing correction draft start and editing UI | svelte-5 | Planned | US016-T003, DESIGN | Component and browser validation |
 | US016-T005 | Add US-016 acceptance, security, and validation evidence | Validation and security evidence | Planned | US016-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
@@ -88,7 +90,7 @@ Each implementation Task should finish with implementation review, task/state do
 
 ### US016-T001 - Define Campaign Record Correction-Draft Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-016
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -205,7 +207,7 @@ Add framework-free Campaign Record service contracts for reading correction-draf
 
 ### US016-T002 - Persist Correction Drafts And Source-Version Metadata
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-016
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Database implementation focus
@@ -279,6 +281,46 @@ Persist active correction draft state and source official version metadata while
 
 - Existing revision latest-pointer behavior may need careful extension so a correction draft can become the editable draft without erasing historical published snapshots.
 - If preserving both pre-correction latest draft work and correction draft work requires branch-like behavior, route to `product-direction` or `architecture-direction`; US-016 design explicitly excludes branch/merge UX.
+
+**Implementation Notes (2026-06-14):**
+
+- Added `0010_us016_correction_drafts.sql` and matching Drizzle schema changes for active correction draft source metadata, supporting transcript snapshot/reference context, and active copied draft revision linkage.
+- Extended `campaign_record_campaign_log_draft_revisions` to persist the `correction_started` origin with a required actor.
+- Implemented `SessionCorrectionDraftRepository` in the Drizzle Campaign Record repository and fake/local session material repository.
+- Drizzle correction draft start is transactional across session existence, active correction draft detection, latest official source validation, structured published snapshot read, copied draft revision insert, current draft/latest pointer update, and correction draft metadata insert.
+- Correction drafts copy from persisted published campaign-log snapshot rows and store editable content as normal draft revision rows; source official record ID, version number, published timestamp, publishing actor, supporting transcript snapshot/reference ID, starter, and start timestamp remain explicit in `campaign_record_session_correction_drafts`.
+- Duplicate starts return the existing active correction draft without appending a second `correction_started` revision.
+- Stale source confirmation returns `source_published_record_changed` with latest official summary metadata only and creates no correction rows.
+- No official record and legacy/incomplete published snapshot state return UI-safe unavailable outcomes.
+- The canonical migration check fixture now applies `0010_us016_correction_drafts.sql`.
+- No remote driver, server wiring, UI, corrected-version publication, compare/restore, branch/merge, provider, queue, or real AI behavior was added in this Task.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:integration -- src/lib/server/modules/us016-correction-draft-persistence.integration.spec.ts` failed 7 tests because `0010_us016_correction_drafts.sql` did not exist and fake/local repositories did not implement `SessionCorrectionDraftRepository`.
+- Green: `npm run test:integration -- src/lib/server/modules/us016-correction-draft-persistence.integration.spec.ts` passed 1 file / 7 tests after adding the migration, schema, fake repository, and Drizzle repository behavior.
+- Tightening: the focused persistence test was extended to save a later correction draft and reassert that latest official published material and published snapshot rows remain unchanged; the focused suite still passed 1 file / 7 tests.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-correction-draft.service.spec.ts` passed 1 file / 10 tests.
+- Passed: `npm run check:boundaries` reported no dependency violations across 169 modules / 142 dependencies.
+- Passed: `npm run lint` after formatting touched TypeScript files.
+- Passed: `npm run test:integration -- src/lib/server/modules/us013-campaign-log-draft-revision-persistence.integration.spec.ts src/lib/server/modules/us015-publication-persistence.integration.spec.ts src/lib/server/modules/us016-correction-draft-persistence.integration.spec.ts` passed 3 files / 26 tests.
+- Passed: `npm run db:migrate:check` passed 1 file / 4 tests and applies migrations through `0010_us016_correction_drafts.sql`.
+- Passed: `npm run test:coverage` passed 18 unit files / 140 tests with 87.87% statements, 78.74% branches, 86.25% functions, and 87.81% lines.
+- Passed: `npm run validate` passed check, lint, import boundaries, skill validation, coverage, 22 integration files / 156 tests, and production build.
+- Passed: `git diff --check`.
+- Passed: changed-source provider/secret scan over `git diff -- src` found no `voxtral`, `mistral`, API key/secret, raw-audio storage key, private URL, provider payload, or prompt markers.
+- Passed: broader raw/private scan over changed Campaign Record server and migration files found only TypeScript `private readonly` false positives, not raw-audio storage, private URLs, prompts, or provider payloads.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US016-T002`: migration/schema, Drizzle/fake correction draft persistence, copied published snapshot behavior, duplicate-start idempotency, stale-source rejection, migration fixture alignment, and persistence integration evidence.
+- Hexagonal boundary passed: Campaign Record core was not changed for persistence details; Drizzle and fake/local behavior stay in server infrastructure adapters.
+- Published-version immutability passed: tests prove correction start and a later correction draft save do not mutate published records or published section snapshot rows.
+- Privacy posture passed: correction start results and source-changed results do not expose raw-audio identifiers, provider payloads, prompts, private URLs, or stale mutable draft text.
+- T002 does not close remote transport, member-facing UI, corrected-version publication, or final US-016 acceptance; `US016-T003` through `US016-T005` remain planned.
+- T002 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US016-T003 - Expose Correction Draft Reads And Start Command Through SvelteKit Remote Drivers
 

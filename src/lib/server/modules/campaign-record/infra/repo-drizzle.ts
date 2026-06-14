@@ -19,10 +19,15 @@ import type {
 	LatestPublishedSessionRecordReader,
 	PublishSessionRecordRequest,
 	PublishSessionRecordResultRecord,
+	SessionCorrectionDraftReadinessRecord,
+	SessionCorrectionDraftRecord,
+	SessionCorrectionDraftRepository,
 	SessionMaterialReader,
 	SessionMaterialsLookup,
 	SessionPublicationReadinessRecord,
-	SessionPublicationRepository
+	SessionPublicationRepository,
+	StartSessionCorrectionDraftRequest,
+	StartSessionCorrectionDraftResultRecord
 } from '$lib/modules/campaign-record/core/spi';
 import type {
 	CampaignLogDraftRevision,
@@ -37,6 +42,7 @@ import type {
 	DraftTranscriptMaterialWrite,
 	PublishedSessionRecord,
 	PublishedSessionRecordVersion,
+	StructuredDraftCampaignLog,
 	StructuredDraftTranscript
 } from '$lib/modules/campaign-record/core/domain/entities';
 import {
@@ -64,6 +70,7 @@ import {
 	campaignRecordPublishedSessionRecords,
 	campaignRecordPublishedSessionRecordSectionItems,
 	campaignRecordPublishedSessionRecordSections,
+	campaignRecordSessionCorrectionDrafts,
 	campaignRecordDraftCampaignLogSectionItems,
 	campaignRecordDraftCampaignLogSections,
 	campaignRecordDraftCampaignLogs,
@@ -76,6 +83,8 @@ import type {
 	CampaignRecordCampaignLogDraftRevisionRecord,
 	CampaignRecordCampaignLogDraftRevisionSectionItemRecord,
 	CampaignRecordCampaignLogDraftRevisionSectionRecord,
+	CampaignRecordPublishedSessionRecord,
+	CampaignRecordSessionCorrectionDraftRecord,
 	CampaignRecordDraftTranscriptRecord,
 	CampaignRecordDraftTranscriptSegmentRecord
 } from './schema';
@@ -108,7 +117,8 @@ export class DrizzleCampaignSessionMaterialRepository
 		DraftTranscriptSearchReader,
 		DraftCampaignLogMaterialWriter,
 		DraftCampaignLogRevisionRepository,
-		SessionPublicationRepository
+		SessionPublicationRepository,
+		SessionCorrectionDraftRepository
 {
 	constructor(private readonly db: Us001DrizzleDatabase) {}
 
@@ -324,6 +334,168 @@ export class DrizzleCampaignSessionMaterialRepository
 			return {
 				status: 'published' as const,
 				record
+			};
+		});
+	}
+
+	async getSessionCorrectionDraftReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionCorrectionDraftReadinessRecord> {
+		if (!(await this.sessionExists(lookup))) {
+			return { status: 'session_not_found' };
+		}
+
+		const activeCorrectionDraft = await correctionDraftFromDatabase({
+			db: this.db,
+			lookup,
+			status: 'active'
+		});
+		if (activeCorrectionDraft.status === 'found') {
+			return {
+				status: 'active',
+				correctionDraft: activeCorrectionDraft.correctionDraft
+			};
+		}
+		if (activeCorrectionDraft.status === 'source_snapshot_unavailable') {
+			return { status: 'source_snapshot_unavailable' };
+		}
+
+		const latestPublishedRecord = await latestPublishedSnapshotForCorrection(this.db, lookup);
+		if (latestPublishedRecord.status === 'not_found') {
+			return { status: 'no_published_session_record' };
+		}
+		if (latestPublishedRecord.status === 'source_snapshot_unavailable') {
+			return { status: 'source_snapshot_unavailable' };
+		}
+
+		return {
+			status: 'ready_to_start',
+			latestPublishedRecord: latestPublishedRecord.record,
+			supportingTranscriptSnapshotReferenceId:
+				latestPublishedRecord.record.supportingTranscriptSnapshotReferenceId
+		};
+	}
+
+	async startSessionCorrectionDraft(
+		request: StartSessionCorrectionDraftRequest
+	): Promise<StartSessionCorrectionDraftResultRecord> {
+		return this.db.transaction(async (tx) => {
+			const db = tx as unknown as Us001DrizzleDatabase;
+			const [session] = await tx
+				.select({ id: campaignRecordSessions.id })
+				.from(campaignRecordSessions)
+				.where(
+					and(
+						eq(campaignRecordSessions.campaignId, request.campaignId),
+						eq(campaignRecordSessions.id, request.sessionId)
+					)
+				)
+				.limit(1);
+
+			if (session === undefined) {
+				return { status: 'session_not_found' as const };
+			}
+
+			const activeCorrectionDraft = await correctionDraftFromDatabase({
+				db,
+				lookup: request,
+				status: 'active'
+			});
+			if (activeCorrectionDraft.status === 'found') {
+				return activeCorrectionDraft.correctionDraft;
+			}
+			if (activeCorrectionDraft.status === 'source_snapshot_unavailable') {
+				return { status: 'source_snapshot_unavailable' as const };
+			}
+
+			const latestPublishedRecord = await latestPublishedSnapshotForCorrection(db, request);
+			if (latestPublishedRecord.status === 'not_found') {
+				return { status: 'no_published_session_record' as const };
+			}
+			if (latestPublishedRecord.status === 'source_snapshot_unavailable') {
+				return { status: 'source_snapshot_unavailable' as const };
+			}
+
+			if (latestPublishedRecord.record.recordId !== request.sourcePublishedRecordId) {
+				return {
+					status: 'source_published_record_changed' as const,
+					latestPublishedRecord: latestPublishedRecord.record
+				};
+			}
+
+			const draftRevision: CampaignLogDraftRevision = {
+				campaignId: request.campaignId,
+				sessionId: request.sessionId,
+				revisionId: request.draftRevisionId,
+				origin: 'correction_started',
+				createdBy: request.startedBy,
+				createdAt: request.startedAt,
+				campaignLog: {
+					...latestPublishedRecord.campaignLog,
+					updatedAt: request.startedAt
+				}
+			};
+
+			await tx
+				.insert(campaignRecordCampaignLogDraftRevisions)
+				.values(campaignLogRevisionRecordValues(draftRevision));
+			await tx
+				.insert(campaignRecordCampaignLogDraftRevisionSections)
+				.values(campaignLogRevisionSectionRows(draftRevision));
+			const revisionItemRows = campaignLogRevisionSectionItemRows(draftRevision);
+			if (revisionItemRows.length > 0) {
+				await tx
+					.insert(campaignRecordCampaignLogDraftRevisionSectionItems)
+					.values(revisionItemRows);
+			}
+
+			await replaceCurrentDraftCampaignLog(db, {
+				campaignId: request.campaignId,
+				sessionId: request.sessionId,
+				campaignLog: draftRevision.campaignLog
+			});
+
+			await tx
+				.insert(campaignRecordCampaignLogDraftLatestRevisions)
+				.values({
+					campaignId: request.campaignId,
+					sessionId: request.sessionId,
+					revisionId: request.draftRevisionId,
+					updatedAt: request.startedAt
+				})
+				.onConflictDoUpdate({
+					target: [
+						campaignRecordCampaignLogDraftLatestRevisions.campaignId,
+						campaignRecordCampaignLogDraftLatestRevisions.sessionId
+					],
+					set: {
+						revisionId: request.draftRevisionId,
+						updatedAt: request.startedAt
+					}
+				});
+
+			await tx.insert(campaignRecordSessionCorrectionDrafts).values({
+				campaignId: request.campaignId,
+				sessionId: request.sessionId,
+				sourcePublishedRecordId: latestPublishedRecord.record.recordId,
+				sourceVersionNumber: Number(latestPublishedRecord.record.versionNumber),
+				sourcePublishedAt: latestPublishedRecord.record.publishedAt,
+				sourcePublishedBy: latestPublishedRecord.record.publishedBy,
+				supportingTranscriptSnapshotReferenceId:
+					latestPublishedRecord.record.supportingTranscriptSnapshotReferenceId,
+				activeRevisionId: request.draftRevisionId,
+				startedBy: request.startedBy,
+				startedAt: request.startedAt
+			});
+
+			return {
+				status: 'started' as const,
+				campaignId: request.campaignId,
+				sessionId: request.sessionId,
+				sourcePublishedRecord: latestPublishedRecord.record,
+				supportingTranscriptSnapshotReferenceId:
+					latestPublishedRecord.record.supportingTranscriptSnapshotReferenceId,
+				draftRevision
 			};
 		});
 	}
@@ -1438,6 +1610,302 @@ async function latestPublishedSessionRecordFromDatabase(
 	return record === undefined ? null : publishedRecordToDomain(record);
 }
 
+type PublishedSnapshotForCorrection =
+	| {
+			status: 'found';
+			record: PublishedSessionRecordVersion;
+			campaignLog: StructuredDraftCampaignLog;
+	  }
+	| {
+			status: 'not_found';
+	  }
+	| {
+			status: 'source_snapshot_unavailable';
+	  };
+
+async function latestPublishedSnapshotForCorrection(
+	db: Us001DrizzleDatabase,
+	lookup: LatestPublishedSessionRecordLookup
+): Promise<PublishedSnapshotForCorrection> {
+	const [record] = await db
+		.select()
+		.from(campaignRecordPublishedSessionRecords)
+		.where(
+			and(
+				eq(campaignRecordPublishedSessionRecords.campaignId, lookup.campaignId),
+				eq(campaignRecordPublishedSessionRecords.sessionId, lookup.sessionId)
+			)
+		)
+		.orderBy(desc(campaignRecordPublishedSessionRecords.versionNumber))
+		.limit(1);
+
+	if (record === undefined) {
+		return { status: 'not_found' };
+	}
+
+	const version = publishedSessionRecordVersionFromRecord(record);
+	if (version === null) {
+		return { status: 'source_snapshot_unavailable' };
+	}
+
+	const campaignLog = await publishedCampaignLogSnapshotFromDatabase(
+		db,
+		record,
+		record.publishedAt
+	);
+	if (campaignLog === null) {
+		return { status: 'source_snapshot_unavailable' };
+	}
+
+	return {
+		status: 'found',
+		record: version,
+		campaignLog
+	};
+}
+
+async function publishedSessionRecordVersionByIdFromDatabase(
+	db: Us001DrizzleDatabase,
+	recordId: string
+): Promise<PublishedSessionRecordVersion | null> {
+	const [record] = await db
+		.select()
+		.from(campaignRecordPublishedSessionRecords)
+		.where(eq(campaignRecordPublishedSessionRecords.id, recordId))
+		.limit(1);
+
+	return record === undefined ? null : publishedSessionRecordVersionFromRecord(record);
+}
+
+function publishedSessionRecordVersionFromRecord(
+	record: CampaignRecordPublishedSessionRecord
+): PublishedSessionRecordVersion | null {
+	if (
+		record.publishedBy === null ||
+		record.sourceDraftRevisionId === null ||
+		record.supportingTranscriptSnapshotReferenceId === null
+	) {
+		return null;
+	}
+
+	return {
+		recordId: publishedSessionRecordId(record.id),
+		campaignId: campaignId(record.campaignId),
+		sessionId: campaignSessionId(record.sessionId),
+		versionNumber: campaignRecordVersionNumber(record.versionNumber),
+		title: record.title,
+		body: record.body,
+		publishedAt: record.publishedAt,
+		publishedBy: authenticatedPersonId(record.publishedBy),
+		sourceDraftRevisionId: campaignLogDraftRevisionId(record.sourceDraftRevisionId),
+		supportingTranscriptSnapshotReferenceId: record.supportingTranscriptSnapshotReferenceId
+	};
+}
+
+async function publishedCampaignLogSnapshotFromDatabase(
+	db: Us001DrizzleDatabase,
+	record: CampaignRecordPublishedSessionRecord,
+	updatedAt: string
+): Promise<StructuredDraftCampaignLog | null> {
+	if (record.schemaVersion === null || record.language === null) {
+		return null;
+	}
+
+	const sections = await db
+		.select()
+		.from(campaignRecordPublishedSessionRecordSections)
+		.where(eq(campaignRecordPublishedSessionRecordSections.recordId, record.id))
+		.orderBy(asc(campaignRecordPublishedSessionRecordSections.sectionIndex));
+	const items = await db
+		.select()
+		.from(campaignRecordPublishedSessionRecordSectionItems)
+		.where(eq(campaignRecordPublishedSessionRecordSectionItems.recordId, record.id))
+		.orderBy(
+			asc(campaignRecordPublishedSessionRecordSectionItems.sectionKey),
+			asc(campaignRecordPublishedSessionRecordSectionItems.itemIndex)
+		);
+
+	if (sections.length === 0) {
+		return null;
+	}
+
+	try {
+		return draftCampaignLogRecordToDomain({
+			record: {
+				title: record.title,
+				content: record.body,
+				updatedAt,
+				schemaVersion: record.schemaVersion,
+				language: record.language,
+				sourceTranscriptReferenceId: record.sourceTranscriptReferenceId,
+				isOfficial: false,
+				uncertainties: record.uncertainties
+			},
+			sections,
+			items
+		});
+	} catch {
+		return null;
+	}
+}
+
+type CorrectionDraftLookupRecord =
+	| {
+			status: 'found';
+			correctionDraft: SessionCorrectionDraftRecord;
+	  }
+	| {
+			status: 'not_found';
+	  }
+	| {
+			status: 'source_snapshot_unavailable';
+	  };
+
+async function correctionDraftFromDatabase(input: {
+	db: Us001DrizzleDatabase;
+	lookup: SessionMaterialsLookup;
+	status: 'started' | 'active';
+}): Promise<CorrectionDraftLookupRecord> {
+	const [record] = await input.db
+		.select()
+		.from(campaignRecordSessionCorrectionDrafts)
+		.where(
+			and(
+				eq(campaignRecordSessionCorrectionDrafts.campaignId, input.lookup.campaignId),
+				eq(campaignRecordSessionCorrectionDrafts.sessionId, input.lookup.sessionId)
+			)
+		)
+		.limit(1);
+
+	if (record === undefined) {
+		return { status: 'not_found' };
+	}
+
+	const sourcePublishedRecord = await publishedSessionRecordVersionByIdFromDatabase(
+		input.db,
+		record.sourcePublishedRecordId
+	);
+	const draftRevision = await persistedDraftCampaignLogRevisionFromDatabase({
+		db: input.db,
+		lookup: {
+			campaignId: input.lookup.campaignId,
+			sessionId: input.lookup.sessionId,
+			revisionId: campaignLogDraftRevisionId(record.activeRevisionId)
+		}
+	});
+
+	if (sourcePublishedRecord === null || draftRevision === null) {
+		return { status: 'source_snapshot_unavailable' };
+	}
+
+	return {
+		status: 'found',
+		correctionDraft: correctionDraftRecordFromDatabase({
+			record,
+			sourcePublishedRecord,
+			draftRevision,
+			status: input.status
+		})
+	};
+}
+
+function correctionDraftRecordFromDatabase(input: {
+	record: CampaignRecordSessionCorrectionDraftRecord;
+	sourcePublishedRecord: PublishedSessionRecordVersion;
+	draftRevision: CampaignLogDraftRevision;
+	status: 'started' | 'active';
+}): SessionCorrectionDraftRecord {
+	return {
+		status: input.status,
+		campaignId: campaignId(input.record.campaignId),
+		sessionId: campaignSessionId(input.record.sessionId),
+		sourcePublishedRecord: input.sourcePublishedRecord,
+		supportingTranscriptSnapshotReferenceId: input.record.supportingTranscriptSnapshotReferenceId,
+		draftRevision: input.draftRevision
+	};
+}
+
+async function replaceCurrentDraftCampaignLog(
+	db: Us001DrizzleDatabase,
+	write: DraftCampaignLogMaterialWrite
+): Promise<void> {
+	await db
+		.insert(campaignRecordSessionMaterials)
+		.values({
+			campaignId: write.campaignId,
+			sessionId: write.sessionId,
+			materialType: 'draft_campaign_log',
+			campaignLogTitle: write.campaignLog.title ?? null,
+			campaignLogContent: write.campaignLog.content,
+			campaignLogUpdatedAt: write.campaignLog.updatedAt ?? null
+		})
+		.onConflictDoUpdate({
+			target: [
+				campaignRecordSessionMaterials.campaignId,
+				campaignRecordSessionMaterials.sessionId,
+				campaignRecordSessionMaterials.materialType
+			],
+			set: {
+				campaignLogTitle: write.campaignLog.title ?? null,
+				campaignLogContent: write.campaignLog.content,
+				campaignLogUpdatedAt: write.campaignLog.updatedAt ?? null
+			}
+		});
+
+	await db
+		.insert(campaignRecordDraftCampaignLogs)
+		.values({
+			campaignId: write.campaignId,
+			sessionId: write.sessionId,
+			title: write.campaignLog.title ?? null,
+			content: write.campaignLog.content,
+			schemaVersion: write.campaignLog.schemaVersion,
+			language: write.campaignLog.language,
+			sourceTranscriptReferenceId: write.campaignLog.sourceTranscriptReferenceId ?? null,
+			isOfficial: write.campaignLog.isOfficial,
+			uncertainties: write.campaignLog.uncertainties,
+			updatedAt: write.campaignLog.updatedAt ?? null
+		})
+		.onConflictDoUpdate({
+			target: [
+				campaignRecordDraftCampaignLogs.campaignId,
+				campaignRecordDraftCampaignLogs.sessionId
+			],
+			set: {
+				title: write.campaignLog.title ?? null,
+				content: write.campaignLog.content,
+				schemaVersion: write.campaignLog.schemaVersion,
+				language: write.campaignLog.language,
+				sourceTranscriptReferenceId: write.campaignLog.sourceTranscriptReferenceId ?? null,
+				isOfficial: write.campaignLog.isOfficial,
+				uncertainties: write.campaignLog.uncertainties,
+				updatedAt: write.campaignLog.updatedAt ?? null
+			}
+		});
+
+	await db
+		.delete(campaignRecordDraftCampaignLogSectionItems)
+		.where(
+			and(
+				eq(campaignRecordDraftCampaignLogSectionItems.campaignId, write.campaignId),
+				eq(campaignRecordDraftCampaignLogSectionItems.sessionId, write.sessionId)
+			)
+		);
+	await db
+		.delete(campaignRecordDraftCampaignLogSections)
+		.where(
+			and(
+				eq(campaignRecordDraftCampaignLogSections.campaignId, write.campaignId),
+				eq(campaignRecordDraftCampaignLogSections.sessionId, write.sessionId)
+			)
+		);
+	await db.insert(campaignRecordDraftCampaignLogSections).values(campaignLogSectionRows(write));
+	const itemRows = campaignLogSectionItemRows(write);
+	if (itemRows.length > 0) {
+		await db.insert(campaignRecordDraftCampaignLogSectionItems).values(itemRows);
+	}
+}
+
 function publishedSessionRecordVersionFromDraft(input: {
 	request: PublishSessionRecordRequest;
 	versionNumber: number;
@@ -1492,7 +1960,7 @@ function draftCampaignLogRevisionRecordToMetadata(
 }
 
 function draftCampaignLogRevisionOrigin(value: string): CampaignLogDraftRevision['origin'] {
-	if (value === 'generated' || value === 'member_saved') {
+	if (value === 'generated' || value === 'member_saved' || value === 'correction_started') {
 		return value;
 	}
 
