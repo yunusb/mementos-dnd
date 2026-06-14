@@ -514,6 +514,7 @@ export type SessionProcessingStatusCode =
 export type SessionProcessingFailedStep = CampaignRecordProcessingFailedStep;
 
 export interface SessionProcessingStatusSnapshot extends SessionProcessingStatusLookup {
+	jobId?: string;
 	status: SessionProcessingStatusCode;
 	failedStep?: SessionProcessingFailedStep;
 	updatedAt: string;

@@ -33,6 +33,7 @@ import type {
 	SessionMaterialsLookup,
 	SessionPublicationReadinessRecord,
 	SessionPublicationRepository,
+	SessionProcessingAbandonmentReference,
 	SessionProcessingStatusReader,
 	SessionRecordVersionHistoryRecord,
 	SessionUnpublishedDraftDeletionReadinessRecord,
@@ -275,7 +276,8 @@ export class DrizzleCampaignSessionMaterialRepository
 			return { status: 'published_record_exists' };
 		}
 
-		if (await this.isActivelyProcessing(lookup)) {
+		const activeProcessing = await this.activeProcessingReference(lookup);
+		if (activeProcessing === 'active_without_job_reference') {
 			return { status: 'active_processing' };
 		}
 
@@ -284,7 +286,8 @@ export class DrizzleCampaignSessionMaterialRepository
 			campaignId: lookup.campaignId,
 			sessionId: lookup.sessionId,
 			title: session.title,
-			productAccessibleMaterials: await this.deletionMaterialClasses(lookup)
+			productAccessibleMaterials: await this.deletionMaterialClasses(lookup),
+			...(activeProcessing === null ? {} : { activeProcessing })
 		};
 	}
 
@@ -338,7 +341,8 @@ export class DrizzleCampaignSessionMaterialRepository
 				return { status: 'published_record_exists' };
 			}
 
-			if (await this.isActivelyProcessing(request)) {
+			const activeProcessing = await this.activeProcessingReference(request);
+			if (activeProcessing === 'active_without_job_reference') {
 				return { status: 'active_processing' };
 			}
 
@@ -424,7 +428,8 @@ export class DrizzleCampaignSessionMaterialRepository
 					sessionId: request.sessionId,
 					deletedBy: request.deletedBy,
 					deletedAt: request.deletedAt
-				}
+				},
+				...(activeProcessing === null ? {} : { abandonedProcessing: activeProcessing })
 			};
 		});
 	}
@@ -918,6 +923,10 @@ export class DrizzleCampaignSessionMaterialRepository
 	}
 
 	async saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
+		if (await this.isDeleted(write)) {
+			return;
+		}
+
 		await this.db.transaction(async (tx) => {
 			await tx
 				.insert(campaignRecordSessionMaterials)
@@ -1075,6 +1084,10 @@ export class DrizzleCampaignSessionMaterialRepository
 	}
 
 	async saveDraftCampaignLogMaterial(write: DraftCampaignLogMaterialWrite): Promise<void> {
+		if (await this.isDeleted(write)) {
+			return;
+		}
+
 		await this.db.transaction(async (tx) => {
 			await tx
 				.insert(campaignRecordSessionMaterials)
@@ -1570,9 +1583,22 @@ export class DrizzleCampaignSessionMaterialRepository
 		return record !== undefined;
 	}
 
-	private async isActivelyProcessing(lookup: SessionMaterialsLookup): Promise<boolean> {
+	private async activeProcessingReference(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionProcessingAbandonmentReference | 'active_without_job_reference' | null> {
 		const status = await this.options.processingStatuses?.getLatestProcessingStatus(lookup);
-		return status?.status === 'transcribing' || status?.status === 'generating_campaign_log';
+		if (status?.status !== 'transcribing' && status?.status !== 'generating_campaign_log') {
+			return null;
+		}
+
+		if (status.jobId === undefined) {
+			return 'active_without_job_reference';
+		}
+
+		return {
+			jobId: status.jobId,
+			activeStep: status.status === 'transcribing' ? 'transcription' : 'campaign_log_generation'
+		};
 	}
 
 	private async deletionMaterialClasses(

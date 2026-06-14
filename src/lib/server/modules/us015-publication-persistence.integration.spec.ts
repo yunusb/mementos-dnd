@@ -616,7 +616,9 @@ async function createMigratedDatabase() {
 		'../db/migrations/0009_us015_publication_snapshots.sql',
 		'../db/migrations/0010_us016_correction_drafts.sql',
 		'../db/migrations/0011_us017_corrected_publications.sql',
-		'../db/migrations/0012_us018_unpublished_session_deletions.sql'
+		'../db/migrations/0012_us018_unpublished_session_deletions.sql',
+		'../db/migrations/0013_us019_abandoned_processing_state.sql',
+		'../db/migrations/0014_us019_abandoned_processing_columns.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

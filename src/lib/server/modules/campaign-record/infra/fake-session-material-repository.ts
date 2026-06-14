@@ -50,6 +50,7 @@ import type {
 	StartSessionCorrectionDraftRequest,
 	StartSessionCorrectionDraftResultRecord,
 	SessionRecordVersionHistoryRecord,
+	SessionProcessingAbandonmentReference,
 	SessionProcessingStatusReader,
 	SessionUnpublishedDraftDeletionReadinessRecord,
 	SessionUnpublishedDraftDeletionRepository
@@ -287,7 +288,8 @@ export class FakeCampaignSessionMaterialRepository
 			return { status: 'published_record_exists' };
 		}
 
-		if (await this.isActivelyProcessing(lookup)) {
+		const activeProcessing = await this.activeProcessingReference(lookup);
+		if (activeProcessing === 'active_without_job_reference') {
 			return { status: 'active_processing' };
 		}
 
@@ -296,7 +298,8 @@ export class FakeCampaignSessionMaterialRepository
 			campaignId: lookup.campaignId,
 			sessionId: lookup.sessionId,
 			title: session.title,
-			productAccessibleMaterials: this.deletionMaterialClasses(session)
+			productAccessibleMaterials: this.deletionMaterialClasses(session),
+			...(activeProcessing === null ? {} : { activeProcessing })
 		};
 	}
 
@@ -319,7 +322,8 @@ export class FakeCampaignSessionMaterialRepository
 			return { status: 'published_record_exists' };
 		}
 
-		if (await this.isActivelyProcessing(request)) {
+		const activeProcessing = await this.activeProcessingReference(request);
+		if (activeProcessing === 'active_without_job_reference') {
 			return { status: 'active_processing' };
 		}
 
@@ -369,12 +373,29 @@ export class FakeCampaignSessionMaterialRepository
 				sessionId: request.sessionId,
 				deletedBy: request.deletedBy,
 				deletedAt: request.deletedAt
-			}
+			},
+			...(activeProcessing === null ? {} : { abandonedProcessing: activeProcessing })
 		};
 	}
 
 	async rawAudioCleanupIntentCount(): Promise<number> {
 		return this.rawAudioCleanupIntents.length;
+	}
+
+	async draftTranscriptStorageCount(lookup: SessionMaterialsLookup): Promise<number> {
+		return (
+			this.findSessionIncludingDeleted(lookup)?.materials.filter(
+				(material) => material.materialType === 'draft_transcript'
+			).length ?? 0
+		);
+	}
+
+	async draftCampaignLogStorageCount(lookup: SessionMaterialsLookup): Promise<number> {
+		return (
+			this.findSessionIncludingDeleted(lookup)?.materials.filter(
+				(material) => material.materialType === 'draft_campaign_log'
+			).length ?? 0
+		);
 	}
 
 	async getSessionPublicationReadiness(
@@ -775,6 +796,10 @@ export class FakeCampaignSessionMaterialRepository
 	}
 
 	async saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
+		if (this.isDeleted(write)) {
+			return;
+		}
+
 		const sessionIndex = this.sessions.findIndex(
 			(session) => session.campaignId === write.campaignId && session.sessionId === write.sessionId
 		);
@@ -805,6 +830,10 @@ export class FakeCampaignSessionMaterialRepository
 	}
 
 	async saveDraftCampaignLogMaterial(write: DraftCampaignLogMaterialWrite): Promise<void> {
+		if (this.isDeleted(write)) {
+			return;
+		}
+
 		const sessionIndex = this.sessions.findIndex(
 			(session) => session.campaignId === write.campaignId && session.sessionId === write.sessionId
 		);
@@ -945,9 +974,22 @@ export class FakeCampaignSessionMaterialRepository
 		return (await this.getLatestPublishedSessionRecord(lookup)) !== null;
 	}
 
-	private async isActivelyProcessing(lookup: SessionMaterialsLookup): Promise<boolean> {
+	private async activeProcessingReference(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionProcessingAbandonmentReference | 'active_without_job_reference' | null> {
 		const status = await this.options.processingStatuses?.getLatestProcessingStatus(lookup);
-		return status?.status === 'transcribing' || status?.status === 'generating_campaign_log';
+		if (status?.status !== 'transcribing' && status?.status !== 'generating_campaign_log') {
+			return null;
+		}
+
+		if (status.jobId === undefined) {
+			return 'active_without_job_reference';
+		}
+
+		return {
+			jobId: status.jobId,
+			activeStep: status.status === 'transcribing' ? 'transcription' : 'campaign_log_generation'
+		};
 	}
 
 	private deletionMaterialClasses(

@@ -65,6 +65,9 @@ export class DrizzleProcessingStatusRepository implements ProcessingStatusReposi
 						failedStep: record.failedStep,
 						failureClass: record.failureClass,
 						failureReason: record.failureReason,
+						abandonedStep: record.abandonedStep,
+						abandonedAt: record.abandonedAt,
+						abandonedBy: record.abandonedBy,
 						updatedAt: record.updatedAt
 					}
 				});
@@ -80,6 +83,9 @@ export class DrizzleProcessingStatusRepository implements ProcessingStatusReposi
 				durationMillis: null,
 				failureClass: status.status === 'failed' ? (status.failureClass ?? null) : null,
 				failureReason: status.status === 'failed' ? (status.failureReason ?? null) : null,
+				abandonedStep: status.status === 'abandoned' ? (status.abandonedStep ?? null) : null,
+				abandonedAt: status.status === 'abandoned' ? (status.abandonedAt ?? null) : null,
+				abandonedBy: status.status === 'abandoned' ? (status.abandonedBy ?? null) : null,
 				createdAt: this.now()
 			});
 		});

@@ -31,7 +31,10 @@ import type {
 	DraftCampaignLogRevisionRepository,
 	DraftTranscriptMaterialWriter,
 	LatestPublishedSessionRecordReader,
+	SessionProcessingAbandonmentPort,
+	SessionProcessingAbandonmentRequest,
 	SessionMaterialReader,
+	SessionMaterialsLookup,
 	SessionProcessingStatusReader,
 	SessionProcessingStatusSnapshot,
 	SessionUnpublishedDraftDeletionRepository,
@@ -65,7 +68,8 @@ class FakeSessionProcessingStatusReader implements SessionProcessingStatusReader
 			| 'generating_campaign_log'
 			| 'ready_for_review'
 			| 'failed'
-			| undefined
+			| undefined,
+		private readonly jobId?: string
 	) {}
 
 	async getLatestProcessingStatus(): Promise<SessionProcessingStatusSnapshot | null> {
@@ -76,9 +80,20 @@ class FakeSessionProcessingStatusReader implements SessionProcessingStatusReader
 		return {
 			campaignId: this.ids.campaignId,
 			sessionId: this.ids.sessionId,
+			...(this.jobId === undefined ? {} : { jobId: this.jobId }),
 			status: this.status,
 			updatedAt: '2026-06-14T13:59:00.000Z'
 		};
+	}
+}
+
+class FakeSessionProcessingAbandonmentPort implements SessionProcessingAbandonmentPort {
+	readonly requests: SessionProcessingAbandonmentRequest[] = [];
+
+	async abandonActiveSessionProcessing(
+		request: SessionProcessingAbandonmentRequest
+	): Promise<void> {
+		this.requests.push(request);
 	}
 }
 
@@ -265,6 +280,94 @@ describe('US-018 unpublished draft deletion persistence adapters', () => {
 			expect(await repository.rawAudioCleanupIntentCount()).toBe(0);
 		}
 	);
+
+	it.each(activeProcessingDeletionCases)(
+		'%s repository deletes an active %s unpublished session and returns an abandonment reference',
+		async (_, processingStatus, activeStep, createRepository) => {
+			expect.hasAssertions();
+
+			const ids = testIds();
+			const repository = await createRepository(ids, {
+				processingStatus,
+				processingJobId: 'processing-job-active-001'
+			});
+			const abandonment = new FakeSessionProcessingAbandonmentPort();
+			const service = createService(repository, abandonment);
+			await seedDraftTranscript(repository.writer, ids);
+			await seedDraftCampaignLog(repository.writer, ids, 'Draft being processed before deletion.');
+			await saveDraftRevision(service, ids, 'Saved draft before active deletion.');
+
+			await expect(
+				service.readUnpublishedSessionDeletionReadiness({
+					person: authenticatedPerson(ids.memberId),
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId
+				})
+			).resolves.toStrictEqual({
+				ok: true,
+				readiness: {
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId,
+					title: 'Session 1',
+					productAccessibleMaterials: [
+						'raw_audio',
+						'draft_transcript',
+						'draft_campaign_log',
+						'draft_revision'
+					],
+					activeProcessing: {
+						activeStep
+					}
+				}
+			});
+
+			const deleteResult = await service.deleteUnpublishedSessionDraft({
+				person: authenticatedPerson(ids.memberId),
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId
+			});
+
+			expect(deleteResult).toStrictEqual({
+				ok: true,
+				deletion: {
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId,
+					deletedBy: ids.memberId,
+					deletedAt: '2026-06-14T14:00:00.000Z',
+					abandonedProcessing: {
+						activeStep
+					}
+				}
+			});
+			expect(abandonment.requests).toStrictEqual([
+				{
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId,
+					jobId: 'processing-job-active-001',
+					activeStep,
+					abandonedAt: '2026-06-14T14:00:00.000Z',
+					abandonedBy: ids.memberId
+				}
+			]);
+			expect(JSON.stringify(deleteResult)).not.toContain('processing-job-active-001');
+			expect(JSON.stringify(deleteResult)).not.toContain('private/raw-audio');
+			expect(JSON.stringify(deleteResult)).not.toContain('Stable transcript');
+			expect(JSON.stringify(deleteResult)).not.toContain('Saved draft before active deletion');
+
+			await expect(repository.reader.getSessionMaterials(ids)).resolves.toBeNull();
+			await expect(repository.reader.listCampaignSessions(ids)).resolves.toStrictEqual([]);
+			expect(await repository.rawAudioCleanupIntentCount()).toBe(1);
+			expect(await repository.draftTranscriptStorageCount()).toBe(0);
+			expect(await repository.draftCampaignLogStorageCount()).toBe(0);
+
+			await seedDraftTranscript(repository.writer, ids, 'Late transcript content.');
+			await seedDraftCampaignLog(repository.writer, ids, 'Late campaign log content.');
+
+			await expect(repository.reader.getSessionMaterials(ids)).resolves.toBeNull();
+			expect(await repository.draftTranscriptStorageCount()).toBe(0);
+			expect(await repository.draftCampaignLogStorageCount()).toBe(0);
+		}
+	);
 });
 
 type DeletionRepository = SessionMaterialReader &
@@ -282,10 +385,13 @@ type RepositoryFactoryResult = {
 	revisions: DraftCampaignLogRevisionRepository;
 	deletions: SessionUnpublishedDraftDeletionRepository;
 	rawAudioCleanupIntentCount: () => Promise<number>;
+	draftTranscriptStorageCount: () => Promise<number>;
+	draftCampaignLogStorageCount: () => Promise<number>;
 };
 type RepositoryFactoryOptions = {
 	published?: boolean;
 	processingStatus?: 'transcribing' | 'generating_campaign_log' | 'ready_for_review' | 'failed';
+	processingJobId?: string;
 };
 type RepositoryFactory = readonly [
 	string,
@@ -304,7 +410,11 @@ const repositoryFactories: readonly RepositoryFactory[] = [
 				await seedPublishedRecord(db, ids);
 			}
 			const repository = new DrizzleCampaignSessionMaterialRepository(db, {
-				processingStatuses: new FakeSessionProcessingStatusReader(ids, options.processingStatus)
+				processingStatuses: new FakeSessionProcessingStatusReader(
+					ids,
+					options.processingStatus,
+					options.processingJobId
+				)
 			}) as DeletionRepository;
 
 			return {
@@ -322,6 +432,30 @@ const repositoryFactories: readonly RepositoryFactory[] = [
 								and(
 									eq(schema.campaignRecordRawAudioCleanupIntents.campaignId, ids.campaignId),
 									eq(schema.campaignRecordRawAudioCleanupIntents.sessionId, ids.sessionId)
+								)
+							)
+					).length,
+				draftTranscriptStorageCount: async () =>
+					(
+						await db
+							.select({ campaignId: schema.campaignRecordDraftTranscripts.campaignId })
+							.from(schema.campaignRecordDraftTranscripts)
+							.where(
+								and(
+									eq(schema.campaignRecordDraftTranscripts.campaignId, ids.campaignId),
+									eq(schema.campaignRecordDraftTranscripts.sessionId, ids.sessionId)
+								)
+							)
+					).length,
+				draftCampaignLogStorageCount: async () =>
+					(
+						await db
+							.select({ campaignId: schema.campaignRecordDraftCampaignLogs.campaignId })
+							.from(schema.campaignRecordDraftCampaignLogs)
+							.where(
+								and(
+									eq(schema.campaignRecordDraftCampaignLogs.campaignId, ids.campaignId),
+									eq(schema.campaignRecordDraftCampaignLogs.sessionId, ids.sessionId)
 								)
 							)
 					).length
@@ -362,9 +496,17 @@ const repositoryFactories: readonly RepositoryFactory[] = [
 				],
 				options.published === true ? [publishedRecord] : [],
 				{
-					processingStatuses: new FakeSessionProcessingStatusReader(ids, options.processingStatus)
+					processingStatuses: new FakeSessionProcessingStatusReader(
+						ids,
+						options.processingStatus,
+						options.processingJobId
+					)
 				}
-			) as DeletionRepository & { rawAudioCleanupIntentCount(): Promise<number> };
+			) as DeletionRepository & {
+				rawAudioCleanupIntentCount(): Promise<number>;
+				draftTranscriptStorageCount(lookup: SessionMaterialsLookup): Promise<number>;
+				draftCampaignLogStorageCount(lookup: SessionMaterialsLookup): Promise<number>;
+			};
 
 			return {
 				reader: repository,
@@ -372,19 +514,25 @@ const repositoryFactories: readonly RepositoryFactory[] = [
 				publishedRecords: repository,
 				revisions: repository,
 				deletions: repository,
-				rawAudioCleanupIntentCount: () => repository.rawAudioCleanupIntentCount()
+				rawAudioCleanupIntentCount: () => repository.rawAudioCleanupIntentCount(),
+				draftTranscriptStorageCount: () => repository.draftTranscriptStorageCount(ids),
+				draftCampaignLogStorageCount: () => repository.draftCampaignLogStorageCount(ids)
 			};
 		}
 	]
 ];
 
-function createService(repository: RepositoryFactoryResult) {
+function createService(
+	repository: RepositoryFactoryResult,
+	abandonment: SessionProcessingAbandonmentPort = new FakeSessionProcessingAbandonmentPort()
+) {
 	return createCampaignRecordServiceApi({
 		access: new AllowCampaignRecordAccessPort(),
 		sessionMaterials: repository.reader,
 		publishedRecords: repository.publishedRecords,
 		draftCampaignLogRevisions: repository.revisions,
 		sessionUnpublishedDraftDeletions: repository.deletions,
+		sessionProcessingAbandonment: abandonment,
 		ids: {
 			nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-unused'),
 			nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unused'),
@@ -395,6 +543,14 @@ function createService(repository: RepositoryFactoryResult) {
 		clock: { now: () => '2026-06-14T14:00:00.000Z' }
 	});
 }
+
+const activeProcessingDeletionCases = repositoryFactories.flatMap(
+	([repositoryName, createRepository]) =>
+		[
+			[repositoryName, 'transcribing', 'transcription', createRepository],
+			[repositoryName, 'generating_campaign_log', 'campaign_log_generation', createRepository]
+		] as const
+);
 
 async function createMigratedDatabase() {
 	const client = new PGlite();
@@ -411,7 +567,9 @@ async function createMigratedDatabase() {
 		'../db/migrations/0009_us015_publication_snapshots.sql',
 		'../db/migrations/0010_us016_correction_drafts.sql',
 		'../db/migrations/0011_us017_corrected_publications.sql',
-		'../db/migrations/0012_us018_unpublished_session_deletions.sql'
+		'../db/migrations/0012_us018_unpublished_session_deletions.sql',
+		'../db/migrations/0013_us019_abandoned_processing_state.sql',
+		'../db/migrations/0014_us019_abandoned_processing_columns.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {
@@ -484,7 +642,11 @@ async function seedPublishedRecord(db: TestDatabase, ids: TestIds) {
 	});
 }
 
-async function seedDraftTranscript(writer: DraftTranscriptMaterialWriter, ids: TestIds) {
+async function seedDraftTranscript(
+	writer: DraftTranscriptMaterialWriter,
+	ids: TestIds,
+	text = 'Stable transcript supporting the draft campaign log.'
+) {
 	await writer.saveDraftTranscriptMaterial({
 		campaignId: ids.campaignId,
 		sessionId: ids.sessionId,
@@ -494,7 +656,7 @@ async function seedDraftTranscript(writer: DraftTranscriptMaterialWriter, ids: T
 			sourceRawAudioReferenceId: 'raw-audio-session-001',
 			segments: [
 				{
-					text: 'Stable transcript supporting the draft campaign log.',
+					text,
 					startOffsetSeconds: 12,
 					endOffsetSeconds: 18,
 					speakerLabel: { kind: 'placeholder', label: 'Speaker 1' }

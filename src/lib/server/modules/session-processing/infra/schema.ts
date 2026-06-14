@@ -5,7 +5,8 @@ export const sessionProcessingStatusCode = pgEnum('session_processing_status_cod
 	'transcribing',
 	'generating_campaign_log',
 	'ready_for_review',
-	'failed'
+	'failed',
+	'abandoned'
 ]);
 
 export const sessionProcessingStep = pgEnum('session_processing_step', [
@@ -24,6 +25,9 @@ export const sessionProcessingJobs = pgTable(
 		failedStep: sessionProcessingStep('failed_step'),
 		failureClass: text('failure_class'),
 		failureReason: text('failure_reason'),
+		abandonedStep: sessionProcessingStep('abandoned_step'),
+		abandonedAt: text('abandoned_at'),
+		abandonedBy: text('abandoned_by'),
 		createdAt: text('created_at')
 			.notNull()
 			.default(sql`CURRENT_TIMESTAMP`),
@@ -40,22 +44,43 @@ export const sessionProcessingJobs = pgTable(
 				AND ${table.failedStep} IS NULL
 				AND ${table.failureClass} IS NULL
 				AND ${table.failureReason} IS NULL
+				AND ${table.abandonedStep} IS NULL
+				AND ${table.abandonedAt} IS NULL
+				AND ${table.abandonedBy} IS NULL
 			) OR (
 				${table.status} = 'generating_campaign_log'
 				AND ${table.currentStep} = 'campaign_log_generation'
 				AND ${table.failedStep} IS NULL
 				AND ${table.failureClass} IS NULL
 				AND ${table.failureReason} IS NULL
+				AND ${table.abandonedStep} IS NULL
+				AND ${table.abandonedAt} IS NULL
+				AND ${table.abandonedBy} IS NULL
 			) OR (
 				${table.status} = 'ready_for_review'
 				AND ${table.currentStep} IS NULL
 				AND ${table.failedStep} IS NULL
 				AND ${table.failureClass} IS NULL
 				AND ${table.failureReason} IS NULL
+				AND ${table.abandonedStep} IS NULL
+				AND ${table.abandonedAt} IS NULL
+				AND ${table.abandonedBy} IS NULL
 			) OR (
 				${table.status} = 'failed'
 				AND ${table.currentStep} IS NULL
 				AND ${table.failedStep} IS NOT NULL
+				AND ${table.abandonedStep} IS NULL
+				AND ${table.abandonedAt} IS NULL
+				AND ${table.abandonedBy} IS NULL
+			) OR (
+				${table.status} = 'abandoned'
+				AND ${table.currentStep} IS NULL
+				AND ${table.failedStep} IS NULL
+				AND ${table.failureClass} IS NULL
+				AND ${table.failureReason} IS NULL
+				AND ${table.abandonedStep} IS NOT NULL
+				AND ${table.abandonedAt} IS NOT NULL
+				AND ${table.abandonedBy} IS NOT NULL
 			)`
 		),
 		index('session_processing_jobs_by_campaign_session_updated_idx').on(
@@ -80,6 +105,9 @@ export const sessionProcessingOperationalRecords = pgTable(
 		durationMillis: integer('duration_millis'),
 		failureClass: text('failure_class'),
 		failureReason: text('failure_reason'),
+		abandonedStep: sessionProcessingStep('abandoned_step'),
+		abandonedAt: text('abandoned_at'),
+		abandonedBy: text('abandoned_by'),
 		createdAt: text('created_at').notNull()
 	},
 	(table) => [

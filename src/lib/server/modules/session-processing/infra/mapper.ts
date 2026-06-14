@@ -22,6 +22,15 @@ export function processingJobStatusRecordToDomain(
 		updatedAt: record.updatedAt
 	};
 
+	if (record.status === 'abandoned') {
+		return {
+			...base,
+			abandonedStep: requireRecordField(record.id, 'abandonedStep', record.abandonedStep),
+			abandonedAt: requireRecordField(record.id, 'abandonedAt', record.abandonedAt),
+			abandonedBy: requireRecordField(record.id, 'abandonedBy', record.abandonedBy)
+		};
+	}
+
 	if (record.status !== 'failed') {
 		return base;
 	}
@@ -41,10 +50,6 @@ export function processingJobStatusRecordToDomain(
 export function processingJobStatusToRecord(
 	status: ProcessingJobStatus
 ): SessionProcessingJobInsert {
-	if (status.status === 'abandoned') {
-		throw new Error('Abandoned processing status persistence is implemented in US019-T002');
-	}
-
 	return {
 		id: status.jobId,
 		campaignId: status.campaignId,
@@ -54,6 +59,9 @@ export function processingJobStatusToRecord(
 		failedStep: status.status === 'failed' ? requireFailedStep(status) : null,
 		failureClass: status.status === 'failed' ? (status.failureClass ?? null) : null,
 		failureReason: status.status === 'failed' ? (status.failureReason ?? null) : null,
+		abandonedStep: status.status === 'abandoned' ? requireAbandonedStep(status) : null,
+		abandonedAt: status.status === 'abandoned' ? requireAbandonedAt(status) : null,
+		abandonedBy: status.status === 'abandoned' ? requireAbandonedBy(status) : null,
 		createdAt: status.updatedAt,
 		updatedAt: status.updatedAt
 	};
@@ -69,7 +77,7 @@ export function operationalStepForStatus(status: ProcessingJobStatus): Processin
 		case 'failed':
 			return requireFailedStep(status);
 		case 'abandoned':
-			return null;
+			return requireAbandonedStep(status);
 	}
 }
 
@@ -92,4 +100,40 @@ function requireFailedStep(status: ProcessingJobStatus): ProcessingStep {
 	}
 
 	return status.failedStep;
+}
+
+function requireAbandonedStep(status: ProcessingJobStatus): ProcessingStep {
+	if (status.abandonedStep === undefined) {
+		throw new Error(`Processing job ${String(status.jobId)} is missing abandonedStep`);
+	}
+
+	return status.abandonedStep;
+}
+
+function requireAbandonedAt(status: ProcessingJobStatus): string {
+	if (status.abandonedAt === undefined) {
+		throw new Error(`Processing job ${String(status.jobId)} is missing abandonedAt`);
+	}
+
+	return status.abandonedAt;
+}
+
+function requireAbandonedBy(status: ProcessingJobStatus): string {
+	if (status.abandonedBy === undefined) {
+		throw new Error(`Processing job ${String(status.jobId)} is missing abandonedBy`);
+	}
+
+	return status.abandonedBy;
+}
+
+function requireRecordField<T>(
+	jobId: string,
+	fieldName: 'abandonedStep' | 'abandonedAt' | 'abandonedBy',
+	value: T | null
+): T {
+	if (value === null) {
+		throw new Error(`Processing job ${jobId} is missing ${fieldName}`);
+	}
+
+	return value;
 }

@@ -27,6 +27,7 @@ export class SessionProcessingServiceStatusReader implements SessionProcessingSt
 		return {
 			campaignId: lookup.campaignId,
 			sessionId: lookup.sessionId,
+			jobId: String(result.status.jobId),
 			status: result.status.status,
 			failedStep: result.status.failedStep,
 			updatedAt: result.status.updatedAt

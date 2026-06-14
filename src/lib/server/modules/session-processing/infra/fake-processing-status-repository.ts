@@ -17,6 +17,9 @@ export interface FakeProcessingStatusOperationalRecord {
 	durationMillis: number | null;
 	failureClass: string | null;
 	failureReason: string | null;
+	abandonedStep: string | null;
+	abandonedAt: string | null;
+	abandonedBy: string | null;
 	createdAt: string;
 }
 
@@ -71,6 +74,9 @@ export class FakeProcessingStatusRepository implements ProcessingStatusRepositor
 			durationMillis: null,
 			failureClass: status.status === 'failed' ? (status.failureClass ?? null) : null,
 			failureReason: status.status === 'failed' ? (status.failureReason ?? null) : null,
+			abandonedStep: status.status === 'abandoned' ? (status.abandonedStep ?? null) : null,
+			abandonedAt: status.status === 'abandoned' ? (status.abandonedAt ?? null) : null,
+			abandonedBy: status.status === 'abandoned' ? (status.abandonedBy ?? null) : null,
 			createdAt: this.now()
 		});
 	}

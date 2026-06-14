@@ -57,7 +57,10 @@ describe('US-005 processing status persistence adapters', () => {
 			'failure_class',
 			'failure_reason',
 			'created_at',
-			'updated_at'
+			'updated_at',
+			'abandoned_step',
+			'abandoned_at',
+			'abandoned_by'
 		]);
 
 		const operationalColumns = await client.query<{ column_name: string }>(
@@ -80,7 +83,10 @@ describe('US-005 processing status persistence adapters', () => {
 			'duration_millis',
 			'failure_class',
 			'failure_reason',
-			'created_at'
+			'created_at',
+			'abandoned_step',
+			'abandoned_at',
+			'abandoned_by'
 		]);
 	});
 
@@ -216,6 +222,66 @@ describe('US-005 processing status persistence adapters', () => {
 			expect(serializedRecords).not.toContain('transcript content');
 		}
 	);
+
+	it.each(repositoryFactories)(
+		'%s repository persists abandoned status and redacted abandonment operational facts',
+		async (_, createRepository) => {
+			expect.hasAssertions();
+
+			const { repository, freshRepository, readOperationalRecords } = await createRepository();
+			const service = createSessionProcessingServiceApi({
+				statuses: repository,
+				clock: sequenceClock(['2026-06-12T12:00:00.000Z', '2026-06-12T12:01:00.000Z'])
+			});
+
+			await service.startProcessingJob(jobReference());
+			await service.abandonProcessingJob({
+				...jobReference(),
+				activeStep: 'transcription',
+				abandonedBy: 'person-member'
+			});
+
+			const reopenedService = createSessionProcessingServiceApi({
+				statuses: freshRepository(),
+				clock: sequenceClock(['2026-06-12T12:02:00.000Z'])
+			});
+
+			await expect(reopenedService.inspectProcessingStatus(sessionLookup())).resolves.toStrictEqual(
+				{
+					ok: true,
+					status: {
+						...jobReference(),
+						status: 'abandoned',
+						abandonedStep: 'transcription',
+						abandonedAt: '2026-06-12T12:01:00.000Z',
+						abandonedBy: 'person-member',
+						updatedAt: '2026-06-12T12:01:00.000Z'
+					}
+				}
+			);
+
+			const operationalRecords = await readOperationalRecords();
+			expect(operationalRecords).toEqual(
+				expect.arrayContaining([
+					expect.objectContaining({
+						campaignId: 'campaign-m001',
+						sessionId: 'session-001',
+						jobId: 'processing-job-001',
+						status: 'abandoned',
+						step: 'transcription',
+						abandonedStep: 'transcription',
+						abandonedAt: '2026-06-12T12:01:00.000Z',
+						abandonedBy: 'person-member',
+						failureClass: null,
+						failureReason: null
+					})
+				])
+			);
+			expect(JSON.stringify(operationalRecords)).not.toContain('private/raw-audio');
+			expect(JSON.stringify(operationalRecords)).not.toContain('transcript content');
+			expect(JSON.stringify(operationalRecords)).not.toContain('campaign log content');
+		}
+	);
 });
 
 type OperationalRecordView = {
@@ -228,6 +294,9 @@ type OperationalRecordView = {
 	durationMillis: number | null;
 	failureClass: string | null;
 	failureReason: string | null;
+	abandonedStep: string | null;
+	abandonedAt: string | null;
+	abandonedBy: string | null;
 	createdAt: string;
 };
 
@@ -260,6 +329,9 @@ const repositoryFactories: [
 							durationMillis: schema.sessionProcessingOperationalRecords.durationMillis,
 							failureClass: schema.sessionProcessingOperationalRecords.failureClass,
 							failureReason: schema.sessionProcessingOperationalRecords.failureReason,
+							abandonedStep: schema.sessionProcessingOperationalRecords.abandonedStep,
+							abandonedAt: schema.sessionProcessingOperationalRecords.abandonedAt,
+							abandonedBy: schema.sessionProcessingOperationalRecords.abandonedBy,
 							createdAt: schema.sessionProcessingOperationalRecords.createdAt
 						})
 						.from(schema.sessionProcessingOperationalRecords)
@@ -295,7 +367,9 @@ async function createMigratedDatabase() {
 		'../db/migrations/0009_us015_publication_snapshots.sql',
 		'../db/migrations/0010_us016_correction_drafts.sql',
 		'../db/migrations/0011_us017_corrected_publications.sql',
-		'../db/migrations/0012_us018_unpublished_session_deletions.sql'
+		'../db/migrations/0012_us018_unpublished_session_deletions.sql',
+		'../db/migrations/0013_us019_abandoned_processing_state.sql',
+		'../db/migrations/0014_us019_abandoned_processing_columns.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

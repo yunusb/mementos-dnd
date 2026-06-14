@@ -26,7 +26,7 @@
 | ID         | Task                                                               | Primary Skill / Focus              | Status  | Depends On               | Validation                                                                 |
 | ---------- | ------------------------------------------------------------------ | ---------------------------------- | ------- | ------------------------ | -------------------------------------------------------------------------- |
 | US019-T001 | Define active-processing deletion and abandonment contracts        | tdd                                | Complete | DESIGN, ADR-005, ADR-010 | Campaign Record and Session Processing core tests                          |
-| US019-T002 | Persist active-processing deletion and abandoned processing state  | Database implementation focus      | Planned | US019-T001               | Drizzle/fake persistence, migration, idempotency, and late-guard tests     |
+| US019-T002 | Persist active-processing deletion and abandoned processing state  | Database implementation focus      | Complete | US019-T001               | Drizzle/fake persistence, migration, idempotency, and late-guard tests     |
 | US019-T003 | Wire fake/local abandonment, cleanup, and late-outcome no-ops      | Backend integration focus          | Planned | US019-T001, US019-T002   | Fake/local wiring integration and processing outcome tests                 |
 | US019-T004 | Expose active-processing deletion through SvelteKit remote drivers | sveltekit                          | Planned | US019-T001, US019-T003   | Remote-driver and access-control integration tests                         |
 | US019-T005 | Build member-facing active-processing deletion UI                  | svelte-5                           | Planned | US019-T004, DESIGN       | Component and browser validation                                           |
@@ -188,7 +188,7 @@ Add framework-free contracts for deleting an unpublished draft during active pro
 
 ### US019-T002 - Persist Active-Processing Deletion And Abandoned Processing State
 
-**Status:** Planned
+**Status:** Complete
 **Linked User Story:** US-019
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Database implementation focus
@@ -258,6 +258,32 @@ Persist active-processing deletion and Session Processing abandoned-job state so
 **Risks / Assumptions:**
 
 - Processing outcome paths may be spread across multiple writers; review must flag any path that can still write Campaign Record artifacts after abandonment.
+
+**Implementation Evidence (2026-06-14):**
+
+- Test-first/red evidence:
+  - `npm run test:integration -- src/lib/server/modules/us005-processing-status-persistence.integration.spec.ts src/lib/server/modules/us018-unpublished-deletion-persistence.integration.spec.ts` initially failed because the US-019 abandoned-state migration did not exist, fake operational records did not store abandonment metadata, and active-processing deletion repositories still returned `active_processing_deletion_unavailable`.
+  - A later focused red check proved late draft transcript/campaign-log writer calls could recreate stored draft rows after deletion; this drove explicit fake and Drizzle writer no-op guards for deleted sessions.
+- Green implementation:
+  - Added `0013_us019_abandoned_processing_state.sql` for the `abandoned` Session Processing status enum and `0014_us019_abandoned_processing_columns.sql` for abandoned step/time/actor columns plus an updated status consistency constraint.
+  - Updated every PGlite migration-chain fixture that previously stopped at US-018 to apply the new US-019 migrations.
+  - Drizzle and fake `ProcessingStatusRepository` adapters now persist and reload `abandoned` status with `abandonedStep`, `abandonedAt`, and `abandonedBy`, and write redacted operational records with the active step and actor metadata.
+  - Campaign Record fake and Drizzle deletion repositories now allow active-processing deletion only when the processing status snapshot carries a job id, return the internal abandonment reference to the core service, and preserve the legacy unavailable result when active status lacks a job reference.
+  - Campaign Record draft transcript and draft campaign-log writers now no-op after an unpublished session tombstone, so late processing outcomes cannot recreate stored product-accessible draft rows.
+- Final validation:
+  - `npm run test:integration -- src/lib/server/modules/us005-processing-status-persistence.integration.spec.ts src/lib/server/modules/us018-unpublished-deletion-persistence.integration.spec.ts`: 2 files / 16 tests passed.
+  - `npm run test:integration`: 24 files / 185 tests passed.
+  - `npm run check`: passed with 0 Svelte diagnostics.
+  - `npm run lint`: passed.
+  - `npm run check:boundaries`: passed with 177 modules / 148 dependencies and no dependency violations.
+  - `git diff --check`: passed.
+  - `npm run validate`: passed; includes check, lint, boundaries, skill validation, 20 unit files / 157 coverage tests, 24 integration files / 185 tests, and production build.
+  - Coverage from `npm run validate`: statements 86.52%, branches 77.6%, functions 85.51%, lines 86.46%.
+  - Changed-production-code scan over `src` excluding specs found no Mistral/Voxtral/API-key/provider payload/prompt/private URL/raw-audio/transcript/campaign-log content leakage matches.
+- Implementation review:
+  - Review mode: implementation + validation.
+  - Verdict: pass.
+  - T002 does not wire real providers, real queues, or provider cancellation; fake/local and Drizzle persistence paths are validated, and the M001 real Voxtral/Mistral release-readiness gap remains open.
 
 ### US019-T003 - Wire Fake/Local Abandonment, Cleanup, And Late-Outcome No-Ops
 
