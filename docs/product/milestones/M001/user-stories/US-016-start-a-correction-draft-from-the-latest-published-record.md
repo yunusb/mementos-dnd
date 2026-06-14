@@ -38,7 +38,7 @@ As an `Invited Table Member`, I want to create an editable correction draft from
 ## Task Breakdown Status
 
 - Planned on 2026-06-14 in [US-016 Tasks](../../../../work/M001-US-016/TASKS.md).
-- Implementation is in progress. `US016-T001`, `US016-T002`, and `US016-T003` are complete; `US016-T004` is the next active implementation Task and remaining work is tracked in [US-016 Tasks](../../../../work/M001-US-016/TASKS.md).
+- Implementation is in progress. `US016-T001`, `US016-T002`, `US016-T003`, and `US016-T004` are complete; `US016-T005` is the next active implementation Task for final acceptance, security, validation, review, and lifecycle evidence. Remaining work is tracked in [US-016 Tasks](../../../../work/M001-US-016/TASKS.md).
 
 ## Source
 

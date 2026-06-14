@@ -25,7 +25,9 @@
 - `US016-T002` implementation verdict: pass.
 - `US016-T003` implementation reviewed on 2026-06-14.
 - `US016-T003` implementation verdict: pass.
-- Recommended next step: implement `US016-T004`.
+- `US016-T004` implementation and product-surface review completed on 2026-06-14.
+- `US016-T004` implementation verdict: pass after one source-conflict UI follow-up was fixed.
+- Recommended next step: complete `US016-T005` final acceptance, security, and validation evidence.
 
 ## Task Overview
 
@@ -34,7 +36,7 @@
 | US016-T001 | Define Campaign Record correction-draft contracts | tdd | Completed | US-015, DESIGN | Campaign Record core tests |
 | US016-T002 | Persist correction drafts and source-version metadata | Database implementation focus | Completed | US016-T001 | Drizzle/fake repository, migration, and immutability integration tests |
 | US016-T003 | Expose correction draft reads and start command through SvelteKit remote drivers | sveltekit | Completed | US016-T001, US016-T002 | Remote-driver and access-control integration tests |
-| US016-T004 | Build member-facing correction draft start and editing UI | svelte-5 | Planned | US016-T003, DESIGN | Component and browser validation |
+| US016-T004 | Build member-facing correction draft start and editing UI | svelte-5 | Completed | US016-T003, DESIGN | Component and browser validation |
 | US016-T005 | Add US-016 acceptance, security, and validation evidence | Validation and security evidence | Planned | US016-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
@@ -321,7 +323,7 @@ Persist active correction draft state and source official version metadata while
 - Hexagonal boundary passed: Campaign Record core was not changed for persistence details; Drizzle and fake/local behavior stay in server infrastructure adapters.
 - Published-version immutability passed: tests prove correction start and a later correction draft save do not mutate published records or published section snapshot rows.
 - Privacy posture passed: correction start results and source-changed results do not expose raw-audio identifiers, provider payloads, prompts, private URLs, or stale mutable draft text.
-- T002 did not close remote transport, member-facing UI, corrected-version publication, or final US-016 acceptance; remote transport is now closed by `US016-T003`, while `US016-T004` and `US016-T005` remain planned.
+- T002 did not close remote transport, member-facing UI, corrected-version publication, or final US-016 acceptance; remote transport is now closed by `US016-T003`, member-facing UI is now closed by `US016-T004`, and `US016-T005` remains planned for final evidence.
 - T002 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US016-T003 - Expose Correction Draft Reads And Start Command Through SvelteKit Remote Drivers
@@ -428,7 +430,7 @@ Expose correction draft readiness and start/resume behavior through SvelteKit re
 
 ### US016-T004 - Build Member-Facing Correction Draft Start And Editing UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-016
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -507,6 +509,36 @@ Add the member-facing correction draft workflow to the session workspace so an i
 
 - The existing draft editor is dense and stateful; adding correction context must not make local unsaved edits or stale-save conflicts ambiguous.
 - If the UI cannot distinguish normal latest saved draft work from correction draft work without product ambiguity, pause and route to `product-direction`.
+
+**Implementation Notes (2026-06-14):**
+
+- Added `SessionCorrectionDraftPanel` as an app-owned Campaign Record component for correction draft readiness, explicit source-version confirmation, active/resumed correction draft state, source-version conflict, unavailable states, and refresh controls.
+- Reused `SessionDraftCampaignLog` for correction draft editing with configurable heading, source badge, initial draft revision, revision history, correction-specific copy, and `correction_started` revision history wording.
+- Updated `SessionMaterials` to render the latest official record before the correction panel, wire correction readiness/start remotes, hide normal draft publication controls while an active correction draft is being edited, and keep draft transcript/raw-audio workflows separate.
+- Source-version conflicts now remove stale start controls and leave only refresh/reconfirm guidance so members cannot continue from an outdated "latest" official version.
+- Added component and Playwright coverage for explicit confirmation, copied correction draft editing, active correction draft save behavior, source-version conflict, source-snapshot-unavailable state, stable latest official record, no publish-corrected/compare/restore/branch/merge controls, and mobile no-horizontal-overflow.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` failed the new correction UI tests before the member-facing panel existed.
+- Green: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` passed 1 file / 13 tests after implementing the panel and editor reuse.
+- Passed: `npm run test:e2e -- --grep "US-016"` passed 2 tests after adding stale-source conflict and correction draft edit coverage.
+- Failed then fixed: full `npm run validate:browser` initially exposed US-012/US-013 locator regressions from split revision-label text; `SessionDraftCampaignLog` now renders the revision sentence through a helper, and `npm run test:e2e -- --grep "US-01[23]"` passed 3 tests.
+- Passed after review follow-up: source-version conflict now hides stale start controls; focused component rerun passed 1 file / 13 tests and focused `US-016` Playwright rerun passed 2 tests.
+- Passed: `npm run validate` passed check, lint, import boundaries across 170 modules / 142 dependencies, skill validation, 18 unit files / 140 tests with coverage, 22 integration files / 160 tests, and production build.
+- Passed: `npm run validate:browser` passed 5 component files / 71 tests and 25 Playwright E2E tests.
+- Passed: `git diff --check`.
+- Passed: changed-code production UI scan found no `voxtral`, `mistral`, API key/secret, raw-audio storage key, private URL, provider payload, or prompt markers; changed test diff scan found no API key/secret, private URL, provider payload, or prompt markers.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US016-T004`: member-facing correction draft start/readiness/active UI, correction draft editor reuse, component/browser validation, and coexistence with existing session material surfaces.
+- Product-surface finding fixed before handoff: after a source-version conflict, stale start controls remained visible even though the UI said to refresh. The panel now suppresses stale start controls and keeps only refresh/reconfirm guidance.
+- Hexagonal/import boundary passed: UI changes stay in app-owned Svelte components and remote-driver types; no core, server-only, provider, Drizzle, or Cloudflare imports were added to components.
+- Privacy posture passed: denied/unavailable/source-conflict UI paths expose no correction draft content, transcript content, raw-audio storage keys, private URLs, provider payloads, prompts, or real-provider details.
+- Product-surface posture passed: correction start sits near the official record, confirmation names the source official version and non-mutating behavior, active correction drafts show source metadata and draft/not-official framing, and corrected-version publication/compare/restore/branch/merge remain out of scope.
+- T004 does not close final US-016 acceptance evidence, corrected-version publication, or the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US016-T005 - Add US-016 Acceptance, Security, And Validation Evidence
 

@@ -1,0 +1,429 @@
+<script lang="ts">
+	import { AlertTriangle, BadgeCheck, FileClock, LoaderCircle, RotateCcw } from '@lucide/svelte';
+
+	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
+	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
+	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
+	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
+	import type {
+		ReadLatestCampaignLogDraftRevisionRemoteResult,
+		ReadSessionCorrectionDraftReadinessRemoteResult,
+		RemoteCampaignLogDraftRevisionMetadata,
+		RemoteDraftCampaignLog,
+		RemoteOfficialPublishedSessionRecordSummary,
+		RemoteSessionCorrectionDraft,
+		SaveCampaignLogDraftRevisionRemoteResult,
+		StartSessionCorrectionDraftRemoteResult
+	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+
+	type ReadSessionCorrectionDraftReadiness = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<ReadSessionCorrectionDraftReadinessRemoteResult>;
+	type StartSessionCorrectionDraft = (input: {
+		campaignId: string;
+		sessionId: string;
+		sourcePublishedRecordId: string;
+	}) => Promise<StartSessionCorrectionDraftRemoteResult>;
+	type ReadCampaignLogDraftRevision = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<ReadLatestCampaignLogDraftRevisionRemoteResult>;
+	type SaveCampaignLogDraftRevision = (input: {
+		campaignId: string;
+		sessionId: string;
+		baseRevisionId: string;
+		campaignLog: RemoteDraftCampaignLog;
+	}) => Promise<SaveCampaignLogDraftRevisionRemoteResult>;
+	type CorrectionLoadState = 'idle' | 'loading' | 'ready';
+	type CorrectionStartState = 'idle' | 'submitting';
+	interface CorrectionFeedback {
+		tone: 'success' | 'error';
+		title: string;
+		message: string;
+		latestOfficialRecord?: RemoteOfficialPublishedSessionRecordSummary;
+	}
+
+	interface Props {
+		campaignId: string;
+		sessionId: string;
+		readSessionCorrectionDraftReadiness: ReadSessionCorrectionDraftReadiness;
+		startSessionCorrectionDraft: StartSessionCorrectionDraft;
+		readCampaignLogDraftRevision: ReadCampaignLogDraftRevision;
+		saveCampaignLogDraftRevision: SaveCampaignLogDraftRevision;
+		refreshKey?: string;
+		onCorrectionDraftStateChange?: (
+			draft: RemoteSessionCorrectionDraft | null
+		) => void | Promise<void>;
+		onCorrectionDraftSaved?: () => void | Promise<void>;
+		headingLevel?: 2 | 3 | 4;
+	}
+
+	let {
+		campaignId,
+		sessionId,
+		readSessionCorrectionDraftReadiness,
+		startSessionCorrectionDraft,
+		readCampaignLogDraftRevision,
+		saveCampaignLogDraftRevision,
+		refreshKey = '',
+		onCorrectionDraftStateChange = undefined,
+		onCorrectionDraftSaved = undefined,
+		headingLevel = 2
+	}: Props = $props();
+
+	let currentLoadKey = $state('');
+	let loadState: CorrectionLoadState = $state('idle');
+	let readinessResult = $state<ReadSessionCorrectionDraftReadinessRemoteResult | null>(null);
+	let activeCorrectionDraft = $state<RemoteSessionCorrectionDraft | null>(null);
+	let confirmationOpen = $state(false);
+	let startState: CorrectionStartState = $state('idle');
+	let feedback = $state<CorrectionFeedback | null>(null);
+
+	const loadKey = $derived(`${campaignId}:${sessionId}:${refreshKey}`);
+	const latestOfficialRecord = $derived(
+		readinessResult !== null && readinessResult.ok
+			? readinessResult.readiness.latestOfficialRecord
+			: null
+	);
+	const sourceConflictLatestOfficialRecord = $derived(feedback?.latestOfficialRecord ?? null);
+	const hasSourceConflict = $derived(sourceConflictLatestOfficialRecord !== null);
+
+	$effect(() => {
+		if (currentLoadKey === loadKey) {
+			return;
+		}
+
+		currentLoadKey = loadKey;
+		void loadCorrectionReadiness(loadKey);
+	});
+
+	async function loadCorrectionReadiness(expectedLoadKey = loadKey) {
+		loadState = 'loading';
+		confirmationOpen = false;
+		startState = 'idle';
+		feedback = feedback?.tone === 'success' ? feedback : null;
+
+		const result = await readSessionCorrectionDraftReadiness({ campaignId, sessionId });
+		if (currentLoadKey !== expectedLoadKey) {
+			return;
+		}
+
+		readinessResult = result;
+		loadState = 'ready';
+		const draft = result.ok ? (result.readiness.correctionDraft ?? null) : null;
+		activeCorrectionDraft = draft;
+		await onCorrectionDraftStateChange?.(draft);
+	}
+
+	async function confirmStartCorrectionDraft() {
+		if (latestOfficialRecord === null || startState === 'submitting') {
+			return;
+		}
+
+		startState = 'submitting';
+		feedback = null;
+		const result = await startSessionCorrectionDraft({
+			campaignId,
+			sessionId,
+			sourcePublishedRecordId: latestOfficialRecord.recordId
+		});
+		startState = 'idle';
+
+		if (result.ok) {
+			confirmationOpen = false;
+			activeCorrectionDraft = result.correctionDraft;
+			feedback = {
+				tone: 'success',
+				title: `Correction draft ${result.status === 'started' ? 'started' : 'active'}.`,
+				message: `Correction draft ${result.status === 'started' ? 'started' : 'resumed'} from official v${result.correctionDraft.sourceOfficialRecord.versionNumber}.`
+			};
+			await onCorrectionDraftStateChange?.(result.correctionDraft);
+			return;
+		}
+
+		if (result.code === 'SOURCE_PUBLISHED_RECORD_CHANGED') {
+			confirmationOpen = false;
+			activeCorrectionDraft = null;
+			feedback = {
+				tone: 'error',
+				title: 'Latest official version changed.',
+				message: `Refresh before starting from official v${result.latestOfficialRecord.versionNumber}.`,
+				latestOfficialRecord: result.latestOfficialRecord
+			};
+			await onCorrectionDraftStateChange?.(null);
+			return;
+		}
+
+		feedback = {
+			tone: 'error',
+			title: 'Correction unavailable',
+			message: correctionStartFailureMessage(result)
+		};
+	}
+
+	function correctionUnavailableMessage(
+		result: Exclude<ReadSessionCorrectionDraftReadinessRemoteResult, { ok: true }>
+	): string {
+		switch (result.code) {
+			case 'ACCESS_DENIED':
+				return 'Correction drafts are only available to campaign members.';
+			case 'INVALID_INPUT':
+				return 'Correction context could not be loaded for this session.';
+			case 'SESSION_NOT_FOUND':
+				return 'This session is no longer available.';
+			case 'NO_PUBLISHED_SESSION_RECORD':
+				return 'An official session record is required before a correction draft can be started.';
+			case 'SOURCE_SNAPSHOT_UNAVAILABLE':
+				return 'The latest official record is missing the stable campaign-log snapshot or transcript context needed for correction.';
+		}
+	}
+
+	function correctionStartFailureMessage(
+		result: Exclude<StartSessionCorrectionDraftRemoteResult, { ok: true }>
+	): string {
+		switch (result.code) {
+			case 'ACCESS_DENIED':
+				return 'Correction drafts are only available to campaign members.';
+			case 'INVALID_INPUT':
+				return 'Correction could not confirm the latest official source.';
+			case 'SESSION_NOT_FOUND':
+				return 'This session is no longer available.';
+			case 'NO_PUBLISHED_SESSION_RECORD':
+				return 'An official session record is required before a correction draft can be started.';
+			case 'SOURCE_SNAPSHOT_UNAVAILABLE':
+				return 'The latest official record is missing the stable campaign-log snapshot or transcript context needed for correction.';
+			case 'SOURCE_PUBLISHED_RECORD_CHANGED':
+				return 'Refresh before starting from the latest official version.';
+		}
+	}
+
+	function revisionHistory(
+		draft: RemoteSessionCorrectionDraft
+	): RemoteCampaignLogDraftRevisionMetadata[] {
+		return [
+			{
+				campaignId: draft.draftRevision.campaignId,
+				sessionId: draft.draftRevision.sessionId,
+				revisionId: draft.draftRevision.revisionId,
+				origin: draft.draftRevision.origin,
+				createdAt: draft.draftRevision.createdAt,
+				...(draft.draftRevision.createdBy === undefined
+					? {}
+					: { createdBy: draft.draftRevision.createdBy })
+			}
+		];
+	}
+</script>
+
+{#if activeCorrectionDraft !== null}
+	<div class="space-y-4">
+		<Alert role={feedback?.tone === 'success' ? 'status' : undefined}>
+			<FileClock class="size-4" aria-hidden="true" />
+			<AlertTitle role="heading" aria-level={headingLevel}>
+				{activeCorrectionDraft.status === 'active'
+					? 'Active correction draft'
+					: 'Correction draft started'}
+			</AlertTitle>
+			<AlertDescription class="space-y-2">
+				<p>
+					Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}. Published
+					versions remain unchanged.
+				</p>
+				<p class="break-words">
+					Transcript snapshot/reference:
+					{activeCorrectionDraft.supportingTranscriptSnapshotReferenceId}
+				</p>
+				{#if feedback?.tone === 'success'}
+					<p>{feedback.message}</p>
+				{/if}
+			</AlertDescription>
+		</Alert>
+
+		<SessionDraftCampaignLog
+			{campaignId}
+			{sessionId}
+			campaignLog={activeCorrectionDraft.draftRevision.campaignLog}
+			processingStatus={null}
+			hasDraftTranscript={true}
+			{readCampaignLogDraftRevision}
+			{saveCampaignLogDraftRevision}
+			onCampaignLogDraftRevisionSaved={onCorrectionDraftSaved}
+			{headingLevel}
+			headingId="correction-draft-heading"
+			headingTitle="Correction draft"
+			initialDraftRevision={activeCorrectionDraft.draftRevision}
+			initialRevisionHistory={revisionHistory(activeCorrectionDraft)}
+			readyDescription="Edit the copied campaign-log sections and save correction draft work for the table."
+			readyDetail={`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}. The correction draft is not official until published later.`}
+			editingRevisionLabel="Editing correction draft revision"
+			editingRevisionDescription="Saving keeps this correction as draft work; it is not official."
+			extraBadges={[
+				`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}`
+			]}
+		/>
+	</div>
+{:else}
+	<Card aria-labelledby="session-correction-draft-heading" class="border-sky-200/70">
+		<CardHeader class="flex flex-row items-start gap-3">
+			<span
+				class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-700"
+			>
+				<FileClock class="size-4" aria-hidden="true" />
+			</span>
+			<div class="min-w-0 space-y-2">
+				<CardTitle id="session-correction-draft-heading" role="heading" aria-level={headingLevel}>
+					{#if readinessResult !== null && !readinessResult.ok}
+						Correction unavailable
+					{:else}
+						Start correction draft
+					{/if}
+				</CardTitle>
+				<div class="flex flex-wrap gap-2">
+					{#if latestOfficialRecord !== null}
+						<Badge variant="outline" class="max-w-full whitespace-normal">
+							Based on official v{latestOfficialRecord.versionNumber}
+						</Badge>
+					{:else if loadState === 'loading'}
+						<Badge variant="outline">Loading correction context</Badge>
+					{:else}
+						<Badge variant="outline" class="border-amber-200 bg-amber-50 text-amber-900">
+							Unavailable
+						</Badge>
+					{/if}
+				</div>
+			</div>
+		</CardHeader>
+
+		<CardContent class="space-y-4">
+			{#if loadState === 'loading'}
+				<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
+					<LoaderCircle class="mt-1 size-4 shrink-0 animate-spin" aria-hidden="true" />
+					<span>Loading correction context...</span>
+				</p>
+			{:else if latestOfficialRecord !== null}
+				{#if hasSourceConflict}
+					<div class="space-y-2 text-sm leading-6">
+						<p>Correction context is stale.</p>
+						<p class="text-muted-foreground">
+							Refresh before starting from the current latest official version.
+						</p>
+					</div>
+				{:else}
+					<div class="space-y-2 text-sm leading-6">
+						<p>
+							Start an editable correction draft copied from official version
+							{latestOfficialRecord.versionNumber}.
+						</p>
+						<p class="text-muted-foreground">
+							Official v{latestOfficialRecord.versionNumber} remains unchanged.
+						</p>
+						<p class="text-muted-foreground">Older official versions remain unchanged.</p>
+						<p class="break-words text-muted-foreground">
+							Transcript snapshot/reference:
+							{latestOfficialRecord.supportingTranscriptSnapshotReferenceId}
+						</p>
+					</div>
+				{/if}
+
+				{#if feedback !== null}
+					<Alert
+						role={feedback.tone === 'success' ? 'status' : 'alert'}
+						class={[
+							feedback.tone === 'success' && 'border-emerald-200 bg-emerald-50 text-emerald-950',
+							feedback.tone === 'error' && 'border-amber-300 bg-amber-50 text-amber-950'
+						]}
+					>
+						{#if feedback.tone === 'success'}
+							<BadgeCheck class="size-4" aria-hidden="true" />
+						{:else}
+							<AlertTriangle class="size-4" aria-hidden="true" />
+						{/if}
+						<AlertTitle role="heading" aria-level={headingLevel + 1}>
+							{feedback.title}
+						</AlertTitle>
+						<AlertDescription class="space-y-2">
+							<p>{feedback.message}</p>
+							{#if feedback.latestOfficialRecord !== undefined}
+								<p>Latest official v{feedback.latestOfficialRecord.versionNumber}</p>
+							{/if}
+						</AlertDescription>
+					</Alert>
+				{/if}
+
+				{#if confirmationOpen && !hasSourceConflict}
+					<Alert class="border-sky-200 bg-sky-50 text-sky-950">
+						<FileClock class="size-4" aria-hidden="true" />
+						<AlertTitle role="heading" aria-level={headingLevel + 1}>
+							Start correction draft from official v{latestOfficialRecord.versionNumber}?
+						</AlertTitle>
+						<AlertDescription class="space-y-3">
+							<p>
+								This creates an editable correction draft from official version
+								{latestOfficialRecord.versionNumber}.
+							</p>
+							<ul class="list-disc space-y-1 pl-5">
+								<li>Official v{latestOfficialRecord.versionNumber} remains unchanged.</li>
+								<li>The correction draft is not official until published later.</li>
+								<li>Supporting transcript context remains available without mutation.</li>
+							</ul>
+							<div class="flex flex-col gap-2 sm:flex-row">
+								<Button
+									type="button"
+									disabled={startState === 'submitting'}
+									onclick={() => void confirmStartCorrectionDraft()}
+								>
+									{#if startState === 'submitting'}
+										<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+									{:else}
+										<BadgeCheck data-icon="inline-start" class="size-4" aria-hidden="true" />
+									{/if}
+									<span>Start correction draft from v{latestOfficialRecord.versionNumber}</span>
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={startState === 'submitting'}
+									onclick={() => (confirmationOpen = false)}
+								>
+									Cancel
+								</Button>
+							</div>
+						</AlertDescription>
+					</Alert>
+				{:else}
+					<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+						{#if !hasSourceConflict}
+							<Button
+								type="button"
+								disabled={startState === 'submitting'}
+								onclick={() => (confirmationOpen = true)}
+							>
+								<FileClock data-icon="inline-start" class="size-4" aria-hidden="true" />
+								<span>Start correction draft</span>
+							</Button>
+						{/if}
+						<Button
+							type="button"
+							variant="outline"
+							disabled={startState === 'submitting'}
+							onclick={() => void loadCorrectionReadiness()}
+						>
+							<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+							<span>Refresh correction context</span>
+						</Button>
+					</div>
+				{/if}
+			{:else if readinessResult !== null && !readinessResult.ok}
+				<Alert role="status" class="border-amber-300 bg-amber-50 text-amber-950">
+					<AlertTriangle class="size-4" aria-hidden="true" />
+					<AlertTitle role="heading" aria-level={headingLevel + 1}>
+						Correction cannot start
+					</AlertTitle>
+					<AlertDescription>{correctionUnavailableMessage(readinessResult)}</AlertDescription>
+				</Alert>
+			{/if}
+		</CardContent>
+	</Card>
+{/if}

@@ -52,6 +52,15 @@
 		saveCampaignLogDraftRevision?: SaveCampaignLogDraftRevision;
 		onCampaignLogDraftRevisionSaved?: () => void | Promise<void>;
 		headingLevel?: 2 | 3 | 4;
+		headingId?: string;
+		headingTitle?: string;
+		initialDraftRevision?: RemoteCampaignLogDraftRevision;
+		initialRevisionHistory?: RemoteCampaignLogDraftRevisionMetadata[];
+		readyDescription?: string;
+		readyDetail?: string;
+		editingRevisionLabel?: string;
+		editingRevisionDescription?: string;
+		extraBadges?: readonly string[];
 	}
 
 	type CampaignLogTone = 'ready' | 'pending' | 'failed' | 'empty';
@@ -87,7 +96,16 @@
 		readCampaignLogDraftRevision = undefined,
 		saveCampaignLogDraftRevision = undefined,
 		onCampaignLogDraftRevisionSaved = undefined,
-		headingLevel = 2
+		headingLevel = 2,
+		headingId = 'draft-campaign-log-heading',
+		headingTitle = 'Draft campaign log',
+		initialDraftRevision = undefined,
+		initialRevisionHistory = undefined,
+		readyDescription = undefined,
+		readyDetail = undefined,
+		editingRevisionLabel = 'Editing draft revision',
+		editingRevisionDescription = 'Saving creates a new draft revision for the table.',
+		extraBadges = []
 	}: Props = $props();
 
 	let loadedDraftRevision = $state<RemoteCampaignLogDraftRevision | null>(null);
@@ -115,7 +133,14 @@
 			saveCampaignLogDraftRevision !== undefined
 	);
 	const campaignLogState = $derived(
-		describeCampaignLog(currentCampaignLog, processingStatus, hasDraftTranscript, editorEnabled)
+		describeCampaignLog(
+			currentCampaignLog,
+			processingStatus,
+			hasDraftTranscript,
+			editorEnabled,
+			readyDescription,
+			readyDetail
+		)
 	);
 	const visibleSections = $derived(draftSections ?? currentCampaignLog?.sections);
 	const sectionDescriptors = $derived(
@@ -130,7 +155,7 @@
 	const hasUnsavedChanges = $derived(editorEnabled && hasLocalDraftChanges);
 	const hasStaleConflict = $derived(staleConflictLatestRevision !== null);
 	const revisionLoadKey = $derived(
-		`${campaignId ?? ''}:${sessionId ?? ''}:${visibleCampaignLog?.updatedAt ?? ''}:${visibleCampaignLog?.content ?? ''}:${visibleCampaignLog?.sections === undefined ? 'simple' : 'structured'}`
+		`${campaignId ?? ''}:${sessionId ?? ''}:${initialDraftRevision?.revisionId ?? 'remote'}:${visibleCampaignLog?.updatedAt ?? ''}:${visibleCampaignLog?.content ?? ''}:${visibleCampaignLog?.sections === undefined ? 'simple' : 'structured'}`
 	);
 	const editorKey = $derived(
 		`${loadedDraftRevision?.revisionId ?? ''}:${currentCampaignLog?.updatedAt ?? ''}:${currentCampaignLog?.content ?? ''}`
@@ -157,6 +182,14 @@
 		}
 
 		currentRevisionLoadKey = revisionLoadKey;
+		if (initialDraftRevision !== undefined) {
+			loadedDraftRevision = initialDraftRevision;
+			revisionHistory = initialRevisionHistory ?? [draftRevisionMetadata(initialDraftRevision)];
+			revisionLoadState = 'ready';
+			clearStaleConflict();
+			return;
+		}
+
 		void loadDraftRevision(revisionLoadKey);
 	});
 
@@ -227,17 +260,23 @@
 		currentCampaignLog: RemoteDraftCampaignLog | null,
 		status: RemoteCampaignSessionProcessingStatus | null,
 		transcriptAvailable: boolean,
-		canEdit: boolean
+		canEdit: boolean,
+		overrideDescription: string | undefined,
+		overrideDetail: string | undefined
 	): CampaignLogState {
 		if (currentCampaignLog !== null) {
 			return {
 				badge: 'Draft, not official',
-				description: canEdit
-					? 'Edit sections and save a new draft revision for the table.'
-					: 'Review generated sections before editing or publication.',
-				detail: transcriptAvailable
-					? 'Use the draft transcript below as supporting material.'
-					: 'Review against the transcript when it becomes available.',
+				description:
+					overrideDescription ??
+					(canEdit
+						? 'Edit sections and save a new draft revision for the table.'
+						: 'Review generated sections before editing or publication.'),
+				detail:
+					overrideDetail ??
+					(transcriptAvailable
+						? 'Use the draft transcript below as supporting material.'
+						: 'Review against the transcript when it becomes available.'),
 				tone: 'ready'
 			};
 		}
@@ -780,8 +819,28 @@
 		}));
 	}
 
+	function draftRevisionMetadata(
+		revision: RemoteCampaignLogDraftRevision
+	): RemoteCampaignLogDraftRevisionMetadata {
+		return {
+			campaignId: revision.campaignId,
+			sessionId: revision.sessionId,
+			revisionId: revision.revisionId,
+			origin: revision.origin,
+			createdAt: revision.createdAt,
+			...(revision.createdBy === undefined ? {} : { createdBy: revision.createdBy })
+		};
+	}
+
 	function revisionOriginText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		return revision.origin === 'generated' ? 'generated draft' : 'saved draft';
+		switch (revision.origin) {
+			case 'generated':
+				return 'generated draft';
+			case 'correction_started':
+				return 'correction draft';
+			case 'member_saved':
+				return 'saved draft';
+		}
 	}
 
 	function revisionActorText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
@@ -792,6 +851,10 @@
 		return `Latest saved draft: ${revision.revisionId} saved by ${revisionActorText(
 			revision
 		)} · ${formatUpdatedAt(revision.createdAt)}.`;
+	}
+
+	function editingRevisionText(revision: RemoteCampaignLogDraftRevision): string {
+		return `${editingRevisionLabel} ${revision.revisionId}.`;
 	}
 
 	function formatUpdatedAt(value: string): string {
@@ -900,7 +963,7 @@
 	}
 </script>
 
-<Card aria-labelledby="draft-campaign-log-heading" class="border-amber-200/70">
+<Card aria-labelledby={headingId} class="border-amber-200/70">
 	<CardHeader class="flex flex-row items-start gap-3">
 		<span
 			class={[
@@ -918,8 +981,8 @@
 		</span>
 
 		<div class="min-w-0 space-y-2">
-			<CardTitle id="draft-campaign-log-heading" role="heading" aria-level={headingLevel}>
-				Draft campaign log
+			<CardTitle id={headingId} role="heading" aria-level={headingLevel}>
+				{headingTitle}
 			</CardTitle>
 			<div class="flex flex-wrap gap-2">
 				<Badge
@@ -935,6 +998,9 @@
 						Generated draft material
 					</Badge>
 				{/if}
+				{#each extraBadges as badge (badge)}
+					<Badge variant="outline" class="max-w-full whitespace-normal">{badge}</Badge>
+				{/each}
 			</div>
 		</div>
 	</CardHeader>
@@ -963,11 +1029,9 @@
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 					<div class="min-w-0 space-y-1">
 						<p class="text-sm leading-6 font-medium text-foreground">
-							Editing draft revision {loadedDraftRevision.revisionId}.
+							{editingRevisionText(loadedDraftRevision)}
 						</p>
-						<p class="text-sm leading-6 text-muted-foreground">
-							Saving creates a new draft revision for the table.
-						</p>
+						<p class="text-sm leading-6 text-muted-foreground">{editingRevisionDescription}</p>
 						{#if hasUnsavedChanges}
 							<p class="text-sm leading-6 text-amber-800">
 								Unsaved changes are only visible to you until saved.

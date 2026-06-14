@@ -12,6 +12,7 @@
 		CardTitle
 	} from '$lib/components/ui/card';
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
+	import SessionCorrectionDraftPanel from '$lib/components/campaign-record/session-correction-draft-panel.svelte';
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
 	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
 	import SessionPublicationPanel from '$lib/components/campaign-record/session-publication-panel.svelte';
@@ -23,10 +24,13 @@
 		RemoteCampaignSessionMaterial,
 		RemoteCampaignSessionView,
 		RemotePublishedSessionRecordVersion,
+		RemoteSessionCorrectionDraft,
 		ReadLatestCampaignLogDraftRevisionRemoteResult,
+		ReadSessionCorrectionDraftReadinessRemoteResult,
 		ReadSessionPublicationReadinessRemoteResult,
 		SaveCampaignLogDraftRevisionRemoteResult,
-		SearchDraftTranscriptRemoteResult
+		SearchDraftTranscriptRemoteResult,
+		StartSessionCorrectionDraftRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 	import { retryFailedProcessingStep } from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.remote';
 	import type {
@@ -38,9 +42,11 @@
 		mapDraftTranscriptSpeakerLabels,
 		publishSessionRecord as publishSessionRecordRemote,
 		readLatestCampaignLogDraftRevision as readLatestCampaignLogDraftRevisionRemote,
+		readSessionCorrectionDraftReadiness as readSessionCorrectionDraftReadinessRemote,
 		readSessionPublicationReadiness as readSessionPublicationReadinessRemote,
 		saveCampaignLogDraftRevision as saveCampaignLogDraftRevisionRemote,
-		searchDraftTranscript
+		searchDraftTranscript,
+		startSessionCorrectionDraft as startSessionCorrectionDraftRemote
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
 
 	type ProcessingFailedStep = NonNullable<
@@ -100,6 +106,15 @@
 		sessionId: string;
 		sourceDraftRevisionId: string;
 	}) => Promise<PublishSessionRecordRemoteResult>;
+	type ReadSessionCorrectionDraftReadiness = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<ReadSessionCorrectionDraftReadinessRemoteResult>;
+	type StartSessionCorrectionDraft = (input: {
+		campaignId: string;
+		sessionId: string;
+		sourcePublishedRecordId: string;
+	}) => Promise<StartSessionCorrectionDraftRemoteResult>;
 
 	interface Props {
 		session: RemoteCampaignSessionView;
@@ -111,6 +126,8 @@
 		saveCampaignLogDraftRevision?: SaveCampaignLogDraftRevision;
 		readSessionPublicationReadiness?: ReadSessionPublicationReadiness;
 		publishSessionRecord?: PublishSessionRecord;
+		readSessionCorrectionDraftReadiness?: ReadSessionCorrectionDraftReadiness;
+		startSessionCorrectionDraft?: StartSessionCorrectionDraft;
 		onSessionRefresh?: () => void | Promise<void>;
 	}
 
@@ -124,6 +141,8 @@
 		saveCampaignLogDraftRevision = saveCampaignLogDraftRevisionRemote,
 		readSessionPublicationReadiness = readSessionPublicationReadinessRemote,
 		publishSessionRecord = publishSessionRecordRemote,
+		readSessionCorrectionDraftReadiness = readSessionCorrectionDraftReadinessRemote,
+		startSessionCorrectionDraft = startSessionCorrectionDraftRemote,
 		onSessionRefresh = undefined
 	}: Props = $props();
 
@@ -133,7 +152,9 @@
 	let retryUnavailableStep: ProcessingFailedStep | null = $state(null);
 	let currentSessionKey = $state('');
 	let publicationRefreshVersion = $state(0);
+	let correctionRefreshVersion = $state(0);
 	let publishedRecordOverride: RemoteCampaignSessionMaterial | null = $state(null);
+	let activeCorrectionDraft: RemoteSessionCorrectionDraft | null = $state(null);
 
 	const materials = $derived({
 		rawAudio: session.materials.find((material) => material.materialType === 'raw_audio'),
@@ -163,7 +184,9 @@
 		retryFeedback = null;
 		retryUnavailableStep = null;
 		publicationRefreshVersion = 0;
+		correctionRefreshVersion = 0;
 		publishedRecordOverride = null;
+		activeCorrectionDraft = null;
 	});
 
 	$effect(() => {
@@ -234,13 +257,22 @@
 		await onSessionRefresh?.();
 	}
 
+	async function handleCorrectionDraftSaved() {
+		await onSessionRefresh?.();
+	}
+
 	async function handleSessionPublished(record: RemotePublishedSessionRecordVersion) {
 		publishedRecordOverride = {
 			materialType: 'published_session_record',
 			publishedRecord: record
 		};
 		publicationRefreshVersion += 1;
+		correctionRefreshVersion += 1;
 		await onSessionRefresh?.();
+	}
+
+	function handleCorrectionDraftStateChange(draft: RemoteSessionCorrectionDraft | null) {
+		activeCorrectionDraft = draft;
 	}
 
 	function retryStartedMessage(failedStep: ProcessingFailedStep): string {
@@ -340,26 +372,49 @@
 
 	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)]">
 		<div class="space-y-4">
-			<SessionDraftCampaignLog
+			{#if activeCorrectionDraft === null}
+				<SessionDraftCampaignLog
+					campaignId={session.campaignId}
+					sessionId={session.sessionId}
+					campaignLog={materials.campaignLog?.materialType === 'draft_campaign_log'
+						? materials.campaignLog.campaignLog
+						: null}
+					processingStatus={session.processingStatus}
+					hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
+					{readCampaignLogDraftRevision}
+					{saveCampaignLogDraftRevision}
+					onCampaignLogDraftRevisionSaved={handleCampaignLogDraftRevisionSaved}
+				/>
+
+				<SessionPublicationPanel
+					campaignId={session.campaignId}
+					sessionId={session.sessionId}
+					{readSessionPublicationReadiness}
+					{publishSessionRecord}
+					refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
+					onPublished={handleSessionPublished}
+				/>
+			{/if}
+
+			{#if materials.publishedRecord?.materialType === 'published_session_record'}
+				{@render MaterialSection({
+					title: 'Official session record',
+					tone: 'official',
+					icon: BadgeCheck,
+					material: materials.publishedRecord
+				})}
+			{/if}
+
+			<SessionCorrectionDraftPanel
 				campaignId={session.campaignId}
 				sessionId={session.sessionId}
-				campaignLog={materials.campaignLog?.materialType === 'draft_campaign_log'
-					? materials.campaignLog.campaignLog
-					: null}
-				processingStatus={session.processingStatus}
-				hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
+				{readSessionCorrectionDraftReadiness}
+				{startSessionCorrectionDraft}
 				{readCampaignLogDraftRevision}
 				{saveCampaignLogDraftRevision}
-				onCampaignLogDraftRevisionSaved={handleCampaignLogDraftRevisionSaved}
-			/>
-
-			<SessionPublicationPanel
-				campaignId={session.campaignId}
-				sessionId={session.sessionId}
-				{readSessionPublicationReadiness}
-				{publishSessionRecord}
-				refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
-				onPublished={handleSessionPublished}
+				refreshKey={`${sessionKey}:${publicationRefreshVersion}:${correctionRefreshVersion}`}
+				onCorrectionDraftStateChange={handleCorrectionDraftStateChange}
+				onCorrectionDraftSaved={handleCorrectionDraftSaved}
 			/>
 
 			<SessionDraftTranscript
@@ -373,15 +428,6 @@
 				{correctTranscript}
 				{mapSpeakerLabels}
 			/>
-
-			{#if materials.publishedRecord?.materialType === 'published_session_record'}
-				{@render MaterialSection({
-					title: 'Official session record',
-					tone: 'official',
-					icon: BadgeCheck,
-					material: materials.publishedRecord
-				})}
-			{/if}
 		</div>
 
 		<div class="space-y-4">
@@ -410,7 +456,7 @@
 	icon: typeof BadgeCheck;
 	material: RemoteCampaignSessionMaterial;
 })}
-	<Card aria-labelledby={`material-${tone}`}>
+	<Card aria-labelledby={`material-${tone}`} role="region">
 		<CardHeader class="flex flex-row items-start gap-2">
 			<span
 				class={[

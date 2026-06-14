@@ -982,6 +982,123 @@ test.describe('US-015 member-facing publication UI', () => {
 	});
 });
 
+test.describe('US-016 member-facing correction draft UI', () => {
+	test('a newer official version requires refresh before starting a correction draft', async ({
+		browser,
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		const correctionPanel = page.locator('[aria-labelledby="session-correction-draft-heading"]');
+		await expect(
+			correctionPanel.getByRole('heading', { name: 'Start correction draft' })
+		).toBeVisible();
+		await correctionPanel.getByRole('button', { name: 'Start correction draft' }).click();
+		await expect(
+			correctionPanel.getByRole('heading', { name: /Start correction draft from official v\d+\?/ })
+		).toBeVisible();
+
+		const otherContext = await browser.newContext();
+		try {
+			await authenticateAs(otherContext, 'person-guardrail');
+			const publisherPage = await otherContext.newPage();
+			await publisherPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			const publisherCampaignLogSection = publisherPage.locator(
+				'[aria-labelledby="draft-campaign-log-heading"]'
+			);
+			await publisherCampaignLogSection
+				.getByRole('textbox', { name: 'Recap' })
+				.fill('Conflict official update before correction.');
+			await publisherCampaignLogSection
+				.getByRole('button', { name: 'Save draft revision' })
+				.click();
+			await expect(publisherCampaignLogSection.getByText('Draft revision saved.')).toBeVisible();
+			const publicationPanel = publisherPage.locator(
+				'[aria-labelledby="session-publication-heading"]'
+			);
+			await publicationPanel.getByRole('button', { name: 'Publish latest saved draft' }).click();
+			await publicationPanel.getByRole('button', { name: /Publish version \d+/ }).click();
+			await expect(
+				publicationPanel.getByRole('heading', { name: /Official version \d+ published\./ })
+			).toBeVisible();
+		} finally {
+			await otherContext.close();
+		}
+
+		await correctionPanel.getByRole('button', { name: /Start correction draft from v\d+/ }).click();
+		await expect(correctionPanel.getByText('Latest official version changed.')).toBeVisible();
+		await expect(
+			correctionPanel.getByText(/Refresh before starting from official v\d+\./)
+		).toBeVisible();
+		await expect(
+			correctionPanel.getByRole('button', { name: 'Start correction draft' })
+		).not.toBeVisible();
+		await expect(
+			correctionPanel.getByRole('button', { name: /Start correction draft from v\d+/ })
+		).not.toBeVisible();
+		await expect(
+			correctionPanel.getByRole('button', { name: 'Refresh correction context' })
+		).toBeVisible();
+		await expect(
+			page.getByRole('heading', { name: 'Correction draft', exact: true })
+		).not.toBeVisible();
+	});
+
+	test('an invited member starts and edits a correction draft while official records stay stable', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.setViewportSize({ width: 390, height: 844 });
+
+		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
+		await expect(officialRecordSection).toBeVisible();
+		const officialRecordBefore = await officialRecordSection.innerText();
+		const correctionPanel = page.locator('[aria-labelledby="session-correction-draft-heading"]');
+		await expect(correctionPanel.getByText(/Based on official v\d+/)).toBeVisible();
+		await expect(
+			correctionPanel.getByText('Older official versions remain unchanged.')
+		).toBeVisible();
+
+		await correctionPanel.getByRole('button', { name: 'Start correction draft' }).click();
+		await expect(
+			correctionPanel.getByRole('heading', { name: /Start correction draft from official v\d+\?/ })
+		).toBeVisible();
+		await correctionPanel.getByRole('button', { name: /Start correction draft from v\d+/ }).click();
+
+		const correctionDraft = page.locator('[aria-labelledby="correction-draft-heading"]');
+		await expect(
+			page.getByRole('heading', { name: 'Correction draft started', exact: true })
+		).toBeVisible();
+		await expect(
+			correctionDraft.getByRole('heading', { name: 'Correction draft', exact: true })
+		).toBeVisible();
+		await expect(
+			correctionDraft.locator('[data-slot="badge"]').filter({ hasText: /Based on official v\d+/ })
+		).toBeVisible();
+		await expect(correctionDraft.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+			/Conflict official update before correction|Latest official account/
+		);
+
+		await correctionDraft
+			.getByRole('textbox', { name: 'Recap' })
+			.fill('Saved browser correction draft.');
+		await correctionDraft.getByRole('button', { name: 'Save draft revision' }).click();
+		await expect(correctionDraft.getByText('Draft revision saved.')).toBeVisible();
+		expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
+		await expect(page.getByText('Publish corrected version')).not.toBeVisible();
+		await expect(page.getByText('Compare')).not.toBeVisible();
+		await expect(page.getByText('Restore')).not.toBeVisible();
+		const hasNoHorizontalOverflow = await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+		);
+		expect(hasNoHorizontalOverflow).toBe(true);
+	});
+});
+
 async function completeFakeUpload(page: Page, fileName: string) {
 	await page.getByLabel('Session audio file').setInputFiles({
 		name: fileName,
