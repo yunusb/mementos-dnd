@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { getAuthenticatedCallerFromEvent } from '$lib/server/auth/fake-local';
 import { createFakeUs001CampaignRecordServiceApi } from '$lib/server/modules/campaign-record/wiring';
+import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
+import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/core/service';
+import { FakeCampaignSessionMaterialRepository } from '$lib/server/modules/campaign-record/infra/fake-session-material-repository';
+import { MembershipAndAccessCampaignRecordAccessPort } from '$lib/server/modules/campaign-record/infra/membership-access-port';
 import type {
 	SessionProcessingStatusLookup,
 	SessionProcessingStatusReader,
@@ -9,6 +13,7 @@ import type {
 } from '$lib/modules/campaign-record/core/spi';
 import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
 import type {
+	DeleteUnpublishedSessionDraftCommand,
 	CorrectDraftTranscriptTextCommand,
 	MapDraftTranscriptSpeakerLabelsCommand,
 	PublishCorrectedSessionRecordCommand,
@@ -17,12 +22,14 @@ import type {
 	StartSessionCorrectionDraftCommand
 } from '$lib/modules/campaign-record/core/commands';
 import type {
+	ReadUnpublishedSessionDeletionReadinessQuery,
 	ReadSessionCorrectedPublicationReadinessQuery,
 	ReadSessionCorrectionDraftReadinessQuery,
 	ReadSessionRecordVersionHistoryQuery,
 	ReadSessionPublicationReadinessQuery
 } from '$lib/modules/campaign-record/core/queries';
 import type {
+	DeleteUnpublishedSessionDraftResult,
 	CorrectDraftTranscriptTextResult,
 	MapDraftTranscriptSpeakerLabelsResult,
 	PublishCorrectedSessionRecordResult,
@@ -31,10 +38,16 @@ import type {
 	ReadSessionCorrectionDraftReadinessResult,
 	ReadSessionRecordVersionHistoryResult,
 	ReadSessionPublicationReadinessResult,
+	ReadUnpublishedSessionDeletionReadinessResult,
 	SaveCampaignLogDraftRevisionResult,
 	SearchDraftTranscriptResult,
 	StartSessionCorrectionDraftResult
 } from '$lib/modules/campaign-record/core/results';
+import {
+	draftCampaignLogMaterial,
+	draftTranscriptMaterial,
+	type CampaignSessionMaterials
+} from '$lib/modules/campaign-record/core/domain/entities';
 import {
 	authenticatedPersonId,
 	campaignId,
@@ -59,6 +72,8 @@ import {
 	startSessionCorrectionDraft,
 	publishCorrectedSessionRecord,
 	publishSessionRecord,
+	readUnpublishedSessionDeletionReadiness,
+	deleteUnpublishedSessionDraft,
 	searchDraftTranscript,
 	correctDraftTranscriptText,
 	mapDraftTranscriptSpeakerLabels,
@@ -78,6 +93,8 @@ describe('Campaign Record remote driver adapter', () => {
 		expect(remoteTypeOf(readSessionCorrectedPublicationReadiness)).toBe('query');
 		expect(remoteTypeOf(publishSessionRecord)).toBe('command');
 		expect(remoteTypeOf(publishCorrectedSessionRecord)).toBe('command');
+		expect(remoteTypeOf(readUnpublishedSessionDeletionReadiness)).toBe('query');
+		expect(remoteTypeOf(deleteUnpublishedSessionDraft)).toBe('command');
 		expect(remoteTypeOf(readSessionRecordVersionHistory)).toBe('query');
 		expect(remoteTypeOf(correctDraftTranscriptText)).toBe('command');
 		expect(remoteTypeOf(mapDraftTranscriptSpeakerLabels)).toBe('command');
@@ -101,6 +118,24 @@ describe('Campaign Record remote driver adapter', () => {
 
 		await expect(
 			handlers.openCampaignSession({ campaignId: 'campaign-m001', sessionId: '' })
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'INVALID_INPUT'
+		});
+		await expect(
+			handlers.readUnpublishedSessionDeletionReadiness({
+				campaignId: 'campaign-m001',
+				sessionId: ''
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'INVALID_INPUT'
+		});
+		await expect(
+			handlers.deleteUnpublishedSessionDraft({
+				campaignId: 'campaign-m001',
+				sessionId: ''
+			})
 		).resolves.toStrictEqual({
 			ok: false,
 			code: 'INVALID_INPUT'
@@ -797,6 +832,231 @@ describe('Campaign Record remote driver adapter', () => {
 		});
 		expectPublicationResponseRedacted(readiness);
 		expectPublicationResponseRedacted(publication);
+	});
+
+	it('maps member unpublished deletion readiness and delete success through fake local wiring', async () => {
+		expect.hasAssertions();
+
+		const campaignRecord = createUnpublishedDeletionCampaignRecordServiceApi();
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord,
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const readiness = await handlers.readUnpublishedSessionDeletionReadiness({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-unpublished'
+		});
+		const deletion = await handlers.deleteUnpublishedSessionDraft({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-unpublished'
+		});
+		const reopen = await handlers.openCampaignSession({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-unpublished'
+		});
+		const list = await handlers.listVisibleCampaignSessions({
+			campaignId: 'campaign-m001'
+		});
+		const repeatedDeletion = await handlers.deleteUnpublishedSessionDraft({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-unpublished'
+		});
+
+		expect(readiness).toStrictEqual({
+			ok: true,
+			readiness: {
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished',
+				title: 'Unpublished cleanup target',
+				productAccessibleMaterials: ['raw_audio', 'draft_transcript', 'draft_campaign_log']
+			}
+		});
+		expect(deletion).toStrictEqual({
+			ok: true,
+			deletion: {
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished',
+				deletedAt: '2026-06-14T20:00:00.000Z',
+				deletedBy: 'person-member'
+			}
+		});
+		expect(reopen).toStrictEqual({
+			ok: false,
+			code: 'SESSION_NOT_FOUND'
+		});
+		expect(list).toStrictEqual({
+			ok: true,
+			sessions: []
+		});
+		expect(repeatedDeletion).toStrictEqual({
+			ok: false,
+			code: 'SESSION_ALREADY_DELETED'
+		});
+		expectUnpublishedDeletionResponseRedacted(readiness);
+		expectUnpublishedDeletionResponseRedacted(deletion);
+		expectUnpublishedDeletionResponseRedacted(reopen);
+		expectUnpublishedDeletionResponseRedacted(list);
+		expectUnpublishedDeletionResponseRedacted(repeatedDeletion);
+	});
+
+	it('maps published, active-processing, missing, and unavailable deletion outcomes to UI-safe codes', async () => {
+		expect.hasAssertions();
+
+		const publishedHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+		const activeHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createUnpublishedDeletionCampaignRecordServiceApi({
+				processingStatuses: new FakeSessionProcessingStatusReader([
+					{
+						campaignId: campaignId('campaign-m001'),
+						sessionId: campaignSessionId('session-unpublished'),
+						status: 'transcribing',
+						updatedAt: '2026-06-14T19:50:00.000Z'
+					}
+				])
+			}),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+		const unavailableHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createUnpublishedDeletionOnlyCampaignRecordServiceApi({
+				readinessResult: {
+					ok: false,
+					reason: 'unpublished_session_deletion_unavailable'
+				},
+				deleteResult: {
+					ok: false,
+					reason: 'unpublished_session_deletion_unavailable'
+				}
+			}),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		await expect(
+			publishedHandlers.readUnpublishedSessionDeletionReadiness({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'PUBLISHED_RECORD_DELETION_DEFERRED'
+		});
+		await expect(
+			publishedHandlers.deleteUnpublishedSessionDraft({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'PUBLISHED_RECORD_DELETION_DEFERRED'
+		});
+		await expect(
+			activeHandlers.readUnpublishedSessionDeletionReadiness({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'ACTIVE_PROCESSING_DELETION_UNAVAILABLE'
+		});
+		await expect(
+			activeHandlers.deleteUnpublishedSessionDraft({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'ACTIVE_PROCESSING_DELETION_UNAVAILABLE'
+		});
+		await expect(
+			activeHandlers.deleteUnpublishedSessionDraft({
+				campaignId: 'campaign-m001',
+				sessionId: 'missing-session'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'SESSION_NOT_FOUND'
+		});
+		await expect(
+			unavailableHandlers.readUnpublishedSessionDeletionReadiness({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'UNPUBLISHED_SESSION_DELETION_UNAVAILABLE'
+		});
+		await expect(
+			unavailableHandlers.deleteUnpublishedSessionDraft({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'UNPUBLISHED_SESSION_DELETION_UNAVAILABLE'
+		});
+	});
+
+	it('maps non-member and unauthenticated unpublished deletion denial without private material detail', async () => {
+		expect.hasAssertions();
+
+		const nonMemberHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createUnpublishedDeletionCampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-non-member' })
+		});
+		const unauthenticatedHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createUnpublishedDeletionCampaignRecordServiceApi(),
+			getCaller: async () => null
+		});
+
+		const nonMemberReadiness = await nonMemberHandlers.readUnpublishedSessionDeletionReadiness({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-unpublished'
+		});
+		const nonMemberDeletion = await nonMemberHandlers.deleteUnpublishedSessionDraft({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-unpublished'
+		});
+		const unauthenticatedReadiness =
+			await unauthenticatedHandlers.readUnpublishedSessionDeletionReadiness({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished'
+			});
+		const unauthenticatedDeletion = await unauthenticatedHandlers.deleteUnpublishedSessionDraft({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-unpublished'
+		});
+
+		expect(nonMemberReadiness).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(nonMemberDeletion).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(unauthenticatedReadiness).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(unauthenticatedDeletion).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+		expectUnpublishedDeletionResponseRedacted(nonMemberReadiness);
+		expectUnpublishedDeletionResponseRedacted(nonMemberDeletion);
+		expectUnpublishedDeletionResponseRedacted(unauthenticatedReadiness);
+		expectUnpublishedDeletionResponseRedacted(unauthenticatedDeletion);
 	});
 
 	it('maps member correction draft readiness, start, and active state through fake local wiring', async () => {
@@ -2088,6 +2348,23 @@ function expectCorrectedPublicationResponseRedacted(value: unknown) {
 	}
 }
 
+function expectUnpublishedDeletionResponseRedacted(value: unknown) {
+	const serialized = JSON.stringify(value);
+
+	for (const forbidden of [
+		'raw-audio-unpublished-001',
+		'storageKey',
+		'private/raw-audio',
+		'provider',
+		'prompt',
+		'upload-token',
+		'Unpublished private transcript content.',
+		'Unpublished private campaign log content.'
+	]) {
+		expect(serialized).not.toContain(forbidden);
+	}
+}
+
 function campaignLogPayload(recap: string) {
 	return {
 		schemaVersion: 'campaign_log.v1',
@@ -2183,6 +2460,89 @@ class FakeSessionProcessingStatusReader implements SessionProcessingStatusReader
 			) ?? null
 		);
 	}
+}
+
+function createUnpublishedDeletionCampaignRecordServiceApi(
+	input: {
+		processingStatuses?: SessionProcessingStatusReader;
+	} = {}
+): CampaignRecordServiceApi {
+	const materials = new FakeCampaignSessionMaterialRepository([unpublishedSessionMaterials()], [], {
+		processingStatuses: input.processingStatuses
+	});
+
+	return createCampaignRecordServiceApi({
+		access: new MembershipAndAccessCampaignRecordAccessPort(
+			createFakeUs001MembershipAndAccessServiceApi()
+		),
+		sessionMaterials: materials,
+		publishedRecords: materials,
+		draftTranscriptSearch: materials,
+		draftCampaignLogRevisions: materials,
+		sessionUnpublishedDraftDeletions: materials,
+		clock: {
+			now: () => '2026-06-14T20:00:00.000Z'
+		}
+	});
+}
+
+function unpublishedSessionMaterials(): CampaignSessionMaterials {
+	const ids = {
+		campaignId: campaignId('campaign-m001'),
+		sessionId: campaignSessionId('session-unpublished')
+	};
+
+	return {
+		...ids,
+		title: 'Unpublished cleanup target',
+		materials: [
+			{
+				materialType: 'raw_audio',
+				rawAudio: {
+					referenceId: 'raw-audio-unpublished-001',
+					fileName: 'session-unpublished.webm',
+					contentType: 'audio/webm',
+					durationSeconds: 3600,
+					sizeBytes: 42_000_000,
+					storageKey: 'private/raw-audio/campaign-m001/session-unpublished.webm'
+				}
+			},
+			draftTranscriptMaterial({
+				language: 'fr',
+				updatedAt: '2026-06-14T19:10:00.000Z',
+				sourceRawAudioReferenceId: 'raw-audio-unpublished-001',
+				segments: [
+					{
+						startOffsetSeconds: 0,
+						endOffsetSeconds: 6,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+						text: 'Unpublished private transcript content.'
+					}
+				]
+			}),
+			draftCampaignLogMaterial({
+				schemaVersion: 'campaign_log.v1',
+				title: 'Unpublished cleanup target',
+				language: 'fr',
+				updatedAt: '2026-06-14T19:20:00.000Z',
+				sourceTranscriptReferenceId: 'draft-transcript-unpublished-001',
+				sections: {
+					recap: {
+						description: 'Unpublished private campaign log content.'
+					},
+					keyEvents: [],
+					npcsEncountered: [],
+					locationsVisited: [],
+					questUpdates: [],
+					lootRewards: [],
+					characterMoments: [],
+					unresolvedQuestions: [],
+					nextSessionHooks: []
+				},
+				uncertainties: []
+			})
+		]
+	};
 }
 
 function unimplementedCorrectedPublicationMethods(
@@ -2626,6 +2986,110 @@ function createPublicationOnlyCampaignRecordServiceApi(input: {
 		},
 		storeDraftCampaignLog: async () => {
 			throw new Error('Not implemented for publication remote tests');
+		}
+	};
+}
+
+function createUnpublishedDeletionOnlyCampaignRecordServiceApi(input: {
+	readinessResult?: ReadUnpublishedSessionDeletionReadinessResult;
+	deleteResult?: DeleteUnpublishedSessionDraftResult;
+}): CampaignRecordServiceApi & {
+	readinessQueries: ReadUnpublishedSessionDeletionReadinessQuery[];
+	deleteCommands: DeleteUnpublishedSessionDraftCommand[];
+} {
+	const readinessQueries: ReadUnpublishedSessionDeletionReadinessQuery[] = [];
+	const deleteCommands: DeleteUnpublishedSessionDraftCommand[] = [];
+
+	return {
+		...unimplementedCorrectedPublicationMethods('unpublished deletion remote tests'),
+		readinessQueries,
+		deleteCommands,
+		readUnpublishedSessionDeletionReadiness: async (query) => {
+			readinessQueries.push(query);
+			return (
+				input.readinessResult ?? {
+					ok: false,
+					reason: 'not_found'
+				}
+			);
+		},
+		deleteUnpublishedSessionDraft: async (command) => {
+			deleteCommands.push(command);
+			return (
+				input.deleteResult ?? {
+					ok: false,
+					reason: 'not_found'
+				}
+			);
+		},
+		openCampaignSession: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		listVisibleCampaignSessions: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		readLatestPublishedSessionRecord: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		readSessionPublicationReadiness: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		publishSessionRecord: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		readSessionCorrectionDraftReadiness: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		startSessionCorrectionDraft: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		readLatestCampaignLogDraftRevision: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		saveCampaignLogDraftRevision: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		initiateSessionAudioUpload: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		completeSessionAudioUpload: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		abortSessionAudioUpload: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		readSessionAudioUploadState: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		searchDraftTranscript: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		listCampaignVocabularyHints: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		addCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		editCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		removeCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		retryFailedProcessingStep: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		storeDraftTranscript: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		correctDraftTranscriptText: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		mapDraftTranscriptSpeakerLabels: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
+		},
+		storeDraftCampaignLog: async () => {
+			throw new Error('Not implemented for unpublished deletion remote tests');
 		}
 	};
 }

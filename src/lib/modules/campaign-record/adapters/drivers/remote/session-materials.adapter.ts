@@ -2,6 +2,7 @@ import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core
 import type {
 	CampaignRecordAccessDeniedResult,
 	CorrectDraftTranscriptTextResult,
+	DeleteUnpublishedSessionDraftResult,
 	MapDraftTranscriptSpeakerLabelsResult,
 	OpenCampaignSessionResult,
 	PublishCorrectedSessionRecordResult,
@@ -11,6 +12,7 @@ import type {
 	ReadSessionCorrectionDraftReadinessResult,
 	ReadSessionRecordVersionHistoryResult,
 	ReadSessionPublicationReadinessResult,
+	ReadUnpublishedSessionDeletionReadinessResult,
 	SaveCampaignLogDraftRevisionResult,
 	SearchDraftTranscriptResult,
 	StartSessionCorrectionDraftResult
@@ -21,7 +23,8 @@ import type {
 	DraftCampaignLogSections,
 	DraftCampaignLogSourceReference,
 	DraftCampaignLogUncertainty,
-	StructuredDraftCampaignLog
+	StructuredDraftCampaignLog,
+	UnpublishedSessionDeletionMaterialClass
 } from '$lib/modules/campaign-record/core/domain/entities';
 import type {
 	CampaignLogDraftRevisionMetadataView,
@@ -41,6 +44,8 @@ import type {
 	SessionRecordVersionHistoryEntryView,
 	SessionRecordVersionHistoryView,
 	SessionPublicationReadinessView,
+	SessionUnpublishedDraftDeletionReadinessView,
+	UnpublishedSessionDeletionView,
 	VisibleCampaignSessionView
 } from '$lib/modules/campaign-record/core/views';
 import { InvalidCampaignRecordValueError } from '$lib/modules/campaign-record/core/domain/errors';
@@ -70,7 +75,11 @@ export type CampaignRecordRemoteErrorCode =
 	| 'SOURCE_DRAFT_CHANGED'
 	| 'SOURCE_CORRECTION_DRAFT_CHANGED'
 	| 'NO_ACTIVE_CORRECTION_DRAFT'
-	| 'SOURCE_PUBLISHED_RECORD_CHANGED';
+	| 'SOURCE_PUBLISHED_RECORD_CHANGED'
+	| 'PUBLISHED_RECORD_DELETION_DEFERRED'
+	| 'ACTIVE_PROCESSING_DELETION_UNAVAILABLE'
+	| 'SESSION_ALREADY_DELETED'
+	| 'UNPUBLISHED_SESSION_DELETION_UNAVAILABLE';
 
 export interface CampaignRecordRemoteAccessDenied {
 	ok: false;
@@ -141,6 +150,26 @@ export interface CampaignRecordRemoteSourcePublishedRecordChanged {
 	ok: false;
 	code: 'SOURCE_PUBLISHED_RECORD_CHANGED';
 	latestOfficialRecord: RemoteOfficialPublishedSessionRecordSummary;
+}
+
+export interface CampaignRecordRemotePublishedRecordDeletionDeferred {
+	ok: false;
+	code: 'PUBLISHED_RECORD_DELETION_DEFERRED';
+}
+
+export interface CampaignRecordRemoteActiveProcessingDeletionUnavailable {
+	ok: false;
+	code: 'ACTIVE_PROCESSING_DELETION_UNAVAILABLE';
+}
+
+export interface CampaignRecordRemoteSessionAlreadyDeleted {
+	ok: false;
+	code: 'SESSION_ALREADY_DELETED';
+}
+
+export interface CampaignRecordRemoteUnpublishedSessionDeletionUnavailable {
+	ok: false;
+	code: 'UNPUBLISHED_SESSION_DELETION_UNAVAILABLE';
 }
 
 export type CampaignRecordRemoteFailure =
@@ -215,6 +244,20 @@ export interface RemoteSessionCorrectedPublicationReadiness {
 	latestOfficialRecord: RemotePublishedSessionRecordVersion;
 	nextVersionNumber: number;
 	supportingTranscriptSnapshotReferenceId: string;
+}
+
+export interface RemoteUnpublishedSessionDeletionReadiness {
+	campaignId: string;
+	sessionId: string;
+	title: string;
+	productAccessibleMaterials: readonly UnpublishedSessionDeletionMaterialClass[];
+}
+
+export interface RemoteUnpublishedSessionDeletion {
+	campaignId: string;
+	sessionId: string;
+	deletedAt: string;
+	deletedBy: string;
 }
 
 export type RemoteSessionRecordVersionHistoryEntry =
@@ -470,6 +513,32 @@ export type ReadSessionRecordVersionHistoryRemoteResult =
 	| CampaignRecordRemoteInvalidInput
 	| CampaignRecordRemoteSessionNotFound;
 
+export type ReadUnpublishedSessionDeletionReadinessRemoteResult =
+	| {
+			ok: true;
+			readiness: RemoteUnpublishedSessionDeletionReadiness;
+	  }
+	| CampaignRecordRemoteAccessDenied
+	| CampaignRecordRemoteInvalidInput
+	| CampaignRecordRemoteSessionNotFound
+	| CampaignRecordRemotePublishedRecordDeletionDeferred
+	| CampaignRecordRemoteActiveProcessingDeletionUnavailable
+	| CampaignRecordRemoteSessionAlreadyDeleted
+	| CampaignRecordRemoteUnpublishedSessionDeletionUnavailable;
+
+export type DeleteUnpublishedSessionDraftRemoteResult =
+	| {
+			ok: true;
+			deletion: RemoteUnpublishedSessionDeletion;
+	  }
+	| CampaignRecordRemoteAccessDenied
+	| CampaignRecordRemoteInvalidInput
+	| CampaignRecordRemoteSessionNotFound
+	| CampaignRecordRemotePublishedRecordDeletionDeferred
+	| CampaignRecordRemoteActiveProcessingDeletionUnavailable
+	| CampaignRecordRemoteSessionAlreadyDeleted
+	| CampaignRecordRemoteUnpublishedSessionDeletionUnavailable;
+
 export type SaveCampaignLogDraftRevisionRemoteResult =
 	| {
 			ok: true;
@@ -540,6 +609,10 @@ export interface CampaignRecordRemoteHandlers {
 	readSessionRecordVersionHistory(
 		input: unknown
 	): Promise<ReadSessionRecordVersionHistoryRemoteResult>;
+	readUnpublishedSessionDeletionReadiness(
+		input: unknown
+	): Promise<ReadUnpublishedSessionDeletionReadinessRemoteResult>;
+	deleteUnpublishedSessionDraft(input: unknown): Promise<DeleteUnpublishedSessionDraftRemoteResult>;
 	startSessionCorrectionDraft(input: unknown): Promise<StartSessionCorrectionDraftRemoteResult>;
 	correctDraftTranscriptText(input: unknown): Promise<CorrectDraftTranscriptTextRemoteResult>;
 	mapDraftTranscriptSpeakerLabels(
@@ -752,6 +825,36 @@ export function createCampaignRecordRemoteHandlers(
 			});
 
 			return mapReadSessionRecordVersionHistoryResult(result);
+		},
+		readUnpublishedSessionDeletionReadiness: async (input) => {
+			const parsed = parseSessionInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.readUnpublishedSessionDeletionReadiness({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId)
+			});
+
+			return mapReadUnpublishedSessionDeletionReadinessResult(result);
+		},
+		deleteUnpublishedSessionDraft: async (input) => {
+			const parsed = parseSessionInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.deleteUnpublishedSessionDraft({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId)
+			});
+
+			return mapDeleteUnpublishedSessionDraftResult(result);
 		},
 		startSessionCorrectionDraft: async (input) => {
 			const parsed = parseStartSessionCorrectionDraftInput(input);
@@ -1589,6 +1692,79 @@ function mapReadSessionRecordVersionHistoryResult(
 	}
 }
 
+function mapReadUnpublishedSessionDeletionReadinessResult(
+	result: ReadUnpublishedSessionDeletionReadinessResult
+): ReadUnpublishedSessionDeletionReadinessRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			readiness: mapUnpublishedSessionDeletionReadiness(result.readiness)
+		};
+	}
+
+	return mapUnpublishedSessionDeletionFailure(result);
+}
+
+function mapDeleteUnpublishedSessionDraftResult(
+	result: DeleteUnpublishedSessionDraftResult
+): DeleteUnpublishedSessionDraftRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			deletion: mapUnpublishedSessionDeletion(result.deletion)
+		};
+	}
+
+	if (result.reason === 'invalid_unpublished_session_deletion') {
+		return invalidInput();
+	}
+
+	return mapUnpublishedSessionDeletionFailure(result);
+}
+
+function mapUnpublishedSessionDeletionFailure(
+	result: Exclude<
+		ReadUnpublishedSessionDeletionReadinessResult | DeleteUnpublishedSessionDraftResult,
+		{ ok: true } | { reason: 'invalid_unpublished_session_deletion' }
+	>
+):
+	| CampaignRecordRemoteAccessDenied
+	| CampaignRecordRemoteSessionNotFound
+	| CampaignRecordRemotePublishedRecordDeletionDeferred
+	| CampaignRecordRemoteActiveProcessingDeletionUnavailable
+	| CampaignRecordRemoteSessionAlreadyDeleted
+	| CampaignRecordRemoteUnpublishedSessionDeletionUnavailable {
+	switch (result.reason) {
+		case 'access_denied':
+			return accessDenied(result);
+		case 'not_found':
+			return {
+				ok: false,
+				code: 'SESSION_NOT_FOUND'
+			};
+		case 'published_record_deletion_deferred':
+			return {
+				ok: false,
+				code: 'PUBLISHED_RECORD_DELETION_DEFERRED'
+			};
+		case 'active_processing_deletion_unavailable':
+			return {
+				ok: false,
+				code: 'ACTIVE_PROCESSING_DELETION_UNAVAILABLE'
+			};
+		case 'session_already_deleted':
+			return {
+				ok: false,
+				code: 'SESSION_ALREADY_DELETED'
+			};
+		case 'unpublished_session_deletion_unavailable':
+			return {
+				ok: false,
+				code: 'UNPUBLISHED_SESSION_DELETION_UNAVAILABLE'
+			};
+	}
+}
+
 function mapStartSessionCorrectionDraftResult(
 	result: StartSessionCorrectionDraftResult
 ): StartSessionCorrectionDraftRemoteResult {
@@ -1726,6 +1902,28 @@ function mapSessionCorrectedPublicationReadiness(
 		latestOfficialRecord: mapPublishedSessionRecordVersion(readiness.latestOfficialRecord),
 		nextVersionNumber: Number(readiness.nextVersionNumber),
 		supportingTranscriptSnapshotReferenceId: readiness.supportingTranscriptSnapshotReferenceId
+	};
+}
+
+function mapUnpublishedSessionDeletionReadiness(
+	readiness: SessionUnpublishedDraftDeletionReadinessView
+): RemoteUnpublishedSessionDeletionReadiness {
+	return {
+		campaignId: String(readiness.campaignId),
+		sessionId: String(readiness.sessionId),
+		title: readiness.title,
+		productAccessibleMaterials: [...readiness.productAccessibleMaterials]
+	};
+}
+
+function mapUnpublishedSessionDeletion(
+	deletion: UnpublishedSessionDeletionView
+): RemoteUnpublishedSessionDeletion {
+	return {
+		campaignId: String(deletion.campaignId),
+		sessionId: String(deletion.sessionId),
+		deletedAt: deletion.deletedAt,
+		deletedBy: String(deletion.deletedBy)
 	};
 }
 

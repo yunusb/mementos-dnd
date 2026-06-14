@@ -46,6 +46,10 @@ export const readSessionRecordVersionHistory = query('unchecked', (input: unknow
 	defaultHandlers.readSessionRecordVersionHistory(input)
 );
 
+export const readUnpublishedSessionDeletionReadiness = query('unchecked', (input: unknown) =>
+	defaultHandlers.readUnpublishedSessionDeletionReadiness(input)
+);
+
 export const saveCampaignLogDraftRevision = command('unchecked', (input: unknown) =>
 	defaultHandlers.saveCampaignLogDraftRevision(input)
 );
@@ -56,6 +60,10 @@ export const publishSessionRecord = command('unchecked', (input: unknown) =>
 
 export const publishCorrectedSessionRecord = command('unchecked', (input: unknown) =>
 	defaultHandlers.publishCorrectedSessionRecord(input)
+);
+
+export const deleteUnpublishedSessionDraft = command('unchecked', (input: unknown) =>
+	defaultHandlers.deleteUnpublishedSessionDraft(input)
 );
 
 export const startSessionCorrectionDraft = command('unchecked', (input: unknown) =>

@@ -19,7 +19,7 @@
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
 - Task breakdown verdict: pass after tightening deletion scope away from correction-draft rows.
-- Recommended next step: start `US018-T003`.
+- Recommended next step: start `US018-T004`.
 
 ## Task Overview
 
@@ -27,7 +27,7 @@
 | ---------- | ------------------------------------------------------------------ | -------------------------------- | --------- | ------------------------ | ----------------------------------------------------------------------------------- |
 | US018-T001 | Define Campaign Record unpublished-draft deletion contracts        | tdd                              | Completed | DESIGN, ADR-010, ADR-014 | Campaign Record core tests                                                          |
 | US018-T002 | Persist product-accessible deletion and raw-audio cleanup intent   | Database implementation focus    | Completed | US018-T001               | Drizzle/fake repository, migration, and idempotency integration tests               |
-| US018-T003 | Expose unpublished-draft deletion through SvelteKit remote drivers | sveltekit                        | Planned   | US018-T001, US018-T002   | Remote-driver and access-control integration tests                                  |
+| US018-T003 | Expose unpublished-draft deletion through SvelteKit remote drivers | sveltekit                        | Completed | US018-T001, US018-T002   | Remote-driver and access-control integration tests                                  |
 | US018-T004 | Build member-facing unpublished-draft deletion UI                  | svelte-5                         | Planned   | US018-T003, DESIGN       | Component and browser validation                                                    |
 | US018-T005 | Add US-018 acceptance, security, and validation evidence           | Validation and security evidence | Planned   | US018-T004               | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
@@ -319,7 +319,7 @@ Implement durable Drizzle/Postgres and fake/local behavior that removes eligible
 
 ### US018-T003 - Expose Unpublished-Draft Deletion Through SvelteKit Remote Drivers
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-018
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -382,6 +382,39 @@ Expose unpublished-draft deletion readiness and delete command through SvelteKit
 **Risks / Assumptions:**
 
 - If deleting a session affects route navigation cache behavior, T004 must handle refresh/redirect ergonomics without adding route-specific business logic.
+
+**Implementation Notes (2026-06-14):**
+
+- Added SvelteKit remote `readUnpublishedSessionDeletionReadiness` query and `deleteUnpublishedSessionDraft` command exports.
+- Added remote driver result types and UI-safe codes for ready, deleted, already-deleted, not-found, active-processing unavailable, published-record deletion deferred, invalid input, access denied, and unpublished deletion unavailable outcomes.
+- Remote handlers validate campaign/session transport input before caller extraction, map fake/local authenticated callers through the existing auth seam, and delegate authorization, eligibility, idempotency, published-record guard, active-processing guard, and persistence to the Campaign Record service API.
+- Successful readiness responses expose only campaign/session identifiers, safe session title, and product-accessible material classes; successful deletion responses expose only identifiers, actor, and timestamp.
+- Denied/error/stale paths keep raw-audio storage keys, raw-audio reference IDs, transcript content, campaign-log content, provider payloads, prompts, private URLs, and deletion internals out of remote responses.
+- No server wiring changes were needed in this Task because `US018-T002` already composed fake/local and Drizzle deletion repositories through `sessionUnpublishedDraftDeletions`; the remote driver uses the existing server-only `getCampaignRecordServiceApi` wiring.
+
+**TDD Evidence (2026-06-14):**
+
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` failed 5 tests because the deletion readiness/delete remote exports and handler methods did not exist.
+- Green: the same focused command passed after implementing the remote exports, handlers, and result mapping.
+- Review follow-up: added published-session readiness deferral coverage; the same focused command passed with 42 tests.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` (42 tests).
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts` (2 files, 52 tests).
+- Passed: `npm run validate` (typecheck, lint, import boundaries, skill validation, coverage, full integration, build).
+- Passed through `npm run validate`: `npm run test:coverage` (20 files, 153 tests; statements 86.48%, branches 77.62%, functions 85.59%, lines 86.41%).
+- Passed through `npm run validate`: `npm run test:integration` (24 files, 179 tests).
+- Passed: `git diff --check`.
+- Passed: changed-production-code provider/private-material scan over touched remote production files; no Mistral/Voxtral provider calls, prompts, storage keys, private raw-audio paths, or private URLs were introduced. Test-only matches are fixtures and negative redaction assertions.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass after adding published-readiness deferral coverage.
+- Scope matches `US018-T003`: remote query/command exposure, transport validation, caller mapping, service delegation, UI-safe mapping, and focused access-control integration tests only.
+- Hexagonal boundaries hold: Campaign Record core and persistence were not changed; SvelteKit remote functions remain driver adapters and import server-only wiring only through the existing remote pattern.
+- Privacy posture holds: deletion readiness/delete responses and denial paths stay metadata-only and do not expose deleted material content, raw-audio storage keys, private URLs, provider payloads, prompts, or physical cleanup internals.
+- Release-readiness gap remains open: this Task uses fake/local and seeded data only, does not call real Voxtral/Mistral providers, and does not close M001 provider readiness.
 
 ### US018-T004 - Build Member-Facing Unpublished-Draft Deletion UI
 
