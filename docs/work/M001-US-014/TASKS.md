@@ -27,7 +27,7 @@
 | ---------- | ----------------------------------------------------------- | -------------------------------- | ------- | --------------- | ------------------------------------------------------------------------- |
 | US014-T001 | Harden stale-save contract evidence across Campaign Record  | tdd                              | Done    | US-013          | Core, persistence, and remote stale-save tests                            |
 | US014-T002 | Build member-facing stale-save conflict resolution surface  | svelte-5                         | Done    | US014-T001      | Component and browser validation                                          |
-| US014-T003 | Add US-014 acceptance, security, and validation evidence    | Validation and security evidence | Planned | US014-T002      | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| US014-T003 | Add US-014 acceptance, security, and validation evidence    | Validation and security evidence | Done    | US014-T002      | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -267,7 +267,7 @@ Turn the minimal US-013 stale-save alert into a clear member-facing conflict sta
 
 ### US014-T003 - Add US-014 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Done
 **Linked User Story:** US-014
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -337,3 +337,30 @@ Record final US-014 acceptance, security/privacy, product-surface, validation, r
 **Risks / Assumptions:**
 
 - Full `npm run validate` and `npm run validate:browser` may be slower after new E2E coverage. Do not replace them with only focused checks for final story evidence unless a blocking infrastructure issue is documented.
+
+**Completion Evidence (2026-06-14):**
+
+- Acceptance evidence:
+  - `AC1` passed: stale campaign-log draft saves are rejected across core, persistence, remote, component, and route browser coverage; repeated stale saves are disabled in the editor while the stale conflict is active.
+  - `AC2` passed: the editor renders a focused inline conflict state saying a newer saved draft exists, confirms local text was not saved or discarded, and shows safe latest-revision metadata.
+  - `AC3` passed: persistence tests prove the latest pointer remains on the newer saved draft, and Playwright proves load/reload shows the newer protected draft as latest.
+- Security/privacy evidence:
+  - Stale conflict results remain metadata-only and do not echo submitted local campaign-log content or latest campaign-log content.
+  - Persistence evidence proves stale saves do not append revisions or mutate raw-audio material, draft transcript material, latest visible draft campaign-log material, or published/official record material.
+  - Remote and browser validation cover denied/non-member paths without exposing private campaign material, revision content, transcript detail, retry/processing details, or official-record content.
+  - Added UI controls do not introduce publish, approval, compare, restore, branch, merge, comment, suggestion, provider diagnostic, real-time collaboration, or provider-call scope.
+- Product-surface review: pass. The stale conflict is an inline collaboration safety state inside the existing campaign-log editor, moves focus to the alert, preserves local text, keeps campaign-log primacy, provides clear actions, remains mobile-safe through Playwright no-horizontal-overflow coverage, and avoids merge/compare/publication language.
+- Validation review: pass. Fresh validation matches the Task Definition of Done and uses fake/local or seeded data appropriately for independent US-014 validation. The real Voxtral/Mistral provider path is not applicable to this story and remains an M001 release-readiness gap.
+- Focused validation passed:
+  - `npm run test:unit -- src/lib/modules/campaign-record/core/campaign-log-draft-revision.service.spec.ts` - 1 file / 7 tests passed.
+  - `npm run test:integration -- src/lib/server/modules/us013-campaign-log-draft-revision-persistence.integration.spec.ts` - 1 file / 7 tests passed.
+  - `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` - 1 file / 25 tests passed.
+  - `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` - 1 file / 19 tests passed.
+  - `npm run test:e2e -- src/routes/campaign-session.e2e.ts` - 22 tests passed.
+- Full validation passed:
+  - `npm run validate:browser` - 5 component files / 63 tests passed plus 22 Playwright tests passed.
+  - `npm run validate` - passed: `svelte-check` found 0 errors / 0 warnings; Prettier and ESLint passed; import boundaries passed with 164 modules / 136 dependencies cruised; 12 skills and 33 referenced skill resources validated; unit coverage passed with 16 files / 121 tests and 88.17% statement coverage; integration passed with 20 files / 131 tests; production build passed.
+- Redaction/no-real-provider evidence:
+  - `git diff -U0 HEAD~2..HEAD -- src | rg -n "MISTRAL|VOXTRAL|GOOGLE|OPENAI|api[_-]?key|authorization|bearer|process\\.env|fetch\\(|provider|prompt|storageKey|private/raw-audio|console\\."` - no matches.
+  - Broader sensitive-term scan over US-014 changed source lines only matched expected UI labels and test fixtures for campaign-log, transcript, and raw-audio stability; it found no logging, private URLs, storage keys, auth headers, provider payloads, or real-provider calls.
+- Lifecycle evidence: US-014 is implemented. M001 release readiness still has the explicit real Voxtral/Mistral Session Processing gap; US-014 did not close or claim that gap.
