@@ -35,6 +35,11 @@ As an `Invited Table Member`, I want to publish a corrected version while older 
 
 - None blocking.
 
+## Design Status
+
+- Story design is ready and reviewed on 2026-06-14 in [US-017 Design](../../../../work/M001-US-017/DESIGN.md).
+- Task breakdown is the next lifecycle step before implementation.
+
 ## Source
 
 - Milestone: [M001.md](../M001.md)
