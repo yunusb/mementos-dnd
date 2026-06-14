@@ -139,6 +139,12 @@ export interface StartSessionCorrectionDraftCommand {
 	sourcePublishedRecordId: PublishedSessionRecordId;
 }
 
+export interface DeleteUnpublishedSessionDraftCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+}
+
 export type CampaignRecordCommand =
 	| InitiateSessionAudioUploadCommand
 	| CompleteSessionAudioUploadCommand
@@ -154,4 +160,5 @@ export type CampaignRecordCommand =
 	| SaveCampaignLogDraftRevisionCommand
 	| PublishSessionRecordCommand
 	| PublishCorrectedSessionRecordCommand
-	| StartSessionCorrectionDraftCommand;
+	| StartSessionCorrectionDraftCommand
+	| DeleteUnpublishedSessionDraftCommand;

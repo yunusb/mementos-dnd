@@ -19,17 +19,17 @@
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
 - Task breakdown verdict: pass after tightening deletion scope away from correction-draft rows.
-- Recommended next step: start `US018-T001`.
+- Recommended next step: start `US018-T002`.
 
 ## Task Overview
 
-| ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
-|---|---|---|---|---|---|
-| US018-T001 | Define Campaign Record unpublished-draft deletion contracts | tdd | Planned | DESIGN, ADR-010, ADR-014 | Campaign Record core tests |
-| US018-T002 | Persist product-accessible deletion and raw-audio cleanup intent | Database implementation focus | Planned | US018-T001 | Drizzle/fake repository, migration, and idempotency integration tests |
-| US018-T003 | Expose unpublished-draft deletion through SvelteKit remote drivers | sveltekit | Planned | US018-T001, US018-T002 | Remote-driver and access-control integration tests |
-| US018-T004 | Build member-facing unpublished-draft deletion UI | svelte-5 | Planned | US018-T003, DESIGN | Component and browser validation |
-| US018-T005 | Add US-018 acceptance, security, and validation evidence | Validation and security evidence | Planned | US018-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
+| ID         | Task                                                               | Primary Skill / Focus            | Status    | Depends On               | Validation                                                                          |
+| ---------- | ------------------------------------------------------------------ | -------------------------------- | --------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| US018-T001 | Define Campaign Record unpublished-draft deletion contracts        | tdd                              | Completed | DESIGN, ADR-010, ADR-014 | Campaign Record core tests                                                          |
+| US018-T002 | Persist product-accessible deletion and raw-audio cleanup intent   | Database implementation focus    | Planned   | US018-T001               | Drizzle/fake repository, migration, and idempotency integration tests               |
+| US018-T003 | Expose unpublished-draft deletion through SvelteKit remote drivers | sveltekit                        | Planned   | US018-T001, US018-T002   | Remote-driver and access-control integration tests                                  |
+| US018-T004 | Build member-facing unpublished-draft deletion UI                  | svelte-5                         | Planned   | US018-T003, DESIGN       | Component and browser validation                                                    |
+| US018-T005 | Add US-018 acceptance, security, and validation evidence           | Validation and security evidence | Planned   | US018-T004               | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -89,7 +89,7 @@ Each implementation Task should finish with implementation review, task/state do
 
 ### US018-T001 - Define Campaign Record Unpublished-Draft Deletion Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-018
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -164,6 +164,43 @@ Add framework-free Campaign Record service contracts for reading unpublished-dra
 
 - Deletion state may need a tombstone or soft-deleted status for direct links. If the existing persistence model cannot represent deleted direct-link behavior safely, T002 must add it rather than deleting all trace without a UI-safe not-found path.
 - If active-processing deletion cannot be cleanly distinguished from non-active deletion with existing status data, pause and route to `architecture-direction` before merging US-018 and US-019 behavior.
+
+**Implementation Notes (2026-06-14):**
+
+- Added Campaign Record core unpublished-draft deletion readiness and delete operations to the service API.
+- Added core-owned unpublished-draft deletion command, query, result, view, domain entity, material-class summary, and repository SPI contracts.
+- Modeled deletion readiness as a member-authorized session-level read that returns only identifiers, the safe session title for confirmation, and product-accessible material classes.
+- Modeled deletion command success as identifiers, deletion timestamp, and actor metadata only; delete requests carry no raw-audio reference, transcript text, campaign-log content, draft revision content, provider payload, storage key, or private URL.
+- Added repository status outcomes for `published_record_exists`, `active_processing`, `already_deleted`, `session_not_found`, and `deletion_unavailable`, mapped to UI-safe result reasons.
+- Published-record deletion remains explicitly deferred, and active-processing deletion remains out of this flow for US-019/ADR-005.
+- Existing remote integration test doubles now include throwing unpublished-draft deletion method stubs so unrelated remote tests stay scoped after the service API expanded.
+
+**TDD Evidence (2026-06-14):**
+
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-unpublished-deletion.service.spec.ts` failed 7 tests because `readUnpublishedSessionDeletionReadiness` and `deleteUnpublishedSessionDraft` did not exist.
+- Green: the same focused command passed after the core service contracts and mapper behavior were implemented.
+- Review follow-up: added delete-denial-before-mutation coverage; the focused command then passed with 8 tests.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-unpublished-deletion.service.spec.ts` (8 tests).
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core` (14 files, 116 tests before the review follow-up).
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:coverage` through `npm run validate` (20 files, 153 tests; statements 86.48%, branches 77.62%, functions 85.59%, lines 86.41%).
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts` (2 files, 49 tests).
+- Passed: `npm run validate` (typecheck, lint, boundaries, skill validation, coverage, full integration, build).
+- Passed: `git diff --check`.
+- Passed: changed-code provider/private-material scan over Campaign Record core and touched remote integration specs; no `MISTRAL_API_KEY`, Voxtral/Mistral provider calls, storage keys, private raw-audio paths, or private transcript/campaign-log fixture content were introduced outside negative redaction assertions.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass after adding delete-denial-before-mutation coverage.
+- Scope matches `US018-T001`: framework-free Campaign Record core contracts and service behavior plus remote test-double compatibility only.
+- Hexagonal boundaries hold: no SvelteKit, Cloudflare, Drizzle, provider SDK, `$lib/server/**`, UI, route, or browser imports were added to Campaign Record core.
+- Privacy posture holds: denied, not-found, stale, active-processing, published-deferred, and already-deleted results are reason-only and do not include deleted material content or storage/provider details.
+- Release-readiness gap remains open: this Task does not call or validate real Voxtral/Mistral providers and does not close M001 provider readiness.
 
 ### US018-T002 - Persist Product-Accessible Deletion And Raw-Audio Cleanup Intent
 

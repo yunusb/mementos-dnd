@@ -19,7 +19,9 @@ import type {
 	SessionCorrectionDraftReadinessView,
 	SessionCorrectionDraftView,
 	SessionRecordVersionHistoryView,
+	SessionUnpublishedDraftDeletionReadinessView,
 	SessionPublicationReadinessView,
+	UnpublishedSessionDeletionView,
 	VisibleCampaignSessionView
 } from './views';
 
@@ -440,6 +442,60 @@ export type StartSessionCorrectionDraftResult =
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
+export interface ReadUnpublishedSessionDeletionReadinessSuccessResult {
+	ok: true;
+	readiness: SessionUnpublishedDraftDeletionReadinessView;
+}
+
+export interface DeleteUnpublishedSessionDraftSuccessResult {
+	ok: true;
+	deletion: UnpublishedSessionDeletionView;
+}
+
+export interface DeleteUnpublishedSessionDraftInvalidInputResult {
+	ok: false;
+	reason: 'invalid_unpublished_session_deletion';
+}
+
+export interface PublishedRecordDeletionDeferredResult {
+	ok: false;
+	reason: 'published_record_deletion_deferred';
+}
+
+export interface ActiveProcessingDeletionUnavailableResult {
+	ok: false;
+	reason: 'active_processing_deletion_unavailable';
+}
+
+export interface SessionAlreadyDeletedResult {
+	ok: false;
+	reason: 'session_already_deleted';
+}
+
+export interface UnpublishedSessionDeletionUnavailableResult {
+	ok: false;
+	reason: 'unpublished_session_deletion_unavailable';
+}
+
+export type ReadUnpublishedSessionDeletionReadinessResult =
+	| ReadUnpublishedSessionDeletionReadinessSuccessResult
+	| PublishedRecordDeletionDeferredResult
+	| ActiveProcessingDeletionUnavailableResult
+	| SessionAlreadyDeletedResult
+	| UnpublishedSessionDeletionUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
+export type DeleteUnpublishedSessionDraftResult =
+	| DeleteUnpublishedSessionDraftSuccessResult
+	| DeleteUnpublishedSessionDraftInvalidInputResult
+	| PublishedRecordDeletionDeferredResult
+	| ActiveProcessingDeletionUnavailableResult
+	| SessionAlreadyDeletedResult
+	| UnpublishedSessionDeletionUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
 export type CampaignRecordResult =
 	| OpenCampaignSessionResult
 	| ListVisibleCampaignSessionsResult
@@ -466,4 +522,6 @@ export type CampaignRecordResult =
 	| PublishCorrectedSessionRecordResult
 	| ReadSessionRecordVersionHistoryResult
 	| ReadSessionCorrectionDraftReadinessResult
-	| StartSessionCorrectionDraftResult;
+	| StartSessionCorrectionDraftResult
+	| ReadUnpublishedSessionDeletionReadinessResult
+	| DeleteUnpublishedSessionDraftResult;

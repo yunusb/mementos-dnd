@@ -22,6 +22,7 @@ import type {
 	SessionAudioUploadState,
 	StructuredDraftCampaignLog,
 	StructuredDraftTranscript,
+	UnpublishedSessionDeletion,
 	UploadedSessionAudioUpload
 } from './domain/entities';
 import { campaignMaterial, draftCampaignLogMaterial } from './domain/entities';
@@ -30,6 +31,7 @@ import type {
 	AddCampaignVocabularyHintCommand,
 	CompleteSessionAudioUploadCommand,
 	CorrectDraftTranscriptTextCommand,
+	DeleteUnpublishedSessionDraftCommand,
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
 	MapDraftTranscriptSpeakerLabelsCommand,
@@ -51,6 +53,7 @@ import type {
 	ReadSessionCorrectedPublicationReadinessQuery,
 	ReadSessionCorrectionDraftReadinessQuery,
 	ReadSessionRecordVersionHistoryQuery,
+	ReadUnpublishedSessionDeletionReadinessQuery,
 	ReadSessionPublicationReadinessQuery,
 	ReadSessionAudioUploadStateQuery,
 	SearchDraftTranscriptQuery
@@ -61,6 +64,7 @@ import type {
 	CampaignRecordAccessDeniedResult,
 	CompleteSessionAudioUploadResult,
 	CorrectDraftTranscriptTextResult,
+	DeleteUnpublishedSessionDraftResult,
 	EditCampaignVocabularyHintResult,
 	InitiateSessionAudioUploadResult,
 	ListCampaignVocabularyHintsResult,
@@ -76,6 +80,7 @@ import type {
 	ReadSessionCorrectedPublicationReadinessResult,
 	ReadSessionRecordVersionHistoryResult,
 	ReadSessionPublicationReadinessResult,
+	ReadUnpublishedSessionDeletionReadinessResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
 	RetryFailedProcessingStepNotRetryableReason,
@@ -112,7 +117,10 @@ import type {
 	SessionCorrectionDraftReadinessRecord,
 	SessionCorrectionDraftRepository,
 	SessionRecordVersionHistoryRecord,
+	SessionUnpublishedDraftDeletionReadinessRecord,
+	SessionUnpublishedDraftDeletionRepository,
 	StartSessionCorrectionDraftResultRecord,
+	DeleteUnpublishedSessionDraftResultRecord,
 	SessionProcessingRetryPort,
 	SessionProcessingStatusLookup,
 	SessionProcessingStatusSnapshot
@@ -131,6 +139,7 @@ import {
 	emptySessionPublicationRepository,
 	emptySessionCorrectedPublicationRepository,
 	emptySessionCorrectionDraftRepository,
+	emptySessionUnpublishedDraftDeletionRepository,
 	emptySessionProcessingStatusReader,
 	noopDraftTranscriptMaterialWriter,
 	noopDraftCampaignLogMaterialWriter,
@@ -158,7 +167,9 @@ import type {
 	SessionCorrectionDraftReadinessView,
 	SessionCorrectionDraftView,
 	SessionRecordVersionHistoryView,
-	SessionPublicationReadinessView
+	SessionUnpublishedDraftDeletionReadinessView,
+	SessionPublicationReadinessView,
+	UnpublishedSessionDeletionView
 } from './views';
 
 const maxAudioFileSizeBytes = 1_073_741_824;
@@ -182,6 +193,9 @@ export function createCampaignRecordServiceApi(
 		readSessionCorrectionDraftReadiness: async (query) =>
 			readSessionCorrectionDraftReadiness(spi, query),
 		startSessionCorrectionDraft: async (command) => startSessionCorrectionDraft(spi, command),
+		readUnpublishedSessionDeletionReadiness: async (query) =>
+			readUnpublishedSessionDeletionReadiness(spi, query),
+		deleteUnpublishedSessionDraft: async (command) => deleteUnpublishedSessionDraft(spi, command),
 		initiateSessionAudioUpload: async (command) => initiateSessionAudioUpload(spi, command),
 		completeSessionAudioUpload: async (command) => completeSessionAudioUpload(spi, command),
 		abortSessionAudioUpload: async (command) => abortSessionAudioUpload(spi, command),
@@ -678,6 +692,69 @@ async function startSessionCorrectionDraft(
 			)(),
 			startedBy: actorPersonId,
 			startedAt: (spi.clock ?? systemClock).now()
+		})
+	);
+}
+
+async function readUnpublishedSessionDeletionReadiness(
+	spi: CampaignRecordSpi,
+	query: ReadUnpublishedSessionDeletionReadinessQuery
+): Promise<ReadUnpublishedSessionDeletionReadinessResult> {
+	const sessionDecision = await spi.access.authorizeSessionRead({
+		person: query.person,
+		campaignId: query.campaignId,
+		sessionId: query.sessionId,
+		action: 'read'
+	});
+
+	if (!sessionDecision.allowed) {
+		await recordSessionAccessDenied(spi, query, sessionDecision);
+		return accessDeniedResult(sessionDecision);
+	}
+
+	return sessionUnpublishedDraftDeletionReadinessResult(
+		await sessionUnpublishedDraftDeletionRepository(spi).getUnpublishedSessionDeletionReadiness({
+			campaignId: query.campaignId,
+			sessionId: query.sessionId
+		})
+	);
+}
+
+async function deleteUnpublishedSessionDraft(
+	spi: CampaignRecordSpi,
+	command: DeleteUnpublishedSessionDraftCommand
+): Promise<DeleteUnpublishedSessionDraftResult> {
+	if (!isNonEmptyString(command.campaignId) || !isNonEmptyString(command.sessionId)) {
+		return invalidUnpublishedSessionDeletionResult();
+	}
+
+	const sessionDecision = await spi.access.authorizeSessionRead({
+		person: command.person,
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		action: 'read'
+	});
+
+	if (!sessionDecision.allowed) {
+		await recordSessionAccessDenied(spi, command, sessionDecision);
+		return accessDeniedResult(sessionDecision);
+	}
+
+	const actorPersonId = authenticatedPersonIdOrDenied(command.person);
+	if (actorPersonId === null) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+
+	return deleteUnpublishedSessionDraftResult(
+		await sessionUnpublishedDraftDeletionRepository(spi).deleteUnpublishedSessionDraft({
+			campaignId: command.campaignId,
+			sessionId: command.sessionId,
+			deletedBy: actorPersonId,
+			deletedAt: (spi.clock ?? systemClock).now()
 		})
 	);
 }
@@ -1413,7 +1490,11 @@ async function removeCampaignVocabularyHint(
 
 async function recordSessionAccessDenied(
 	spi: CampaignRecordSpi,
-	query: OpenCampaignSessionQuery,
+	query:
+		| OpenCampaignSessionQuery
+		| RetryFailedProcessingStepCommand
+		| ReadUnpublishedSessionDeletionReadinessQuery
+		| DeleteUnpublishedSessionDraftCommand,
 	decision: CampaignRecordAccessDeniedDecision
 ): Promise<void> {
 	await (spi.observability ?? noopCampaignRecordObservabilityPort).recordAccessDenied({
@@ -1795,6 +1876,70 @@ function startSessionCorrectionDraftResult(
 	};
 }
 
+function sessionUnpublishedDraftDeletionReadinessResult(
+	record: SessionUnpublishedDraftDeletionReadinessRecord
+): ReadUnpublishedSessionDeletionReadinessResult {
+	if (record.status === 'session_not_found') {
+		return notFoundResult();
+	}
+
+	if (record.status !== 'ready') {
+		return unpublishedSessionDeletionStatusResult(record.status);
+	}
+
+	return {
+		ok: true,
+		readiness: toSessionUnpublishedDraftDeletionReadinessView(record)
+	};
+}
+
+function deleteUnpublishedSessionDraftResult(
+	result: DeleteUnpublishedSessionDraftResultRecord
+): DeleteUnpublishedSessionDraftResult {
+	if (result.status === 'session_not_found') {
+		return notFoundResult();
+	}
+
+	if (result.status !== 'deleted') {
+		return unpublishedSessionDeletionStatusResult(result.status);
+	}
+
+	return {
+		ok: true,
+		deletion: toUnpublishedSessionDeletionView(result.deletion)
+	};
+}
+
+function unpublishedSessionDeletionStatusResult(
+	status: Exclude<
+		SessionUnpublishedDraftDeletionReadinessRecord['status'],
+		'ready' | 'session_not_found'
+	>
+) {
+	switch (status) {
+		case 'published_record_exists':
+			return {
+				ok: false,
+				reason: 'published_record_deletion_deferred'
+			} as const;
+		case 'active_processing':
+			return {
+				ok: false,
+				reason: 'active_processing_deletion_unavailable'
+			} as const;
+		case 'already_deleted':
+			return {
+				ok: false,
+				reason: 'session_already_deleted'
+			} as const;
+		case 'deletion_unavailable':
+			return {
+				ok: false,
+				reason: 'unpublished_session_deletion_unavailable'
+			} as const;
+	}
+}
+
 function invalidPublicationSourceResult(): PublishSessionRecordResult {
 	return {
 		ok: false,
@@ -1813,6 +1958,13 @@ function invalidCorrectedPublicationSourceResult(): PublishCorrectedSessionRecor
 	return {
 		ok: false,
 		reason: 'invalid_corrected_publication_source'
+	};
+}
+
+function invalidUnpublishedSessionDeletionResult(): DeleteUnpublishedSessionDraftResult {
+	return {
+		ok: false,
+		reason: 'invalid_unpublished_session_deletion'
 	};
 }
 
@@ -2194,6 +2346,12 @@ function sessionCorrectionDraftRepository(
 	spi: CampaignRecordSpi
 ): SessionCorrectionDraftRepository {
 	return spi.sessionCorrectionDrafts ?? emptySessionCorrectionDraftRepository;
+}
+
+function sessionUnpublishedDraftDeletionRepository(
+	spi: CampaignRecordSpi
+): SessionUnpublishedDraftDeletionRepository {
+	return spi.sessionUnpublishedDraftDeletions ?? emptySessionUnpublishedDraftDeletionRepository;
 }
 
 function sessionProcessingRetry(spi: CampaignRecordSpi): SessionProcessingRetryPort {
@@ -2639,6 +2797,28 @@ function toSessionCorrectionDraftView(
 		sourceOfficialRecord: toPublishedSessionRecordVersionView(record.sourcePublishedRecord),
 		supportingTranscriptSnapshotReferenceId: record.supportingTranscriptSnapshotReferenceId,
 		draftRevision: toCampaignLogDraftRevisionView(record.draftRevision)
+	};
+}
+
+function toSessionUnpublishedDraftDeletionReadinessView(
+	record: Extract<SessionUnpublishedDraftDeletionReadinessRecord, { status: 'ready' }>
+): SessionUnpublishedDraftDeletionReadinessView {
+	return {
+		campaignId: record.campaignId,
+		sessionId: record.sessionId,
+		title: record.title,
+		productAccessibleMaterials: [...record.productAccessibleMaterials]
+	};
+}
+
+function toUnpublishedSessionDeletionView(
+	deletion: UnpublishedSessionDeletion
+): UnpublishedSessionDeletionView {
+	return {
+		campaignId: deletion.campaignId,
+		sessionId: deletion.sessionId,
+		deletedAt: deletion.deletedAt,
+		deletedBy: deletion.deletedBy
 	};
 }
 

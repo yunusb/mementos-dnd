@@ -14,7 +14,8 @@ import type {
 	StructuredDraftCampaignLog,
 	DraftTranscriptSegment,
 	DraftTranscriptSpeakerLabelState,
-	RawAudioPrivateReference
+	RawAudioPrivateReference,
+	UnpublishedSessionDeletionMaterialClass
 } from './domain/entities';
 import type { SessionAudioUploadAttemptId } from './domain/value-objects';
 
@@ -155,6 +156,20 @@ export interface SessionRecordVersionHistoryView {
 	versions: readonly SessionRecordVersionHistoryEntryView[];
 }
 
+export interface SessionUnpublishedDraftDeletionReadinessView {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	title: string;
+	productAccessibleMaterials: readonly UnpublishedSessionDeletionMaterialClass[];
+}
+
+export interface UnpublishedSessionDeletionView {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	deletedAt: string;
+	deletedBy: AuthenticatedPersonId;
+}
+
 export type CampaignSessionMaterialView =
 	| RawAudioMaterialView
 	| DraftTranscriptMaterialView
@@ -230,6 +245,8 @@ export type CampaignRecordView =
 	| SessionCorrectionDraftReadinessView
 	| SessionCorrectedPublicationReadinessView
 	| SessionRecordVersionHistoryView
+	| SessionUnpublishedDraftDeletionReadinessView
+	| UnpublishedSessionDeletionView
 	| CampaignVocabularyHintView
 	| OfficialPublishedSessionRecordSummaryView
 	| MultipartUploadInstructionsView;

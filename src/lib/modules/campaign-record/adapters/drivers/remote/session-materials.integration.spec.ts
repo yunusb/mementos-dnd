@@ -2192,6 +2192,8 @@ function unimplementedCorrectedPublicationMethods(
 	| 'readSessionCorrectedPublicationReadiness'
 	| 'publishCorrectedSessionRecord'
 	| 'readSessionRecordVersionHistory'
+	| 'readUnpublishedSessionDeletionReadiness'
+	| 'deleteUnpublishedSessionDraft'
 > {
 	return {
 		readSessionCorrectedPublicationReadiness: async () => {
@@ -2201,6 +2203,12 @@ function unimplementedCorrectedPublicationMethods(
 			throw new Error(`Not implemented for ${scope}`);
 		},
 		readSessionRecordVersionHistory: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		readUnpublishedSessionDeletionReadiness: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		deleteUnpublishedSessionDraft: async () => {
 			throw new Error(`Not implemented for ${scope}`);
 		}
 	};
@@ -2783,6 +2791,12 @@ function createCorrectedPublicationOnlyCampaignRecordServiceApi(input: {
 			throw new Error('Not implemented for corrected publication remote tests');
 		},
 		startSessionCorrectionDraft: async () => {
+			throw new Error('Not implemented for corrected publication remote tests');
+		},
+		readUnpublishedSessionDeletionReadiness: async () => {
+			throw new Error('Not implemented for corrected publication remote tests');
+		},
+		deleteUnpublishedSessionDraft: async () => {
 			throw new Error('Not implemented for corrected publication remote tests');
 		},
 		readLatestCampaignLogDraftRevision: async () => {

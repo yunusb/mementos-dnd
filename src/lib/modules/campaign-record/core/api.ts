@@ -2,6 +2,7 @@ import type {
 	AbortSessionAudioUploadCommand,
 	AddCampaignVocabularyHintCommand,
 	CompleteSessionAudioUploadCommand,
+	DeleteUnpublishedSessionDraftCommand,
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
 	MapDraftTranscriptSpeakerLabelsCommand,
@@ -24,6 +25,7 @@ import type {
 	ReadSessionCorrectedPublicationReadinessQuery,
 	ReadSessionCorrectionDraftReadinessQuery,
 	ReadSessionRecordVersionHistoryQuery,
+	ReadUnpublishedSessionDeletionReadinessQuery,
 	ReadSessionPublicationReadinessQuery,
 	ReadSessionAudioUploadStateQuery,
 	SearchDraftTranscriptQuery
@@ -33,6 +35,7 @@ import type {
 	AddCampaignVocabularyHintResult,
 	CompleteSessionAudioUploadResult,
 	EditCampaignVocabularyHintResult,
+	DeleteUnpublishedSessionDraftResult,
 	InitiateSessionAudioUploadResult,
 	ListCampaignVocabularyHintsResult,
 	ListVisibleCampaignSessionsResult,
@@ -46,6 +49,7 @@ import type {
 	ReadSessionCorrectedPublicationReadinessResult,
 	ReadSessionCorrectionDraftReadinessResult,
 	ReadSessionRecordVersionHistoryResult,
+	ReadUnpublishedSessionDeletionReadinessResult,
 	ReadSessionPublicationReadinessResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
@@ -86,6 +90,12 @@ export interface CampaignRecordServiceApi {
 	startSessionCorrectionDraft(
 		command: StartSessionCorrectionDraftCommand
 	): Promise<StartSessionCorrectionDraftResult>;
+	readUnpublishedSessionDeletionReadiness(
+		query: ReadUnpublishedSessionDeletionReadinessQuery
+	): Promise<ReadUnpublishedSessionDeletionReadinessResult>;
+	deleteUnpublishedSessionDraft(
+		command: DeleteUnpublishedSessionDraftCommand
+	): Promise<DeleteUnpublishedSessionDraftResult>;
 	initiateSessionAudioUpload(
 		command: InitiateSessionAudioUploadCommand
 	): Promise<InitiateSessionAudioUploadResult>;
@@ -167,7 +177,9 @@ export type {
 	PublishedSessionRecord,
 	PublishedSessionRecordVersion,
 	PublishedSessionRecordCorrectionSource,
-	SessionCorrectionDraft
+	SessionCorrectionDraft,
+	UnpublishedSessionDeletion,
+	UnpublishedSessionDeletionMaterialClass
 } from './domain/entities';
 export {
 	campaignMaterialTypes,

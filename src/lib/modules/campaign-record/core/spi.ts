@@ -19,6 +19,8 @@ import type {
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
 	SessionAudioUploadState,
+	UnpublishedSessionDeletion,
+	UnpublishedSessionDeletionMaterialClass,
 	UploadedSessionAudioUpload,
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
@@ -420,6 +422,65 @@ export interface SessionCorrectionDraftRepository {
 	): Promise<StartSessionCorrectionDraftResultRecord>;
 }
 
+export type SessionUnpublishedDraftDeletionReadinessRecord =
+	| {
+			status: 'ready';
+			campaignId: CampaignId;
+			sessionId: CampaignSessionId;
+			title: string;
+			productAccessibleMaterials: readonly UnpublishedSessionDeletionMaterialClass[];
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'published_record_exists';
+	  }
+	| {
+			status: 'active_processing';
+	  }
+	| {
+			status: 'already_deleted';
+	  }
+	| {
+			status: 'deletion_unavailable';
+	  };
+
+export interface DeleteUnpublishedSessionDraftRequest extends SessionMaterialsLookup {
+	deletedBy: AuthenticatedPersonId;
+	deletedAt: string;
+}
+
+export type DeleteUnpublishedSessionDraftResultRecord =
+	| {
+			status: 'deleted';
+			deletion: UnpublishedSessionDeletion;
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'published_record_exists';
+	  }
+	| {
+			status: 'active_processing';
+	  }
+	| {
+			status: 'already_deleted';
+	  }
+	| {
+			status: 'deletion_unavailable';
+	  };
+
+export interface SessionUnpublishedDraftDeletionRepository {
+	getUnpublishedSessionDeletionReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionUnpublishedDraftDeletionReadinessRecord>;
+	deleteUnpublishedSessionDraft(
+		request: DeleteUnpublishedSessionDraftRequest
+	): Promise<DeleteUnpublishedSessionDraftResultRecord>;
+}
+
 export interface SessionProcessingStatusLookup {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
@@ -678,6 +739,7 @@ export interface CampaignRecordSpi {
 	sessionPublications?: SessionPublicationRepository;
 	sessionCorrectedPublications?: SessionCorrectedPublicationRepository;
 	sessionCorrectionDrafts?: SessionCorrectionDraftRepository;
+	sessionUnpublishedDraftDeletions?: SessionUnpublishedDraftDeletionRepository;
 	vocabularyHints?: CampaignVocabularyHintRepository;
 	observability?: CampaignRecordObservabilityPort;
 	uploadObservability?: CampaignRecordUploadObservabilityPort;
@@ -778,6 +840,12 @@ export const emptySessionCorrectedPublicationRepository: SessionCorrectedPublica
 	getSessionRecordVersionHistory: async () => ({ status: 'session_not_found' })
 };
 
+export const emptySessionUnpublishedDraftDeletionRepository: SessionUnpublishedDraftDeletionRepository =
+	{
+		getUnpublishedSessionDeletionReadiness: async () => ({ status: 'session_not_found' }),
+		deleteUnpublishedSessionDraft: async () => ({ status: 'session_not_found' })
+	};
+
 export const emptyCampaignVocabularyHintRepository: CampaignVocabularyHintRepository = {
 	listCampaignVocabularyHints: async () => [],
 	getCampaignVocabularyHint: async () => null,
@@ -855,6 +923,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	sessionPublications: emptySessionPublicationRepository,
 	sessionCorrectedPublications: emptySessionCorrectedPublicationRepository,
 	sessionCorrectionDrafts: emptySessionCorrectionDraftRepository,
+	sessionUnpublishedDraftDeletions: emptySessionUnpublishedDraftDeletionRepository,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,
 	observability: noopCampaignRecordObservabilityPort,
 	uploadObservability: noopCampaignRecordUploadObservabilityPort,

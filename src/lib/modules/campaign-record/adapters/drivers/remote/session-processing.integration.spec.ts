@@ -282,6 +282,8 @@ function unimplementedCorrectedPublicationMethods(
 	| 'readSessionCorrectedPublicationReadiness'
 	| 'publishCorrectedSessionRecord'
 	| 'readSessionRecordVersionHistory'
+	| 'readUnpublishedSessionDeletionReadiness'
+	| 'deleteUnpublishedSessionDraft'
 > {
 	return {
 		readSessionCorrectedPublicationReadiness: async () => {
@@ -291,6 +293,12 @@ function unimplementedCorrectedPublicationMethods(
 			throw new Error(`Not implemented for ${scope}`);
 		},
 		readSessionRecordVersionHistory: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		readUnpublishedSessionDeletionReadiness: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		deleteUnpublishedSessionDraft: async () => {
 			throw new Error(`Not implemented for ${scope}`);
 		}
 	};

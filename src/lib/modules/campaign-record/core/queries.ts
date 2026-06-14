@@ -66,6 +66,12 @@ export interface ReadSessionCorrectionDraftReadinessQuery {
 	sessionId: CampaignSessionId;
 }
 
+export interface ReadUnpublishedSessionDeletionReadinessQuery {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+}
+
 export interface ListCampaignVocabularyHintsQuery {
 	person: AuthenticatedPerson | null;
 	campaignId: CampaignId;
@@ -82,4 +88,5 @@ export type CampaignRecordQuery =
 	| ReadSessionCorrectedPublicationReadinessQuery
 	| ReadSessionRecordVersionHistoryQuery
 	| ReadSessionCorrectionDraftReadinessQuery
+	| ReadUnpublishedSessionDeletionReadinessQuery
 	| ListCampaignVocabularyHintsQuery;

@@ -39,6 +39,17 @@ export interface CampaignSessionReference {
 	sessionId: CampaignSessionId;
 }
 
+export type UnpublishedSessionDeletionMaterialClass =
+	| 'raw_audio'
+	| 'draft_transcript'
+	| 'draft_campaign_log'
+	| 'draft_revision';
+
+export interface UnpublishedSessionDeletion extends CampaignSessionReference {
+	deletedAt: string;
+	deletedBy: AuthenticatedPersonId;
+}
+
 export interface CampaignMaterialReference extends CampaignSessionReference {
 	materialType: CampaignRecordMaterialType;
 }
@@ -373,6 +384,7 @@ export type CampaignRecordEntity =
 	| PublishedSessionRecord
 	| PublishedSessionRecordVersion
 	| CorrectedPublishedSessionRecordVersion
+	| UnpublishedSessionDeletion
 	| SessionAudioUploadState;
 
 export function draftTranscriptMaterial(input: {
