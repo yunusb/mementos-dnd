@@ -4,12 +4,15 @@ import type {
 	CampaignRecordMaterialAction,
 	CampaignRecordMaterialType,
 	CampaignRecordProcessingFailedStep,
+	CampaignLogDraftRevision,
+	CampaignLogDraftRevisionMetadata,
 	CampaignVocabularyHint,
 	CampaignVocabularyHintsAction,
 	DraftTranscriptMaterialWrite,
 	DraftCampaignLogMaterialWrite,
 	DraftTranscriptSegment,
 	DraftTranscriptSpeakerLabelState,
+	StructuredDraftCampaignLog,
 	StructuredDraftTranscript,
 	RetainedRawAudioReference,
 	SessionAudioFileCandidate,
@@ -23,6 +26,7 @@ import type {
 import type {
 	AuthenticatedPersonId,
 	CampaignId,
+	CampaignLogDraftRevisionId,
 	CampaignVocabularyHintId,
 	CampaignSessionId,
 	SessionAudioUploadAttemptId
@@ -170,6 +174,52 @@ export interface DraftTranscriptSearchReader {
 
 export interface DraftCampaignLogMaterialWriter {
 	saveDraftCampaignLogMaterial(write: DraftCampaignLogMaterialWrite): Promise<void>;
+}
+
+export type DraftCampaignLogRevisionReadRecord =
+	| {
+			status: 'found';
+			revision: CampaignLogDraftRevision;
+			revisionHistory: readonly CampaignLogDraftRevision[];
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'draft_campaign_log_unavailable';
+	  };
+
+export interface DraftCampaignLogRevisionSave extends SessionMaterialsLookup {
+	baseRevisionId: CampaignLogDraftRevisionId;
+	campaignLog: StructuredDraftCampaignLog;
+	savedBy: AuthenticatedPersonId;
+	savedAt: string;
+}
+
+export type DraftCampaignLogRevisionSaveResult =
+	| {
+			status: 'found';
+			revision: CampaignLogDraftRevision;
+			revisionHistory: readonly CampaignLogDraftRevision[];
+	  }
+	| {
+			status: 'stale_conflict';
+			latestRevision: CampaignLogDraftRevisionMetadata;
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'draft_campaign_log_unavailable';
+	  };
+
+export interface DraftCampaignLogRevisionRepository {
+	getLatestDraftCampaignLogRevision(
+		lookup: SessionMaterialsLookup
+	): Promise<DraftCampaignLogRevisionReadRecord>;
+	saveDraftCampaignLogRevision(
+		save: DraftCampaignLogRevisionSave
+	): Promise<DraftCampaignLogRevisionSaveResult>;
 }
 
 export interface LatestPublishedSessionRecordLookup {
@@ -435,6 +485,7 @@ export interface CampaignRecordSpi {
 	draftTranscriptSpeakerLabels?: DraftTranscriptSpeakerLabelMappingRepository;
 	draftTranscriptSearch?: DraftTranscriptSearchReader;
 	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
+	draftCampaignLogRevisions?: DraftCampaignLogRevisionRepository;
 	vocabularyHints?: CampaignVocabularyHintRepository;
 	observability?: CampaignRecordObservabilityPort;
 	uploadObservability?: CampaignRecordUploadObservabilityPort;
@@ -514,6 +565,11 @@ export const noopDraftCampaignLogMaterialWriter: DraftCampaignLogMaterialWriter 
 	saveDraftCampaignLogMaterial: async () => {}
 };
 
+export const emptyDraftCampaignLogRevisionRepository: DraftCampaignLogRevisionRepository = {
+	getLatestDraftCampaignLogRevision: async () => ({ status: 'session_not_found' }),
+	saveDraftCampaignLogRevision: async () => ({ status: 'session_not_found' })
+};
+
 export const emptyCampaignVocabularyHintRepository: CampaignVocabularyHintRepository = {
 	listCampaignVocabularyHints: async () => [],
 	getCampaignVocabularyHint: async () => null,
@@ -583,6 +639,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	draftTranscriptSpeakerLabels: emptyDraftTranscriptSpeakerLabelMappingRepository,
 	draftTranscriptSearch: emptyDraftTranscriptSearchReader,
 	draftCampaignLogs: noopDraftCampaignLogMaterialWriter,
+	draftCampaignLogRevisions: emptyDraftCampaignLogRevisionRepository,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,
 	observability: noopCampaignRecordObservabilityPort,
 	uploadObservability: noopCampaignRecordUploadObservabilityPort,

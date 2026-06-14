@@ -19,17 +19,18 @@
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
 - Verdict: pass.
-- Recommended next step: implement `US013-T001` with `tdd`.
+- `US013-T001` completed on 2026-06-14.
+- Recommended next step: implement `US013-T002` with database implementation focus and pragmatic test-first validation.
 
 ## Task Overview
 
-| ID         | Task                                                             | Primary Skill / Focus            | Status  | Depends On                | Validation                                                                         |
-| ---------- | ---------------------------------------------------------------- | -------------------------------- | ------- | ------------------------- | ---------------------------------------------------------------------------------- |
-| US013-T001 | Define Campaign Record draft revision contracts                  | tdd                              | Planned | US-007, US-012, DESIGN.md | Campaign Record core tests                                                         |
-| US013-T002 | Persist campaign-log draft revisions and latest pointer          | Database implementation focus    | Planned | US013-T001                | Drizzle/fake repository and migration integration tests                            |
-| US013-T003 | Expose draft revision read/save through SvelteKit remote drivers | sveltekit                        | Planned | US013-T001, US013-T002    | Remote-driver and access-control integration tests                                 |
-| US013-T004 | Build member-facing campaign-log draft editor                    | svelte-5                         | Planned | US013-T003, DESIGN.md     | Component and browser validation                                                   |
-| US013-T005 | Add US-013 acceptance, security, and validation evidence         | Validation and security evidence | Planned | US013-T004                | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| ID         | Task                                                             | Primary Skill / Focus            | Status    | Depends On                | Validation                                                                         |
+| ---------- | ---------------------------------------------------------------- | -------------------------------- | --------- | ------------------------- | ---------------------------------------------------------------------------------- |
+| US013-T001 | Define Campaign Record draft revision contracts                  | tdd                              | Completed | US-007, US-012, DESIGN.md | Campaign Record core tests                                                         |
+| US013-T002 | Persist campaign-log draft revisions and latest pointer          | Database implementation focus    | Planned   | US013-T001                | Drizzle/fake repository and migration integration tests                            |
+| US013-T003 | Expose draft revision read/save through SvelteKit remote drivers | sveltekit                        | Planned   | US013-T001, US013-T002    | Remote-driver and access-control integration tests                                 |
+| US013-T004 | Build member-facing campaign-log draft editor                    | svelte-5                         | Planned   | US013-T003, DESIGN.md     | Component and browser validation                                                   |
+| US013-T005 | Add US-013 acceptance, security, and validation evidence         | Validation and security evidence | Planned   | US013-T004                | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -83,7 +84,7 @@ Each implementation Task should finish with implementation review, task/state do
 
 ### US013-T001 - Define Campaign Record Draft Revision Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-013
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -158,6 +159,50 @@ Add framework-free Campaign Record contracts for reading the latest saved campai
 
 - The exact persisted revision table shape is deferred to `US013-T002`, but the core SPI must be precise enough to enforce append/latest-pointer semantics.
 - If implementation discovers generated US-007 campaign logs cannot be safely treated as initial revisions, pause and route to `architecture-direction` before inventing a compatibility shortcut.
+
+**Implementation Result (2026-06-14):**
+
+- Added a framework-free Campaign Record `readLatestCampaignLogDraftRevision` query and `saveCampaignLogDraftRevision` command to the service API.
+- Added core-owned `CampaignLogDraftRevisionId`, draft revision metadata, full draft revision domain entities, view/result shapes, and a draft revision repository SPI.
+- Added default empty draft revision repository behavior to preserve safe defaults.
+- Save commands now require a nonblank base draft revision ID, validate submitted `campaign_log.v1` structure through existing core normalization, authorize `draft_campaign_log` material access before private content lookup or save, and attribute saves to the authenticated actor.
+- Successful saves delegate append/latest-pointer behavior to the new SPI and return the latest full draft revision plus metadata-only revision history.
+- Stale save results return `stale_draft_revision` with latest revision metadata only; they do not echo the submitted local edit or latest campaign-log content.
+- Missing session and missing draft campaign log map to UI-safe `not_found` and `draft_campaign_log_unavailable` results.
+- Denied save/read paths do not load or save private campaign-log content and return existing concealed access-denied results.
+- Existing remote integration test doubles were expanded with throwing `readLatestCampaignLogDraftRevision` and `saveCampaignLogDraftRevision` stubs only to satisfy the expanded `CampaignRecordServiceApi`; no remote driver behavior was implemented in this Task.
+
+**TDD Evidence (2026-06-14):**
+
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/campaign-log-draft-revision.service.spec.ts` failed with 7 failing tests because `campaignLogDraftRevisionId` and draft revision service methods did not exist.
+- Green: the same focused command passed with 1 file and 7 tests after adding the core value object, command/query/result/view contracts, draft revision SPI, and service orchestration.
+- Refactor/review fix: implementation review found revision history was carrying full campaign-log content. The result contract and tests were tightened so `revisionHistory` is metadata-only while the latest `draftRevision` carries editable content.
+- Typecheck cleanup: `npm run check` initially failed because four existing remote integration test doubles lacked the two new service API methods; adding throwing stubs restored typecheck.
+- Validation cleanup: `npm run validate` initially failed because the focused spec accessed `revisionHistory` without narrowing the result union; adding the type guard restored the full validation gate.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/campaign-log-draft-revision.service.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core` with 10 files and 85 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with no dependency violations across 163 modules and 136 dependencies.
+- Passed: `npm run test:coverage` with 16 unit test files and 121 tests; all-files coverage 88.27% statements, 79.1% branches, 86.94% functions, 88.2% lines.
+- Passed: `npm run test:integration` with 19 files and 119 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Passed: changed-code provider/secrets scan for Mistral, Voxtral, `fetch(`, API keys, bearer tokens, provider payloads, prompts, storage keys, private raw-audio references, console logging, and logger calls returned no matches.
+- Not applicable: browser/component validation, migration checks, and real-provider validation for this Task because only framework-free Campaign Record core contracts and adjacent test doubles changed.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Findings: no blocking findings after the metadata-only revision-history correction.
+- Scope stayed inside Campaign Record framework-free service API, command/query/result/view/domain/SPI contracts, focused core tests, and throwing stubs in existing remote integration test doubles.
+- Core remains free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, browser APIs, and provider calls.
+- ADR-006 is preserved at the contract layer: save commands require a base draft revision, stale saves return an explicit conflict result, and the core does not model last-write-wins.
+- ADR-007 is preserved at the contract layer: draft saves do not write publication state or official-record material.
+- Privacy review passed: denied, invalid, stale, not-found, and unavailable outcomes avoid raw audio details, transcript text, submitted campaign-log edits, latest campaign-log content, provider payloads, prompts, private URLs, and storage keys.
+- Persistence adapter implementation, SvelteKit remote command exposure, member-facing UI, final acceptance/security validation, and real-provider readiness remain correctly deferred to later Tasks or the tracked M001 release-readiness gap.
 
 ### US013-T002 - Persist Campaign-Log Draft Revisions And Latest Pointer
 

@@ -8,6 +8,7 @@ import type {
 } from './domain/entities';
 import type {
 	CampaignVocabularyHintId,
+	CampaignLogDraftRevisionId,
 	CampaignId,
 	CampaignSessionId,
 	SessionAudioUploadAttemptId
@@ -107,6 +108,14 @@ export interface StoreDraftCampaignLogCommand {
 	campaignLog: StructuredDraftCampaignLog;
 }
 
+export interface SaveCampaignLogDraftRevisionCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	baseRevisionId: CampaignLogDraftRevisionId;
+	campaignLog: StructuredDraftCampaignLog;
+}
+
 export type CampaignRecordCommand =
 	| InitiateSessionAudioUploadCommand
 	| CompleteSessionAudioUploadCommand
@@ -118,4 +127,5 @@ export type CampaignRecordCommand =
 	| StoreDraftTranscriptCommand
 	| CorrectDraftTranscriptTextCommand
 	| MapDraftTranscriptSpeakerLabelsCommand
-	| StoreDraftCampaignLogCommand;
+	| StoreDraftCampaignLogCommand
+	| SaveCampaignLogDraftRevisionCommand;

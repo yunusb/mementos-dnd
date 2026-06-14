@@ -1,5 +1,6 @@
 import type {
 	CampaignRecordVersionNumber,
+	CampaignLogDraftRevisionId,
 	CampaignId,
 	CampaignVocabularyHintId,
 	CampaignSessionId,
@@ -7,8 +8,10 @@ import type {
 } from './domain/value-objects';
 import type { AuthenticatedPersonId } from './domain/value-objects';
 import type {
+	CampaignLogDraftRevisionOrigin,
 	DraftCampaignLogSections,
 	DraftCampaignLogUncertainty,
+	StructuredDraftCampaignLog,
 	DraftTranscriptSegment,
 	DraftTranscriptSpeakerLabelState,
 	RawAudioPrivateReference
@@ -58,6 +61,19 @@ export interface DraftCampaignLogMaterialView {
 		sections?: DraftCampaignLogSections;
 		uncertainties?: readonly DraftCampaignLogUncertainty[];
 	};
+}
+
+export interface CampaignLogDraftRevisionMetadataView {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	revisionId: CampaignLogDraftRevisionId;
+	origin: CampaignLogDraftRevisionOrigin;
+	createdAt: string;
+	createdBy?: AuthenticatedPersonId;
+}
+
+export interface CampaignLogDraftRevisionView extends CampaignLogDraftRevisionMetadataView {
+	campaignLog: StructuredDraftCampaignLog;
 }
 
 export interface OfficialPublishedSessionRecordSummaryView {
@@ -143,6 +159,8 @@ export type CampaignRecordView =
 	| CampaignSessionProcessingStatusView
 	| VisibleCampaignSessionView
 	| DraftTranscriptSearchView
+	| CampaignLogDraftRevisionView
+	| CampaignLogDraftRevisionMetadataView
 	| CampaignVocabularyHintView
 	| OfficialPublishedSessionRecordSummaryView
 	| MultipartUploadInstructionsView;

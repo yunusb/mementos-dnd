@@ -2,6 +2,7 @@ import type {
 	AuthenticatedPersonId,
 	CampaignId,
 	CampaignRecordVersionNumber,
+	CampaignLogDraftRevisionId,
 	CampaignSessionId,
 	CampaignVocabularyHintId,
 	SessionAudioUploadAttemptId,
@@ -175,6 +176,19 @@ export interface DraftCampaignLogMaterialWrite extends CampaignSessionReference 
 	campaignLog: StructuredDraftCampaignLog;
 }
 
+export type CampaignLogDraftRevisionOrigin = 'generated' | 'member_saved';
+
+export interface CampaignLogDraftRevisionMetadata extends CampaignSessionReference {
+	revisionId: CampaignLogDraftRevisionId;
+	origin: CampaignLogDraftRevisionOrigin;
+	createdAt: string;
+	createdBy?: AuthenticatedPersonId;
+}
+
+export interface CampaignLogDraftRevision extends CampaignLogDraftRevisionMetadata {
+	campaignLog: StructuredDraftCampaignLog;
+}
+
 export interface PublishedSessionRecord {
 	recordId: PublishedSessionRecordId;
 	campaignId: CampaignId;
@@ -333,6 +347,8 @@ export type CampaignRecordEntity =
 	| StructuredDraftCampaignLog
 	| DraftCampaignLogSectionItem
 	| DraftCampaignLogMaterialWrite
+	| CampaignLogDraftRevisionMetadata
+	| CampaignLogDraftRevision
 	| PublishedSessionRecord
 	| SessionAudioUploadState;
 

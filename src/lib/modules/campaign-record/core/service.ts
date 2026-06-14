@@ -1,6 +1,8 @@
 import type { CampaignRecordServiceApi } from './api';
 import type {
 	AuthenticatedPerson,
+	CampaignLogDraftRevision,
+	CampaignLogDraftRevisionMetadata,
 	CampaignRecordMaterial,
 	CampaignRecordProcessingFailedStep,
 	CampaignSessionMaterials,
@@ -16,10 +18,11 @@ import type {
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
 	SessionAudioUploadState,
+	StructuredDraftCampaignLog,
 	StructuredDraftTranscript,
 	UploadedSessionAudioUpload
 } from './domain/entities';
-import { campaignMaterial } from './domain/entities';
+import { campaignMaterial, draftCampaignLogMaterial } from './domain/entities';
 import type {
 	AbortSessionAudioUploadCommand,
 	AddCampaignVocabularyHintCommand,
@@ -30,6 +33,7 @@ import type {
 	MapDraftTranscriptSpeakerLabelsCommand,
 	RemoveCampaignVocabularyHintCommand,
 	RetryFailedProcessingStepCommand,
+	SaveCampaignLogDraftRevisionCommand,
 	StoreDraftCampaignLogCommand,
 	StoreDraftTranscriptCommand
 } from './commands';
@@ -37,6 +41,7 @@ import type {
 	ListCampaignVocabularyHintsQuery,
 	ListVisibleCampaignSessionsQuery,
 	OpenCampaignSessionQuery,
+	ReadLatestCampaignLogDraftRevisionQuery,
 	ReadLatestPublishedSessionRecordQuery,
 	ReadSessionAudioUploadStateQuery,
 	SearchDraftTranscriptQuery
@@ -54,10 +59,12 @@ import type {
 	MapDraftTranscriptSpeakerLabelsResult,
 	OpenCampaignSessionResult,
 	RemoveCampaignVocabularyHintResult,
+	ReadLatestCampaignLogDraftRevisionResult,
 	ReadLatestPublishedSessionRecordResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
 	RetryFailedProcessingStepNotRetryableReason,
+	SaveCampaignLogDraftRevisionResult,
 	SearchDraftTranscriptResult,
 	SessionAudioUploadFailureResult,
 	StoreDraftCampaignLogResult,
@@ -69,6 +76,9 @@ import type {
 	CampaignRecordSpi,
 	ClockPort,
 	CampaignVocabularyHintRepository,
+	DraftCampaignLogRevisionReadRecord,
+	DraftCampaignLogRevisionRepository,
+	DraftCampaignLogRevisionSaveResult,
 	DraftTranscriptCorrectionRepository,
 	DraftTranscriptSpeakerLabelMappingRepository,
 	DraftTranscriptSearchRecord,
@@ -84,6 +94,7 @@ import {
 	denyAllCampaignRecordSpi,
 	deterministicCampaignRecordIdPort,
 	emptyCampaignVocabularyHintRepository,
+	emptyDraftCampaignLogRevisionRepository,
 	emptyDraftTranscriptCorrectionRepository,
 	emptyDraftTranscriptSpeakerLabelMappingRepository,
 	emptyDraftTranscriptSearchReader,
@@ -103,6 +114,8 @@ import {
 	zeroAcceptedUploadCounter
 } from './spi';
 import type {
+	CampaignLogDraftRevisionMetadataView,
+	CampaignLogDraftRevisionView,
 	CampaignVocabularyHintView,
 	CampaignSessionProcessingStatusView,
 	CampaignSessionMaterialView,
@@ -128,6 +141,9 @@ export function createCampaignRecordServiceApi(
 		abortSessionAudioUpload: async (command) => abortSessionAudioUpload(spi, command),
 		readSessionAudioUploadState: async (query) => readSessionAudioUploadState(spi, query),
 		searchDraftTranscript: async (query) => searchDraftTranscript(spi, query),
+		readLatestCampaignLogDraftRevision: async (query) =>
+			readLatestCampaignLogDraftRevision(spi, query),
+		saveCampaignLogDraftRevision: async (command) => saveCampaignLogDraftRevision(spi, command),
 		listCampaignVocabularyHints: async (query) => listCampaignVocabularyHints(spi, query),
 		addCampaignVocabularyHint: async (command) => addCampaignVocabularyHint(spi, command),
 		editCampaignVocabularyHint: async (command) => editCampaignVocabularyHint(spi, command),
@@ -289,6 +305,78 @@ async function storeDraftCampaignLog(
 	});
 
 	return { ok: true };
+}
+
+async function readLatestCampaignLogDraftRevision(
+	spi: CampaignRecordSpi,
+	query: ReadLatestCampaignLogDraftRevisionQuery
+): Promise<ReadLatestCampaignLogDraftRevisionResult> {
+	const decision = await spi.access.authorizeMaterialRead({
+		person: query.person,
+		material: campaignMaterial({
+			campaignId: query.campaignId,
+			sessionId: query.sessionId,
+			materialType: 'draft_campaign_log'
+		}),
+		action: 'read'
+	});
+
+	if (!decision.allowed) {
+		await recordMaterialAccessDenied(spi, query, 'draft_campaign_log', decision);
+		return accessDeniedResult(decision);
+	}
+
+	return draftCampaignLogRevisionReadResult(
+		await draftCampaignLogRevisionRepository(spi).getLatestDraftCampaignLogRevision({
+			campaignId: query.campaignId,
+			sessionId: query.sessionId
+		})
+	);
+}
+
+async function saveCampaignLogDraftRevision(
+	spi: CampaignRecordSpi,
+	command: SaveCampaignLogDraftRevisionCommand
+): Promise<SaveCampaignLogDraftRevisionResult> {
+	const campaignLog = normalizeCampaignLogDraftRevisionInput(command.campaignLog);
+	if (campaignLog === null || !isNonEmptyString(command.baseRevisionId)) {
+		return invalidCampaignLogDraftRevisionResult();
+	}
+
+	const decision = await spi.access.authorizeMaterialRead({
+		person: command.person,
+		material: campaignMaterial({
+			campaignId: command.campaignId,
+			sessionId: command.sessionId,
+			materialType: 'draft_campaign_log'
+		}),
+		action: 'read'
+	});
+
+	if (!decision.allowed) {
+		await recordMaterialAccessDenied(spi, command, 'draft_campaign_log', decision);
+		return accessDeniedResult(decision);
+	}
+
+	const actorPersonId = authenticatedPersonIdOrDenied(command.person);
+	if (actorPersonId === null) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+
+	return draftCampaignLogRevisionSaveResult(
+		await draftCampaignLogRevisionRepository(spi).saveDraftCampaignLogRevision({
+			campaignId: command.campaignId,
+			sessionId: command.sessionId,
+			baseRevisionId: command.baseRevisionId,
+			campaignLog,
+			savedBy: actorPersonId,
+			savedAt: (spi.clock ?? systemClock).now()
+		})
+	);
 }
 
 async function retryFailedProcessingStep(
@@ -1043,6 +1131,8 @@ async function recordMaterialAccessDenied(
 		| OpenCampaignSessionQuery
 		| ReadLatestPublishedSessionRecordQuery
 		| SearchDraftTranscriptQuery
+		| ReadLatestCampaignLogDraftRevisionQuery
+		| SaveCampaignLogDraftRevisionCommand
 		| CorrectDraftTranscriptTextCommand
 		| MapDraftTranscriptSpeakerLabelsCommand,
 	materialType: CampaignRecordMaterial['materialType'],
@@ -1135,6 +1225,13 @@ function invalidSpeakerLabelMappingResult(): MapDraftTranscriptSpeakerLabelsResu
 	};
 }
 
+function invalidCampaignLogDraftRevisionResult(): SaveCampaignLogDraftRevisionResult {
+	return {
+		ok: false,
+		reason: 'invalid_campaign_log_draft_revision'
+	};
+}
+
 function draftTranscriptUnavailableResult(): SearchDraftTranscriptResult {
 	return {
 		ok: false,
@@ -1153,6 +1250,60 @@ function draftTranscriptSpeakerLabelMappingUnavailableResult(): MapDraftTranscri
 	return {
 		ok: false,
 		reason: 'draft_transcript_unavailable'
+	};
+}
+
+function draftCampaignLogUnavailableResult(): ReadLatestCampaignLogDraftRevisionResult {
+	return {
+		ok: false,
+		reason: 'draft_campaign_log_unavailable'
+	};
+}
+
+function draftCampaignLogRevisionReadResult(
+	record: DraftCampaignLogRevisionReadRecord
+): ReadLatestCampaignLogDraftRevisionResult {
+	if (record.status === 'session_not_found') {
+		return notFoundResult();
+	}
+
+	if (record.status === 'draft_campaign_log_unavailable') {
+		return draftCampaignLogUnavailableResult();
+	}
+
+	return {
+		ok: true,
+		draftRevision: toCampaignLogDraftRevisionView(record.revision),
+		revisionHistory: record.revisionHistory.map(toCampaignLogDraftRevisionMetadataView)
+	};
+}
+
+function draftCampaignLogRevisionSaveResult(
+	result: DraftCampaignLogRevisionSaveResult
+): SaveCampaignLogDraftRevisionResult {
+	if (result.status === 'session_not_found') {
+		return notFoundResult();
+	}
+
+	if (result.status === 'draft_campaign_log_unavailable') {
+		return {
+			ok: false,
+			reason: 'draft_campaign_log_unavailable'
+		};
+	}
+
+	if (result.status === 'stale_conflict') {
+		return {
+			ok: false,
+			reason: 'stale_draft_revision',
+			latestRevision: toCampaignLogDraftRevisionMetadataView(result.latestRevision)
+		};
+	}
+
+	return {
+		ok: true,
+		draftRevision: toCampaignLogDraftRevisionView(result.revision),
+		revisionHistory: result.revisionHistory.map(toCampaignLogDraftRevisionMetadataView)
 	};
 }
 
@@ -1191,6 +1342,32 @@ function isCampaignRecordProcessingFailedStep(
 function normalizeTranscriptSearchTerm(term: string): string | null {
 	const normalized = term.trim();
 	return normalized.length === 0 ? null : normalized;
+}
+
+function normalizeCampaignLogDraftRevisionInput(
+	campaignLog: StructuredDraftCampaignLog
+): StructuredDraftCampaignLog | null {
+	if (campaignLog === undefined || campaignLog === null) {
+		return null;
+	}
+
+	try {
+		return draftCampaignLogMaterial({
+			title: campaignLog.title,
+			schemaVersion: campaignLog.schemaVersion,
+			language: campaignLog.language,
+			updatedAt: campaignLog.updatedAt,
+			sourceTranscriptReferenceId: campaignLog.sourceTranscriptReferenceId,
+			sections: campaignLog.sections,
+			uncertainties: campaignLog.uncertainties
+		}).campaignLog;
+	} catch {
+		return null;
+	}
+}
+
+function isNonEmptyString(value: unknown): value is string {
+	return typeof value === 'string' && value.trim().length > 0;
 }
 
 function normalizeCorrectedTranscriptSegmentTexts(
@@ -1460,6 +1637,12 @@ function draftTranscriptSpeakerLabelMappingRepository(
 	return spi.draftTranscriptSpeakerLabels ?? emptyDraftTranscriptSpeakerLabelMappingRepository;
 }
 
+function draftCampaignLogRevisionRepository(
+	spi: CampaignRecordSpi
+): DraftCampaignLogRevisionRepository {
+	return spi.draftCampaignLogRevisions ?? emptyDraftCampaignLogRevisionRepository;
+}
+
 function sessionProcessingRetry(spi: CampaignRecordSpi): SessionProcessingRetryPort {
 	return spi.sessionProcessingRetry ?? unavailableSessionProcessingRetryPort;
 }
@@ -1659,6 +1842,28 @@ function toMaterialView(material: CampaignRecordMaterial): CampaignSessionMateri
 				}
 			};
 	}
+}
+
+function toCampaignLogDraftRevisionView(
+	revision: CampaignLogDraftRevision
+): CampaignLogDraftRevisionView {
+	return {
+		...toCampaignLogDraftRevisionMetadataView(revision),
+		campaignLog: { ...revision.campaignLog }
+	};
+}
+
+function toCampaignLogDraftRevisionMetadataView(
+	revision: CampaignLogDraftRevisionMetadata
+): CampaignLogDraftRevisionMetadataView {
+	return {
+		campaignId: revision.campaignId,
+		sessionId: revision.sessionId,
+		revisionId: revision.revisionId,
+		origin: revision.origin,
+		createdAt: revision.createdAt,
+		...(revision.createdBy === undefined ? {} : { createdBy: revision.createdBy })
+	};
 }
 
 function toDraftTranscriptView(

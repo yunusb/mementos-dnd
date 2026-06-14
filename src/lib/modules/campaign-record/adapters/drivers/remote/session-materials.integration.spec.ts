@@ -906,6 +906,12 @@ function createSearchOnlyCampaignRecordServiceApi(
 		readLatestPublishedSessionRecord: async () => {
 			throw new Error('Not implemented for transcript search remote tests');
 		},
+		readLatestCampaignLogDraftRevision: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		saveCampaignLogDraftRevision: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
 		initiateSessionAudioUpload: async () => {
 			throw new Error('Not implemented for transcript search remote tests');
 		},
@@ -968,6 +974,12 @@ function createCorrectionOnlyCampaignRecordServiceApi(
 		readLatestPublishedSessionRecord: async () => {
 			throw new Error('Not implemented for transcript correction remote tests');
 		},
+		readLatestCampaignLogDraftRevision: async () => {
+			throw new Error('Not implemented for transcript correction remote tests');
+		},
+		saveCampaignLogDraftRevision: async () => {
+			throw new Error('Not implemented for transcript correction remote tests');
+		},
 		initiateSessionAudioUpload: async () => {
 			throw new Error('Not implemented for transcript correction remote tests');
 		},
@@ -1028,6 +1040,12 @@ function createSpeakerLabelMappingOnlyCampaignRecordServiceApi(
 			throw new Error('Not implemented for speaker-label mapping remote tests');
 		},
 		readLatestPublishedSessionRecord: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		readLatestCampaignLogDraftRevision: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		saveCampaignLogDraftRevision: async () => {
 			throw new Error('Not implemented for speaker-label mapping remote tests');
 		},
 		initiateSessionAudioUpload: async () => {

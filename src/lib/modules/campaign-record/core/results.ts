@@ -7,6 +7,8 @@ import type { CampaignVocabularyHintId } from './domain/value-objects';
 import type {
 	CampaignVocabularyHintView,
 	CampaignSessionView,
+	CampaignLogDraftRevisionMetadataView,
+	CampaignLogDraftRevisionView,
 	DraftTranscriptSearchView,
 	DraftTranscriptMaterialView,
 	MultipartUploadInstructionsView,
@@ -111,6 +113,23 @@ export type SearchDraftTranscriptResult =
 	| SearchDraftTranscriptSuccessResult
 	| SearchDraftTranscriptInvalidInputResult
 	| SearchDraftTranscriptUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
+export interface ReadLatestCampaignLogDraftRevisionSuccessResult {
+	ok: true;
+	draftRevision: CampaignLogDraftRevisionView;
+	revisionHistory: CampaignLogDraftRevisionMetadataView[];
+}
+
+export interface DraftCampaignLogUnavailableResult {
+	ok: false;
+	reason: 'draft_campaign_log_unavailable';
+}
+
+export type ReadLatestCampaignLogDraftRevisionResult =
+	| ReadLatestCampaignLogDraftRevisionSuccessResult
+	| DraftCampaignLogUnavailableResult
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
@@ -240,6 +259,31 @@ export interface StoreDraftCampaignLogSuccessResult {
 
 export type StoreDraftCampaignLogResult = StoreDraftCampaignLogSuccessResult;
 
+export interface SaveCampaignLogDraftRevisionSuccessResult {
+	ok: true;
+	draftRevision: CampaignLogDraftRevisionView;
+	revisionHistory: CampaignLogDraftRevisionMetadataView[];
+}
+
+export interface SaveCampaignLogDraftRevisionInvalidInputResult {
+	ok: false;
+	reason: 'invalid_campaign_log_draft_revision';
+}
+
+export interface SaveCampaignLogDraftRevisionStaleResult {
+	ok: false;
+	reason: 'stale_draft_revision';
+	latestRevision: CampaignLogDraftRevisionMetadataView;
+}
+
+export type SaveCampaignLogDraftRevisionResult =
+	| SaveCampaignLogDraftRevisionSuccessResult
+	| SaveCampaignLogDraftRevisionInvalidInputResult
+	| SaveCampaignLogDraftRevisionStaleResult
+	| DraftCampaignLogUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
 export type CampaignRecordResult =
 	| OpenCampaignSessionResult
 	| ListVisibleCampaignSessionsResult
@@ -257,4 +301,6 @@ export type CampaignRecordResult =
 	| StoreDraftTranscriptResult
 	| CorrectDraftTranscriptTextResult
 	| MapDraftTranscriptSpeakerLabelsResult
-	| StoreDraftCampaignLogResult;
+	| StoreDraftCampaignLogResult
+	| ReadLatestCampaignLogDraftRevisionResult
+	| SaveCampaignLogDraftRevisionResult;

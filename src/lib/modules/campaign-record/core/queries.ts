@@ -36,6 +36,12 @@ export interface SearchDraftTranscriptQuery {
 	term: string;
 }
 
+export interface ReadLatestCampaignLogDraftRevisionQuery {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+}
+
 export interface ListCampaignVocabularyHintsQuery {
 	person: AuthenticatedPerson | null;
 	campaignId: CampaignId;
@@ -47,4 +53,5 @@ export type CampaignRecordQuery =
 	| ReadLatestPublishedSessionRecordQuery
 	| ReadSessionAudioUploadStateQuery
 	| SearchDraftTranscriptQuery
+	| ReadLatestCampaignLogDraftRevisionQuery
 	| ListCampaignVocabularyHintsQuery;

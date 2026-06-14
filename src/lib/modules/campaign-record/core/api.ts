@@ -7,6 +7,7 @@ import type {
 	MapDraftTranscriptSpeakerLabelsCommand,
 	RemoveCampaignVocabularyHintCommand,
 	RetryFailedProcessingStepCommand,
+	SaveCampaignLogDraftRevisionCommand,
 	CorrectDraftTranscriptTextCommand,
 	StoreDraftCampaignLogCommand,
 	StoreDraftTranscriptCommand
@@ -15,6 +16,7 @@ import type {
 	ListCampaignVocabularyHintsQuery,
 	ListVisibleCampaignSessionsQuery,
 	OpenCampaignSessionQuery,
+	ReadLatestCampaignLogDraftRevisionQuery,
 	ReadLatestPublishedSessionRecordQuery,
 	ReadSessionAudioUploadStateQuery,
 	SearchDraftTranscriptQuery
@@ -30,9 +32,11 @@ import type {
 	MapDraftTranscriptSpeakerLabelsResult,
 	RemoveCampaignVocabularyHintResult,
 	OpenCampaignSessionResult,
+	ReadLatestCampaignLogDraftRevisionResult,
 	ReadLatestPublishedSessionRecordResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
+	SaveCampaignLogDraftRevisionResult,
 	SearchDraftTranscriptResult,
 	CorrectDraftTranscriptTextResult,
 	StoreDraftCampaignLogResult,
@@ -62,6 +66,12 @@ export interface CampaignRecordServiceApi {
 		query: ReadSessionAudioUploadStateQuery
 	): Promise<ReadSessionAudioUploadStateResult>;
 	searchDraftTranscript(query: SearchDraftTranscriptQuery): Promise<SearchDraftTranscriptResult>;
+	readLatestCampaignLogDraftRevision(
+		query: ReadLatestCampaignLogDraftRevisionQuery
+	): Promise<ReadLatestCampaignLogDraftRevisionResult>;
+	saveCampaignLogDraftRevision(
+		command: SaveCampaignLogDraftRevisionCommand
+	): Promise<SaveCampaignLogDraftRevisionResult>;
 	listCampaignVocabularyHints(
 		query: ListCampaignVocabularyHintsQuery
 	): Promise<ListCampaignVocabularyHintsResult>;
@@ -98,6 +108,9 @@ export type {
 	CampaignRecordProcessingFailedStep,
 	CampaignRecordUploadActor,
 	CampaignVocabularyHint,
+	CampaignLogDraftRevision,
+	CampaignLogDraftRevisionMetadata,
+	CampaignLogDraftRevisionOrigin,
 	DraftCampaignLog,
 	DraftCampaignLogMaterialWrite,
 	DraftCampaignLogSectionItem,
@@ -128,8 +141,10 @@ export type {
 	AuthenticatedPersonId,
 	CampaignId,
 	CampaignRecordVersionNumber,
+	CampaignLogDraftRevisionId,
 	CampaignVocabularyHintId,
 	CampaignSessionId,
 	SessionAudioUploadAttemptId,
 	PublishedSessionRecordId
 } from './domain/value-objects';
+export { campaignLogDraftRevisionId } from './domain/value-objects';
