@@ -35,6 +35,11 @@ As an `Invited Table Member`, I want to create an editable correction draft from
 
 - None blocking.
 
+## Task Breakdown Status
+
+- Planned on 2026-06-14 in [US-016 Tasks](../../../../work/M001-US-016/TASKS.md).
+- Implementation has not started.
+
 ## Source
 
 - Milestone: [M001.md](../M001.md)
