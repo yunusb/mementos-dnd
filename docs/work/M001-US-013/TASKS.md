@@ -23,7 +23,8 @@
 - `US013-T002` completed on 2026-06-14.
 - `US013-T003` completed on 2026-06-14.
 - `US013-T004` completed on 2026-06-14.
-- Recommended next step: implement `US013-T005` with validation, security/privacy, product-surface review, handoff, and lifecycle evidence focus.
+- `US013-T005` completed on 2026-06-14.
+- Recommended next step: start `US-014 - Prevent Silent Draft Overwrites` with `product-direction` to create story-level design before task breakdown.
 
 ## Task Overview
 
@@ -33,7 +34,7 @@
 | US013-T002 | Persist campaign-log draft revisions and latest pointer          | Database implementation focus    | Completed | US013-T001                | Drizzle/fake repository and migration integration tests                            |
 | US013-T003 | Expose draft revision read/save through SvelteKit remote drivers | sveltekit                        | Completed | US013-T001, US013-T002    | Remote-driver and access-control integration tests                                 |
 | US013-T004 | Build member-facing campaign-log draft editor                    | svelte-5                         | Completed | US013-T003, DESIGN.md     | Component and browser validation                                                   |
-| US013-T005 | Add US-013 acceptance, security, and validation evidence         | Validation and security evidence | Planned   | US013-T004                | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| US013-T005 | Add US-013 acceptance, security, and validation evidence         | Validation and security evidence | Completed | US013-T004                | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -567,7 +568,7 @@ Turn the US-012 draft campaign-log review surface into a member-facing editor wh
 
 ### US013-T005 - Add US-013 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-013
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -640,3 +641,54 @@ Record final US-013 acceptance, security/privacy, product-surface, validation, r
 **Risks / Assumptions:**
 
 - Full `npm run validate` and `npm run validate:browser` may be slower after new E2E and migration coverage. Do not replace them with only focused checks for final story evidence unless a blocking infrastructure issue is documented.
+
+**Final Acceptance Evidence (2026-06-14):**
+
+- `AC1` passed: focused core, persistence, remote, component, and Playwright coverage prove an invited member can edit and save a draft campaign log, producing a new latest saved draft revision.
+- `AC2` passed: remote and Playwright coverage prove another invited member later reads the latest saved draft revision.
+- `AC3` passed: component, remote, persistence, and Playwright coverage prove corrected saved draft content remains available as the latest saved draft for later publication without publishing in US-013.
+- Unsaved-local behavior passed: component and Playwright coverage prove local edits are not sent or visible to another member before explicit save.
+- Stale-save posture passed for US-013 scope: core, persistence, remote, and component tests prove stale saves do not advance latest, do not echo submitted campaign-log content, and preserve local editor text at the UI boundary. Richer stale-conflict product behavior remains in US-014.
+- Publication boundary passed: persistence, remote, component, and Playwright coverage prove draft saves do not mutate the latest official record, existing published record content, transcript text, or raw-audio references.
+- Scope guard passed: component and Playwright coverage prove US-013 did not add publish, approval, compare, restore, branch, merge, comment, suggestion, provider diagnostic, or real-time collaboration controls.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/campaign-log-draft-revision.service.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us013-campaign-log-draft-revision-persistence.integration.spec.ts` with 1 file and 7 tests; this includes the US-013 PGlite migration/table-shape check.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 1 file and 24 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` with 1 file and 16 tests.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 21 tests.
+- Passed: `npm run validate:browser`, including 5 component files with 60 tests and 21 Playwright tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Passed: `npm run check:boundaries` with no dependency violations across 164 modules and 136 dependencies.
+- Passed: `npm run test:coverage` with 16 unit test files and 121 tests; coverage stayed at 88.17% statements, 79.01% branches, 86.64% functions, and 88.1% lines.
+- Passed: `npm run test:integration` with 20 files and 130 tests.
+- Passed: `git diff --check b9f2152..HEAD`.
+- Passed with expected test/redaction text only: story source-diff scan from `b9f2152..HEAD` for Mistral, Voxtral, `fetch(`, API keys, secrets, bearer tokens, provider payloads, prompts, storage keys, private URLs, console logging, logger calls, raw audio, transcript content, and campaign-log content. Matches were the redaction keyword `prompt` and test names asserting campaign-log content is not exposed.
+- Not applicable: real-provider validation for US-013 because the story edits already-produced or seeded Campaign Record draft campaign-log material. The M001 real Voxtral/Mistral provider-readiness gap remains tracked and unclosed.
+
+**Security / Privacy Review (2026-06-14):**
+
+- Verdict: pass.
+- Non-member and denied paths were covered at core, remote, and Playwright levels and do not expose campaign-log content, submitted editor payload, revision metadata, transcript content, source-reference details, official-record content, raw-audio URLs, storage keys, provider payloads, prompts, or private URLs.
+- Stale-save paths return metadata-only latest-revision context and do not echo submitted local campaign-log text or latest campaign-log content.
+- No new logging, console output, provider calls, storage-key exposure, raw-audio URL exposure, or provider diagnostic UI was added by US-013.
+- Campaign Record, Membership and Access, and Session Processing boundaries remain intact: Session Processing is not changed by US-013, Membership and Access remains the authorization source, and Campaign Record owns draft revision storage/editing.
+
+**Product-Surface Review (2026-06-14):**
+
+- Verdict: pass.
+- The campaign log remains the primary session memory artifact; the transcript remains supporting material below it.
+- The editor clearly frames the material as a latest saved draft and not official.
+- Explicit save/discard controls preserve local unsaved state and avoid autosave.
+- Mobile Playwright coverage passed with no horizontal overflow.
+- Official record content stays separate and stable after draft saves.
+- Stale conflict copy avoids overwrite/last-write-wins language and preserves local text; richer conflict handling is correctly left for US-014.
+
+**Lifecycle Handoff (2026-06-14):**
+
+- US-013 is implemented with all five Tasks complete and committed through `US013-T004`; this final T005 commit records acceptance/security/product-surface evidence.
+- M001 milestone and US-013 story status are updated to `implemented`.
+- Next lifecycle action is `US-014 - Prevent Silent Draft Overwrites` story-level product direction/design before task breakdown.
+- M001 real-provider release-readiness remains open: real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, and gated/cost-capped real-provider validation are still not implemented and must be closed or explicitly deferred before claiming M001 release readiness.
