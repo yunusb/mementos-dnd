@@ -41,6 +41,10 @@ export function processingJobStatusRecordToDomain(
 export function processingJobStatusToRecord(
 	status: ProcessingJobStatus
 ): SessionProcessingJobInsert {
+	if (status.status === 'abandoned') {
+		throw new Error('Abandoned processing status persistence is implemented in US019-T002');
+	}
+
 	return {
 		id: status.jobId,
 		campaignId: status.campaignId,
@@ -64,6 +68,8 @@ export function operationalStepForStatus(status: ProcessingJobStatus): Processin
 			return 'campaign_log_generation';
 		case 'failed':
 			return requireFailedStep(status);
+		case 'abandoned':
+			return null;
 	}
 }
 
@@ -75,6 +81,7 @@ function currentStepForStatus(status: ProcessingJobStatus): ProcessingStep | nul
 			return 'campaign_log_generation';
 		case 'ready_for_review':
 		case 'failed':
+		case 'abandoned':
 			return null;
 	}
 }

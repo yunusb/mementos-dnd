@@ -25,7 +25,7 @@
 
 | ID         | Task                                                               | Primary Skill / Focus              | Status  | Depends On               | Validation                                                                 |
 | ---------- | ------------------------------------------------------------------ | ---------------------------------- | ------- | ------------------------ | -------------------------------------------------------------------------- |
-| US019-T001 | Define active-processing deletion and abandonment contracts        | tdd                                | Planned | DESIGN, ADR-005, ADR-010 | Campaign Record and Session Processing core tests                          |
+| US019-T001 | Define active-processing deletion and abandonment contracts        | tdd                                | Complete | DESIGN, ADR-005, ADR-010 | Campaign Record and Session Processing core tests                          |
 | US019-T002 | Persist active-processing deletion and abandoned processing state  | Database implementation focus      | Planned | US019-T001               | Drizzle/fake persistence, migration, idempotency, and late-guard tests     |
 | US019-T003 | Wire fake/local abandonment, cleanup, and late-outcome no-ops      | Backend integration focus          | Planned | US019-T001, US019-T002   | Fake/local wiring integration and processing outcome tests                 |
 | US019-T004 | Expose active-processing deletion through SvelteKit remote drivers | sveltekit                          | Planned | US019-T001, US019-T003   | Remote-driver and access-control integration tests                         |
@@ -90,7 +90,7 @@ Each implementation Task should finish with implementation review, task/state do
 
 ### US019-T001 - Define Active-Processing Deletion And Abandonment Contracts
 
-**Status:** Planned
+**Status:** Complete
 **Linked User Story:** US-019
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -161,6 +161,30 @@ Add framework-free contracts for deleting an unpublished draft during active pro
 
 - Existing US-018 deletion contracts may need careful extension so non-active deletion remains unchanged and active-processing deletion gains abandonment behavior only when processing is active.
 - If abandoned-job semantics require a new technical decision beyond ADR-005, pause and route to `architecture-direction` before implementation.
+
+**Implementation Evidence (2026-06-14):**
+
+- TDD red evidence:
+  - `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-unpublished-deletion.service.spec.ts src/lib/modules/session-processing/core/status.service.spec.ts` initially failed as expected: `SessionProcessingServiceApi` had no `abandonProcessingJob` method, and Campaign Record deletion readiness did not expose UI-safe `activeProcessing.activeStep`.
+- Green implementation:
+  - Campaign Record core now accepts active-processing deletion records with internal `jobId` plus `activeStep`, requests abandonment through a Campaign Record-owned `SessionProcessingAbandonmentPort`, and maps readiness/deletion results to UI-safe `activeStep` only.
+  - Session Processing core now has an explicit `abandonProcessingJob` command with required `activeStep`, records `abandoned` as a terminal status, and treats late transcription/campaign-log transitions and failures as no-ops by returning the abandoned status without another save.
+  - The existing US-018 `active_processing` unavailable status remains available for legacy/non-migrated repository paths until T002/T003 wire the active deletion repository behavior.
+  - Drizzle abandoned-status persistence is intentionally guarded in the mapper and remains for `US019-T002`; no schema/migration claim is made in T001.
+- Additional validation coverage:
+  - Campaign Record tests cover invited-member active deletion readiness for `transcription` and `campaign_log_generation`, deletion abandonment request metadata, redacted UI-safe results, published-record deferral, active-processing legacy unavailable behavior, already-deleted safety, access denial before private eligibility lookup, and invalid input before mutation.
+  - Session Processing tests cover abandoned transcription jobs, abandoned campaign-log generation jobs, terminal late transition behavior, required active step, and save-count no-op evidence after late outcomes.
+- Final validation:
+  - `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-unpublished-deletion.service.spec.ts src/lib/modules/session-processing/core/status.service.spec.ts`: 2 files / 22 tests passed.
+  - `npm run test:coverage`: 20 unit files / 157 tests passed; statements 86.52%, branches 77.6%, functions 85.51%, lines 86.46%.
+  - `npm run check`: passed with 0 Svelte diagnostics.
+  - `npm run lint`: passed.
+  - `npm run check:boundaries`: passed with 177 modules / 148 dependencies and no dependency violations.
+  - `git diff --check`: passed.
+- Implementation review:
+  - Review mode: implementation + validation.
+  - Verdict: pass after tightening `AbandonProcessingJobCommand.activeStep` from optional to required and removing command-only `activeStep` from persisted status objects.
+  - No real Voxtral/Mistral provider calls were added or run; the M001 real-provider release-readiness gap remains open.
 
 ### US019-T002 - Persist Active-Processing Deletion And Abandoned Processing State
 

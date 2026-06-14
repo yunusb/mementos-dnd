@@ -1,5 +1,6 @@
 import type { SessionProcessingServiceApi } from './api';
 import type {
+	AbandonProcessingJobCommand,
 	MarkCampaignLogGenerationStartedCommand,
 	MarkCampaignLogGenerationSucceededCommand,
 	MarkTranscriptionStartedCommand,
@@ -26,11 +27,12 @@ import type {
 } from './results';
 import type {
 	ProcessingJobStatus,
+	ProcessingStep,
 	ProcessingStatusCode,
 	VocabularyContext
 } from './domain/entities';
 
-const terminalStatuses = new Set<ProcessingStatusCode>(['ready_for_review', 'failed']);
+const terminalStatuses = new Set<ProcessingStatusCode>(['ready_for_review', 'failed', 'abandoned']);
 
 const emptyProcessingStatusRepository: ProcessingStatusRepository = {
 	getLatestProcessingStatus: async () => null,
@@ -46,6 +48,7 @@ export function createSessionProcessingServiceApi(
 ): SessionProcessingServiceApi {
 	return {
 		startProcessingJob: async (command) => startProcessingJob(spi, command),
+		abandonProcessingJob: async (command) => abandonProcessingJob(spi, command),
 		markTranscriptionStarted: async (command) => markTranscriptionStarted(spi, command),
 		markTranscriptionSucceeded: async (command) => markTranscriptionSucceeded(spi, command),
 		markCampaignLogGenerationStarted: async (command) =>
@@ -66,6 +69,30 @@ async function startProcessingJob(
 	command: StartProcessingJobCommand
 ): Promise<ProcessingStatusChangeResult> {
 	return markTranscriptionStarted(spi, command);
+}
+
+async function abandonProcessingJob(
+	spi: SessionProcessingSpi,
+	command: AbandonProcessingJobCommand
+): Promise<ProcessingStatusChangeResult> {
+	const existing = await getCurrentJobStatus(spi, command);
+
+	if (terminalStatus(existing)) {
+		return { ok: true, status: existing };
+	}
+
+	const now = clock(spi).now();
+
+	return saveProcessingStatus(spi, {
+		jobId: command.jobId,
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		status: 'abandoned',
+		abandonedStep: abandonedStep(existing, command),
+		abandonedAt: now,
+		abandonedBy: command.abandonedBy,
+		updatedAt: now
+	});
 }
 
 async function markTranscriptionStarted(
@@ -125,7 +152,7 @@ async function markCampaignLogGenerationSucceeded(
 ): Promise<ProcessingStatusChangeResult> {
 	const existing = await getCurrentJobStatus(spi, command);
 
-	if (existing?.status === 'ready_for_review' || existing?.status === 'failed') {
+	if (terminalStatus(existing)) {
 		return { ok: true, status: existing };
 	}
 
@@ -239,6 +266,21 @@ function retryActiveStatus(
 	failedStep: RetryProcessingStepCommand['failedStep']
 ): ProcessingStatusCode {
 	return failedStep === 'transcription' ? 'transcribing' : 'generating_campaign_log';
+}
+
+function abandonedStep(
+	existing: ProcessingJobStatus | null,
+	command: AbandonProcessingJobCommand
+): ProcessingStep {
+	if (existing?.status === 'generating_campaign_log') {
+		return 'campaign_log_generation';
+	}
+
+	if (existing?.status === 'transcribing') {
+		return 'transcription';
+	}
+
+	return command.activeStep;
 }
 
 function copyVocabularyContext(context: VocabularyContext): VocabularyContext {

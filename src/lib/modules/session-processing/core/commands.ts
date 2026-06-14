@@ -9,6 +9,11 @@ import type {
 
 export type StartProcessingJobCommand = ProcessingJobReference;
 
+export interface AbandonProcessingJobCommand extends ProcessingJobReference {
+	abandonedBy: string;
+	activeStep: ProcessingStep;
+}
+
 export type MarkTranscriptionStartedCommand = ProcessingJobReference;
 
 export type MarkTranscriptionSucceededCommand = ProcessingJobReference;
@@ -43,6 +48,7 @@ export type RetryProcessingStepCommand =
 
 export type SessionProcessingCommand =
 	| StartProcessingJobCommand
+	| AbandonProcessingJobCommand
 	| MarkTranscriptionStartedCommand
 	| MarkTranscriptionSucceededCommand
 	| MarkCampaignLogGenerationStartedCommand

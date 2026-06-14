@@ -121,6 +121,7 @@ import type {
 	SessionUnpublishedDraftDeletionRepository,
 	StartSessionCorrectionDraftResultRecord,
 	DeleteUnpublishedSessionDraftResultRecord,
+	SessionProcessingAbandonmentPort,
 	SessionProcessingRetryPort,
 	SessionProcessingStatusLookup,
 	SessionProcessingStatusSnapshot
@@ -145,6 +146,7 @@ import {
 	noopDraftCampaignLogMaterialWriter,
 	noopCampaignRecordObservabilityPort,
 	noopCampaignRecordUploadObservabilityPort,
+	noopSessionProcessingAbandonmentPort,
 	noopSessionProcessingStartPort,
 	systemClock,
 	unavailableSessionProcessingRetryPort,
@@ -749,14 +751,28 @@ async function deleteUnpublishedSessionDraft(
 		});
 	}
 
-	return deleteUnpublishedSessionDraftResult(
-		await sessionUnpublishedDraftDeletionRepository(spi).deleteUnpublishedSessionDraft({
+	const deletedAt = (spi.clock ?? systemClock).now();
+	const deletionResult = await sessionUnpublishedDraftDeletionRepository(
+		spi
+	).deleteUnpublishedSessionDraft({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		deletedBy: actorPersonId,
+		deletedAt
+	});
+
+	if (deletionResult.status === 'deleted' && deletionResult.abandonedProcessing !== undefined) {
+		await sessionProcessingAbandonment(spi).abandonActiveSessionProcessing({
 			campaignId: command.campaignId,
 			sessionId: command.sessionId,
-			deletedBy: actorPersonId,
-			deletedAt: (spi.clock ?? systemClock).now()
-		})
-	);
+			jobId: deletionResult.abandonedProcessing.jobId,
+			activeStep: deletionResult.abandonedProcessing.activeStep,
+			abandonedAt: deletedAt,
+			abandonedBy: actorPersonId
+		});
+	}
+
+	return deleteUnpublishedSessionDraftResult(deletionResult);
 }
 
 async function retryFailedProcessingStep(
@@ -1906,7 +1922,7 @@ function deleteUnpublishedSessionDraftResult(
 
 	return {
 		ok: true,
-		deletion: toUnpublishedSessionDeletionView(result.deletion)
+		deletion: toUnpublishedSessionDeletionView(result.deletion, result.abandonedProcessing)
 	};
 }
 
@@ -2358,6 +2374,10 @@ function sessionProcessingRetry(spi: CampaignRecordSpi): SessionProcessingRetryP
 	return spi.sessionProcessingRetry ?? unavailableSessionProcessingRetryPort;
 }
 
+function sessionProcessingAbandonment(spi: CampaignRecordSpi): SessionProcessingAbandonmentPort {
+	return spi.sessionProcessingAbandonment ?? noopSessionProcessingAbandonmentPort;
+}
+
 async function readProcessingStatusView(
 	spi: CampaignRecordSpi,
 	lookup: SessionProcessingStatusLookup
@@ -2644,6 +2664,8 @@ function processingStatusLabel(status: SessionProcessingStatusSnapshot['status']
 			return 'Ready for Review';
 		case 'failed':
 			return 'Failed';
+		case 'abandoned':
+			return 'Deleted';
 	}
 }
 
@@ -2807,18 +2829,30 @@ function toSessionUnpublishedDraftDeletionReadinessView(
 		campaignId: record.campaignId,
 		sessionId: record.sessionId,
 		title: record.title,
-		productAccessibleMaterials: [...record.productAccessibleMaterials]
+		productAccessibleMaterials: [...record.productAccessibleMaterials],
+		...(record.activeProcessing === undefined
+			? {}
+			: { activeProcessing: { activeStep: record.activeProcessing.activeStep } })
 	};
 }
 
 function toUnpublishedSessionDeletionView(
-	deletion: UnpublishedSessionDeletion
+	deletion: UnpublishedSessionDeletion,
+	abandonedProcessing?: Extract<
+		DeleteUnpublishedSessionDraftResultRecord,
+		{ status: 'deleted' }
+	>['abandonedProcessing']
 ): UnpublishedSessionDeletionView {
 	return {
 		campaignId: deletion.campaignId,
 		sessionId: deletion.sessionId,
 		deletedAt: deletion.deletedAt,
-		deletedBy: deletion.deletedBy
+		deletedBy: deletion.deletedBy,
+		...(abandonedProcessing === undefined
+			? deletion.abandonedProcessing === undefined
+				? {}
+				: { abandonedProcessing: { activeStep: deletion.abandonedProcessing.activeStep } }
+			: { abandonedProcessing: { activeStep: abandonedProcessing.activeStep } })
 	};
 }
 

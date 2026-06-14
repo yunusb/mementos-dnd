@@ -144,6 +144,7 @@ export interface CampaignRecordServiceApi {
 
 export type {
 	AuthenticatedPerson,
+	CampaignRecordActiveProcessingStep,
 	CampaignMaterialReference,
 	CampaignRecordMaterial,
 	CampaignRecordMaterialAction,

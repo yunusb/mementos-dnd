@@ -302,6 +302,113 @@ describe('Session Processing durable status lifecycle', () => {
 		});
 	});
 
+	it('abandons active transcription jobs and treats late outcomes as no-ops', async () => {
+		expect.hasAssertions();
+
+		const statuses = new FakeProcessingStatusRepository();
+		const service = createSessionProcessingServiceApi({ statuses, clock: fixedClock });
+		await service.startProcessingJob(jobReference());
+
+		await expect(
+			service.abandonProcessingJob({
+				...jobReference(),
+				activeStep: 'transcription',
+				abandonedBy: 'person-member'
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			status: {
+				...jobReference(),
+				status: 'abandoned',
+				abandonedStep: 'transcription',
+				abandonedAt: fixedNow,
+				abandonedBy: 'person-member',
+				updatedAt: fixedNow
+			}
+		});
+		await expect(service.markTranscriptionSucceeded(jobReference())).resolves.toStrictEqual({
+			ok: true,
+			status: {
+				...jobReference(),
+				status: 'abandoned',
+				abandonedStep: 'transcription',
+				abandonedAt: fixedNow,
+				abandonedBy: 'person-member',
+				updatedAt: fixedNow
+			}
+		});
+		await expect(service.markCampaignLogGenerationStarted(jobReference())).resolves.toStrictEqual({
+			ok: true,
+			status: {
+				...jobReference(),
+				status: 'abandoned',
+				abandonedStep: 'transcription',
+				abandonedAt: fixedNow,
+				abandonedBy: 'person-member',
+				updatedAt: fixedNow
+			}
+		});
+		await expect(
+			service.recordProcessingStepFailure({
+				...jobReference(),
+				failedStep: 'transcription',
+				failureClass: 'late_provider_callback'
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			status: {
+				...jobReference(),
+				status: 'abandoned',
+				abandonedStep: 'transcription',
+				abandonedAt: fixedNow,
+				abandonedBy: 'person-member',
+				updatedAt: fixedNow
+			}
+		});
+		expect(statuses.saves).toHaveLength(2);
+	});
+
+	it('abandons active campaign-log generation jobs with the active step recorded', async () => {
+		expect.hasAssertions();
+
+		const statuses = new FakeProcessingStatusRepository();
+		const service = createSessionProcessingServiceApi({ statuses, clock: fixedClock });
+		await service.startProcessingJob(jobReference());
+		await service.markCampaignLogGenerationStarted(jobReference());
+
+		await expect(
+			service.abandonProcessingJob({
+				...jobReference(),
+				activeStep: 'campaign_log_generation',
+				abandonedBy: 'person-member'
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			status: {
+				...jobReference(),
+				status: 'abandoned',
+				abandonedStep: 'campaign_log_generation',
+				abandonedAt: fixedNow,
+				abandonedBy: 'person-member',
+				updatedAt: fixedNow
+			}
+		});
+		await expect(service.markCampaignLogGenerationSucceeded(jobReference())).resolves.toStrictEqual(
+			{
+				ok: true,
+				status: {
+					...jobReference(),
+					status: 'abandoned',
+					abandonedStep: 'campaign_log_generation',
+					abandonedAt: fixedNow,
+					abandonedBy: 'person-member',
+					updatedAt: fixedNow
+				}
+			}
+		);
+		expect(statuses.saves).toHaveLength(3);
+	});
+
 	it('retries failed transcription by returning the job to transcribing with a retry provider request', async () => {
 		expect.hasAssertions();
 

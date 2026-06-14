@@ -154,6 +154,14 @@
 					tone: 'failed'
 				};
 			}
+			case 'abandoned':
+				return {
+					label: processingStatus.label,
+					compactLabel: processingStatus.label,
+					description: 'This unpublished draft was deleted during processing.',
+					nextAction: 'Late processing results will not update the campaign record.',
+					tone: 'idle'
+				};
 		}
 	}
 

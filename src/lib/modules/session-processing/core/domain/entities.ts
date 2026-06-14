@@ -13,7 +13,8 @@ export type ProcessingStatusCode =
 	| 'transcribing'
 	| 'generating_campaign_log'
 	| 'ready_for_review'
-	| 'failed';
+	| 'failed'
+	| 'abandoned';
 
 export interface ProcessingJobReference {
 	jobId: ProcessingJobId;
@@ -31,6 +32,9 @@ export interface ProcessingJobStatus extends ProcessingJobReference {
 	failedStep?: ProcessingStep;
 	failureClass?: string;
 	failureReason?: string;
+	abandonedStep?: ProcessingStep;
+	abandonedAt?: string;
+	abandonedBy?: string;
 }
 
 export interface PreferredVocabularyTerm {

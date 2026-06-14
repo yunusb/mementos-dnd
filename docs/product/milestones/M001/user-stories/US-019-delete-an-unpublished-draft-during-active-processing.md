@@ -43,7 +43,8 @@ As an `Invited Table Member`, I want deletion during active processing to preven
 ## Task Breakdown Status
 
 - Drafted and reviewed on 2026-06-14 in [US-019 Tasks](../../../../work/M001-US-019/TASKS.md).
-- `US019-T001` is the next implementation task.
+- `US019-T001` is complete.
+- `US019-T002` is the next implementation task.
 
 ## Source
 

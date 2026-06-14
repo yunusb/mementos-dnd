@@ -1,4 +1,5 @@
 import type {
+	AbandonProcessingJobCommand,
 	MarkCampaignLogGenerationStartedCommand,
 	MarkCampaignLogGenerationSucceededCommand,
 	MarkTranscriptionStartedCommand,
@@ -20,6 +21,7 @@ export const sessionProcessingContextName = 'session-processing' as const;
 
 export interface SessionProcessingServiceApi {
 	startProcessingJob(command: StartProcessingJobCommand): Promise<ProcessingStatusChangeResult>;
+	abandonProcessingJob(command: AbandonProcessingJobCommand): Promise<ProcessingStatusChangeResult>;
 	markTranscriptionStarted(
 		command: MarkTranscriptionStartedCommand
 	): Promise<ProcessingStatusChangeResult>;

@@ -25,6 +25,8 @@ export type CampaignVocabularyHintsAction = 'read' | 'maintain';
 
 export type CampaignRecordProcessingFailedStep = 'transcription' | 'campaign_log_generation';
 
+export type CampaignRecordActiveProcessingStep = 'transcription' | 'campaign_log_generation';
+
 export interface AuthenticatedPerson {
 	personId: AuthenticatedPersonId;
 }
@@ -48,6 +50,9 @@ export type UnpublishedSessionDeletionMaterialClass =
 export interface UnpublishedSessionDeletion extends CampaignSessionReference {
 	deletedAt: string;
 	deletedBy: AuthenticatedPersonId;
+	abandonedProcessing?: {
+		activeStep: CampaignRecordActiveProcessingStep;
+	};
 }
 
 export interface CampaignMaterialReference extends CampaignSessionReference {

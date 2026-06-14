@@ -8,6 +8,7 @@ import type {
 } from './domain/value-objects';
 import type { AuthenticatedPersonId } from './domain/value-objects';
 import type {
+	CampaignRecordActiveProcessingStep,
 	CampaignLogDraftRevisionOrigin,
 	DraftCampaignLogSections,
 	DraftCampaignLogUncertainty,
@@ -161,6 +162,9 @@ export interface SessionUnpublishedDraftDeletionReadinessView {
 	sessionId: CampaignSessionId;
 	title: string;
 	productAccessibleMaterials: readonly UnpublishedSessionDeletionMaterialClass[];
+	activeProcessing?: {
+		activeStep: CampaignRecordActiveProcessingStep;
+	};
 }
 
 export interface UnpublishedSessionDeletionView {
@@ -168,6 +172,9 @@ export interface UnpublishedSessionDeletionView {
 	sessionId: CampaignSessionId;
 	deletedAt: string;
 	deletedBy: AuthenticatedPersonId;
+	abandonedProcessing?: {
+		activeStep: CampaignRecordActiveProcessingStep;
+	};
 }
 
 export type CampaignSessionMaterialView =
@@ -180,7 +187,8 @@ export type CampaignSessionProcessingStatusCode =
 	| 'transcribing'
 	| 'generating_campaign_log'
 	| 'ready_for_review'
-	| 'failed';
+	| 'failed'
+	| 'abandoned';
 
 export type CampaignSessionProcessingFailedStep = 'transcription' | 'campaign_log_generation';
 

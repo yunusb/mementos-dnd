@@ -1,5 +1,6 @@
 import type {
 	AuthenticatedPerson,
+	CampaignRecordActiveProcessingStep,
 	CampaignMaterialReference,
 	CampaignRecordMaterialAction,
 	CampaignRecordMaterialType,
@@ -429,6 +430,7 @@ export type SessionUnpublishedDraftDeletionReadinessRecord =
 			sessionId: CampaignSessionId;
 			title: string;
 			productAccessibleMaterials: readonly UnpublishedSessionDeletionMaterialClass[];
+			activeProcessing?: SessionProcessingAbandonmentReference;
 	  }
 	| {
 			status: 'session_not_found';
@@ -455,6 +457,7 @@ export type DeleteUnpublishedSessionDraftResultRecord =
 	| {
 			status: 'deleted';
 			deletion: UnpublishedSessionDeletion;
+			abandonedProcessing?: SessionProcessingAbandonmentReference;
 	  }
 	| {
 			status: 'session_not_found';
@@ -481,6 +484,21 @@ export interface SessionUnpublishedDraftDeletionRepository {
 	): Promise<DeleteUnpublishedSessionDraftResultRecord>;
 }
 
+export interface SessionProcessingAbandonmentReference {
+	jobId: string;
+	activeStep: CampaignRecordActiveProcessingStep;
+}
+
+export interface SessionProcessingAbandonmentRequest
+	extends SessionMaterialsLookup, SessionProcessingAbandonmentReference {
+	abandonedAt: string;
+	abandonedBy: AuthenticatedPersonId;
+}
+
+export interface SessionProcessingAbandonmentPort {
+	abandonActiveSessionProcessing(request: SessionProcessingAbandonmentRequest): Promise<void>;
+}
+
 export interface SessionProcessingStatusLookup {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
@@ -490,7 +508,8 @@ export type SessionProcessingStatusCode =
 	| 'transcribing'
 	| 'generating_campaign_log'
 	| 'ready_for_review'
-	| 'failed';
+	| 'failed'
+	| 'abandoned';
 
 export type SessionProcessingFailedStep = CampaignRecordProcessingFailedStep;
 
@@ -730,6 +749,7 @@ export interface CampaignRecordSpi {
 	retainedRawAudio?: RetainedRawAudioReader;
 	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
+	sessionProcessingAbandonment?: SessionProcessingAbandonmentPort;
 	draftTranscripts?: DraftTranscriptMaterialWriter;
 	draftTranscriptCorrections?: DraftTranscriptCorrectionRepository;
 	draftTranscriptSpeakerLabels?: DraftTranscriptSpeakerLabelMappingRepository;
@@ -794,6 +814,10 @@ export const unavailableSessionProcessingRetryPort: SessionProcessingRetryPort =
 		reason: 'retry_not_allowed',
 		step: request.failedStep
 	})
+};
+
+export const noopSessionProcessingAbandonmentPort: SessionProcessingAbandonmentPort = {
+	abandonActiveSessionProcessing: async () => {}
 };
 
 export const noopDraftTranscriptMaterialWriter: DraftTranscriptMaterialWriter = {
@@ -914,6 +938,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	retainedRawAudio: emptyRetainedRawAudioReader,
 	draftTranscriptProcessingReferences: emptyDraftTranscriptProcessingReferenceReader,
 	sessionProcessingRetry: unavailableSessionProcessingRetryPort,
+	sessionProcessingAbandonment: noopSessionProcessingAbandonmentPort,
 	draftTranscripts: noopDraftTranscriptMaterialWriter,
 	draftTranscriptCorrections: emptyDraftTranscriptCorrectionRepository,
 	draftTranscriptSpeakerLabels: emptyDraftTranscriptSpeakerLabelMappingRepository,

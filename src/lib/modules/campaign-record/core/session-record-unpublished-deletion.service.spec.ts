@@ -13,6 +13,8 @@ import type {
 	CampaignSessionReadAuthorization,
 	DeleteUnpublishedSessionDraftRequest,
 	DeleteUnpublishedSessionDraftResultRecord,
+	SessionProcessingAbandonmentPort,
+	SessionProcessingAbandonmentRequest,
 	SessionUnpublishedDraftDeletionReadinessRecord,
 	SessionUnpublishedDraftDeletionRepository,
 	SessionMaterialsLookup,
@@ -71,6 +73,16 @@ class FakeSessionUnpublishedDraftDeletionRepository implements SessionUnpublishe
 	): Promise<DeleteUnpublishedSessionDraftResultRecord> {
 		this.deleteRequests.push(request);
 		return this.deleteResult;
+	}
+}
+
+class FakeSessionProcessingAbandonmentPort implements SessionProcessingAbandonmentPort {
+	readonly requests: SessionProcessingAbandonmentRequest[] = [];
+
+	async abandonActiveSessionProcessing(
+		request: SessionProcessingAbandonmentRequest
+	): Promise<void> {
+		this.requests.push(request);
 	}
 }
 
@@ -244,6 +256,142 @@ describe('Campaign Record unpublished session draft deletion core', () => {
 		});
 	});
 
+	it('deletes an unpublished active-processing draft by requesting job abandonment without exposing job details', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const abandonment = new FakeSessionProcessingAbandonmentPort();
+		const deletions = new FakeSessionUnpublishedDraftDeletionRepository(
+			deletionReadyRecord({
+				activeProcessing: {
+					jobId: 'processing-job-active-001',
+					activeStep: 'transcription'
+				}
+			}),
+			deletedRecord({
+				deletion: {},
+				abandonedProcessing: {
+					jobId: 'processing-job-active-001',
+					activeStep: 'transcription'
+				}
+			})
+		);
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: {
+				getSessionMaterials: async () => null,
+				listCampaignSessions: async () => []
+			},
+			publishedRecords: { getLatestPublishedSessionRecord: async () => null },
+			sessionUnpublishedDraftDeletions: deletions,
+			sessionProcessingAbandonment: abandonment,
+			clock: new FixedClock('2026-06-14T20:15:00.000Z')
+		});
+
+		const readiness = await service.readUnpublishedSessionDeletionReadiness({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+		const result = await service.deleteUnpublishedSessionDraft({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(readiness).toStrictEqual({
+			ok: true,
+			readiness: {
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				title: 'Private side conversation',
+				productAccessibleMaterials: [
+					'raw_audio',
+					'draft_transcript',
+					'draft_campaign_log',
+					'draft_revision'
+				],
+				activeProcessing: {
+					activeStep: 'transcription'
+				}
+			}
+		});
+		expect(result).toStrictEqual({
+			ok: true,
+			deletion: {
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				deletedAt: '2026-06-14T20:15:00.000Z',
+				deletedBy: ids.memberId,
+				abandonedProcessing: {
+					activeStep: 'transcription'
+				}
+			}
+		});
+		expect(abandonment.requests).toStrictEqual([
+			{
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				jobId: 'processing-job-active-001',
+				activeStep: 'transcription',
+				abandonedAt: '2026-06-14T20:15:00.000Z',
+				abandonedBy: ids.memberId
+			}
+		]);
+		expect(JSON.stringify(readiness)).not.toContain('processing-job-active-001');
+		expect(JSON.stringify(result)).not.toContain('processing-job-active-001');
+		expect(JSON.stringify(result)).not.toContain('Private side transcript');
+		expect(JSON.stringify(result)).not.toContain('Secret campaign log');
+	});
+
+	it('exposes active-processing deletion readiness for campaign-log generation without job details', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const deletions = new FakeSessionUnpublishedDraftDeletionRepository(
+			deletionReadyRecord({
+				activeProcessing: {
+					jobId: 'processing-job-active-002',
+					activeStep: 'campaign_log_generation'
+				}
+			})
+		);
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: {
+				getSessionMaterials: async () => null,
+				listCampaignSessions: async () => []
+			},
+			publishedRecords: { getLatestPublishedSessionRecord: async () => null },
+			sessionUnpublishedDraftDeletions: deletions
+		});
+
+		const readiness = await service.readUnpublishedSessionDeletionReadiness({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(readiness).toStrictEqual({
+			ok: true,
+			readiness: {
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				title: 'Private side conversation',
+				productAccessibleMaterials: [
+					'raw_audio',
+					'draft_transcript',
+					'draft_campaign_log',
+					'draft_revision'
+				],
+				activeProcessing: {
+					activeStep: 'campaign_log_generation'
+				}
+			}
+		});
+		expect(JSON.stringify(readiness)).not.toContain('processing-job-active-002');
+	});
+
 	it('returns already-deleted without exposing deleted artifact details', async () => {
 		expect.hasAssertions();
 
@@ -390,25 +538,44 @@ function testIds() {
 	};
 }
 
-function deletionReadyRecord(): SessionUnpublishedDraftDeletionReadinessRecord {
+function deletionReadyRecord(
+	overrides: Partial<
+		Extract<SessionUnpublishedDraftDeletionReadinessRecord, { status: 'ready' }>
+	> = {}
+): SessionUnpublishedDraftDeletionReadinessRecord {
 	return {
 		status: 'ready',
 		campaignId: testIds().campaignId,
 		sessionId: testIds().sessionId,
 		title: 'Private side conversation',
-		productAccessibleMaterials: deletionMaterialClasses()
+		productAccessibleMaterials: deletionMaterialClasses(),
+		...overrides
 	};
 }
 
-function deletedRecord(): DeleteUnpublishedSessionDraftResultRecord {
+function deletedRecord(
+	overrides: {
+		deletion?: Partial<
+			Extract<DeleteUnpublishedSessionDraftResultRecord, { status: 'deleted' }>['deletion']
+		>;
+		abandonedProcessing?: Extract<
+			DeleteUnpublishedSessionDraftResultRecord,
+			{ status: 'deleted' }
+		>['abandonedProcessing'];
+	} = {}
+): DeleteUnpublishedSessionDraftResultRecord {
 	return {
 		status: 'deleted',
 		deletion: {
 			campaignId: testIds().campaignId,
 			sessionId: testIds().sessionId,
 			deletedAt: '2026-06-14T20:15:00.000Z',
-			deletedBy: testIds().memberId
-		}
+			deletedBy: testIds().memberId,
+			...overrides.deletion
+		},
+		...(overrides.abandonedProcessing === undefined
+			? {}
+			: { abandonedProcessing: overrides.abandonedProcessing })
 	};
 }
 

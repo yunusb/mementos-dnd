@@ -74,7 +74,7 @@ export class DrizzleProcessingStatusRepository implements ProcessingStatusReposi
 				campaignId: status.campaignId,
 				sessionId: status.sessionId,
 				jobId: status.jobId,
-				status: status.status,
+				status: record.status,
 				step: operationalStepForStatus(status),
 				attemptId: null,
 				durationMillis: null,
