@@ -1,15 +1,15 @@
 ---
-stage: task-breakdown
+stage: implementation
 depth: D3
-recommended_next_skill: task-breakdown
+recommended_next_skill: tdd
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
-tasks_ready: false
+tasks_ready: true
 active_milestone: M001
 active_user_story: US-013
-active_task: null
+active_task: US013-T001
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-012 are implemented. The current lifecycle focus is `US-013 - Save Campaign Log Draft Revisions`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-013-save-campaign-log-draft-revisions.md`. US-013 story-level design is ready and reviewed under `docs/work/M001-US-013/DESIGN.md`; the next step is task breakdown before implementation. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-012 are implemented. The current lifecycle focus is `US-013 - Save Campaign Log Draft Revisions`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-013-save-campaign-log-draft-revisions.md`. US-013 story-level design is ready and reviewed under `docs/work/M001-US-013/DESIGN.md`, and task breakdown is ready and reviewed under `docs/work/M001-US-013/TASKS.md`. The next implementation task is `US013-T001 - Define Campaign Record draft revision contracts` with `tdd`. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -146,7 +146,8 @@ US-001 through US-012 are implemented. The current lifecycle focus is `US-013 - 
 - `US010-T001` through `US010-T005` are complete. US-010 final acceptance, security/privacy, redaction, no-real-provider, product-surface, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence is recorded in `docs/work/M001-US-010/TASKS.md`. `npm run validate`, `npm run validate:browser`, focused core/persistence/remote/component/E2E validation, and no-real-provider scans passed. US-010 is implemented.
 - US-011 story design is ready and reviewed in `docs/work/M001-US-011/DESIGN.md`. It frames speaker-label mapping as current-session draft transcript support work, keeps campaign-log review primary, allows multiple generated labels to map to the same displayed name, keeps uncertain labels non-blocking, and records mobile, accessibility, save failure, denied-state, search/correction coexistence, and redaction validation expectations. US-011 is implemented.
 - US-012 story design, task breakdown, implementation, final acceptance, security/privacy, redaction, no-real-provider, product-surface, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence is recorded in `docs/work/M001-US-012/TASKS.md`. `npm run validate`, `npm run validate:browser`, focused component/E2E validation, and changed-code no-real-provider scans passed. US-012 is implemented.
-- US-013 story design is ready and reviewed in `docs/work/M001-US-013/DESIGN.md`. It frames campaign-log draft revision saving as sequential shared document editing with local unsaved edits, durable latest saved draft revisions, lightweight revision context, no publication, no compare/restore, and no last-write-wins save posture. US-013 needs task breakdown before implementation.
+- US-013 story design is ready and reviewed in `docs/work/M001-US-013/DESIGN.md`. It frames campaign-log draft revision saving as sequential shared document editing with local unsaved edits, durable latest saved draft revisions, lightweight revision context, no publication, no compare/restore, and no last-write-wins save posture.
+- US-013 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-013/TASKS.md` with five planned Tasks covering Campaign Record draft revision contracts, revision persistence/latest-pointer behavior, SvelteKit remote read/save exposure, member-facing campaign-log draft editor UI, and final acceptance/security validation. `US013-T001` is the active next Task.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -163,4 +164,4 @@ US-001 through US-012 are implemented. The current lifecycle focus is `US-013 - 
 
 ## Next Action
 
-Create `docs/work/M001-US-013/TASKS.md` for `US-013 - Save Campaign Log Draft Revisions` with `task-breakdown`, using the accepted product/design direction, `docs/work/M001-US-013/DESIGN.md`, ADR-006 optimistic concurrency, ADR-007 publication snapshots, and the US-013 story file as inputs. Preserve the M001 real-provider release-readiness gap: it does not block independent US-013 task planning, but it must remain visible before MVP release readiness is claimed.
+Implement `US013-T001 - Define Campaign Record draft revision contracts` with `tdd`, using `docs/work/M001-US-013/TASKS.md`, `docs/work/M001-US-013/DESIGN.md`, ADR-006 optimistic concurrency, ADR-007 publication snapshots, and existing Campaign Record core patterns as inputs. Preserve the M001 real-provider release-readiness gap: it does not block independent US-013 implementation, but it must remain visible before MVP release readiness is claimed.

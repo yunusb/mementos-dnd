@@ -1,0 +1,469 @@
+# Tasks - US-013 Save Campaign Log Draft Revisions
+
+## Source
+
+- Milestone: [M001](../../product/milestones/M001/M001.md)
+- User Story: [US-013 - Save Campaign Log Draft Revisions](../../product/milestones/M001/user-stories/US-013-save-campaign-log-draft-revisions.md)
+- Product Direction: [Product Direction](../../PRODUCT_DIRECTION.md); [Design](../../DESIGN.md); story design: [US-013 Design](DESIGN.md)
+- Architecture Direction: [Architecture Direction](../../ARCHITECTURE_DIRECTION.md)
+- ADRs: [ADR-006](../../decisions/ADR-006-use-optimistic-concurrency-for-campaign-log-draft-saves.md), [ADR-007](../../decisions/ADR-007-snapshot-campaign-log-and-transcript-on-publication.md), [ADR-010](../../decisions/ADR-010-use-hexagonal-modules-with-drizzle-postgres.md), [ADR-011](../../decisions/ADR-011-enforce-hexagonal-import-boundaries.md), [ADR-014](../../decisions/ADR-014-define-default-validation-gates.md), [ADR-017](../../decisions/ADR-017-adopt-shadcn-svelte-ui-foundation.md)
+
+## Acceptance Criteria Map
+
+- `AC1`: Given a draft campaign log exists, when an invited table member edits and saves it, then a new draft revision is recorded and becomes the latest saved draft.
+- `AC2`: Given a latest saved draft exists, when another invited table member later opens the draft, then they see the latest saved draft.
+- `AC3`: Given generated output is wrong or incomplete, when an invited table member edits and saves it, then the corrected saved draft is available for publication.
+
+## Review Status
+
+- Task breakdown drafted on 2026-06-14.
+- Task breakdown reviewed on 2026-06-14.
+- Verdict: pass.
+- Recommended next step: implement `US013-T001` with `tdd`.
+
+## Task Overview
+
+| ID         | Task                                                             | Primary Skill / Focus            | Status  | Depends On                | Validation                                                                         |
+| ---------- | ---------------------------------------------------------------- | -------------------------------- | ------- | ------------------------- | ---------------------------------------------------------------------------------- |
+| US013-T001 | Define Campaign Record draft revision contracts                  | tdd                              | Planned | US-007, US-012, DESIGN.md | Campaign Record core tests                                                         |
+| US013-T002 | Persist campaign-log draft revisions and latest pointer          | Database implementation focus    | Planned | US013-T001                | Drizzle/fake repository and migration integration tests                            |
+| US013-T003 | Expose draft revision read/save through SvelteKit remote drivers | sveltekit                        | Planned | US013-T001, US013-T002    | Remote-driver and access-control integration tests                                 |
+| US013-T004 | Build member-facing campaign-log draft editor                    | svelte-5                         | Planned | US013-T003, DESIGN.md     | Component and browser validation                                                   |
+| US013-T005 | Add US-013 acceptance, security, and validation evidence         | Validation and security evidence | Planned | US013-T004                | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+
+Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
+
+Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
+
+Each implementation Task should finish with implementation review, task/state documentation updates, a commit, and cleanup of any required local runtime before advancing `docs/STATE.md` to the next Task.
+
+## Task Breakdown Review (2026-06-14)
+
+**Verdict:** Pass.
+
+**Scope reviewed:** US-013 story design readiness, acceptance-criteria traceability, bounded-context ownership, optimistic concurrency, persistence sequencing, UI state coverage, validation expectations, privacy/redaction posture, and release-readiness separation.
+
+**Findings:** No blocking findings.
+
+**Traceability:**
+
+- `AC1` is covered by Campaign Record save-revision contracts, transactional persistence/fake adapters, remote command exposure, member-facing editor save behavior, and final acceptance validation.
+- `AC2` is covered by latest-saved-draft read contracts, persistence/latest-pointer behavior, remote reads, multi-member browser validation, and final acceptance validation.
+- `AC3` is covered by editable section payloads, saved corrected draft revision persistence, publication-ready latest-draft semantics, and final validation that publication controls remain out of scope while existing official records stay stable.
+
+**Boundary review:**
+
+- Campaign Record owns draft campaign-log revision history because it owns product-accessible draft campaign-log material and publication state.
+- Membership and Access remains the source of campaign material authorization decisions before any draft campaign-log content, editor payload, revision metadata, or transcript support is exposed or changed.
+- Session Processing is not changed by US-013; the story edits already-produced or seeded Campaign Record draft campaign-log material.
+- ADR-006 is binding in US-013: saves must include a base draft revision and must not silently overwrite a newer saved draft. US-014 can deepen stale-conflict product behavior, but US-013 cannot implement last-write-wins or saves without revision identity.
+- ADR-007 remains binding: saving a draft revision must not mutate existing published versions or imply official-record publication.
+- Real providers, processing orchestration, publication, correction drafts from published records, compare/restore, branching, merge, comments, suggestions, approval workflows, and real-time collaboration remain deferred.
+
+**Validation review:**
+
+- TDD is required for `US013-T001` because it changes framework-free Campaign Record application behavior, authorization, input validation, optimistic concurrency result semantics, and UI-safe view contracts.
+- Persistence and fake/local parity validation is represented in `US013-T002`, including atomic append/latest-pointer behavior and stale-base rejection.
+- Access-controlled remote command/query validation is represented in `US013-T003`.
+- Product-surface, accessibility, mobile, unsaved-local, save-pending, save-success, validation-error, stale-conflict preservation, denied-state, and no-publication-control validation is represented in `US013-T004`.
+- Acceptance, no-real-provider, redaction, coverage, integration, browser, build, review, handoff, and lifecycle evidence is represented in `US013-T005`.
+
+**Release-readiness review:**
+
+- US-013 remains independently valid with seeded draft campaign logs, seeded draft revisions, and fake/local adapters.
+- The M001 real Voxtral/Mistral provider-readiness gap remains tracked in `docs/STATE.md` and is not closed by this task set.
+
+**Residual risks / assumptions:**
+
+- Existing US-007 storage models one current structured draft campaign log. US-013 must introduce revision history without letting legacy current-draft storage become a silent overwrite path.
+- Compact revision metadata is in scope only as orientation. Compare, restore, branch, merge, comments, suggestions, and approval workflows are not planned for US-013.
+- US-014 remains responsible for richer stale-save conflict acceptance, but the lower-level no-overwrite invariant must be present anywhere US-013 saves a draft revision.
+
+## Tasks
+
+### US013-T001 - Define Campaign Record Draft Revision Contracts
+
+**Status:** Planned
+**Linked User Story:** US-013
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** tdd
+**Additional Concerns:** authorization, optimistic concurrency, input validation, privacy, redaction, publication stability
+**Context / Area:** `src/lib/modules/campaign-record/core/**`
+**Release-readiness Impact:** Uses fake/local only
+**Real-path Evidence:** Not applicable to this Task; US-013 edits existing Campaign Record draft campaign-log material and does not call real providers.
+**Fake/local-only Remainder:** M001 real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, and cost-capped real-provider validation remain unproven.
+
+**Goal:**
+Add framework-free Campaign Record contracts for reading the latest saved campaign-log draft revision and saving a new draft revision from an invited member's edited campaign log.
+
+**Scope:**
+
+- Add core-owned draft revision identity, metadata, latest-draft view, save command, and save result types.
+- Expose service API operations needed by the editor to read latest saved draft revision context and save a new draft revision.
+- Authorize reads and saves through campaign material access before loading or changing campaign-log content.
+- Require each save command to include the base draft revision the editor opened or last saved from.
+- Validate edited `campaign_log.v1` sections using core-owned structured campaign-log contracts and reject invalid or blank required content with UI-safe results.
+- Return UI-safe success, invalid-input, access-denied, not-found, draft-unavailable, and stale-conflict outcomes.
+- Represent stale conflict without returning private campaign-log content in the conflict result; include only safe revision identifiers/metadata needed by the client to know a newer saved draft exists.
+- Ensure success appends a new draft revision and makes it the latest saved draft through an SPI contract; core must not mutate a single current draft directly.
+- Keep existing published record views stable at the service boundary; draft saves must not write publication state or official-record material.
+- Keep campaign-log content, submitted edit text, transcript text, provider payloads, prompts, storage keys, and private URLs out of operational records and denial/error details.
+
+**Non-goals:**
+
+- Drizzle schema/migration implementation.
+- Remote-function transport.
+- UI/editor controls.
+- Publication, official-version creation, correction drafts, compare/restore, branch/merge, comments, suggestions, approvals, live collaboration, provider diagnostics, admin controls, or real provider calls.
+
+**Dependencies:**
+
+- Completed US-007 structured draft campaign-log material contracts.
+- Completed US-012 review surface and section hierarchy.
+- US-013 story design.
+- ADR-006 optimistic concurrency.
+- ADR-007 publication snapshot boundaries.
+- Existing Campaign Record access-gated session reads and Membership and Access policy.
+
+**Implementation Notes:**
+
+- Use a Campaign Record-owned draft revision repository SPI; do not import Drizzle, SvelteKit, `$lib/server/**`, provider SDKs, UI code, route code, or browser APIs into core.
+- Treat the generated draft as an initial latest saved draft revision for editing purposes, whether materialized by a migration/adapter or synthesized by the revision reader.
+- Prefer result names that make stale conflict explicit rather than generic failure.
+- Add observability SPI shape for stale-save conflicts only if the implementation needs a core-owned event; if added, log IDs and failure class only, not content.
+
+**Validation:**
+
+- TDD core/application tests for:
+  - invited member reads the latest saved draft revision with section content, draft/non-official state, base revision ID, and lightweight revision metadata;
+  - invited member saves edited sections with the current base revision and receives a new latest revision view;
+  - another invited member reading after save sees the saved revision as latest;
+  - corrected saved draft content is represented as available for later publication without publishing;
+  - save without a base revision or with invalid campaign-log content is rejected without saving;
+  - stale base revision returns a conflict result and does not advance latest;
+  - non-member access denial does not load or save private campaign-log content;
+  - missing session or missing draft campaign log returns UI-safe not-found/unavailable outcomes;
+  - draft save does not change latest published record summary at the service boundary when one exists.
+- Run focused Campaign Record core tests and `npm run test:coverage` after framework-free core changes.
+
+**Definition of Done:**
+
+- Campaign Record exposes framework-free latest draft revision read and save command contracts through its service API.
+- Core result types are UI-safe and protect denied/not-found/conflict paths.
+- Core rejects saves without current base revision identity and never models last-write-wins.
+- Core remains free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, and browser code.
+- M001 real-provider release-readiness gap remains tracked and unclosed by this Task.
+
+**Risks / Assumptions:**
+
+- The exact persisted revision table shape is deferred to `US013-T002`, but the core SPI must be precise enough to enforce append/latest-pointer semantics.
+- If implementation discovers generated US-007 campaign logs cannot be safely treated as initial revisions, pause and route to `architecture-direction` before inventing a compatibility shortcut.
+
+### US013-T002 - Persist Campaign-Log Draft Revisions And Latest Pointer
+
+**Status:** Planned
+**Linked User Story:** US-013
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Database implementation focus
+**Relevant Installed Skills:** tdd
+**Additional Concerns:** persistence correctness, migration safety, transactionality, fake/local parity, optimistic concurrency, redaction
+**Context / Area:** `src/lib/server/modules/campaign-record/**`, relevant Drizzle schema/migrations, fake repositories, mapper tests
+**Release-readiness Impact:** Uses fake/local only
+**Real-path Evidence:** Not applicable to this Task; persistence proves draft revision storage over local/fake and Drizzle/PGlite paths, not real AI provider readiness.
+**Fake/local-only Remainder:** M001 real Voxtral/Mistral processing path remains unproven and tracked as a release-readiness gap.
+
+**Goal:**
+Implement Campaign Record persistence for campaign-log draft revision history, including atomic append and latest-draft-pointer advancement guarded by the submitted base revision.
+
+**Scope:**
+
+- Add Drizzle/Postgres schema and migrations for draft campaign-log revisions and latest saved revision state, or an equivalent normalized shape that preserves revision history and latest lookup.
+- Store structured `campaign_log.v1` sections, uncertainties, source references, language, source transcript reference, created/saved actor, saved timestamp, and revision origin metadata without storing provider internals.
+- Preserve or migrate compatibility from the existing current structured draft campaign-log tables without losing seeded/generated draft material.
+- Implement a Drizzle repository for latest revision reads, revision metadata reads, and atomic save-if-base-is-latest behavior.
+- Implement matching fake/local repository behavior for deterministic unit, integration, and browser tests.
+- Ensure stale-base saves reject atomically without writing a new revision or advancing latest.
+- Ensure successful saves are scoped to campaign/session and do not mutate existing published session records.
+- Add or extend mappers so existing member session reads surface the latest saved draft revision rather than stale generated/current rows once revisions exist.
+- Keep campaign-log content and submitted edit text out of logs, operational records, thrown errors, and diagnostics.
+
+**Non-goals:**
+
+- UI or remote driver implementation.
+- Publication snapshot tables or official-version creation.
+- Compare, restore, branch, merge, suggestion, comment, approval, or live collaboration storage.
+- Session Processing/provider adapter changes.
+- Real-provider validation.
+
+**Dependencies:**
+
+- `US013-T001`.
+- Existing US-007 draft campaign-log persistence and fake/local seeded material.
+- Existing published-record persistence and latest published record readers.
+
+**Implementation Notes:**
+
+- Use transactionally safe append/latest-pointer updates. A compare-and-update or equivalent row-count check is expected for stale rejection.
+- Prefer additive migration/adapter compatibility over destructive replacement of existing US-007 tables.
+- If initial generated drafts are synthesized as revision `r1`, make the behavior deterministic and documented in tests.
+- Include migration fixture updates and PGlite/local Postgres validation when schema changes.
+
+**Validation:**
+
+- Integration tests proving:
+  - migration applies and creates the expected revision/latest storage shape;
+  - Drizzle repository reads an initial seeded/generated draft as latest revision;
+  - Drizzle repository saves a new revision and advances latest when base is current;
+  - Drizzle repository rejects stale base atomically and leaves latest unchanged;
+  - another member/session read sees latest saved revision after save;
+  - existing published record rows remain unchanged after draft saves;
+  - fake/local repository matches Drizzle behavior for success, latest read, missing draft, and stale conflict;
+  - campaign/session scoping prevents cross-campaign or cross-session leakage;
+  - campaign-log content, transcript text, provider payloads, prompts, private URLs, and storage keys are absent from diagnostics.
+- Run focused persistence integration tests, migration checks, `npm run check:boundaries`, and relevant `npm run test:integration` coverage.
+
+**Definition of Done:**
+
+- Campaign Record has durable draft campaign-log revision history and latest-pointer persistence.
+- Save-if-base-is-latest is atomic in Drizzle and deterministic in fake/local adapters.
+- Existing generated/seeded draft campaign logs remain readable through the latest-draft revision path.
+- Published records remain stable after draft revisions are saved.
+- M001 real-provider release-readiness gap remains tracked and unclosed by this Task.
+
+**Risks / Assumptions:**
+
+- The existing current-draft campaign-log tables may need compatibility mapping during the transition to revision history. Migration must avoid data loss and avoid changing product-visible content outside US-013 behavior.
+
+### US013-T003 - Expose Draft Revision Read/Save Through SvelteKit Remote Drivers
+
+**Status:** Planned
+**Linked User Story:** US-013
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** sveltekit
+**Relevant Installed Skills:** tdd
+**Additional Concerns:** transport validation, access control, UI-safe error mapping, server-only wiring, privacy
+**Context / Area:** `src/lib/modules/campaign-record/adapters/drivers/remote/**`, `src/lib/server/modules/campaign-record/wiring.ts`, remote integration tests
+**Release-readiness Impact:** Uses fake/local only
+**Real-path Evidence:** Not applicable to this Task; remote drivers expose Campaign Record draft revision behavior and do not call real providers.
+**Fake/local-only Remainder:** M001 real Voxtral/Mistral processing path remains unproven and tracked as a release-readiness gap.
+
+**Goal:**
+Expose latest campaign-log draft revision reads and save-revision commands through SvelteKit remote driver adapters with UI-safe result mapping and server-only composition.
+
+**Scope:**
+
+- Add remote query/command functions for reading latest campaign-log draft revision context and saving a draft revision.
+- Validate transport input for campaign ID, session ID, base revision ID, and structured edited campaign-log payload before calling the core service.
+- Extract the fake/local authenticated caller through the existing auth seam and delegate authorization to Campaign Record core.
+- Map core success, invalid-input, access-denied, not-found, draft-unavailable, and stale-conflict outcomes into UI-safe remote results.
+- Wire fake/local and Drizzle revision repositories through server-only composition.
+- Ensure denied, invalid, stale, not-found, and unavailable responses do not expose campaign-log content, transcript text, revision payloads, provider payloads, prompts, raw-audio storage keys, private URLs, or unrelated campaign/session details.
+- Preserve route/page composition boundaries; route files should consume remote data but not own save policy.
+
+**Non-goals:**
+
+- UI/editor controls.
+- Publication or publish confirmation remote commands.
+- Compare/restore, branch/merge, comments, suggestions, approval, live collaboration, provider diagnostics, or real-provider calls.
+- New authentication provider integration beyond existing fake/local seam.
+
+**Dependencies:**
+
+- `US013-T001`.
+- `US013-T002`.
+- Existing session-material remote driver patterns.
+- Existing Campaign Record server wiring.
+
+**Implementation Notes:**
+
+- Prefer extending the session-materials remote driver area unless a separate draft-revisions driver is clearer and still follows the same module boundary.
+- Keep remote transport schemas in adapter code, not core.
+- Keep concrete repositories and service composition under `$lib/server/modules/campaign-record/**`.
+
+**Validation:**
+
+- Remote integration tests proving:
+  - invited member reads latest draft revision context;
+  - invited member saves edited campaign-log payload and receives the new latest revision metadata;
+  - another member reads the saved latest revision through the remote path;
+  - unsaved local text is not represented remotely before save;
+  - invalid input is rejected before private content lookup where practical;
+  - non-member denial conceals draft content, editor payload, revision metadata, transcript content, and official-record content;
+  - stale base maps to a conflict result without overwriting latest or echoing submitted content;
+  - latest published record response remains stable after draft save.
+- Run focused remote integration tests, `npm run check`, `npm run lint`, `npm run check:boundaries`, and relevant `npm run test:integration`.
+
+**Definition of Done:**
+
+- SvelteKit remote drivers expose UI-safe read/save revision operations for invited members.
+- Remote results preserve Campaign Record core semantics and redaction.
+- Server-only wiring composes fake/local and Drizzle revision repositories without leaking infrastructure into core or route UI.
+- M001 real-provider release-readiness gap remains tracked and unclosed by this Task.
+
+**Risks / Assumptions:**
+
+- Remote payload size should stay reasonable for structured campaign-log sections. If large-form editing needs chunked field submission, route to architecture/product direction before adding a new transport model.
+
+### US013-T004 - Build Member-Facing Campaign-Log Draft Editor
+
+**Status:** Planned
+**Linked User Story:** US-013
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** svelte-5
+**Relevant Installed Skills:** sveltekit, shadcn-svelte
+**Additional Concerns:** accessibility, mobile behavior, unsaved local state, stale-conflict posture, privacy, no publication controls
+**Context / Area:** `src/lib/components/campaign-record/**`, session workspace route composition, route/browser tests
+**Release-readiness Impact:** Uses fake/local only
+**Real-path Evidence:** Not applicable to this Task; UI validation uses seeded/fake draft campaign-log revision data and existing local read/save wiring.
+**Fake/local-only Remainder:** M001 real provider processing path remains unproven and tracked as a release-readiness gap.
+
+**Goal:**
+Turn the US-012 draft campaign-log review surface into a member-facing editor where explicit save creates a new latest saved draft revision for the table.
+
+**Scope:**
+
+- Reuse the existing app-owned draft campaign-log section hierarchy as the editor surface.
+- Render latest saved draft revision metadata, base revision context, draft/non-official framing, and compact saved-revision orientation.
+- Provide editable controls for all accepted MVP sections in stable order, including explicit empty-section editing.
+- Preserve source references, confidence, involved names, and uncertainty notes as read-only review support unless the core save payload intentionally edits them.
+- Maintain local unsaved state until explicit save; unsaved changes must not be sent or represented as saved content before save.
+- Provide save, discard-local-changes, save-pending, save-success, validation-error, unavailable, denied, and minimal stale-conflict states.
+- On stale conflict, preserve local editor text and avoid overwrite language; richer rebase/reload acceptance remains for US-014.
+- Ensure another invited member opening or reloading after save sees the latest saved draft revision.
+- Keep transcript support below the campaign-log editor and keep latest official record visually separate and stable.
+- Ensure no publish, approval, compare, restore, branch, merge, comment, suggestion, provider diagnostic, real-time collaboration, or official-version controls are introduced.
+- Ensure mobile layout has no horizontal overflow, readable editor fields, reachable save/discard controls, and no overlapping status text.
+
+**Non-goals:**
+
+- Rich stale-save resolution workflow beyond safe conflict posture.
+- Publication confirmation or official-version creation.
+- Compare/restore, branch/merge, comments, suggestions, approvals, live cursors, provider diagnostics, admin controls, or real-provider calls.
+- Transcript correction or speaker-label mapping changes except coexistence validation.
+
+**Dependencies:**
+
+- `US013-T003`.
+- US-013 story design.
+- Existing US-012 campaign-log review surface.
+- Existing US-009/US-010/US-011 transcript support tools.
+
+**Implementation Notes:**
+
+- Keep route/page components as composition surfaces; editor behavior should live in app-owned campaign-record presentation components.
+- Use Svelte 5 state patterns for local draft form state and save status.
+- Use existing app-owned UI primitives and shadcn-svelte-backed controls where appropriate.
+- Avoid autosave in M001; save must be explicit.
+- Do not log edited campaign-log content from client or server error handling.
+
+**Validation:**
+
+- Component tests for:
+  - latest saved draft revision metadata and draft/non-official framing;
+  - all accepted MVP sections editable in stable order, including empty sections;
+  - unsaved local state appears after edits and save is disabled/inactive before edits;
+  - discard affects local unsaved edits only;
+  - save pending prevents duplicate submits;
+  - save success clears unsaved state and updates latest revision metadata;
+  - validation error preserves local text;
+  - stale conflict preserves local text and avoids overwrite/last-write-wins language;
+  - source/reference metadata remains review support and no provider internals appear;
+  - no publish/approval/compare/restore/branch/merge/comment/suggestion/provider diagnostic controls appear;
+  - denied and unavailable states hide campaign-log content, editor text, revision metadata, transcript content, and official-record content.
+- Browser/E2E validation proving:
+  - invited member edits and saves a new campaign-log draft revision;
+  - another invited member later sees the latest saved draft;
+  - unsaved local edits are not visible to another member before save;
+  - saving a draft revision does not mutate latest official record content;
+  - non-member direct paths hide private campaign-log/editor/revision/transcript/official content;
+  - mobile viewport has no horizontal overflow and reachable save/discard controls.
+- Run focused component/browser checks plus `npm run validate:browser` when browser behavior is implemented.
+
+**Definition of Done:**
+
+- Invited members can edit campaign-log sections and explicitly save a new draft revision.
+- Saved revision content becomes the latest saved draft for later invited-member reads.
+- Unsaved edits remain local until save, and conflict/error states preserve local text.
+- Published/official record content remains separate and stable.
+- The UI remains accessible, mobile-safe, and aligned with `docs/work/M001-US-013/DESIGN.md`.
+- M001 real-provider release-readiness gap remains tracked and unclosed by this Task.
+
+**Risks / Assumptions:**
+
+- The current draft campaign-log component may need careful decomposition to keep review, edit, and support metadata readable without turning the session workspace into a dense generic form.
+
+### US013-T005 - Add US-013 Acceptance, Security, And Validation Evidence
+
+**Status:** Planned
+**Linked User Story:** US-013
+**Acceptance Criteria Covered:** AC1, AC2, AC3
+**Primary Skill / Focus:** Validation and security evidence
+**Relevant Installed Skills:** review, handoff-writer
+**Additional Concerns:** acceptance evidence, privacy/redaction, product-surface review, lifecycle state, release-readiness tracking
+**Context / Area:** `docs/work/M001-US-013/TASKS.md`, `docs/STATE.md`, focused validation artifacts
+**Release-readiness Impact:** Tracks gap for later gate
+**Real-path Evidence:** Not applicable to US-013 final validation unless a later accepted task explicitly adds real-provider testing. This task must keep the M001 real-provider readiness gap visible.
+**Fake/local-only Remainder:** Real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, and gated/cost-capped real-provider validation remain unproven until planned by a later release-readiness workflow.
+
+**Goal:**
+Record final US-013 acceptance, security/privacy, product-surface, validation, review, and lifecycle evidence.
+
+**Scope:**
+
+- Prove `AC1`: invited member edits and saves a draft campaign log, creating a new draft revision that becomes latest.
+- Prove `AC2`: another invited member later sees the latest saved draft.
+- Prove `AC3`: corrected saved draft content is available as the latest saved draft for later publication without publishing in US-013.
+- Prove unsaved local edits are not visible to another member before save.
+- Prove stale-base save attempts do not overwrite latest saved draft and preserve local editor text at the UI boundary.
+- Prove saving a draft revision does not mutate transcript text, latest official record content, existing published versions, or raw-audio references.
+- Prove non-member/unauthenticated paths do not expose campaign-log content, editor payload, revision metadata, transcript content, section details, source references, or official-record content.
+- Prove US-013 does not add publish, approval, compare, restore, branch, merge, comment, suggestion, provider diagnostic, or real-time collaboration controls.
+- Run focused core, persistence, remote, component, and browser validation added by `US013-T001` through `US013-T004`.
+- Run import-boundary, coverage, integration, migration, browser, and build validation expected by changed surfaces.
+- Perform implementation and product-surface review.
+- Update lifecycle docs and commit after review/validation pass.
+
+**Non-goals:**
+
+- New product scope.
+- New architecture decisions.
+- Real-provider tests.
+- Publication validation beyond proving draft saves do not mutate official records.
+- Rich stale-save conflict workflow beyond the minimal no-overwrite/no-discard evidence needed by US-013 and ADR-006.
+
+**Dependencies:**
+
+- `US013-T004`.
+- All relevant validation evidence from `US013-T001` through `US013-T004`.
+
+**Implementation Notes:**
+
+- Include no-real-provider evidence for touched lines and changed modules because this story sits near provider-produced campaign-log material.
+- Include migration evidence if `US013-T002` adds schema.
+- Keep validation notes concise and evidence-based.
+- Do not advance to `US-014` until review, handoff/state update, commit, and runtime/context cleanup are complete.
+
+**Validation:**
+
+- Focused tests from `US013-T001` through `US013-T004`.
+- `npm run check`.
+- `npm run lint`.
+- `npm run check:boundaries`.
+- `npm run test:coverage`.
+- `npm run test:integration`.
+- Migration/PGlite checks relevant to new revision tables.
+- `npm run validate:browser`.
+- `npm run validate`.
+- Changed-code no-real-provider and redaction scans for provider calls, API keys, auth headers, prompts, raw provider payloads, raw-audio URLs, storage keys, transcript content, and campaign-log content in logs/diagnostics.
+
+**Definition of Done:**
+
+- US-013 acceptance criteria are backed by fresh automated validation evidence.
+- Security/privacy evidence proves denied and failure paths do not leak private campaign materials.
+- Product-surface review confirms the editor matches US-013 design and preserves campaign-log primacy, transcript support, mobile safety, and no-publication scope.
+- Lifecycle state, task evidence, milestone/story status as appropriate, and handoff notes are updated.
+- M001 real-provider release-readiness gap remains visible and unclosed unless a separate accepted real-provider readiness task has actually provided gated provider evidence.
+
+**Risks / Assumptions:**
+
+- Full `npm run validate` and `npm run validate:browser` may be slower after new E2E and migration coverage. Do not replace them with only focused checks for final story evidence unless a blocking infrastructure issue is documented.
