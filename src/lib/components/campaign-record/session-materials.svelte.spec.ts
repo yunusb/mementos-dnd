@@ -8,7 +8,9 @@ import type {
 	RemoteCampaignLogDraftRevision,
 	RemoteCampaignLogDraftRevisionMetadata,
 	RemoteCampaignSessionView,
+	PublishSessionRecordRemoteResult,
 	ReadLatestCampaignLogDraftRevisionRemoteResult,
+	ReadSessionPublicationReadinessRemoteResult,
 	SaveCampaignLogDraftRevisionRemoteResult
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
@@ -30,9 +32,157 @@ describe('SessionMaterials retry UI', () => {
 			.toBeVisible();
 		await expect.element(screen.getByText('Upload is the next step.')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Draft, not official')).toBeVisible();
-		await expect.element(screen.getByText('Official v2')).toBeVisible();
+		await expect.element(screen.getByText('Official v2', { exact: true })).toBeVisible();
 		await expect.element(screen.getByText('Retained private recording')).toBeVisible();
 		await expect.element(screen.getByText('Stable published version')).toBeVisible();
+	});
+
+	it('publishes the latest saved draft after explicit confirmation and updates the latest official record', async () => {
+		expect.hasAssertions();
+		const publication = publicationRemotes();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...publication
+		});
+
+		await expect.element(screen.getByText('Publish official session record')).toBeVisible();
+		await expect.element(screen.getByText('Create official version 3')).toBeVisible();
+		await expect
+			.element(screen.getByText('Source draft draft-campaign-log-revision-001'))
+			.toBeVisible();
+
+		await screen.getByRole('button', { name: 'Publish latest saved draft' }).click();
+
+		await expect.element(screen.getByText('Publish official session record?')).toBeVisible();
+		const confirmation = screen.getByRole('alert');
+		await expect
+			.element(confirmation.getByText('Raw audio is excluded from this published version.'))
+			.toBeVisible();
+		await expect
+			.element(
+				confirmation.getByText(
+					'Unsaved local edits are not included. Save a draft revision first to publish them.'
+				)
+			)
+			.toBeVisible();
+
+		await screen.getByRole('button', { name: 'Publish version 3' }).click();
+
+		expect(publication.publishSessionRecord).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			sourceDraftRevisionId: 'draft-campaign-log-revision-001'
+		});
+		await vi.waitFor(() => {
+			expect(publication.readSessionPublicationReadiness).toHaveBeenCalledTimes(2);
+		});
+		await expect.element(screen.getByText('Official version 3 published.')).toBeVisible();
+		await expect.element(screen.getByText('Official v3')).toBeVisible();
+		await expect.element(screen.getByText('Published remote record.')).toBeVisible();
+		await expect.element(screen.getByText('Latest official account.')).not.toBeInTheDocument();
+	});
+
+	it('keeps local unsaved campaign-log text out of publication input', async () => {
+		expect.hasAssertions();
+		const publication = publicationRemotes();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...publication
+		});
+
+		await expect
+			.element(screen.getByText('Editing draft revision draft-campaign-log-revision-001.'))
+			.toBeVisible();
+		await screen.getByRole('textbox', { name: 'Recap' }).fill('Unsaved local publication text.');
+		await expect
+			.element(screen.getByText('Unsaved changes are only visible to you until saved.'))
+			.toBeVisible();
+
+		await screen.getByRole('button', { name: 'Publish latest saved draft' }).click();
+		await screen.getByRole('button', { name: 'Publish version 3' }).click();
+
+		expect(publication.publishSessionRecord).toHaveBeenCalledOnce();
+		expect(JSON.stringify(publication.publishSessionRecord.mock.calls[0])).not.toContain(
+			'Unsaved local publication text.'
+		);
+		await expect.element(screen.getByText('Published remote record.')).toBeVisible();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Recap' }))
+			.toHaveValue('Unsaved local publication text.');
+	});
+
+	it('shows refresh guidance when the publication source draft changes before confirmation', async () => {
+		expect.hasAssertions();
+		const publication = publicationRemotes({
+			publishResult: {
+				ok: false,
+				code: 'SOURCE_DRAFT_CHANGED',
+				latestDraftRevision: campaignLogDraftRevisionMetadata({
+					revisionId: 'draft-campaign-log-revision-002',
+					createdBy: 'person-guardrail'
+				})
+			}
+		});
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...publication
+		});
+
+		await screen.getByRole('button', { name: 'Publish latest saved draft' }).click();
+		await screen.getByRole('button', { name: 'Publish version 3' }).click();
+
+		await expect.element(screen.getByText('Latest saved draft changed.')).toBeVisible();
+		await expect
+			.element(screen.getByText('Refresh publication context before publishing.'))
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByText('draft-campaign-log-revision-002 · member saved · person-guardrail')
+			)
+			.toBeVisible();
+	});
+
+	it('shows a supporting-transcript unavailable state without publication controls', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...publicationRemotes({
+				readinessResult: {
+					ok: false,
+					code: 'SUPPORTING_TRANSCRIPT_UNAVAILABLE'
+				}
+			})
+		});
+
+		await expect
+			.element(screen.getByRole('heading', { name: 'Publication unavailable' }))
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'Publication needs a stable supporting transcript before an official version can be created.'
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Publish latest saved draft' }))
+			.not.toBeInTheDocument();
+		await expect.element(screen.getByText('Approval')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Compare')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Restore')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Delete published version')).not.toBeInTheDocument();
 	});
 
 	it('submits a failed transcription retry from retained raw audio and refreshes the session', async () => {
@@ -335,6 +485,7 @@ function campaignLog() {
 
 function campaignLogDraftRevisionRemotes() {
 	return {
+		...publicationRemotes(),
 		readCampaignLogDraftRevision: vi.fn(
 			async (): Promise<ReadLatestCampaignLogDraftRevisionRemoteResult> => ({
 				ok: true,
@@ -348,6 +499,59 @@ function campaignLogDraftRevisionRemotes() {
 				draftRevision: campaignLogDraftRevision(),
 				revisionHistory: [campaignLogDraftRevisionMetadata()]
 			})
+		)
+	};
+}
+
+function publicationRemotes(
+	overrides: {
+		readinessResult?: ReadSessionPublicationReadinessRemoteResult;
+		publishResult?: PublishSessionRecordRemoteResult;
+	} = {}
+) {
+	return {
+		readSessionPublicationReadiness: vi.fn(
+			async (): Promise<ReadSessionPublicationReadinessRemoteResult> =>
+				overrides.readinessResult ?? {
+					ok: true,
+					readiness: {
+						campaignId: 'campaign-m001',
+						sessionId: 'session-001',
+						latestDraftRevision: campaignLogDraftRevisionMetadata(),
+						latestOfficialRecord: {
+							recordId: 'published-session-001-v2',
+							campaignId: 'campaign-m001',
+							sessionId: 'session-001',
+							versionNumber: 2,
+							title: 'The ambush at dawn',
+							publishedAt: '2026-06-07T12:00:00.000Z',
+							isOfficial: true
+						},
+						nextVersionNumber: 3,
+						supportingTranscriptSnapshotReferenceId:
+							'draft-transcript-snapshot-campaign-m001-session-001-2026-06-13T10:05:00.000Z'
+					}
+				}
+		),
+		publishSessionRecord: vi.fn(
+			async (): Promise<PublishSessionRecordRemoteResult> =>
+				overrides.publishResult ?? {
+					ok: true,
+					record: {
+						recordId: 'published-session-001-v3',
+						campaignId: 'campaign-m001',
+						sessionId: 'session-001',
+						versionNumber: 3,
+						title: 'The bridge',
+						body: 'Published remote record.',
+						publishedAt: '2026-06-14T18:20:00.000Z',
+						publishedBy: 'person-member',
+						sourceDraftRevisionId: 'draft-campaign-log-revision-001',
+						supportingTranscriptSnapshotReferenceId:
+							'draft-transcript-snapshot-campaign-m001-session-001-2026-06-13T10:05:00.000Z',
+						isOfficial: true
+					}
+				}
 		)
 	};
 }

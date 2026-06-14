@@ -78,7 +78,9 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(
 			campaignLogSection.getByRole('textbox', { name: 'Loot / rewards notes' })
 		).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Official session record' })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { name: 'Official session record', exact: true })
+		).toBeVisible();
 		await expect(page.getByText('Latest official account.')).toBeVisible();
 
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -878,6 +880,102 @@ test.describe('US-014 member-facing stale campaign-log draft save prevention', (
 				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 			);
 			expect(hasNoHorizontalOverflow).toBe(true);
+		} finally {
+			await otherContext.close();
+		}
+	});
+});
+
+test.describe('US-015 member-facing publication UI', () => {
+	test('an invited member publishes the latest saved draft while another member keeps unsaved local edits', async ({
+		browser,
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		const aliceCampaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		const aliceUnsavedText = 'Unsaved local publication browser draft.';
+		const savedPublicationText = 'Saved official publication browser draft.';
+		await expect(aliceCampaignLogSection.getByRole('textbox', { name: 'Recap' })).toBeVisible();
+		await aliceCampaignLogSection.getByRole('textbox', { name: 'Recap' }).fill(aliceUnsavedText);
+		await expect(
+			aliceCampaignLogSection.getByText('Unsaved changes are only visible to you until saved.')
+		).toBeVisible();
+
+		const otherContext = await browser.newContext();
+		try {
+			await authenticateAs(otherContext, 'person-guardrail');
+			const publisherPage = await otherContext.newPage();
+			await publisherPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+			const publisherCampaignLogSection = publisherPage.locator(
+				'[aria-labelledby="draft-campaign-log-heading"]'
+			);
+			await publisherCampaignLogSection
+				.getByRole('textbox', { name: 'Recap' })
+				.fill(savedPublicationText);
+			await publisherCampaignLogSection
+				.getByRole('button', { name: 'Save draft revision' })
+				.click();
+			await expect(publisherCampaignLogSection.getByText('Draft revision saved.')).toBeVisible();
+
+			await publisherPage.setViewportSize({ width: 390, height: 844 });
+			await publisherPage.reload();
+
+			const publicationPanel = publisherPage.locator(
+				'[aria-labelledby="session-publication-heading"]'
+			);
+			await expect(
+				publicationPanel.getByRole('heading', { name: 'Publish official session record' })
+			).toBeVisible();
+			await expect(publicationPanel.getByText('Create official version 3')).toBeVisible();
+			await expect(
+				publicationPanel.getByText(/Source draft draft-campaign-log-revision-\d{3}/)
+			).toBeVisible();
+			await expect(
+				publicationPanel.getByText('Raw audio is excluded from this published version.')
+			).toBeVisible();
+			await expect(
+				publicationPanel.getByText(
+					'Unsaved local edits are not included. Save a draft revision first to publish them.'
+				)
+			).toBeVisible();
+
+			await publicationPanel.getByRole('button', { name: 'Publish latest saved draft' }).click();
+			await expect(
+				publicationPanel.getByRole('heading', { name: 'Publish official session record?' })
+			).toBeVisible();
+			await expect(
+				publicationPanel.getByText('The table will see this as the latest official session record.')
+			).toBeVisible();
+			await expect(
+				publicationPanel.getByText('Supporting transcript state is snapshotted or referenced.')
+			).toBeVisible();
+
+			await publicationPanel.getByRole('button', { name: 'Publish version 3' }).click();
+
+			await expect(
+				publicationPanel.getByRole('heading', { name: 'Official version 3 published.' })
+			).toBeVisible();
+			const officialRecordSection = publisherPage.locator('[aria-labelledby="material-official"]');
+			await expect(officialRecordSection.getByText('Official v3', { exact: true })).toBeVisible();
+			await expect(officialRecordSection.getByText(savedPublicationText)).toBeVisible();
+			await expect(officialRecordSection.getByText(aliceUnsavedText)).not.toBeVisible();
+
+			await publisherPage.reload();
+			await expect(officialRecordSection.getByText('Official v3', { exact: true })).toBeVisible();
+			await expect(officialRecordSection.getByText(savedPublicationText)).toBeVisible();
+			const hasNoHorizontalOverflow = await publisherPage.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+			);
+			expect(hasNoHorizontalOverflow).toBe(true);
+
+			await expect(aliceCampaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+				aliceUnsavedText
+			);
 		} finally {
 			await otherContext.close();
 		}

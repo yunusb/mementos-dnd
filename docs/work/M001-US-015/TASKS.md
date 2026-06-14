@@ -27,7 +27,9 @@
 - `US015-T002` implementation verdict: pass.
 - `US015-T003` implementation reviewed on 2026-06-14.
 - `US015-T003` implementation verdict: pass.
-- Recommended next step: implement `US015-T004` to build the member-facing publication confirmation and latest official record UI.
+- `US015-T004` implementation and product-surface review completed on 2026-06-14.
+- `US015-T004` implementation verdict: pass.
+- Recommended next step: implement `US015-T005` to record final US-015 acceptance, security/privacy, validation, review, and lifecycle evidence.
 
 ## Task Overview
 
@@ -36,7 +38,7 @@
 | US015-T001 | Define Campaign Record publication contracts                     | tdd                              | Completed | US-013, US-014, DESIGN  | Campaign Record core tests                                                          |
 | US015-T002 | Persist published versions and snapshot boundaries               | Database implementation focus    | Completed | US015-T001              | Drizzle/fake repository, migration, and snapshot stability integration tests         |
 | US015-T003 | Expose publication through SvelteKit remote drivers              | sveltekit                        | Completed | US015-T001, US015-T002  | Remote-driver and access-control integration tests                                  |
-| US015-T004 | Build member-facing publication confirmation and official record UI | svelte-5                         | Planned | US015-T003, DESIGN      | Component and browser validation                                                    |
+| US015-T004 | Build member-facing publication confirmation and official record UI | svelte-5                         | Completed | US015-T003, DESIGN      | Component and browser validation                                                    |
 | US015-T005 | Add US-015 acceptance, security, and validation evidence          | Validation and security evidence | Planned | US015-T004              | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
@@ -407,12 +409,12 @@ Expose publication readiness and publish confirmation through SvelteKit remote d
 - Scope matched `US015-T003`: SvelteKit remote driver exports, transport validation, caller extraction, service delegation, result mapping, and focused remote integration tests only; no UI, schema, provider, approval, correction, deletion, or public-sharing behavior was added.
 - Boundary review passed: remote functions remain under the Campaign Record driver adapter area and call the core service API through server-only wiring; core remains free of SvelteKit, `$app/server`, `$lib/server/**`, Drizzle, providers, and UI imports.
 - Privacy review passed for this Task scope: invalid input is rejected before caller extraction where possible, denial/source-changed/unavailable paths do not echo private draft/transcript content or submitted source IDs on denial, and production remote code contains no provider or raw-audio/private-storage markers.
-- `US015-T004` still must build and validate the member-facing confirmation and official-record UI, including mobile and browser coverage for unsaved-local-edit exclusion.
+- `US015-T004` now covers the member-facing confirmation and official-record UI, including mobile and browser coverage for unsaved-local-edit exclusion.
 - This Task does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US015-T004 - Build Member-Facing Publication Confirmation And Official Record UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-015
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** svelte-5
@@ -488,6 +490,35 @@ Add the member-facing publication surface that lets an invited member confirm pu
 **Risks / Assumptions:**
 
 - Confirmation presentation can be modal, inline disclosure, or a dedicated confirmation route as long as it stays explicit, accessible, and aligned with the reviewed design.
+
+**Implementation Notes (2026-06-14):**
+
+- Added an app-owned `SessionPublicationPanel` that reads publication readiness, shows the next official version number, latest saved draft revision, latest official version metadata, supporting transcript snapshot/reference posture, raw-audio exclusion, and unsaved-local-edit exclusion.
+- Implemented explicit inline confirmation for publishing the latest saved draft, with pending, success, source-draft-changed refresh, and prerequisite-unavailable states.
+- Updated the session workspace to compose publication near the latest saved draft campaign-log editor, refresh publication readiness after draft saves, and replace the latest official record surface after successful publication.
+- Kept publication input limited to campaign id, session id, and source saved draft revision id. Campaign-log editor text is never sent by the publish UI command.
+- Added route E2E coverage where one invited member keeps local unsaved editor text while another invited member saves a draft, publishes on mobile after confirmation, and sees official version 3 persist after reload without publishing the first member's local text.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` failed the new publication UI cases before implementation because the publication panel and publication remote props did not exist.
+- Red/regression: `npx playwright test src/routes/campaign-session.e2e.ts -g "US-015"` initially failed after successful publication because the automatic readiness refresh cleared the publication success feedback before it remained visible; fixed by preserving success feedback through the post-publish refresh.
+- Green: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` passed 9 tests after implementation and selector/type fixes.
+- Green: `npx playwright test src/routes/campaign-session.e2e.ts -g "US-015"` passed 1 focused route scenario after the success-feedback fix.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run validate` passed Svelte diagnostics, formatting/lint, import-boundaries, skill validation, unit coverage, 21 integration files / 149 tests, and production build.
+- Passed: `npm run validate:browser` passed 5 component files / 67 tests and 23 Playwright route tests.
+- Passed: `git diff --check`.
+- Passed: changed-code provider/private-material scan over touched component and route diffs found no Voxtral/Mistral calls, API keys/secrets, private raw-audio storage keys, download URLs, provider payloads, prompts, or private URL markers.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US015-T004`: member-facing publication confirmation and latest official record UI only; no core contracts, persistence schema, provider calls, approval workflow, compare/restore, deletion, public sharing, correction-draft, or real-time collaboration behavior was added.
+- Boundary review passed: route code remains composition-oriented, publication behavior lives in app-owned Campaign Record components, Svelte components import only UI primitives and remote driver types/functions, and core/server-only layers remain untouched.
+- Product-surface review passed: the UI keeps campaign-log draft review primary, places publication next to latest saved draft context, makes the source draft/version/transcript/raw-audio/unsaved-edit boundaries explicit, preserves local unsaved text, updates the latest official record with visible version number, and passes mobile no-horizontal-overflow browser coverage.
+- Validation review passed with focused component and route E2E evidence plus full `npm run validate` and `npm run validate:browser`.
+- T004 does not close the M001 real Voxtral/Mistral provider release-readiness gap.
 
 ### US015-T005 - Add US-015 Acceptance, Security, And Validation Evidence
 

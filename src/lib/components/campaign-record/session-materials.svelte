@@ -14,13 +14,17 @@
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
 	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
+	import SessionPublicationPanel from '$lib/components/campaign-record/session-publication-panel.svelte';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type {
 		CorrectDraftTranscriptTextRemoteResult,
 		MapDraftTranscriptSpeakerLabelsRemoteResult,
+		PublishSessionRecordRemoteResult,
 		RemoteCampaignSessionMaterial,
 		RemoteCampaignSessionView,
+		RemotePublishedSessionRecordVersion,
 		ReadLatestCampaignLogDraftRevisionRemoteResult,
+		ReadSessionPublicationReadinessRemoteResult,
 		SaveCampaignLogDraftRevisionRemoteResult,
 		SearchDraftTranscriptRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
@@ -32,7 +36,9 @@
 	import {
 		correctDraftTranscriptText,
 		mapDraftTranscriptSpeakerLabels,
+		publishSessionRecord as publishSessionRecordRemote,
 		readLatestCampaignLogDraftRevision as readLatestCampaignLogDraftRevisionRemote,
+		readSessionPublicationReadiness as readSessionPublicationReadinessRemote,
 		saveCampaignLogDraftRevision as saveCampaignLogDraftRevisionRemote,
 		searchDraftTranscript
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
@@ -85,6 +91,15 @@
 			Extract<RemoteCampaignSessionMaterial, { materialType: 'draft_campaign_log' }>['campaignLog']
 		>;
 	}) => Promise<SaveCampaignLogDraftRevisionRemoteResult>;
+	type ReadSessionPublicationReadiness = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<ReadSessionPublicationReadinessRemoteResult>;
+	type PublishSessionRecord = (input: {
+		campaignId: string;
+		sessionId: string;
+		sourceDraftRevisionId: string;
+	}) => Promise<PublishSessionRecordRemoteResult>;
 
 	interface Props {
 		session: RemoteCampaignSessionView;
@@ -94,6 +109,8 @@
 		mapSpeakerLabels?: MapSpeakerLabels;
 		readCampaignLogDraftRevision?: ReadCampaignLogDraftRevision;
 		saveCampaignLogDraftRevision?: SaveCampaignLogDraftRevision;
+		readSessionPublicationReadiness?: ReadSessionPublicationReadiness;
+		publishSessionRecord?: PublishSessionRecord;
 		onSessionRefresh?: () => void | Promise<void>;
 	}
 
@@ -105,6 +122,8 @@
 		mapSpeakerLabels = mapDraftTranscriptSpeakerLabels,
 		readCampaignLogDraftRevision = readLatestCampaignLogDraftRevisionRemote,
 		saveCampaignLogDraftRevision = saveCampaignLogDraftRevisionRemote,
+		readSessionPublicationReadiness = readSessionPublicationReadinessRemote,
+		publishSessionRecord = publishSessionRecordRemote,
 		onSessionRefresh = undefined
 	}: Props = $props();
 
@@ -113,6 +132,8 @@
 	let retryFeedback: RetryFeedback | null = $state(null);
 	let retryUnavailableStep: ProcessingFailedStep | null = $state(null);
 	let currentSessionKey = $state('');
+	let publicationRefreshVersion = $state(0);
+	let publishedRecordOverride: RemoteCampaignSessionMaterial | null = $state(null);
 
 	const materials = $derived({
 		rawAudio: session.materials.find((material) => material.materialType === 'raw_audio'),
@@ -120,9 +141,9 @@
 		campaignLog: session.materials.find(
 			(material) => material.materialType === 'draft_campaign_log'
 		),
-		publishedRecord: session.materials.find(
-			(material) => material.materialType === 'published_session_record'
-		)
+		publishedRecord:
+			publishedRecordOverride ??
+			session.materials.find((material) => material.materialType === 'published_session_record')
 	});
 	const hasReviewableMaterials = $derived(
 		materials.transcript?.materialType === 'draft_transcript' ||
@@ -141,6 +162,8 @@
 		retryStep = null;
 		retryFeedback = null;
 		retryUnavailableStep = null;
+		publicationRefreshVersion = 0;
+		publishedRecordOverride = null;
 	});
 
 	$effect(() => {
@@ -203,6 +226,20 @@
 			message: retryStartedMessage(result.retriedStep)
 		};
 
+		await onSessionRefresh?.();
+	}
+
+	async function handleCampaignLogDraftRevisionSaved() {
+		publicationRefreshVersion += 1;
+		await onSessionRefresh?.();
+	}
+
+	async function handleSessionPublished(record: RemotePublishedSessionRecordVersion) {
+		publishedRecordOverride = {
+			materialType: 'published_session_record',
+			publishedRecord: record
+		};
+		publicationRefreshVersion += 1;
 		await onSessionRefresh?.();
 	}
 
@@ -313,7 +350,16 @@
 				hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
 				{readCampaignLogDraftRevision}
 				{saveCampaignLogDraftRevision}
-				onCampaignLogDraftRevisionSaved={onSessionRefresh}
+				onCampaignLogDraftRevisionSaved={handleCampaignLogDraftRevisionSaved}
+			/>
+
+			<SessionPublicationPanel
+				campaignId={session.campaignId}
+				sessionId={session.sessionId}
+				{readSessionPublicationReadiness}
+				{publishSessionRecord}
+				refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
+				onPublished={handleSessionPublished}
 			/>
 
 			<SessionDraftTranscript
