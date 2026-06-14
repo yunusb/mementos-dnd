@@ -29,7 +29,10 @@
 - `US015-T003` implementation verdict: pass.
 - `US015-T004` implementation and product-surface review completed on 2026-06-14.
 - `US015-T004` implementation verdict: pass.
-- Recommended next step: implement `US015-T005` to record final US-015 acceptance, security/privacy, validation, review, and lifecycle evidence.
+- `US015-T005` final acceptance/security validation and lifecycle review completed on 2026-06-14.
+- `US015-T005` implementation verdict: pass.
+- US-015 status: implemented.
+- Recommended next step: route to `product-direction` for `US-016 - Start a Correction Draft From the Latest Published Record` story design before task breakdown.
 
 ## Task Overview
 
@@ -39,7 +42,7 @@
 | US015-T002 | Persist published versions and snapshot boundaries               | Database implementation focus    | Completed | US015-T001              | Drizzle/fake repository, migration, and snapshot stability integration tests         |
 | US015-T003 | Expose publication through SvelteKit remote drivers              | sveltekit                        | Completed | US015-T001, US015-T002  | Remote-driver and access-control integration tests                                  |
 | US015-T004 | Build member-facing publication confirmation and official record UI | svelte-5                         | Completed | US015-T003, DESIGN      | Component and browser validation                                                    |
-| US015-T005 | Add US-015 acceptance, security, and validation evidence          | Validation and security evidence | Planned | US015-T004              | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
+| US015-T005 | Add US-015 acceptance, security, and validation evidence          | Validation and security evidence | Completed | US015-T004              | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -522,7 +525,7 @@ Add the member-facing publication surface that lets an invited member confirm pu
 
 ### US015-T005 - Add US-015 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-015
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** Validation and security evidence
@@ -594,3 +597,47 @@ Record final US-015 acceptance, security/privacy, product-surface, validation, r
 **Risks / Assumptions:**
 
 - Full `npm run validate` and `npm run validate:browser` may be slower after new publication persistence and E2E coverage. Do not replace them with only focused checks for final story evidence unless a blocking infrastructure issue is documented.
+
+**Final Acceptance Evidence (2026-06-14):**
+
+- `AC1` passed. Publication is created only after explicit confirmation through the `publishSessionRecord` core command, remote driver, component confirmation, and focused route E2E. The confirmation identifies the official table-visible record, source saved draft revision, next version number, supporting transcript snapshot/reference posture, raw-audio exclusion, and unsaved-local-edit exclusion.
+- `AC2` passed. Persistence, remote, component, and route E2E validation prove that a successful publication becomes the latest official session record.
+- `AC3` passed. Component and Playwright validation show visible official version numbers (`Official v3`) after publication and after reload.
+- `AC4` passed. Component validation proves the publish command does not send local campaign-log text, and Playwright proves Alice's unsaved local editor text remains unpublished while another invited member publishes the latest saved draft.
+- `AC5` passed. Core/remote validation covers invited-member publication, and Playwright proves `person-guardrail` can publish after saving a draft.
+- Older published version stability, source-draft change handling, supporting-transcript prerequisites, raw-audio exclusion, and snapshot boundaries are covered by `US015-T001` through `US015-T004` core, persistence, remote, component, and route validation.
+
+**Security / Privacy Evidence (2026-06-14):**
+
+- Non-member direct and listing browser paths continue to hide draft campaign-log content, transcript content, revision metadata, publication controls, latest official content, and private material details.
+- Remote-driver integration covers unauthenticated/non-member denial redaction and source-draft-changed/unavailable mapping without exposing private draft/transcript content, raw-audio URLs, storage keys, provider payloads, prompts, or submitted source IDs on denied paths.
+- Changed-code provider/private-material scan over the T004 commit found no Voxtral/Mistral calls, API keys/secrets, private raw-audio storage keys, download URLs, provider payloads, prompts, or private URL markers.
+- US-015 did not introduce approval, DM-only gate, compare, restore, branch, merge, comment, suggestion, provider diagnostic, correction-draft, deletion, public-sharing, or real-time collaboration controls.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-publication.service.spec.ts` passed 1 file / 9 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us015-publication-persistence.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` passed 2 files / 43 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` passed 1 file / 9 tests.
+- Passed: `npx playwright test src/routes/campaign-session.e2e.ts -g "US-015"` passed 1 route scenario.
+- Passed: `npm run validate` passed Svelte diagnostics, formatting/lint, import-boundaries, skill validation, unit coverage, 21 integration files / 149 tests, and production build.
+- Passed: `npm run validate:browser` passed 5 component files / 67 tests and 23 Playwright route tests.
+- Passed: `git diff --check`.
+- Passed: T004 commit provider/private-material scan.
+
+**Final Review (2026-06-14):**
+
+- Verdict: pass.
+- Traceability from US-015 acceptance criteria to core contracts, durable snapshot persistence, SvelteKit remote drivers, member-facing UI, and browser validation is complete.
+- Boundary review passed: Campaign Record owns publication behavior and snapshots; Membership and Access remains the authorization source; Session Processing remains unchanged for US-015.
+- Product-surface review passed: publication remains a deliberate additive version action near the latest saved draft, keeps campaign-log primacy, preserves local unsaved edits, separates latest official record content, and stays mobile-safe.
+- Validation review passed with focused and full validation evidence.
+- Runtime cleanup passed: Playwright preview servers and validation commands exited; no required local dev server or watch process remains running.
+- US-015 does not close the M001 real Voxtral/Mistral provider release-readiness gap.
+
+**Lifecycle Evidence (2026-06-14):**
+
+- US-015 is implemented.
+- `docs/product/milestones/M001/user-stories/US-015-publish-an-official-session-record-version.md` and the M001 User Story index now mark US-015 as implemented.
+- The next independent story is `US-016 - Start a Correction Draft From the Latest Published Record`; it has no story-level design or task breakdown yet, so the next workflow is `product-direction`.
+- M001 release readiness still has the explicit real Voxtral/Mistral Session Processing gap; US-015 did not close or claim that gap.

@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+implemented
 
 ## Story
 
@@ -36,6 +36,11 @@ As an `Invited Table Member`, I want to publish the latest saved draft as an off
 ## Open Questions
 
 - None blocking.
+
+## Implementation Status
+
+- Implemented on 2026-06-14 through `US015-T001` through `US015-T005` in [US-015 Tasks](../../../../work/M001-US-015/TASKS.md).
+- Final validation, security/privacy evidence, product-surface review, and lifecycle evidence are recorded in [US-015 Tasks](../../../../work/M001-US-015/TASKS.md).
 
 ## Source
 
