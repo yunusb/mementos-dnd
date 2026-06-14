@@ -8,6 +8,7 @@
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
 	import type {
 		ReadLatestCampaignLogDraftRevisionRemoteResult,
+		RemoteCampaignLogDraftRevision,
 		ReadSessionCorrectionDraftReadinessRemoteResult,
 		RemoteCampaignLogDraftRevisionMetadata,
 		RemoteDraftCampaignLog,
@@ -56,7 +57,9 @@
 		onCorrectionDraftStateChange?: (
 			draft: RemoteSessionCorrectionDraft | null
 		) => void | Promise<void>;
-		onCorrectionDraftSaved?: () => void | Promise<void>;
+		onCorrectionDraftSaved?: (
+			draftRevision: RemoteCampaignLogDraftRevision
+		) => void | Promise<void>;
 		headingLevel?: 2 | 3 | 4;
 	}
 
@@ -163,6 +166,20 @@
 		};
 	}
 
+	async function handleCorrectionDraftRevisionSaved(draftRevision: RemoteCampaignLogDraftRevision) {
+		if (activeCorrectionDraft !== null) {
+			const updatedCorrectionDraft: RemoteSessionCorrectionDraft = {
+				...activeCorrectionDraft,
+				status: 'active',
+				draftRevision
+			};
+			activeCorrectionDraft = updatedCorrectionDraft;
+			await onCorrectionDraftStateChange?.(updatedCorrectionDraft);
+		}
+
+		await onCorrectionDraftSaved?.(draftRevision);
+	}
+
 	function correctionUnavailableMessage(
 		result: Exclude<ReadSessionCorrectionDraftReadinessRemoteResult, { ok: true }>
 	): string {
@@ -249,7 +266,7 @@
 			hasDraftTranscript={true}
 			{readCampaignLogDraftRevision}
 			{saveCampaignLogDraftRevision}
-			onCampaignLogDraftRevisionSaved={onCorrectionDraftSaved}
+			onCampaignLogDraftRevisionSaved={handleCorrectionDraftRevisionSaved}
 			{headingLevel}
 			headingId="correction-draft-heading"
 			headingTitle="Correction draft"

@@ -50,7 +50,9 @@
 		hasDraftTranscript?: boolean;
 		readCampaignLogDraftRevision?: ReadCampaignLogDraftRevision;
 		saveCampaignLogDraftRevision?: SaveCampaignLogDraftRevision;
-		onCampaignLogDraftRevisionSaved?: () => void | Promise<void>;
+		onCampaignLogDraftRevisionSaved?: (
+			draftRevision: RemoteCampaignLogDraftRevision
+		) => void | Promise<void>;
 		headingLevel?: 2 | 3 | 4;
 		headingId?: string;
 		headingTitle?: string;
@@ -614,7 +616,7 @@
 				tone: 'success',
 				message: 'Draft revision saved.'
 			};
-			await onCampaignLogDraftRevisionSaved?.();
+			await onCampaignLogDraftRevisionSaved?.(result.draftRevision);
 			void focusSavedDraftRevisionStatus();
 			return;
 		}

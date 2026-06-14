@@ -5,13 +5,17 @@ import type { RetryFailedProcessingStepRemoteResult } from '$lib/modules/campaig
 import type {
 	CorrectDraftTranscriptTextRemoteResult,
 	MapDraftTranscriptSpeakerLabelsRemoteResult,
+	PublishCorrectedSessionRecordRemoteResult,
 	RemoteCampaignLogDraftRevision,
 	RemoteCampaignLogDraftRevisionMetadata,
+	RemoteCorrectedPublishedSessionRecordVersion,
 	RemoteSessionCorrectionDraft,
 	RemoteCampaignSessionView,
 	PublishSessionRecordRemoteResult,
 	ReadLatestCampaignLogDraftRevisionRemoteResult,
+	ReadSessionCorrectedPublicationReadinessRemoteResult,
 	ReadSessionCorrectionDraftReadinessRemoteResult,
+	ReadSessionRecordVersionHistoryRemoteResult,
 	ReadSessionPublicationReadinessRemoteResult,
 	SaveCampaignLogDraftRevisionRemoteResult,
 	StartSessionCorrectionDraftRemoteResult
@@ -82,10 +86,13 @@ describe('SessionMaterials retry UI', () => {
 		await vi.waitFor(() => {
 			expect(publication.readSessionPublicationReadiness).toHaveBeenCalledTimes(2);
 		});
+		const officialRecord = screen.getByRole('region', { name: 'Official session record' });
 		await expect.element(screen.getByText('Official version 3 published.')).toBeVisible();
 		await expect.element(screen.getByText('Official v3')).toBeVisible();
 		await expect.element(screen.getByText('Published remote record.')).toBeVisible();
-		await expect.element(screen.getByText('Latest official account.')).not.toBeInTheDocument();
+		await expect
+			.element(officialRecord.getByText('Latest official account.'))
+			.not.toBeInTheDocument();
 	});
 
 	it('keeps local unsaved campaign-log text out of publication input', async () => {
@@ -238,13 +245,12 @@ describe('SessionMaterials retry UI', () => {
 		await expect
 			.element(screen.getByText('Correction draft started from official v2.'))
 			.toBeVisible();
-		await expect.element(screen.getByText('Based on official v2', { exact: true })).toBeVisible();
 		await expect
 			.element(screen.getByRole('textbox', { name: 'Recap' }))
 			.toHaveValue('Latest official account.');
 		await expect.element(officialRecord.getByText('Official v2', { exact: true })).toBeVisible();
 		await expect.element(officialRecord.getByText('Latest official account.')).toBeVisible();
-		await expect.element(screen.getByText('Publish corrected version')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Publish corrected version')).toBeVisible();
 		await expect.element(screen.getByText('Compare')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Restore')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Branch')).not.toBeInTheDocument();
@@ -315,8 +321,324 @@ describe('SessionMaterials retry UI', () => {
 			})
 		});
 		await expect.element(screen.getByText('Draft revision saved.')).toBeVisible();
+		await expect
+			.element(
+				screen
+					.getByRole('region', { name: 'Official session record' })
+					.getByText('Latest official account.')
+			)
+			.toBeVisible();
+		await expect.element(screen.getByText('Publish corrected version')).toBeVisible();
+	});
+
+	it('publishes an active correction draft as the next official version with compact history', async () => {
+		expect.hasAssertions();
+		const activeDraft = correctionDraft({
+			status: 'active',
+			draftRevision: correctionDraftRevision({
+				revisionId: 'draft-campaign-log-revision-correction-002',
+				origin: 'member_saved',
+				campaignLog: correctionCampaignLog('Saved correction draft for publication.')
+			})
+		});
+		const correctedPublication = correctedPublicationRemotes({
+			readinessResult: correctedPublicationReadiness({ correctionDraft: activeDraft }),
+			historyResults: [
+				recordVersionHistory({ versions: [versionHistorySourceOfficial({ current: true })] }),
+				recordVersionHistory({
+					versions: [
+						versionHistoryCorrectedOfficial({
+							current: true,
+							body: 'Corrected official publication.'
+						}),
+						versionHistorySourceOfficial({ current: false })
+					]
+				})
+			],
+			publishResult: {
+				ok: true,
+				record: correctedPublishedRecord({
+					body: 'Corrected official publication.',
+					sourceDraftRevisionId: activeDraft.draftRevision.revisionId,
+					correctionSource: {
+						correctionDraftRevisionId: activeDraft.draftRevision.revisionId,
+						sourceOfficialRecord: {
+							recordId: 'published-session-001-v2',
+							campaignId: 'campaign-m001',
+							sessionId: 'session-001',
+							versionNumber: 2,
+							title: 'The ambush at dawn',
+							publishedAt: '2026-06-07T12:00:00.000Z',
+							isOfficial: true
+						}
+					}
+				})
+			}
+		});
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...correctionRemotes({
+				readinessResult: {
+					ok: true,
+					readiness: {
+						status: 'active',
+						campaignId: 'campaign-m001',
+						sessionId: 'session-001',
+						latestOfficialRecord: sourceOfficialRecord(),
+						supportingTranscriptSnapshotReferenceId:
+							'draft-transcript-snapshot-campaign-m001-session-001-2026-06-13T10:05:00.000Z',
+						correctionDraft: activeDraft
+					}
+				}
+			}),
+			...correctedPublication
+		});
+
+		const correctedPanel = screen.getByRole('region', { name: 'Corrected publication' });
+		await expect.element(correctedPanel.getByText('Create official version 3')).toBeVisible();
+		await expect
+			.element(
+				correctedPanel.getByText(`Source correction draft ${activeDraft.draftRevision.revisionId}`)
+			)
+			.toBeVisible();
+		await expect.element(screen.getByText('Version history')).toBeVisible();
+		await expect.element(screen.getByText('v2 current official')).toBeVisible();
+
+		await correctedPanel.getByRole('button', { name: 'Publish corrected version' }).click();
+		await expect
+			.element(correctedPanel.getByRole('heading', { name: 'Publish corrected version?' }))
+			.toBeVisible();
+		await expect
+			.element(correctedPanel.getByText('Official v2 and older versions remain available.'))
+			.toBeVisible();
+		await correctedPanel.getByRole('button', { name: 'Publish corrected version v3' }).click();
+
+		expect(correctedPublication.publishCorrectedSessionRecord).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			sourceCorrectionDraftRevisionId: activeDraft.draftRevision.revisionId,
+			sourcePublishedRecordId: 'published-session-001-v2'
+		});
+		await expect.element(correctedPanel.getByText('Corrected version 3 published.')).toBeVisible();
+		await expect.element(screen.getByText('Official v3')).toBeVisible();
+		await expect
+			.element(
+				screen
+					.getByRole('region', { name: 'Official session record' })
+					.getByText('Corrected official publication.')
+			)
+			.toBeVisible();
+		await expect.element(screen.getByText('v3 current corrected version')).toBeVisible();
+		await expect.element(screen.getByText('v2 older official')).toBeVisible();
 		await expect.element(screen.getByText('Latest official account.')).toBeVisible();
-		await expect.element(screen.getByText('Publish corrected version')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Compare')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Restore')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Delete published version')).not.toBeInTheDocument();
+	});
+
+	it('publishes the latest saved correction draft revision after saving correction work', async () => {
+		expect.hasAssertions();
+		const initialDraft = correctionDraft({ status: 'active' });
+		const savedCorrectionRevision = correctionDraftRevision({
+			revisionId: 'draft-campaign-log-revision-correction-002',
+			origin: 'member_saved',
+			createdAt: '2026-06-14T19:05:00.000Z'
+		});
+		const correctedPublication = correctedPublicationRemotes({
+			readinessResult: correctedPublicationReadiness({
+				correctionDraft: initialDraft
+			})
+		});
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes({
+				saveCampaignLogDraftRevision: async ({
+					campaignLog
+				}): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+					ok: true,
+					draftRevision: {
+						...savedCorrectionRevision,
+						campaignLog
+					},
+					revisionHistory: [
+						{
+							campaignId: savedCorrectionRevision.campaignId,
+							sessionId: savedCorrectionRevision.sessionId,
+							revisionId: savedCorrectionRevision.revisionId,
+							origin: savedCorrectionRevision.origin,
+							createdAt: savedCorrectionRevision.createdAt,
+							createdBy: savedCorrectionRevision.createdBy
+						},
+						correctionDraftRevisionMetadata()
+					]
+				})
+			}),
+			...correctionRemotes({
+				readinessResult: {
+					ok: true,
+					readiness: {
+						status: 'active',
+						campaignId: 'campaign-m001',
+						sessionId: 'session-001',
+						latestOfficialRecord: sourceOfficialRecord(),
+						supportingTranscriptSnapshotReferenceId:
+							'draft-transcript-snapshot-campaign-m001-session-001-2026-06-13T10:05:00.000Z',
+						correctionDraft: initialDraft
+					}
+				}
+			}),
+			...correctedPublication
+		});
+
+		await screen
+			.getByRole('textbox', { name: 'Recap' })
+			.fill('Saved correction draft for publication.');
+		await screen.getByRole('button', { name: 'Save draft revision' }).click();
+		await expect.element(screen.getByText('Draft revision saved.')).toBeVisible();
+
+		const correctedPanel = screen.getByRole('region', { name: 'Corrected publication' });
+		await expect
+			.element(
+				correctedPanel.getByText(`Source correction draft ${savedCorrectionRevision.revisionId}`)
+			)
+			.toBeVisible();
+		await correctedPanel.getByRole('button', { name: 'Publish corrected version' }).click();
+		await correctedPanel.getByRole('button', { name: 'Publish corrected version v3' }).click();
+
+		expect(correctedPublication.publishCorrectedSessionRecord).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			sourceCorrectionDraftRevisionId: savedCorrectionRevision.revisionId,
+			sourcePublishedRecordId: 'published-session-001-v2'
+		});
+	});
+
+	it('keeps unsaved correction edits out of corrected publication input', async () => {
+		expect.hasAssertions();
+		const correctedPublication = correctedPublicationRemotes();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...correctionRemotes({
+				readinessResult: {
+					ok: true,
+					readiness: {
+						status: 'active',
+						campaignId: 'campaign-m001',
+						sessionId: 'session-001',
+						latestOfficialRecord: sourceOfficialRecord(),
+						supportingTranscriptSnapshotReferenceId:
+							'draft-transcript-snapshot-campaign-m001-session-001-2026-06-13T10:05:00.000Z',
+						correctionDraft: correctionDraft({ status: 'active' })
+					}
+				}
+			}),
+			...correctedPublication
+		});
+
+		await screen
+			.getByRole('textbox', { name: 'Recap' })
+			.fill('Unsaved local correction publication text.');
+		await screen.getByRole('button', { name: 'Publish corrected version' }).click();
+		await screen.getByRole('button', { name: 'Publish corrected version v3' }).click();
+
+		expect(correctedPublication.publishCorrectedSessionRecord).toHaveBeenCalledOnce();
+		expect(
+			JSON.stringify(correctedPublication.publishCorrectedSessionRecord.mock.calls[0])
+		).not.toContain('Unsaved local correction publication text.');
+	});
+
+	it('shows corrected publication conflict guidance without publishing stale sources', async () => {
+		expect.hasAssertions();
+		const correctedPublication = correctedPublicationRemotes({
+			publishResult: {
+				ok: false,
+				code: 'SOURCE_CORRECTION_DRAFT_CHANGED',
+				latestCorrectionDraftRevision: correctionDraftRevisionMetadata({
+					revisionId: 'draft-campaign-log-revision-correction-003',
+					origin: 'member_saved',
+					createdBy: 'person-guardrail'
+				})
+			}
+		});
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...correctionRemotes({
+				readinessResult: {
+					ok: true,
+					readiness: {
+						status: 'active',
+						campaignId: 'campaign-m001',
+						sessionId: 'session-001',
+						latestOfficialRecord: sourceOfficialRecord(),
+						supportingTranscriptSnapshotReferenceId:
+							'draft-transcript-snapshot-campaign-m001-session-001-2026-06-13T10:05:00.000Z',
+						correctionDraft: correctionDraft({ status: 'active' })
+					}
+				}
+			}),
+			...correctedPublication
+		});
+
+		await screen.getByRole('button', { name: 'Publish corrected version' }).click();
+		await screen.getByRole('button', { name: 'Publish corrected version v3' }).click();
+
+		await expect.element(screen.getByText('Correction draft changed.')).toBeVisible();
+		await expect
+			.element(screen.getByText('Refresh corrected-publication context before publishing.'))
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'draft-campaign-log-revision-correction-003 · member saved · person-guardrail'
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByText('Corrected version 3 published.'))
+			.not.toBeInTheDocument();
+	});
+
+	it('hides corrected-publication controls when no active correction draft is available', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...correctionRemotes(),
+			...correctedPublicationRemotes({
+				readinessResult: {
+					ok: false,
+					code: 'NO_ACTIVE_CORRECTION_DRAFT'
+				}
+			})
+		});
+
+		await expect
+			.element(screen.getByRole('heading', { name: 'Start correction draft' }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Publish corrected version' }))
+			.not.toBeInTheDocument();
+		await expect.element(screen.getByText('Version history')).toBeVisible();
+		await expect
+			.element(
+				screen
+					.getByRole('region', { name: 'Official session record' })
+					.getByText('Latest official account.')
+			)
+			.toBeVisible();
 	});
 
 	it('shows correction source conflict without starting draft work', async () => {
@@ -712,6 +1034,7 @@ function campaignLogDraftRevisionRemotes(
 	return {
 		...publicationRemotes(),
 		...correctionRemotes(),
+		...correctedPublicationRemotes(),
 		readCampaignLogDraftRevision: vi.fn(
 			async (): Promise<ReadLatestCampaignLogDraftRevisionRemoteResult> => ({
 				ok: true,
@@ -767,6 +1090,39 @@ function correctionRemotes(
 	};
 }
 
+function correctedPublicationRemotes(
+	overrides: {
+		readinessResult?: ReadSessionCorrectedPublicationReadinessRemoteResult;
+		publishResult?: PublishCorrectedSessionRecordRemoteResult;
+		historyResult?: ReadSessionRecordVersionHistoryRemoteResult;
+		historyResults?: ReadSessionRecordVersionHistoryRemoteResult[];
+	} = {}
+) {
+	const historyResults = [...(overrides.historyResults ?? [])];
+
+	return {
+		readSessionCorrectedPublicationReadiness: vi.fn(
+			async (): Promise<ReadSessionCorrectedPublicationReadinessRemoteResult> =>
+				overrides.readinessResult ?? correctedPublicationReadiness()
+		),
+		publishCorrectedSessionRecord: vi.fn(
+			async (): Promise<PublishCorrectedSessionRecordRemoteResult> =>
+				overrides.publishResult ?? {
+					ok: true,
+					record: correctedPublishedRecord()
+				}
+		),
+		readSessionRecordVersionHistory: vi.fn(
+			async (): Promise<ReadSessionRecordVersionHistoryRemoteResult> =>
+				historyResults.shift() ??
+				overrides.historyResult ??
+				recordVersionHistory({
+					versions: [versionHistorySourceOfficial({ current: true })]
+				})
+		)
+	};
+}
+
 function publicationRemotes(
 	overrides: {
 		readinessResult?: ReadSessionPublicationReadinessRemoteResult;
@@ -817,6 +1173,101 @@ function publicationRemotes(
 					}
 				}
 		)
+	};
+}
+
+function correctedPublicationReadiness(
+	overrides: Partial<
+		Extract<ReadSessionCorrectedPublicationReadinessRemoteResult, { ok: true }>['readiness']
+	> = {}
+): ReadSessionCorrectedPublicationReadinessRemoteResult {
+	return {
+		ok: true,
+		readiness: {
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			correctionDraft: correctionDraft({
+				status: 'active',
+				draftRevision: correctionDraftRevision({
+					revisionId: 'draft-campaign-log-revision-correction-002',
+					origin: 'member_saved',
+					campaignLog: correctionCampaignLog('Saved correction draft for publication.')
+				})
+			}),
+			latestOfficialRecord: sourceOfficialRecord(),
+			nextVersionNumber: 3,
+			supportingTranscriptSnapshotReferenceId:
+				'draft-transcript-snapshot-campaign-m001-session-001-2026-06-13T10:05:00.000Z',
+			...overrides
+		}
+	};
+}
+
+function recordVersionHistory(
+	overrides: Partial<
+		Extract<ReadSessionRecordVersionHistoryRemoteResult, { ok: true }>['history']
+	> = {}
+): ReadSessionRecordVersionHistoryRemoteResult {
+	return {
+		ok: true,
+		history: {
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			versions: [versionHistorySourceOfficial({ current: true })],
+			...overrides
+		}
+	};
+}
+
+function versionHistorySourceOfficial(
+	overrides: Partial<ReturnType<typeof sourceOfficialRecord> & { current: boolean }> = {}
+) {
+	return {
+		...sourceOfficialRecord(),
+		current: false,
+		...overrides
+	};
+}
+
+function versionHistoryCorrectedOfficial(
+	overrides: Partial<RemoteCorrectedPublishedSessionRecordVersion & { current: boolean }> = {}
+) {
+	return {
+		...correctedPublishedRecord(),
+		current: false,
+		...overrides
+	};
+}
+
+function correctedPublishedRecord(
+	overrides: Partial<RemoteCorrectedPublishedSessionRecordVersion> = {}
+): RemoteCorrectedPublishedSessionRecordVersion {
+	return {
+		recordId: 'published-session-001-v3',
+		campaignId: 'campaign-m001',
+		sessionId: 'session-001',
+		versionNumber: 3,
+		title: 'The bridge corrected',
+		body: 'Corrected official publication.',
+		publishedAt: '2026-06-14T19:10:00.000Z',
+		publishedBy: 'person-member',
+		sourceDraftRevisionId: 'draft-campaign-log-revision-correction-002',
+		supportingTranscriptSnapshotReferenceId:
+			'draft-transcript-snapshot-campaign-m001-session-001-2026-06-13T10:05:00.000Z',
+		isOfficial: true,
+		correctionSource: {
+			correctionDraftRevisionId: 'draft-campaign-log-revision-correction-002',
+			sourceOfficialRecord: {
+				recordId: 'published-session-001-v2',
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				versionNumber: 2,
+				title: 'The ambush at dawn',
+				publishedAt: '2026-06-07T12:00:00.000Z',
+				isOfficial: true
+			}
+		},
+		...overrides
 	};
 }
 

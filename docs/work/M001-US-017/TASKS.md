@@ -25,7 +25,9 @@
 - `US017-T002` implementation verdict: pass.
 - `US017-T003` implementation reviewed on 2026-06-14.
 - `US017-T003` implementation verdict: pass.
-- Recommended next step: start `US017-T004`.
+- `US017-T004` implementation reviewed on 2026-06-14.
+- `US017-T004` implementation verdict: pass.
+- Recommended next step: start `US017-T005`.
 
 ## Task Overview
 
@@ -34,7 +36,7 @@
 | US017-T001 | Define Campaign Record corrected-publication contracts | tdd | Completed | US-015, US-016, DESIGN | Campaign Record core tests |
 | US017-T002 | Persist corrected-publication source metadata and history behavior | Database implementation focus | Completed | US017-T001 | Drizzle/fake repository, migration, and history immutability integration tests |
 | US017-T003 | Expose corrected publication and version history through SvelteKit remote drivers | sveltekit | Completed | US017-T001, US017-T002 | Remote-driver and access-control integration tests |
-| US017-T004 | Build member-facing corrected-publication and version-history UI | svelte-5 | Planned | US017-T003, DESIGN | Component and browser validation |
+| US017-T004 | Build member-facing corrected-publication and version-history UI | svelte-5 | Completed | US017-T003, DESIGN | Component and browser validation |
 | US017-T005 | Add US-017 acceptance, security, and validation evidence | Validation and security evidence | Planned | US017-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
@@ -425,7 +427,7 @@ Expose corrected-publication readiness, publish confirmation, and version-histor
 
 ### US017-T004 - Build Member-Facing Corrected-Publication And Version-History UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-017
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -500,6 +502,42 @@ Add the member-facing corrected-publication surface near the active correction d
 
 - The UI may reuse ordinary publication components internally, but visible labels and confirmation text must make corrected publication explicit.
 - If version history selection becomes more than orientation, pause and route to `product-direction`; US-017 excludes compare/restore.
+
+**Implementation Notes (2026-06-14):**
+
+- Added `SessionCorrectedPublicationPanel` as an app-owned corrected-publication surface near the active correction draft.
+- Added `SessionRecordVersionHistory` as a compact current/older official record history panel below the official session record.
+- Wired corrected-publication readiness, publish, and version-history remote functions into `SessionMaterials`.
+- Corrected-publication UI shows next official version number, source correction draft revision, source official version, supporting transcript snapshot/reference, raw-audio exclusion, and unsaved-local-edit exclusion before confirmation.
+- Corrected publication requires explicit confirmation and shows success, stale correction draft, stale latest official, no-active/unavailable, denied, loading, and refresh states.
+- Saving correction draft work now passes the saved revision back through the correction draft panel so corrected publication uses the latest saved correction revision, not stale local readiness.
+- Successful corrected publication updates the visible official record, preserves an immediate optimistic current/older version-history orientation while the remote history query refreshes, and avoids route remounts that can erase the success state.
+- Version-history queries include a UI-only `requestKey` so client-side query identity changes on refresh; the remote adapter still validates only campaign/session input.
+- Existing US-016 browser assertions were aligned with US-017: once corrected publication exists, a saved correction draft now exposes a publish-corrected-version affordance while compare/restore remain absent.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` failed 4 focused component tests because the corrected-publication and version-history UI did not exist.
+- Red/regression: focused US-017 Playwright initially failed after publish because the success state was refreshed away; later full `npm run validate:browser` exposed sequential stale-save and version-history query-cache/remount issues.
+- Green: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` passed 1 file / 18 tests after adding corrected-publication UI, version history, save-to-publish revision propagation, and optimistic history behavior.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts -g "US-017 member-facing corrected publication UI"` passed 1 Playwright test.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run lint` reported formatting and ESLint success.
+- Passed: `npm run check:boundaries` reported no dependency violations across 174 modules / 145 dependencies.
+- Passed: `npm run validate` passed check, lint, import boundaries, skill validation, unit coverage, 23 integration files / 169 tests, and build. Coverage remained 86.65% statements, 77.79% branches, 85.63% functions, and 86.59% lines.
+- Passed: `npm run validate:browser` passed 5 component files / 76 tests and 26 Playwright tests.
+- Passed: `git diff --check`.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US017-T004`: app-owned member-facing corrected-publication and version-history UI plus focused component/E2E tests were added; no core, Drizzle, server wiring, provider, queue, billing, compare/restore, branch/merge, deletion, public sharing, comments, approvals, or real-provider behavior was added.
+- Boundary posture passed: Svelte components import UI primitives and remote-driver types/functions only; Campaign Record core and server-only modules were not touched.
+- Product-surface posture passed: corrected publication is visibly distinct from ordinary publication, requires explicit confirmation, identifies source correction draft and source official version, excludes raw audio and unsaved local edits, and keeps version history compact without mutation controls.
+- Privacy posture passed: UI surfaces only member-authorized remote data and does not add provider diagnostics, raw-audio URLs, storage keys, private URLs, prompts, or transcript/campaign-log logging.
+- Validation posture passed with fresh component, focused browser, full browser, and full non-browser validation evidence.
+- T004 does not close final US-017 acceptance/security evidence; `US017-T005` remains responsible for final traceability, scans, lifecycle status, and story completion.
+- T004 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US017-T005 - Add US-017 Acceptance, Security, And Validation Evidence
 

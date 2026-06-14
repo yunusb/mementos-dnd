@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 const appUrl = 'http://127.0.0.1:56001';
 
@@ -81,7 +81,9 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(
 			page.getByRole('heading', { name: 'Official session record', exact: true })
 		).toBeVisible();
-		await expect(page.getByText('Latest official account.')).toBeVisible();
+		await expect(
+			page.locator('[aria-labelledby="material-official"]').getByText('Latest official account.')
+		).toBeVisible();
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
@@ -1089,9 +1091,112 @@ test.describe('US-016 member-facing correction draft UI', () => {
 		await correctionDraft.getByRole('button', { name: 'Save draft revision' }).click();
 		await expect(correctionDraft.getByText('Draft revision saved.')).toBeVisible();
 		expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
-		await expect(page.getByText('Publish corrected version')).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Publish corrected version' })).toBeVisible();
 		await expect(page.getByText('Compare')).not.toBeVisible();
 		await expect(page.getByText('Restore')).not.toBeVisible();
+		const hasNoHorizontalOverflow = await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+		);
+		expect(hasNoHorizontalOverflow).toBe(true);
+	});
+});
+
+test.describe('US-017 member-facing corrected publication UI', () => {
+	test('an invited member publishes a saved correction draft and keeps older history readable', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.setViewportSize({ width: 390, height: 844 });
+
+		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
+		await expect(officialRecordSection).toBeVisible();
+		const previousOfficialBody = await officialRecordSection.locator('p').last().innerText();
+
+		const correctionPanel = page.locator('[aria-labelledby="session-correction-draft-heading"]');
+		const publishCorrectedButton = page.getByRole('button', { name: 'Publish corrected version' });
+		let hasCorrectedPublicationReady = true;
+		try {
+			await expect(publishCorrectedButton).toBeVisible({ timeout: 3000 });
+		} catch {
+			hasCorrectedPublicationReady = false;
+		}
+		if (!hasCorrectedPublicationReady) {
+			await correctionPanel.getByRole('button', { name: 'Start correction draft' }).click();
+			await correctionPanel
+				.getByRole('button', { name: /Start correction draft from v\d+/ })
+				.click();
+		}
+
+		const correctionDraft = page.locator('[aria-labelledby="correction-draft-heading"]');
+		await expect(correctionDraft.getByRole('heading', { name: 'Correction draft' })).toBeVisible();
+		const correctedText = 'Browser corrected official publication.';
+		await correctionDraft.getByRole('textbox', { name: 'Recap' }).fill(correctedText);
+		await correctionDraft.getByRole('button', { name: 'Save draft revision' }).click();
+		let saveOutcome = await waitForCorrectionDraftSaveOutcome(correctionDraft);
+		if (saveOutcome === 'stale') {
+			await correctionDraft.getByRole('button', { name: 'Load latest saved draft' }).click();
+			await expect(
+				correctionDraft.getByRole('heading', { name: 'A newer saved draft exists.' })
+			).not.toBeVisible();
+			await correctionDraft.getByRole('textbox', { name: 'Recap' }).fill(correctedText);
+			await correctionDraft.getByRole('button', { name: 'Save draft revision' }).click();
+			saveOutcome = await waitForCorrectionDraftSaveOutcome(correctionDraft);
+		}
+		expect(saveOutcome).toBe('saved');
+		await expect(correctionDraft.getByText('Draft revision saved.')).toBeVisible();
+
+		const correctedPublicationPanel = page.locator(
+			'[aria-labelledby="session-corrected-publication-heading"]'
+		);
+		await expect(
+			correctedPublicationPanel.getByRole('heading', { name: 'Corrected publication' })
+		).toBeVisible();
+		await expect(correctedPublicationPanel.getByText(/Create official version \d+/)).toBeVisible();
+		await expect(
+			correctedPublicationPanel.getByText(/Source correction draft draft-campaign-log-revision/)
+		).toBeVisible();
+		await expect(
+			correctedPublicationPanel.getByText('Raw audio is excluded from this published version.')
+		).toBeVisible();
+		await expect(
+			correctedPublicationPanel.getByText(
+				'Unsaved local correction edits are not included. Save the correction draft first to publish them.'
+			)
+		).toBeVisible();
+
+		await correctedPublicationPanel
+			.getByRole('button', { name: 'Publish corrected version' })
+			.click();
+		await expect(
+			correctedPublicationPanel.getByRole('heading', { name: 'Publish corrected version?' })
+		).toBeVisible();
+		await expect(
+			correctedPublicationPanel.getByText(/Official v\d+ and older versions remain available\./)
+		).toBeVisible();
+		await correctedPublicationPanel
+			.getByRole('button', { name: /Publish corrected version v\d+/ })
+			.click();
+
+		await expect(
+			correctedPublicationPanel.getByRole('heading', {
+				name: /Corrected version \d+ published\./
+			})
+		).toBeVisible();
+		await expect(officialRecordSection.getByText(/Official v\d+/)).toBeVisible();
+		await expect(officialRecordSection.getByText(correctedText)).toBeVisible();
+		await expect(officialRecordSection.getByText(previousOfficialBody)).not.toBeVisible();
+
+		const versionHistory = page.locator('[aria-labelledby="session-version-history-heading"]');
+		await expect(versionHistory.getByText(/current corrected version/)).toBeVisible();
+		await expect(
+			versionHistory.locator('[data-slot="badge"]').filter({ hasText: /older official/ })
+		).toBeVisible();
+		await expect(versionHistory.getByText(previousOfficialBody)).toBeVisible();
+		await expect(page.getByText('Compare')).not.toBeVisible();
+		await expect(page.getByText('Restore')).not.toBeVisible();
+		await expect(page.getByText('Delete published version')).not.toBeVisible();
 		const hasNoHorizontalOverflow = await page.evaluate(
 			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 		);
@@ -1129,4 +1234,30 @@ async function authenticateAs(context: BrowserContext, personId: string) {
 			path: '/'
 		}
 	]);
+}
+
+async function waitForCorrectionDraftSaveOutcome(
+	correctionDraft: Locator
+): Promise<'saved' | 'stale'> {
+	const saved = correctionDraft.getByText('Draft revision saved.');
+	const stale = correctionDraft.getByRole('heading', { name: 'A newer saved draft exists.' });
+
+	await expect
+		.poll(
+			async () => {
+				if (await saved.isVisible()) {
+					return 'saved';
+				}
+
+				if (await stale.isVisible()) {
+					return 'stale';
+				}
+
+				return 'pending';
+			},
+			{ timeout: 5000 }
+		)
+		.not.toBe('pending');
+
+	return (await stale.isVisible()) ? 'stale' : 'saved';
 }

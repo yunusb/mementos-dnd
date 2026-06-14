@@ -13,20 +13,28 @@
 	} from '$lib/components/ui/card';
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
 	import SessionCorrectionDraftPanel from '$lib/components/campaign-record/session-correction-draft-panel.svelte';
+	import SessionCorrectedPublicationPanel from '$lib/components/campaign-record/session-corrected-publication-panel.svelte';
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
 	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
 	import SessionPublicationPanel from '$lib/components/campaign-record/session-publication-panel.svelte';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
+	import SessionRecordVersionHistory from '$lib/components/campaign-record/session-record-version-history.svelte';
 	import type {
 		CorrectDraftTranscriptTextRemoteResult,
 		MapDraftTranscriptSpeakerLabelsRemoteResult,
+		PublishCorrectedSessionRecordRemoteResult,
 		PublishSessionRecordRemoteResult,
+		RemoteCampaignLogDraftRevision,
 		RemoteCampaignSessionMaterial,
 		RemoteCampaignSessionView,
+		RemoteCorrectedPublishedSessionRecordVersion,
 		RemotePublishedSessionRecordVersion,
 		RemoteSessionCorrectionDraft,
+		RemoteSessionRecordVersionHistoryEntry,
 		ReadLatestCampaignLogDraftRevisionRemoteResult,
+		ReadSessionCorrectedPublicationReadinessRemoteResult,
 		ReadSessionCorrectionDraftReadinessRemoteResult,
+		ReadSessionRecordVersionHistoryRemoteResult,
 		ReadSessionPublicationReadinessRemoteResult,
 		SaveCampaignLogDraftRevisionRemoteResult,
 		SearchDraftTranscriptRemoteResult,
@@ -40,9 +48,12 @@
 	import {
 		correctDraftTranscriptText,
 		mapDraftTranscriptSpeakerLabels,
+		publishCorrectedSessionRecord as publishCorrectedSessionRecordRemote,
 		publishSessionRecord as publishSessionRecordRemote,
 		readLatestCampaignLogDraftRevision as readLatestCampaignLogDraftRevisionRemote,
+		readSessionCorrectedPublicationReadiness as readSessionCorrectedPublicationReadinessRemote,
 		readSessionCorrectionDraftReadiness as readSessionCorrectionDraftReadinessRemote,
+		readSessionRecordVersionHistory as readSessionRecordVersionHistoryRemote,
 		readSessionPublicationReadiness as readSessionPublicationReadinessRemote,
 		saveCampaignLogDraftRevision as saveCampaignLogDraftRevisionRemote,
 		searchDraftTranscript,
@@ -52,6 +63,13 @@
 	type ProcessingFailedStep = NonNullable<
 		NonNullable<RemoteCampaignSessionView['processingStatus']>['failedStep']
 	>;
+	type PublishedRecordMaterial = Extract<
+		RemoteCampaignSessionMaterial,
+		{ materialType: 'published_session_record' }
+	>['publishedRecord'];
+	type OptimisticVersionHistoryEntry =
+		| RemoteSessionRecordVersionHistoryEntry
+		| (PublishedRecordMaterial & { current: boolean });
 	type RetryUiState = 'idle' | 'submitting' | 'active';
 
 	interface RetryFeedback {
@@ -115,6 +133,21 @@
 		sessionId: string;
 		sourcePublishedRecordId: string;
 	}) => Promise<StartSessionCorrectionDraftRemoteResult>;
+	type ReadSessionCorrectedPublicationReadiness = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<ReadSessionCorrectedPublicationReadinessRemoteResult>;
+	type PublishCorrectedSessionRecord = (input: {
+		campaignId: string;
+		sessionId: string;
+		sourceCorrectionDraftRevisionId: string;
+		sourcePublishedRecordId: string;
+	}) => Promise<PublishCorrectedSessionRecordRemoteResult>;
+	type ReadSessionRecordVersionHistory = (input: {
+		campaignId: string;
+		sessionId: string;
+		requestKey?: string;
+	}) => Promise<ReadSessionRecordVersionHistoryRemoteResult>;
 
 	interface Props {
 		session: RemoteCampaignSessionView;
@@ -128,6 +161,9 @@
 		publishSessionRecord?: PublishSessionRecord;
 		readSessionCorrectionDraftReadiness?: ReadSessionCorrectionDraftReadiness;
 		startSessionCorrectionDraft?: StartSessionCorrectionDraft;
+		readSessionCorrectedPublicationReadiness?: ReadSessionCorrectedPublicationReadiness;
+		publishCorrectedSessionRecord?: PublishCorrectedSessionRecord;
+		readSessionRecordVersionHistory?: ReadSessionRecordVersionHistory;
 		onSessionRefresh?: () => void | Promise<void>;
 	}
 
@@ -143,6 +179,9 @@
 		publishSessionRecord = publishSessionRecordRemote,
 		readSessionCorrectionDraftReadiness = readSessionCorrectionDraftReadinessRemote,
 		startSessionCorrectionDraft = startSessionCorrectionDraftRemote,
+		readSessionCorrectedPublicationReadiness = readSessionCorrectedPublicationReadinessRemote,
+		publishCorrectedSessionRecord = publishCorrectedSessionRecordRemote,
+		readSessionRecordVersionHistory = readSessionRecordVersionHistoryRemote,
 		onSessionRefresh = undefined
 	}: Props = $props();
 
@@ -153,8 +192,12 @@
 	let currentSessionKey = $state('');
 	let publicationRefreshVersion = $state(0);
 	let correctionRefreshVersion = $state(0);
+	let correctedPublicationRefreshVersion = $state(0);
+	let historyRefreshVersion = $state(0);
 	let publishedRecordOverride: RemoteCampaignSessionMaterial | null = $state(null);
 	let activeCorrectionDraft: RemoteSessionCorrectionDraft | null = $state(null);
+	let correctedPublicationRecentlyPublished = $state(false);
+	let optimisticVersionHistory = $state<OptimisticVersionHistoryEntry[] | null>(null);
 
 	const materials = $derived({
 		rawAudio: session.materials.find((material) => material.materialType === 'raw_audio'),
@@ -185,8 +228,12 @@
 		retryUnavailableStep = null;
 		publicationRefreshVersion = 0;
 		correctionRefreshVersion = 0;
+		correctedPublicationRefreshVersion = 0;
+		historyRefreshVersion = 0;
 		publishedRecordOverride = null;
 		activeCorrectionDraft = null;
+		correctedPublicationRecentlyPublished = false;
+		optimisticVersionHistory = null;
 	});
 
 	$effect(() => {
@@ -257,22 +304,69 @@
 		await onSessionRefresh?.();
 	}
 
-	async function handleCorrectionDraftSaved() {
+	async function handleCorrectionDraftSaved(draftRevision: RemoteCampaignLogDraftRevision) {
+		if (activeCorrectionDraft !== null) {
+			activeCorrectionDraft = {
+				...activeCorrectionDraft,
+				status: 'active',
+				draftRevision
+			};
+		}
+		correctedPublicationRefreshVersion += 1;
 		await onSessionRefresh?.();
 	}
 
 	async function handleSessionPublished(record: RemotePublishedSessionRecordVersion) {
+		const previousOfficialRecord =
+			materials.publishedRecord?.materialType === 'published_session_record'
+				? materials.publishedRecord.publishedRecord
+				: null;
 		publishedRecordOverride = {
 			materialType: 'published_session_record',
 			publishedRecord: record
 		};
+		optimisticVersionHistory = optimisticHistoryFromPublication(record, previousOfficialRecord);
 		publicationRefreshVersion += 1;
 		correctionRefreshVersion += 1;
+		historyRefreshVersion += 1;
+		correctedPublicationRecentlyPublished = false;
 		await onSessionRefresh?.();
+	}
+
+	async function handleCorrectedSessionPublished(
+		record: RemoteCorrectedPublishedSessionRecordVersion
+	) {
+		const previousOfficialRecord =
+			materials.publishedRecord?.materialType === 'published_session_record'
+				? materials.publishedRecord.publishedRecord
+				: null;
+		publishedRecordOverride = {
+			materialType: 'published_session_record',
+			publishedRecord: record
+		};
+		optimisticVersionHistory = optimisticHistoryFromPublication(record, previousOfficialRecord);
+		publicationRefreshVersion += 1;
+		correctionRefreshVersion += 1;
+		historyRefreshVersion += 1;
+		activeCorrectionDraft = null;
+		correctedPublicationRecentlyPublished = true;
 	}
 
 	function handleCorrectionDraftStateChange(draft: RemoteSessionCorrectionDraft | null) {
 		activeCorrectionDraft = draft;
+		if (draft !== null) {
+			correctedPublicationRecentlyPublished = false;
+		}
+	}
+
+	function optimisticHistoryFromPublication(
+		record: RemotePublishedSessionRecordVersion | RemoteCorrectedPublishedSessionRecordVersion,
+		previousOfficialRecord: PublishedRecordMaterial | null
+	): OptimisticVersionHistoryEntry[] {
+		return [
+			{ ...record, current: true },
+			...(previousOfficialRecord === null ? [] : [{ ...previousOfficialRecord, current: false }])
+		];
 	}
 
 	function retryStartedMessage(failedStep: ProcessingFailedStep): string {
@@ -403,6 +497,16 @@
 					icon: BadgeCheck,
 					material: materials.publishedRecord
 				})}
+
+				{#key `${sessionKey}:${historyRefreshVersion}:${optimisticVersionHistory?.length ?? 0}`}
+					<SessionRecordVersionHistory
+						campaignId={session.campaignId}
+						sessionId={session.sessionId}
+						{readSessionRecordVersionHistory}
+						optimisticVersions={optimisticVersionHistory}
+						refreshKey={`${sessionKey}:${historyRefreshVersion}`}
+					/>
+				{/key}
 			{/if}
 
 			<SessionCorrectionDraftPanel
@@ -416,6 +520,18 @@
 				onCorrectionDraftStateChange={handleCorrectionDraftStateChange}
 				onCorrectionDraftSaved={handleCorrectionDraftSaved}
 			/>
+
+			{#if activeCorrectionDraft !== null || correctedPublicationRecentlyPublished}
+				<SessionCorrectedPublicationPanel
+					campaignId={session.campaignId}
+					sessionId={session.sessionId}
+					{readSessionCorrectedPublicationReadiness}
+					{publishCorrectedSessionRecord}
+					sourceCorrectionDraftRevisionId={activeCorrectionDraft?.draftRevision.revisionId}
+					refreshKey={`${sessionKey}:${correctedPublicationRefreshVersion}`}
+					onCorrectedPublished={handleCorrectedSessionPublished}
+				/>
+			{/if}
 
 			<SessionDraftTranscript
 				campaignId={session.campaignId}
