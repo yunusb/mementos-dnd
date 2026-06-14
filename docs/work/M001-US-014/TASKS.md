@@ -26,7 +26,7 @@
 | ID         | Task                                                        | Primary Skill / Focus            | Status  | Depends On      | Validation                                                                |
 | ---------- | ----------------------------------------------------------- | -------------------------------- | ------- | --------------- | ------------------------------------------------------------------------- |
 | US014-T001 | Harden stale-save contract evidence across Campaign Record  | tdd                              | Done    | US-013          | Core, persistence, and remote stale-save tests                            |
-| US014-T002 | Build member-facing stale-save conflict resolution surface  | svelte-5                         | Planned | US014-T001      | Component and browser validation                                          |
+| US014-T002 | Build member-facing stale-save conflict resolution surface  | svelte-5                         | Done    | US014-T001      | Component and browser validation                                          |
 | US014-T003 | Add US-014 acceptance, security, and validation evidence    | Validation and security evidence | Planned | US014-T002      | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
@@ -161,7 +161,7 @@ Ensure Campaign Record stale-save behavior is explicitly validated across core, 
 
 ### US014-T002 - Build Member-Facing Stale-Save Conflict Resolution Surface
 
-**Status:** Planned
+**Status:** Done
 **Linked User Story:** US-014
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -236,6 +236,34 @@ Turn the minimal US-013 stale-save alert into a clear member-facing conflict sta
 **Risks / Assumptions:**
 
 - The smallest acceptable conflict action model should avoid implying compare/merge. If implementation discovers the conflict cannot be made clear without a richer product choice, pause and route back to `product-direction`.
+
+**Completion Evidence (2026-06-14):**
+
+- Added a member-facing stale-save conflict state inside the existing campaign-log draft editor:
+  - focus moves to the inline alert after a stale save result;
+  - the member sees that a newer saved draft exists and that local text was not saved or discarded;
+  - safe latest-revision metadata is shown without campaign-log content;
+  - normal save/discard controls are disabled while the editor is on a stale base;
+  - conflict actions can load the latest saved draft, keep local text visible, or discard local stale edits by loading the protected latest saved draft.
+- Preserved the accepted product scope:
+  - local stale editor text remains visible until the member explicitly loads/discards it;
+  - loading or reopening shows the newer latest saved draft;
+  - no publish, approval, compare, restore, branch, merge, comment, suggestion, provider diagnostic, real-time collaboration, or real-provider controls were introduced.
+- Added component coverage for stale conflict copy, latest revision metadata, local text preservation, conflict actions, disabled stale save retry, and no overwrite/merge/compare/restore/publish/approve controls.
+- Added browser coverage for two invited members editing from different bases, stale save prevention, protected newer latest draft loading, official-record stability, normal reload behavior, and mobile no-horizontal-overflow behavior.
+- TDD / test-first evidence:
+  - `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` initially failed the new conflict-surface expectations before implementation: 4 failed tests, 15 passed.
+  - After implementation, the focused component suite passed with 1 file / 19 tests.
+- Validation passed:
+  - `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` - 1 file / 19 tests passed.
+  - `npm run test:e2e -- src/routes/campaign-session.e2e.ts` - 22 tests passed.
+  - `npm run validate:browser` - 5 component files / 63 tests passed plus 22 Playwright tests passed.
+  - `npm run check` - passed with 0 Svelte diagnostics after changing the new stale-conflict alert `tabindex` to numeric binding form.
+  - `npm run lint` - passed.
+  - `npm run check:boundaries` - passed, 164 modules / 136 dependencies cruised.
+  - `git diff --check` - passed.
+  - Changed-line provider/redaction scan for provider calls, API keys, auth headers, prompts, raw-audio storage keys, private raw-audio paths, and console logging - no matches.
+- Implementation review: pass; changed code stays in the app-owned Campaign Record presentation component and route E2E tests, reuses existing remote read/save operations, preserves ADR-006/ADR-007 behavior, keeps sensitive content out of conflict metadata, and leaves the M001 real-provider release-readiness gap visible and unclosed.
 
 ### US014-T003 - Add US-014 Acceptance, Security, And Validation Evidence
 

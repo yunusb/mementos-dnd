@@ -794,6 +794,96 @@ test.describe('US-013 member-facing campaign-log draft revision editor', () => {
 	});
 });
 
+test.describe('US-014 member-facing stale campaign-log draft save prevention', () => {
+	test('an invited table member sees a stale-save conflict and can load the protected latest draft', async ({
+		browser,
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
+		const localStaleText = 'Local stale browser draft that must stay private.';
+		const newerSavedText = 'Newer protected browser draft from another member.';
+		await expect(campaignLogSection.getByText('Latest saved draft')).toBeVisible();
+		await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toBeVisible();
+		const officialRecordBefore = await officialRecordSection.innerText();
+		await campaignLogSection.getByRole('textbox', { name: 'Recap' }).fill(localStaleText);
+
+		const otherContext = await browser.newContext();
+		try {
+			await authenticateAs(otherContext, 'person-guardrail');
+			const otherPage = await otherContext.newPage();
+			await otherPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			const otherCampaignLogSection = otherPage.locator(
+				'[aria-labelledby="draft-campaign-log-heading"]'
+			);
+			await otherCampaignLogSection.getByRole('textbox', { name: 'Recap' }).fill(newerSavedText);
+			await otherCampaignLogSection.getByRole('button', { name: 'Save draft revision' }).click();
+			await expect(otherCampaignLogSection.getByText('Draft revision saved.')).toBeVisible();
+
+			await campaignLogSection.getByRole('button', { name: 'Save draft revision' }).click();
+			await expect(
+				campaignLogSection.getByRole('heading', { name: 'A newer saved draft exists.' })
+			).toBeVisible();
+			await expect(
+				campaignLogSection.getByText('Your local text was not saved or discarded.')
+			).toBeVisible();
+			await expect(
+				campaignLogSection.getByText(/Latest saved draft: .* saved by person-guardrail/)
+			).toBeVisible();
+			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+				localStaleText
+			);
+			await expect(
+				campaignLogSection.getByRole('button', { name: 'Save draft revision' })
+			).toBeDisabled();
+			await expect(
+				campaignLogSection.getByRole('button', { name: 'Load latest saved draft' })
+			).toBeVisible();
+			await expect(
+				campaignLogSection.getByRole('button', { name: 'Keep local text visible' })
+			).toBeVisible();
+			await expect(
+				campaignLogSection.getByRole('button', { name: 'Discard local edits' })
+			).toBeVisible();
+			await expect(
+				campaignLogSection.getByRole('button', {
+					name: /publish|approve|compare|restore|merge/i
+				})
+			).toHaveCount(0);
+			expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
+
+			await campaignLogSection.getByRole('button', { name: 'Load latest saved draft' }).click();
+			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+				newerSavedText
+			);
+			await expect(campaignLogSection.getByText(localStaleText)).not.toBeVisible();
+
+			await page.reload();
+			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+				newerSavedText
+			);
+			await expect(campaignLogSection.getByText(localStaleText)).not.toBeVisible();
+
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.reload();
+			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+				newerSavedText
+			);
+			const hasNoHorizontalOverflow = await page.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+			);
+			expect(hasNoHorizontalOverflow).toBe(true);
+		} finally {
+			await otherContext.close();
+		}
+	});
+});
+
 async function completeFakeUpload(page: Page, fileName: string) {
 	await page.getByLabel('Session audio file').setInputFiles({
 		name: fileName,

@@ -10,7 +10,7 @@
 		ScrollText
 	} from '@lucide/svelte';
 
-	import { Alert, AlertDescription } from '$lib/components/ui/alert';
+	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
@@ -39,6 +39,8 @@
 	}) => Promise<SaveCampaignLogDraftRevisionRemoteResult>;
 	type CampaignLogSaveState = 'idle' | 'submitting';
 	type CampaignLogRevisionLoadState = 'idle' | 'loading' | 'ready' | 'unavailable';
+	type StaleConflictLoadIntent = 'load' | 'discard';
+	type StaleConflictLoadState = 'idle' | 'loading';
 
 	interface Props {
 		campaignId?: string;
@@ -97,6 +99,9 @@
 	let hasLocalDraftChanges = $state(false);
 	let saveState: CampaignLogSaveState = $state('idle');
 	let saveFeedback: CampaignLogSaveFeedback | null = $state(null);
+	let staleConflictLatestRevision = $state<RemoteCampaignLogDraftRevisionMetadata | null>(null);
+	let staleConflictAcknowledged = $state(false);
+	let staleConflictLoadState: StaleConflictLoadState = $state('idle');
 	const visibleCampaignLog = $derived(
 		shouldHideCurrentCampaignLog(campaignLog, processingStatus) ? null : campaignLog
 	);
@@ -123,6 +128,7 @@
 	);
 	const uncertainties = $derived(currentCampaignLog?.uncertainties ?? []);
 	const hasUnsavedChanges = $derived(editorEnabled && hasLocalDraftChanges);
+	const hasStaleConflict = $derived(staleConflictLatestRevision !== null);
 	const revisionLoadKey = $derived(
 		`${campaignId ?? ''}:${sessionId ?? ''}:${visibleCampaignLog?.updatedAt ?? ''}:${visibleCampaignLog?.content ?? ''}:${visibleCampaignLog?.sections === undefined ? 'simple' : 'structured'}`
 	);
@@ -142,6 +148,7 @@
 			loadedDraftRevision = null;
 			revisionHistory = [];
 			revisionLoadState = 'idle';
+			clearStaleConflict();
 			return;
 		}
 
@@ -161,6 +168,7 @@
 		currentEditorKey = editorKey;
 		saveState = 'idle';
 		hasLocalDraftChanges = false;
+		clearStaleConflict();
 		draftSections =
 			currentCampaignLog?.sections === undefined
 				? null
@@ -190,12 +198,14 @@
 			loadedDraftRevision = result.draftRevision;
 			revisionHistory = [...result.revisionHistory];
 			revisionLoadState = 'ready';
+			clearStaleConflict();
 			return;
 		}
 
 		loadedDraftRevision = null;
 		revisionHistory = [];
 		revisionLoadState = 'unavailable';
+		clearStaleConflict();
 		saveFeedback = {
 			tone: 'error',
 			message: revisionReadFailureMessage(result)
@@ -508,6 +518,7 @@
 
 		draftSections = cloneDraftCampaignLogSections(currentCampaignLog.sections);
 		hasLocalDraftChanges = false;
+		clearStaleConflict();
 		saveFeedback = null;
 	}
 
@@ -521,7 +532,8 @@
 			loadedDraftRevision === null ||
 			campaignId === undefined ||
 			sessionId === undefined ||
-			saveCampaignLogDraftRevision === undefined
+			saveCampaignLogDraftRevision === undefined ||
+			hasStaleConflict
 		) {
 			return;
 		}
@@ -558,6 +570,7 @@
 					? null
 					: cloneDraftCampaignLogSections(result.draftRevision.campaignLog.sections);
 			hasLocalDraftChanges = false;
+			clearStaleConflict();
 			saveFeedback = {
 				tone: 'success',
 				message: 'Draft revision saved.'
@@ -567,10 +580,78 @@
 			return;
 		}
 
+		if (result.code === 'STALE_DRAFT_REVISION') {
+			staleConflictLatestRevision = result.latestRevision;
+			staleConflictAcknowledged = false;
+			saveFeedback = null;
+			void focusStaleDraftRevisionConflict();
+			return;
+		}
+
+		clearStaleConflict();
 		saveFeedback = {
 			tone: 'error',
 			message: saveFailureMessage(result)
 		};
+	}
+
+	async function loadLatestDraftAfterStaleConflict(intent: StaleConflictLoadIntent) {
+		if (
+			campaignId === undefined ||
+			sessionId === undefined ||
+			readCampaignLogDraftRevision === undefined ||
+			staleConflictLoadState === 'loading'
+		) {
+			return;
+		}
+
+		staleConflictLoadState = 'loading';
+		saveFeedback = {
+			tone: 'status',
+			message:
+				intent === 'discard'
+					? 'Discarding local edits and loading the latest saved draft...'
+					: 'Loading latest saved draft...'
+		};
+
+		const result = await readCampaignLogDraftRevision({ campaignId, sessionId });
+		staleConflictLoadState = 'idle';
+
+		if (!result.ok) {
+			saveFeedback = {
+				tone: 'error',
+				message: revisionReadFailureMessage(result)
+			};
+			void focusStaleDraftRevisionConflict();
+			return;
+		}
+
+		loadedDraftRevision = result.draftRevision;
+		revisionHistory = [...result.revisionHistory];
+		draftSections =
+			result.draftRevision.campaignLog.sections === undefined
+				? null
+				: cloneDraftCampaignLogSections(result.draftRevision.campaignLog.sections);
+		hasLocalDraftChanges = false;
+		clearStaleConflict();
+		saveFeedback = {
+			tone: 'success',
+			message:
+				intent === 'discard'
+					? 'Local edits discarded. Latest saved draft loaded.'
+					: 'Latest saved draft loaded.'
+		};
+		void focusSavedDraftRevisionStatus();
+	}
+
+	function keepLocalTextVisibleAfterStaleConflict() {
+		staleConflictAcknowledged = true;
+	}
+
+	function clearStaleConflict() {
+		staleConflictLatestRevision = null;
+		staleConflictAcknowledged = false;
+		staleConflictLoadState = 'idle';
 	}
 
 	function campaignLogForSave(
@@ -659,6 +740,11 @@
 		document.getElementById('campaign-log-draft-revision-saved-status')?.focus();
 	}
 
+	async function focusStaleDraftRevisionConflict() {
+		await tick();
+		document.getElementById('campaign-log-draft-revision-stale-conflict')?.focus();
+	}
+
 	function cloneDraftCampaignLogSections(
 		sections: RemoteDraftCampaignLogSections
 	): RemoteDraftCampaignLogSections {
@@ -700,6 +786,12 @@
 
 	function revisionActorText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
 		return revision.createdBy === undefined ? revisionOriginText(revision) : revision.createdBy;
+	}
+
+	function latestRevisionConflictText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
+		return `Latest saved draft: ${revision.revisionId} saved by ${revisionActorText(
+			revision
+		)} · ${formatUpdatedAt(revision.createdAt)}.`;
 	}
 
 	function formatUpdatedAt(value: string): string {
@@ -885,7 +977,7 @@
 					<div class="flex flex-col gap-2 sm:flex-row">
 						<Button
 							type="button"
-							disabled={!hasUnsavedChanges || saveState === 'submitting'}
+							disabled={!hasUnsavedChanges || saveState === 'submitting' || hasStaleConflict}
 							onclick={() => void saveDraftRevision()}
 						>
 							{#if saveState === 'submitting'}
@@ -899,7 +991,7 @@
 						<Button
 							type="button"
 							variant="outline"
-							disabled={!hasUnsavedChanges || saveState === 'submitting'}
+							disabled={!hasUnsavedChanges || saveState === 'submitting' || hasStaleConflict}
 							onclick={discardDraftChanges}
 						>
 							<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
@@ -907,6 +999,59 @@
 						</Button>
 					</div>
 				</div>
+
+				{#if staleConflictLatestRevision !== null}
+					<Alert
+						id="campaign-log-draft-revision-stale-conflict"
+						role="alert"
+						tabindex={-1}
+						class="border-amber-300 bg-amber-50 text-amber-950 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+					>
+						<AlertTriangle class="size-4" aria-hidden="true" />
+						<AlertTitle role="heading" aria-level={headingLevel + 1}>
+							A newer saved draft exists.
+						</AlertTitle>
+						<AlertDescription class="space-y-3 text-amber-950">
+							<p>Your local text was not saved or discarded.</p>
+							<p class="break-words">{latestRevisionConflictText(staleConflictLatestRevision)}</p>
+							{#if staleConflictAcknowledged}
+								<p>Keeping local text visible here. It is still not saved for the table.</p>
+							{/if}
+							<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+								<Button
+									type="button"
+									disabled={staleConflictLoadState === 'loading'}
+									onclick={() => void loadLatestDraftAfterStaleConflict('load')}
+								>
+									{#if staleConflictLoadState === 'loading'}
+										<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+									{:else}
+										<FileClock data-icon="inline-start" class="size-4" aria-hidden="true" />
+									{/if}
+									<span>Load latest saved draft</span>
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={staleConflictLoadState === 'loading'}
+									onclick={keepLocalTextVisibleAfterStaleConflict}
+								>
+									<ScrollText data-icon="inline-start" class="size-4" aria-hidden="true" />
+									<span>Keep local text visible</span>
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={staleConflictLoadState === 'loading'}
+									onclick={() => void loadLatestDraftAfterStaleConflict('discard')}
+								>
+									<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+									<span>Discard local edits</span>
+								</Button>
+							</div>
+						</AlertDescription>
+					</Alert>
+				{/if}
 
 				{#if saveFeedback !== null}
 					{#if saveFeedback.tone === 'success'}

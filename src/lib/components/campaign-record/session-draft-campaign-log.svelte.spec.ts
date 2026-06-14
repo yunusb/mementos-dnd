@@ -421,7 +421,7 @@ describe('SessionDraftCampaignLog', () => {
 		await expect.element(screen.getByRole('textbox', { name: 'Recap' })).toHaveValue('   ');
 	});
 
-	it('preserves local text and avoids overwrite language when the base revision is stale', async () => {
+	it('shows stale conflict actions and newer latest metadata while preserving local text', async () => {
 		expect.hasAssertions();
 
 		const saveCampaignLogDraftRevision = vi.fn(
@@ -446,16 +446,217 @@ describe('SessionDraftCampaignLog', () => {
 		await screen.getByRole('button', { name: 'Save draft revision' }).click();
 
 		await expect
+			.element(screen.getByRole('heading', { name: 'A newer saved draft exists.' }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByText('Your local text was not saved or discarded.'))
+			.toBeVisible();
+		await expect
 			.element(
 				screen.getByText(
-					'Another table member saved a newer draft. Your local text has not been saved or discarded.'
+					/Latest saved draft: draft-campaign-log-revision-003 saved by person-other-member/
 				)
 			)
 			.toBeVisible();
 		await expect
+			.element(screen.getByRole('button', { name: 'Load latest saved draft' }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Keep local text visible' }))
+			.toBeVisible();
+		await expect.element(screen.getByRole('button', { name: 'Discard local edits' })).toBeVisible();
+		await expect
 			.element(screen.getByRole('textbox', { name: 'Recap' }))
 			.toHaveValue('Local edit preserved after stale conflict.');
+		await expect
+			.element(screen.getByRole('button', { name: 'Save draft revision' }))
+			.toBeDisabled();
 		await expect.element(screen.getByText(/overwrite/i)).not.toBeInTheDocument();
+		await expect.element(screen.getByText(/merge/i)).not.toBeInTheDocument();
+		await expect.element(screen.getByText(/compare/i)).not.toBeInTheDocument();
+		await expect.element(screen.getByText(/restore/i)).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: /publish/i })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: /approve/i })).not.toBeInTheDocument();
+	});
+
+	it('loads the protected latest saved draft after a stale conflict', async () => {
+		expect.hasAssertions();
+
+		const readCampaignLogDraftRevision = vi
+			.fn<() => Promise<ReadLatestCampaignLogDraftRevisionRemoteResult>>()
+			.mockResolvedValueOnce({
+				ok: true,
+				draftRevision: draftRevision(),
+				revisionHistory: [revisionMetadata()]
+			})
+			.mockResolvedValueOnce({
+				ok: true,
+				draftRevision: draftRevision({
+					revisionId: 'draft-campaign-log-revision-003',
+					origin: 'member_saved',
+					createdBy: 'person-other-member',
+					createdAt: '2026-06-14T16:00:00.000Z',
+					campaignLog: campaignLog({
+						updatedAt: '2026-06-14T16:00:00.000Z',
+						sections: {
+							...campaignLog().sections!,
+							recap: {
+								description: 'Newer saved draft from another member.'
+							}
+						}
+					})
+				}),
+				revisionHistory: [
+					revisionMetadata({
+						revisionId: 'draft-campaign-log-revision-003',
+						origin: 'member_saved',
+						createdBy: 'person-other-member',
+						createdAt: '2026-06-14T16:00:00.000Z'
+					})
+				]
+			});
+		const saveCampaignLogDraftRevision = vi.fn(
+			async (): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+				ok: false,
+				code: 'STALE_DRAFT_REVISION',
+				latestRevision: revisionMetadata({
+					revisionId: 'draft-campaign-log-revision-003',
+					origin: 'member_saved',
+					createdBy: 'person-other-member',
+					createdAt: '2026-06-14T16:00:00.000Z'
+				})
+			})
+		);
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({
+				readCampaignLogDraftRevision,
+				saveCampaignLogDraftRevision
+			})
+		});
+
+		await screen.getByRole('textbox', { name: 'Recap' }).fill('Local stale text to replace.');
+		await screen.getByRole('button', { name: 'Save draft revision' }).click();
+		await screen.getByRole('button', { name: 'Load latest saved draft' }).click();
+
+		expect(readCampaignLogDraftRevision).toHaveBeenCalledTimes(2);
+		expect(saveCampaignLogDraftRevision).toHaveBeenCalledTimes(1);
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Recap' }))
+			.toHaveValue('Newer saved draft from another member.');
+		await expect.element(screen.getByText('Local stale text to replace.')).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByText('Editing draft revision draft-campaign-log-revision-003.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('heading', { name: 'A newer saved draft exists.' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('keeps local text visible after acknowledging a stale conflict', async () => {
+		expect.hasAssertions();
+
+		const readCampaignLogDraftRevision = vi.fn(
+			async (): Promise<ReadLatestCampaignLogDraftRevisionRemoteResult> => ({
+				ok: true,
+				draftRevision: draftRevision(),
+				revisionHistory: [revisionMetadata()]
+			})
+		);
+		const saveCampaignLogDraftRevision = vi.fn(
+			async (): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+				ok: false,
+				code: 'STALE_DRAFT_REVISION',
+				latestRevision: revisionMetadata({
+					revisionId: 'draft-campaign-log-revision-003',
+					origin: 'member_saved',
+					createdBy: 'person-other-member',
+					createdAt: '2026-06-14T16:00:00.000Z'
+				})
+			})
+		);
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({
+				readCampaignLogDraftRevision,
+				saveCampaignLogDraftRevision
+			})
+		});
+
+		await screen.getByRole('textbox', { name: 'Recap' }).fill('Local text to keep visible.');
+		await screen.getByRole('button', { name: 'Save draft revision' }).click();
+		await screen.getByRole('button', { name: 'Keep local text visible' }).click();
+
+		expect(readCampaignLogDraftRevision).toHaveBeenCalledTimes(1);
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Recap' }))
+			.toHaveValue('Local text to keep visible.');
+		await expect
+			.element(
+				screen.getByText('Keeping local text visible here. It is still not saved for the table.')
+			)
+			.toBeVisible();
+	});
+
+	it('discards local stale edits by loading the protected latest saved draft', async () => {
+		expect.hasAssertions();
+
+		const readCampaignLogDraftRevision = vi
+			.fn<() => Promise<ReadLatestCampaignLogDraftRevisionRemoteResult>>()
+			.mockResolvedValueOnce({
+				ok: true,
+				draftRevision: draftRevision(),
+				revisionHistory: [revisionMetadata()]
+			})
+			.mockResolvedValueOnce({
+				ok: true,
+				draftRevision: draftRevision({
+					revisionId: 'draft-campaign-log-revision-003',
+					campaignLog: campaignLog({
+						sections: {
+							...campaignLog().sections!,
+							recap: {
+								description: 'Protected latest saved draft.'
+							}
+						}
+					})
+				}),
+				revisionHistory: [
+					revisionMetadata({
+						revisionId: 'draft-campaign-log-revision-003',
+						origin: 'member_saved',
+						createdBy: 'person-other-member',
+						createdAt: '2026-06-14T16:00:00.000Z'
+					})
+				]
+			});
+		const saveCampaignLogDraftRevision = vi.fn(
+			async (): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+				ok: false,
+				code: 'STALE_DRAFT_REVISION',
+				latestRevision: revisionMetadata({
+					revisionId: 'draft-campaign-log-revision-003',
+					origin: 'member_saved',
+					createdBy: 'person-other-member',
+					createdAt: '2026-06-14T16:00:00.000Z'
+				})
+			})
+		);
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({
+				readCampaignLogDraftRevision,
+				saveCampaignLogDraftRevision
+			})
+		});
+
+		await screen.getByRole('textbox', { name: 'Recap' }).fill('Local stale text to discard.');
+		await screen.getByRole('button', { name: 'Save draft revision' }).click();
+		await screen.getByRole('button', { name: 'Discard local edits' }).click();
+
+		expect(readCampaignLogDraftRevision).toHaveBeenCalledTimes(2);
+		expect(saveCampaignLogDraftRevision).toHaveBeenCalledTimes(1);
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Recap' }))
+			.toHaveValue('Protected latest saved draft.');
+		await expect.element(screen.getByText('Local stale text to discard.')).not.toBeInTheDocument();
 	});
 
 	it('renders generating state without speculative campaign-log content', async () => {

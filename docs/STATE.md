@@ -1,7 +1,7 @@
 ---
 stage: implementation
 depth: D4
-recommended_next_skill: svelte-5
+recommended_next_skill: review
 discovery_ready: true
 design_ready: true
 milestone_ready: true
@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-014
-active_task: US014-T002
+active_task: US014-T003
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-013 are implemented. The current lifecycle focus is `US-014 - Prevent Silent Draft Overwrites`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-014-prevent-silent-draft-overwrites.md`. US-014 story-level design is ready and reviewed under `docs/work/M001-US-014/DESIGN.md`, and task breakdown is reviewed in `docs/work/M001-US-014/TASKS.md`. `US014-T001` is complete; it hardened stale-save contract evidence across core, persistence, and remote boundaries without requiring production code changes. The next implementation step is `US014-T002 - Build Member-Facing Stale-Save Conflict Resolution Surface` with `svelte-5`, `sveltekit`, and `shadcn-svelte`. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-013 are implemented. The current lifecycle focus is `US-014 - Prevent Silent Draft Overwrites`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-014-prevent-silent-draft-overwrites.md`. US-014 story-level design is ready and reviewed under `docs/work/M001-US-014/DESIGN.md`, and task breakdown is reviewed in `docs/work/M001-US-014/TASKS.md`. `US014-T001` and `US014-T002` are complete: stale-save contract evidence is hardened across core, persistence, and remote boundaries, and the member-facing stale-save conflict surface now preserves local text, identifies the newer saved draft, and lets members load or discard to the protected latest saved draft without merge/publication scope. The next implementation step is `US014-T003 - Add US-014 Acceptance, Security, And Validation Evidence` with `review` and `handoff-writer`. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -156,6 +156,7 @@ US-001 through US-013 are implemented. The current lifecycle focus is `US-014 - 
 - US-014 story design is ready and reviewed in `docs/work/M001-US-014/DESIGN.md`. It frames stale-save prevention as a calm collaboration safety state inside the existing campaign-log editor, requires local unsaved text preservation, protects the newer latest saved draft, avoids compare/restore/merge/publication scope, and records mobile, accessibility, privacy, and no-real-provider validation expectations.
 - US-014 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-014/TASKS.md` with three Tasks covering stale-save contract evidence, member-facing stale conflict resolution, and final acceptance/security validation.
 - `US014-T001` is complete. Campaign Record stale-save contract evidence now includes remote blank-base validation before caller extraction, Drizzle/PGlite and fake persistence assertions that stale saves do not append revisions or alter raw-audio, transcript, draft campaign-log, or published-record materials, and focused core/persistence/remote/static validation passing. The implementation review passed, and no production code changes were required.
+- `US014-T002` is complete. The session campaign-log draft editor now shows a focused stale-save conflict state when another member has saved a newer draft revision, preserves local unsaved text, disables repeated stale saves, shows safe latest-revision metadata, and offers load-latest, keep-local-visible, and discard-local-edits actions without adding merge, compare, restore, publication, approval, provider diagnostic, or real-time collaboration scope. Focused component, route E2E, browser, typecheck, lint, import-boundary, and redaction/no-real-provider validation passed.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -172,4 +173,4 @@ US-001 through US-013 are implemented. The current lifecycle focus is `US-014 - 
 
 ## Next Action
 
-Implement `US014-T002 - Build Member-Facing Stale-Save Conflict Resolution Surface` with `svelte-5`, `sveltekit`, and `shadcn-svelte`, using `docs/work/M001-US-014/TASKS.md`, the reviewed story design, ADR-006, ADR-007, completed US-013 revision editor behavior, and existing Campaign Record/Membership and Access boundaries. Preserve the M001 real-provider release-readiness gap: it does not block independent US-014 implementation, but it must remain visible before MVP release readiness is claimed.
+Implement `US014-T003 - Add US-014 Acceptance, Security, And Validation Evidence` with `review` and `handoff-writer`, using the completed `US014-T001` and `US014-T002` evidence in `docs/work/M001-US-014/TASKS.md`. Run final focused and full validation, record acceptance/security/product-surface evidence, update lifecycle status, and preserve the M001 real-provider release-readiness gap as unclosed.
