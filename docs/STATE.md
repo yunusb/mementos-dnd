@@ -1,15 +1,15 @@
 ---
-stage: implementation
+stage: product-direction
 depth: D3
-recommended_next_skill: review
+recommended_next_skill: product-direction
 discovery_ready: true
-design_ready: true
+design_ready: false
 milestone_ready: true
 architecture_ready: true
-tasks_ready: true
+tasks_ready: false
 active_milestone: M001
-active_user_story: US-016
-active_task: US016-T005
+active_user_story: US-017
+active_task: null
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-015 are implemented. `US-015 - Publish an Official Session Record Version` has final acceptance, security/privacy, product-surface, validation, review, handoff, and lifecycle evidence recorded in `docs/work/M001-US-015/TASKS.md`, and its story status is implemented under `docs/product/milestones/M001/user-stories/US-015-publish-an-official-session-record-version.md`. The next lifecycle focus is `US-016 - Start a Correction Draft From the Latest Published Record`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-016-start-a-correction-draft-from-the-latest-published-record.md`. US-016 story design and task breakdown are ready and reviewed in `docs/work/M001-US-016/DESIGN.md` and `docs/work/M001-US-016/TASKS.md`. `US016-T001 - Define Campaign Record correction-draft contracts`, `US016-T002 - Persist correction drafts and source-version metadata`, `US016-T003 - Expose correction draft reads and start command through SvelteKit remote drivers`, and `US016-T004 - Build member-facing correction draft start and editing UI` are complete with validation, implementation review, and lifecycle evidence recorded. The active implementation task is `US016-T005 - Add US-016 acceptance, security, and validation evidence`. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-016 are implemented. `US-016 - Start a Correction Draft From the Latest Published Record` has final acceptance, security/privacy, product-surface, validation, review, handoff, and lifecycle evidence recorded in `docs/work/M001-US-016/TASKS.md`, and its story status is implemented under `docs/product/milestones/M001/user-stories/US-016-start-a-correction-draft-from-the-latest-published-record.md`. The next lifecycle focus is `US-017 - Publish a Corrected Version and Preserve History`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-017-publish-a-corrected-version-and-preserve-history.md`. US-017 does not yet have story design or task breakdown under `docs/work/`; create `docs/work/M001-US-017/DESIGN.md` with `product-direction` before task breakdown or implementation. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -133,7 +133,7 @@ US-001 through US-015 are implemented. `US-015 - Publish an Official Session Rec
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-015 work. `US016-T005` is the active implementation Task for US-016.
+- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-016 work. `US-017` story design is the next lifecycle step before task breakdown or implementation.
 - US-009 story design is reviewed in `docs/work/M001-US-009/DESIGN.md`. It frames transcript search as a focused supporting-material tool for detail recovery, keeps the draft campaign log primary when present, and records member access, no-match, multiple-match, blank-query, mobile, accessibility, and privacy validation expectations.
 - US-009 task breakdown is complete in `docs/work/M001-US-009/TASKS.md`, covering Campaign Record transcript search contracts, database-backed and fake/local search adapters, SvelteKit remote query exposure, member-facing transcript search UI, and final acceptance/security validation.
 - `US009-T001` is complete. Campaign Record now exposes a framework-free `searchDraftTranscript` service query with core-owned query/result/view/SPI contracts, member-authorized `draft_transcript` material access, blank-term validation, UI-safe match/no-match/unavailable/denied outcomes, and no persistence, remote, or UI implementation. TDD evidence, implementation review, import-boundary checks, coverage, integration, build, and full `npm run validate` passed.
@@ -186,4 +186,4 @@ US-001 through US-015 are implemented. `US-015 - Publish an Official Session Rec
 
 ## Next Action
 
-Complete `US016-T005 - Add US-016 acceptance, security, and validation evidence`. Consolidate final acceptance/security evidence across the completed US-016 tasks, verify privacy/redaction and no-real-provider posture, run the expected validation gates, record final review/handoff, and preserve the M001 real-provider release-readiness gap as unclosed before MVP release readiness is claimed.
+Create `docs/work/M001-US-017/DESIGN.md` for `US-017 - Publish a Corrected Version and Preserve History` using `product-direction`. Define the member-facing corrected-version publication surface, version-history orientation, confirmation behavior, mobile/accessibility states, and privacy boundaries before task breakdown or implementation. Preserve the M001 real-provider release-readiness gap as unclosed before MVP release readiness is claimed.

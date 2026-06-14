@@ -27,7 +27,9 @@
 - `US016-T003` implementation verdict: pass.
 - `US016-T004` implementation and product-surface review completed on 2026-06-14.
 - `US016-T004` implementation verdict: pass after one source-conflict UI follow-up was fixed.
-- Recommended next step: complete `US016-T005` final acceptance, security, and validation evidence.
+- `US016-T005` final acceptance/security/validation review completed on 2026-06-14.
+- `US016-T005` final review verdict: pass.
+- Recommended next step: create story design for `US-017 - Publish a Corrected Version and Preserve History`.
 
 ## Task Overview
 
@@ -37,7 +39,7 @@
 | US016-T002 | Persist correction drafts and source-version metadata | Database implementation focus | Completed | US016-T001 | Drizzle/fake repository, migration, and immutability integration tests |
 | US016-T003 | Expose correction draft reads and start command through SvelteKit remote drivers | sveltekit | Completed | US016-T001, US016-T002 | Remote-driver and access-control integration tests |
 | US016-T004 | Build member-facing correction draft start and editing UI | svelte-5 | Completed | US016-T003, DESIGN | Component and browser validation |
-| US016-T005 | Add US-016 acceptance, security, and validation evidence | Validation and security evidence | Planned | US016-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
+| US016-T005 | Add US-016 acceptance, security, and validation evidence | Validation and security evidence | Completed | US016-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -323,7 +325,7 @@ Persist active correction draft state and source official version metadata while
 - Hexagonal boundary passed: Campaign Record core was not changed for persistence details; Drizzle and fake/local behavior stay in server infrastructure adapters.
 - Published-version immutability passed: tests prove correction start and a later correction draft save do not mutate published records or published section snapshot rows.
 - Privacy posture passed: correction start results and source-changed results do not expose raw-audio identifiers, provider payloads, prompts, private URLs, or stale mutable draft text.
-- T002 did not close remote transport, member-facing UI, corrected-version publication, or final US-016 acceptance; remote transport is now closed by `US016-T003`, member-facing UI is now closed by `US016-T004`, and `US016-T005` remains planned for final evidence.
+- T002 did not close remote transport, member-facing UI, corrected-version publication, or final US-016 acceptance; remote transport is now closed by `US016-T003`, member-facing UI is now closed by `US016-T004`, and final evidence is now closed by `US016-T005`.
 - T002 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US016-T003 - Expose Correction Draft Reads And Start Command Through SvelteKit Remote Drivers
@@ -542,7 +544,7 @@ Add the member-facing correction draft workflow to the session workspace so an i
 
 ### US016-T005 - Add US-016 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-016
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -614,3 +616,40 @@ Record final US-016 acceptance, security/privacy, validation, review, handoff, a
 
 - Full `npm run validate:browser` can be expensive but is expected because US-016 changes a critical member-facing workflow.
 - If existing validation fixtures cannot represent multiple published versions and active correction drafts cleanly, add focused fixtures under the owning implementation Task before final evidence.
+
+**Final Evidence Notes (2026-06-14):**
+
+- US-016 implementation tasks `US016-T001` through `US016-T004` were complete before T005; `US016-T005` completes final evidence and lifecycle closure.
+- T005 added no production behavior; it consolidated final acceptance, security/privacy, validation, review, handoff, and lifecycle evidence.
+- Corrected-version publication remains owned by `US-017`.
+- M001 real Voxtral/Mistral provider readiness remains open and is not closed by US-016.
+
+**Final Acceptance / Security Evidence (2026-06-14):**
+
+- `AC1` passed: core, persistence, remote, component, and E2E evidence prove an invited member can start a correction draft copied from the latest published version after explicit source confirmation.
+- `AC2` passed: persistence and browser evidence prove latest official published content remains unchanged after correction draft creation and correction draft edits.
+- `AC3` passed: persistence evidence proves older published versions remain queryable/unchanged, and UI evidence keeps older official versions framed as stable rather than mutable.
+- Privacy/redaction passed: denied, unavailable, stale-source, duplicate/resume, and success paths do not expose raw-audio storage keys, private URLs, provider payloads, prompts, transcript content, correction draft content, or submitted source content outside authorized UI.
+- Scope passed: no publish-corrected-version, compare, restore, branch, merge, comment, suggestion, provider diagnostic, deletion, public-sharing, or real-time collaboration controls were introduced.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-correction-draft.service.spec.ts` passed 1 file / 10 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us016-correction-draft-persistence.integration.spec.ts` passed 1 file / 7 tests.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` passed 1 file / 35 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` passed 1 file / 13 tests.
+- Passed: `npm run test:e2e -- --grep "US-016"` passed 2 tests.
+- Passed: `npm run validate` passed check, lint, import boundaries across 170 modules / 142 dependencies, skill validation, 18 unit files / 140 tests with coverage, 22 integration files / 160 tests, and production build.
+- Passed: `npm run validate:browser` passed 5 component files / 71 tests and 25 Playwright E2E tests.
+- Passed: `git diff --check`.
+- Passed: final US-016 production source scan over `e9c9ec1^..HEAD -- src` found no `voxtral`, `mistral`, API key/secret, raw-audio storage key, private URL, provider payload, or prompt markers.
+- Passed: final US-016 test diff scan over `e9c9ec1^..HEAD` found no API key/secret, private URL, or provider payload markers; the only prompt marker was the expected literal `'prompt'` in a forbidden-marker/redaction assertion.
+- Passed: no preview/dev server was listening on TCP port `56001` after validation.
+
+**Final Review (2026-06-14):**
+
+- Verdict: pass.
+- Traceability passed from US-016 acceptance criteria through core contracts, persistence, remotes, UI, and final validation evidence.
+- Release-readiness review passed for story scope: US-016 is Campaign Record correction draft behavior and can be independently validated with seeded/fake published records and correction drafts.
+- Release-readiness gap remains open: real Voxtral/Mistral transcription, diarization, provider-limit-aware chunking/reconstruction, Mistral campaign-log generation, provider usage/cost records, and gated/cost-capped real-provider validation still need a later provider-readiness workflow before M001 release readiness can be claimed.
+- Lifecycle next step: create `US-017` story design before task breakdown or implementation.
