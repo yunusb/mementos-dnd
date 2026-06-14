@@ -4,6 +4,8 @@ import type {
 	CorrectDraftTranscriptTextResult,
 	MapDraftTranscriptSpeakerLabelsResult,
 	OpenCampaignSessionResult,
+	ReadLatestCampaignLogDraftRevisionResult,
+	SaveCampaignLogDraftRevisionResult,
 	SearchDraftTranscriptResult
 } from '$lib/modules/campaign-record/core/results';
 import type {
@@ -11,9 +13,12 @@ import type {
 	DraftCampaignLogSectionItem,
 	DraftCampaignLogSections,
 	DraftCampaignLogSourceReference,
-	DraftCampaignLogUncertainty
+	DraftCampaignLogUncertainty,
+	StructuredDraftCampaignLog
 } from '$lib/modules/campaign-record/core/domain/entities';
 import type {
+	CampaignLogDraftRevisionMetadataView,
+	CampaignLogDraftRevisionView,
 	CampaignSessionMaterialView,
 	CampaignSessionProcessingStatusView,
 	CampaignSessionView,
@@ -28,6 +33,7 @@ import { authenticatedPerson } from '$lib/modules/campaign-record/core/domain/en
 import {
 	authenticatedPersonId,
 	campaignId,
+	campaignLogDraftRevisionId,
 	campaignSessionId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 
@@ -39,7 +45,9 @@ export type CampaignRecordRemoteErrorCode =
 	| 'ACCESS_DENIED'
 	| 'INVALID_INPUT'
 	| 'SESSION_NOT_FOUND'
-	| 'DRAFT_TRANSCRIPT_UNAVAILABLE';
+	| 'DRAFT_TRANSCRIPT_UNAVAILABLE'
+	| 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE'
+	| 'STALE_DRAFT_REVISION';
 
 export interface CampaignRecordRemoteAccessDenied {
 	ok: false;
@@ -63,11 +71,28 @@ export interface CampaignRecordRemoteDraftTranscriptUnavailable {
 	code: 'DRAFT_TRANSCRIPT_UNAVAILABLE';
 }
 
+export interface CampaignRecordRemoteDraftCampaignLogUnavailable {
+	ok: false;
+	code: 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE';
+}
+
+export interface CampaignRecordRemoteStaleDraftRevision {
+	ok: false;
+	code: 'STALE_DRAFT_REVISION';
+	latestRevision: RemoteCampaignLogDraftRevisionMetadata;
+}
+
 export type CampaignRecordRemoteFailure =
 	| CampaignRecordRemoteAccessDenied
 	| CampaignRecordRemoteInvalidInput
 	| CampaignRecordRemoteSessionNotFound
 	| CampaignRecordRemoteDraftTranscriptUnavailable;
+
+export type CampaignRecordRemoteCampaignLogFailure =
+	| CampaignRecordRemoteAccessDenied
+	| CampaignRecordRemoteInvalidInput
+	| CampaignRecordRemoteSessionNotFound
+	| CampaignRecordRemoteDraftCampaignLogUnavailable;
 
 export interface RemoteOfficialPublishedSessionRecordSummary {
 	recordId: string;
@@ -171,6 +196,19 @@ export interface RemoteDraftCampaignLog {
 	uncertainties?: readonly RemoteDraftCampaignLogUncertainty[];
 }
 
+export interface RemoteCampaignLogDraftRevisionMetadata {
+	campaignId: string;
+	sessionId: string;
+	revisionId: string;
+	origin: 'generated' | 'member_saved';
+	createdAt: string;
+	createdBy?: string;
+}
+
+export interface RemoteCampaignLogDraftRevision extends RemoteCampaignLogDraftRevisionMetadata {
+	campaignLog: RemoteDraftCampaignLog;
+}
+
 export type RemoteCampaignSessionMaterial =
 	| {
 			materialType: 'raw_audio';
@@ -249,6 +287,23 @@ export type SearchDraftTranscriptRemoteResult =
 	  }
 	| CampaignRecordRemoteFailure;
 
+export type ReadLatestCampaignLogDraftRevisionRemoteResult =
+	| {
+			ok: true;
+			draftRevision: RemoteCampaignLogDraftRevision;
+			revisionHistory: RemoteCampaignLogDraftRevisionMetadata[];
+	  }
+	| CampaignRecordRemoteCampaignLogFailure;
+
+export type SaveCampaignLogDraftRevisionRemoteResult =
+	| {
+			ok: true;
+			draftRevision: RemoteCampaignLogDraftRevision;
+			revisionHistory: RemoteCampaignLogDraftRevisionMetadata[];
+	  }
+	| CampaignRecordRemoteCampaignLogFailure
+	| CampaignRecordRemoteStaleDraftRevision;
+
 export type CorrectDraftTranscriptTextRemoteResult =
 	| {
 			ok: true;
@@ -270,6 +325,10 @@ export interface CampaignRecordRemoteHandlers {
 		input: unknown
 	): Promise<ReadLatestPublishedSessionRecordRemoteResult>;
 	searchDraftTranscript(input: unknown): Promise<SearchDraftTranscriptRemoteResult>;
+	readLatestCampaignLogDraftRevision(
+		input: unknown
+	): Promise<ReadLatestCampaignLogDraftRevisionRemoteResult>;
+	saveCampaignLogDraftRevision(input: unknown): Promise<SaveCampaignLogDraftRevisionRemoteResult>;
 	correctDraftTranscriptText(input: unknown): Promise<CorrectDraftTranscriptTextRemoteResult>;
 	mapDraftTranscriptSpeakerLabels(
 		input: unknown
@@ -355,6 +414,38 @@ export function createCampaignRecordRemoteHandlers(
 
 			return mapSearchDraftTranscriptResult(result);
 		},
+		readLatestCampaignLogDraftRevision: async (input) => {
+			const parsed = parseSessionInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.readLatestCampaignLogDraftRevision({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId)
+			});
+
+			return mapReadLatestCampaignLogDraftRevisionResult(result);
+		},
+		saveCampaignLogDraftRevision: async (input) => {
+			const parsed = parseCampaignLogDraftRevisionSaveInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.saveCampaignLogDraftRevision({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId),
+				baseRevisionId: campaignLogDraftRevisionId(parsed.baseRevisionId),
+				campaignLog: parsed.campaignLog
+			});
+
+			return mapSaveCampaignLogDraftRevisionResult(result);
+		},
 		correctDraftTranscriptText: async (input) => {
 			const parsed = parseTranscriptCorrectionInput(input);
 			if (parsed === null) {
@@ -433,6 +524,266 @@ function parseTranscriptSearchInput(
 				sessionId: sessionIdValue,
 				term: termValue
 			};
+}
+
+function parseCampaignLogDraftRevisionSaveInput(input: unknown): {
+	campaignId: string;
+	sessionId: string;
+	baseRevisionId: string;
+	campaignLog: StructuredDraftCampaignLog;
+} | null {
+	const session = parseSessionInput(input);
+	if (session === null || !isPlainRecord(input)) {
+		return null;
+	}
+
+	const baseRevisionId = nonEmptyString(input.baseRevisionId);
+	const campaignLog = parseStructuredDraftCampaignLog(input.campaignLog);
+
+	return baseRevisionId === null || campaignLog === null
+		? null
+		: {
+				...session,
+				baseRevisionId,
+				campaignLog
+			};
+}
+
+function parseStructuredDraftCampaignLog(input: unknown): StructuredDraftCampaignLog | null {
+	if (!isPlainRecord(input) || input.schemaVersion !== 'campaign_log.v1') {
+		return null;
+	}
+
+	const language = nonEmptyString(input.language);
+	const title = optionalNonEmptyString(input.title);
+	const updatedAt = optionalNonEmptyString(input.updatedAt);
+	const sourceTranscriptReferenceId = optionalNonEmptyString(input.sourceTranscriptReferenceId);
+	const sections = parseDraftCampaignLogSections(input.sections);
+	const uncertainties = parseDraftCampaignLogUncertainties(input.uncertainties);
+
+	if (
+		language === null ||
+		title === null ||
+		updatedAt === null ||
+		sourceTranscriptReferenceId === null ||
+		sections === null ||
+		uncertainties === null ||
+		(input.isOfficial !== undefined && input.isOfficial !== false)
+	) {
+		return null;
+	}
+
+	return {
+		...(title === undefined ? {} : { title }),
+		content: sections.recap.description,
+		...(updatedAt === undefined ? {} : { updatedAt }),
+		schemaVersion: 'campaign_log.v1',
+		language,
+		...(sourceTranscriptReferenceId === undefined ? {} : { sourceTranscriptReferenceId }),
+		isOfficial: false,
+		sections,
+		uncertainties
+	};
+}
+
+function parseDraftCampaignLogSections(input: unknown): DraftCampaignLogSections | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const recap = parseDraftCampaignLogRecap(input.recap);
+	const keyEvents = parseDraftCampaignLogSectionItems(input.keyEvents);
+	const npcsEncountered = parseDraftCampaignLogSectionItems(input.npcsEncountered);
+	const locationsVisited = parseDraftCampaignLogSectionItems(input.locationsVisited);
+	const questUpdates = parseDraftCampaignLogSectionItems(input.questUpdates);
+	const lootRewards = parseDraftCampaignLogSectionItems(input.lootRewards);
+	const characterMoments = parseDraftCampaignLogSectionItems(input.characterMoments);
+	const unresolvedQuestions = parseDraftCampaignLogSectionItems(input.unresolvedQuestions);
+	const nextSessionHooks = parseDraftCampaignLogSectionItems(input.nextSessionHooks);
+
+	if (
+		recap === null ||
+		keyEvents === null ||
+		npcsEncountered === null ||
+		locationsVisited === null ||
+		questUpdates === null ||
+		lootRewards === null ||
+		characterMoments === null ||
+		unresolvedQuestions === null ||
+		nextSessionHooks === null
+	) {
+		return null;
+	}
+
+	return {
+		recap,
+		keyEvents,
+		npcsEncountered,
+		locationsVisited,
+		questUpdates,
+		lootRewards,
+		characterMoments,
+		unresolvedQuestions,
+		nextSessionHooks
+	};
+}
+
+function parseDraftCampaignLogRecap(input: unknown): DraftCampaignLogRecap | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const title = optionalNonEmptyString(input.title);
+	const description = nonEmptyString(input.description);
+	const confidence = optionalConfidence(input.confidence);
+	const sourceReferences = parseOptionalDraftCampaignLogSourceReferences(input.sourceReferences);
+
+	if (title === null || description === null || confidence === null || sourceReferences === null) {
+		return null;
+	}
+
+	return {
+		...(title === undefined ? {} : { title }),
+		description,
+		...(confidence === undefined ? {} : { confidence }),
+		...(sourceReferences === undefined ? {} : { sourceReferences })
+	};
+}
+
+function parseDraftCampaignLogSectionItems(
+	input: unknown
+): readonly DraftCampaignLogSectionItem[] | null {
+	if (!Array.isArray(input)) {
+		return null;
+	}
+
+	const items: DraftCampaignLogSectionItem[] = [];
+	for (const item of input) {
+		const parsed = parseDraftCampaignLogSectionItem(item);
+		if (parsed === null) {
+			return null;
+		}
+		items.push(parsed);
+	}
+
+	return items;
+}
+
+function parseDraftCampaignLogSectionItem(input: unknown): DraftCampaignLogSectionItem | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const title = optionalNonEmptyString(input.title);
+	const name = optionalNonEmptyString(input.name);
+	const description = nonEmptyString(input.description);
+	const involvedNames = parseOptionalStringArray(input.involvedNames);
+	const confidence = optionalConfidence(input.confidence);
+	const sourceReferences = parseOptionalDraftCampaignLogSourceReferences(input.sourceReferences);
+
+	if (
+		title === null ||
+		name === null ||
+		description === null ||
+		involvedNames === null ||
+		confidence === null ||
+		sourceReferences === null
+	) {
+		return null;
+	}
+
+	return {
+		...(title === undefined ? {} : { title }),
+		...(name === undefined ? {} : { name }),
+		description,
+		...(involvedNames === undefined ? {} : { involvedNames }),
+		...(confidence === undefined ? {} : { confidence }),
+		...(sourceReferences === undefined ? {} : { sourceReferences })
+	};
+}
+
+function parseDraftCampaignLogUncertainties(
+	input: unknown
+): readonly DraftCampaignLogUncertainty[] | null {
+	if (!Array.isArray(input)) {
+		return null;
+	}
+
+	const uncertainties: DraftCampaignLogUncertainty[] = [];
+	for (const uncertainty of input) {
+		if (!isPlainRecord(uncertainty)) {
+			return null;
+		}
+
+		const description = nonEmptyString(uncertainty.description);
+		const confidence = optionalConfidence(uncertainty.confidence);
+		const sourceReferences = parseOptionalDraftCampaignLogSourceReferences(
+			uncertainty.sourceReferences
+		);
+
+		if (description === null || confidence === null || sourceReferences === null) {
+			return null;
+		}
+
+		uncertainties.push({
+			description,
+			...(confidence === undefined ? {} : { confidence }),
+			...(sourceReferences === undefined ? {} : { sourceReferences })
+		});
+	}
+
+	return uncertainties;
+}
+
+function parseOptionalDraftCampaignLogSourceReferences(
+	input: unknown
+): readonly DraftCampaignLogSourceReference[] | undefined | null {
+	if (input === undefined) {
+		return undefined;
+	}
+
+	if (!Array.isArray(input)) {
+		return null;
+	}
+
+	const references: DraftCampaignLogSourceReference[] = [];
+	for (const reference of input) {
+		const parsed = parseDraftCampaignLogSourceReference(reference);
+		if (parsed === null) {
+			return null;
+		}
+		references.push(parsed);
+	}
+
+	return references;
+}
+
+function parseDraftCampaignLogSourceReference(
+	input: unknown
+): DraftCampaignLogSourceReference | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const transcriptSegmentId = optionalNonEmptyString(input.transcriptSegmentId);
+	if (transcriptSegmentId === null) {
+		return null;
+	}
+
+	if (
+		(input.startOffsetSeconds !== undefined && typeof input.startOffsetSeconds !== 'number') ||
+		(input.endOffsetSeconds !== undefined && typeof input.endOffsetSeconds !== 'number')
+	) {
+		return null;
+	}
+
+	return {
+		...(transcriptSegmentId === undefined ? {} : { transcriptSegmentId }),
+		...(input.startOffsetSeconds === undefined
+			? {}
+			: { startOffsetSeconds: input.startOffsetSeconds }),
+		...(input.endOffsetSeconds === undefined ? {} : { endOffsetSeconds: input.endOffsetSeconds })
+	};
 }
 
 function parseTranscriptCorrectionInput(input: unknown): {
@@ -607,6 +958,68 @@ function mapSearchDraftTranscriptResult(
 	}
 }
 
+function mapReadLatestCampaignLogDraftRevisionResult(
+	result: ReadLatestCampaignLogDraftRevisionResult
+): ReadLatestCampaignLogDraftRevisionRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			draftRevision: mapCampaignLogDraftRevision(result.draftRevision),
+			revisionHistory: result.revisionHistory.map(mapCampaignLogDraftRevisionMetadata)
+		};
+	}
+
+	switch (result.reason) {
+		case 'access_denied':
+			return accessDenied(result);
+		case 'not_found':
+			return {
+				ok: false,
+				code: 'SESSION_NOT_FOUND'
+			};
+		case 'draft_campaign_log_unavailable':
+			return {
+				ok: false,
+				code: 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE'
+			};
+	}
+}
+
+function mapSaveCampaignLogDraftRevisionResult(
+	result: SaveCampaignLogDraftRevisionResult
+): SaveCampaignLogDraftRevisionRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			draftRevision: mapCampaignLogDraftRevision(result.draftRevision),
+			revisionHistory: result.revisionHistory.map(mapCampaignLogDraftRevisionMetadata)
+		};
+	}
+
+	switch (result.reason) {
+		case 'access_denied':
+			return accessDenied(result);
+		case 'not_found':
+			return {
+				ok: false,
+				code: 'SESSION_NOT_FOUND'
+			};
+		case 'invalid_campaign_log_draft_revision':
+			return invalidInput();
+		case 'draft_campaign_log_unavailable':
+			return {
+				ok: false,
+				code: 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE'
+			};
+		case 'stale_draft_revision':
+			return {
+				ok: false,
+				code: 'STALE_DRAFT_REVISION',
+				latestRevision: mapCampaignLogDraftRevisionMetadata(result.latestRevision)
+			};
+	}
+}
+
 function mapCorrectDraftTranscriptTextResult(
 	result: CorrectDraftTranscriptTextResult
 ): CorrectDraftTranscriptTextRemoteResult {
@@ -726,6 +1139,28 @@ function mapMaterial(material: CampaignSessionMaterialView): RemoteCampaignSessi
 				}
 			};
 	}
+}
+
+function mapCampaignLogDraftRevision(
+	revision: CampaignLogDraftRevisionView
+): RemoteCampaignLogDraftRevision {
+	return {
+		...mapCampaignLogDraftRevisionMetadata(revision),
+		campaignLog: mapDraftCampaignLog(revision.campaignLog)
+	};
+}
+
+function mapCampaignLogDraftRevisionMetadata(
+	revision: CampaignLogDraftRevisionMetadataView
+): RemoteCampaignLogDraftRevisionMetadata {
+	return {
+		campaignId: String(revision.campaignId),
+		sessionId: String(revision.sessionId),
+		revisionId: String(revision.revisionId),
+		origin: revision.origin,
+		createdAt: revision.createdAt,
+		createdBy: revision.createdBy === undefined ? undefined : String(revision.createdBy)
+	};
 }
 
 function mapDraftCampaignLog(
@@ -983,4 +1418,41 @@ function nonEmptyString(input: unknown): string | null {
 
 	const normalized = input.trim();
 	return normalized.length === 0 ? null : normalized;
+}
+
+function optionalNonEmptyString(input: unknown): string | undefined | null {
+	if (input === undefined) {
+		return undefined;
+	}
+
+	return nonEmptyString(input);
+}
+
+function optionalConfidence(input: unknown): 'low' | 'medium' | 'high' | undefined | null {
+	if (input === undefined) {
+		return undefined;
+	}
+
+	return input === 'low' || input === 'medium' || input === 'high' ? input : null;
+}
+
+function parseOptionalStringArray(input: unknown): readonly string[] | undefined | null {
+	if (input === undefined) {
+		return undefined;
+	}
+
+	if (!Array.isArray(input)) {
+		return null;
+	}
+
+	const values: string[] = [];
+	for (const item of input) {
+		const value = nonEmptyString(item);
+		if (value === null) {
+			return null;
+		}
+		values.push(value);
+	}
+
+	return values;
 }

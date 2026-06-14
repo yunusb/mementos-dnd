@@ -21,7 +21,8 @@
 - Verdict: pass.
 - `US013-T001` completed on 2026-06-14.
 - `US013-T002` completed on 2026-06-14.
-- Recommended next step: implement `US013-T003` with SvelteKit remote-driver focus and pragmatic test-first validation.
+- `US013-T003` completed on 2026-06-14.
+- Recommended next step: implement `US013-T004` with Svelte 5 component/editor focus and browser/product-surface validation.
 
 ## Task Overview
 
@@ -29,7 +30,7 @@
 | ---------- | ---------------------------------------------------------------- | -------------------------------- | --------- | ------------------------- | ---------------------------------------------------------------------------------- |
 | US013-T001 | Define Campaign Record draft revision contracts                  | tdd                              | Completed | US-007, US-012, DESIGN.md | Campaign Record core tests                                                         |
 | US013-T002 | Persist campaign-log draft revisions and latest pointer          | Database implementation focus    | Completed | US013-T001                | Drizzle/fake repository and migration integration tests                            |
-| US013-T003 | Expose draft revision read/save through SvelteKit remote drivers | sveltekit                        | Planned   | US013-T001, US013-T002    | Remote-driver and access-control integration tests                                 |
+| US013-T003 | Expose draft revision read/save through SvelteKit remote drivers | sveltekit                        | Completed | US013-T001, US013-T002    | Remote-driver and access-control integration tests                                 |
 | US013-T004 | Build member-facing campaign-log draft editor                    | svelte-5                         | Planned   | US013-T003, DESIGN.md     | Component and browser validation                                                   |
 | US013-T005 | Add US-013 acceptance, security, and validation evidence         | Validation and security evidence | Planned   | US013-T004                | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
@@ -207,7 +208,7 @@ Add framework-free Campaign Record contracts for reading the latest saved campai
 
 ### US013-T002 - Persist Campaign-Log Draft Revisions And Latest Pointer
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-013
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Database implementation focus
@@ -326,7 +327,7 @@ Implement Campaign Record persistence for campaign-log draft revision history, i
 
 ### US013-T003 - Expose Draft Revision Read/Save Through SvelteKit Remote Drivers
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-013
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -393,6 +394,43 @@ Expose latest campaign-log draft revision reads and save-revision commands throu
 **Risks / Assumptions:**
 
 - Remote payload size should stay reasonable for structured campaign-log sections. If large-form editing needs chunked field submission, route to architecture/product direction before adding a new transport model.
+
+**Implementation Result (2026-06-14):**
+
+- Added SvelteKit remote query/command exports for latest campaign-log draft revision reads and save-revision commands.
+- Extended the session-materials remote adapter with transport parsing for `campaign_log.v1` edit payloads, base revision IDs, source references, confidence values, uncertainty notes, and all accepted MVP campaign-log sections.
+- Remote handlers now validate read/save input before caller extraction, map fake/local authenticated callers through the existing auth seam, and delegate authorization, stale-save policy, invalid draft handling, and persistence to Campaign Record core.
+- Remote result mapping now returns UI-safe latest revision views, metadata-only revision history, stale-conflict metadata, access-denied, invalid-input, not-found, and draft-unavailable outcomes.
+- Server-only Campaign Record wiring now composes fake/local and Drizzle draft revision repositories plus deterministic fake/local revision IDs for remote integration tests.
+- Denied and stale paths do not echo submitted campaign-log edits, latest campaign-log content, transcript content, provider payloads, prompts, raw-audio storage keys, or private URLs.
+
+**TDD Evidence (2026-06-14):**
+
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` failed with missing `readLatestCampaignLogDraftRevision` and `saveCampaignLogDraftRevision` remote exports/handler methods.
+- Green: the same focused command passed with 1 file and 24 tests after adding the remote functions, adapter parsing/result mapping, server wiring, and fake/local read/save path.
+- Refactor: campaign-log-specific remote failures were separated from the existing transcript failure union after `npm run check` exposed an accidental widening in `session-draft-transcript.svelte`.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` with 1 file and 24 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with no dependency violations across 164 modules and 136 dependencies.
+- Passed: `npm run test:integration` with 20 files and 130 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`. Coverage stayed at 88.17% statements, 79.01% branches, 86.64% functions, and 88.1% lines; integration stayed at 20 files and 130 tests.
+- Passed: `git diff --check`.
+- Passed with expected redaction-list match only: changed-code scan for Mistral, Voxtral, `fetch(`, API keys, secrets, bearer tokens, provider payloads, prompts, storage keys, private URLs, console logging, logger calls, raw audio, transcript content, and campaign-log content. The only match was the test redaction keyword `prompt`.
+- Not applicable: browser/component validation and real-provider validation for this Task because no member-facing editor UI or provider adapter changed.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope stayed inside the SvelteKit remote driver, focused remote integration tests, and server-only Campaign Record wiring.
+- Hexagonal boundaries remain intact: remote functions validate/translate transport and call the Campaign Record service API; concrete fake/local and Drizzle repositories remain in server-only wiring; core does not import SvelteKit, Drizzle, providers, `$lib/server/**`, route code, or UI code.
+- ADR-006 is preserved at the remote boundary: saves require a base revision and stale saves map to an explicit conflict result without overwriting latest.
+- ADR-007 remains preserved: remote draft saves do not publish or mutate official session records.
+- Privacy review passed for the changed surface: denied, invalid, stale, not-found, and unavailable remote paths avoid private campaign-log content, submitted edits, transcript content, provider payloads, prompts, private URLs, raw-audio storage keys, and unrelated campaign/session details.
+- The M001 real Voxtral/Mistral provider-readiness gap remains unchanged and tracked outside this independent User Story work.
 
 ### US013-T004 - Build Member-Facing Campaign-Log Draft Editor
 

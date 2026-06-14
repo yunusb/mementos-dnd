@@ -26,6 +26,14 @@ export const searchDraftTranscript = query('unchecked', (input: unknown) =>
 	defaultHandlers.searchDraftTranscript(input)
 );
 
+export const readLatestCampaignLogDraftRevision = query('unchecked', (input: unknown) =>
+	defaultHandlers.readLatestCampaignLogDraftRevision(input)
+);
+
+export const saveCampaignLogDraftRevision = command('unchecked', (input: unknown) =>
+	defaultHandlers.saveCampaignLogDraftRevision(input)
+);
+
 export const correctDraftTranscriptText = command('unchecked', (input: unknown) =>
 	defaultHandlers.correctDraftTranscriptText(input)
 );

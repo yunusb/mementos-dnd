@@ -10,15 +10,19 @@ import type {
 import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
 import type {
 	CorrectDraftTranscriptTextCommand,
-	MapDraftTranscriptSpeakerLabelsCommand
+	MapDraftTranscriptSpeakerLabelsCommand,
+	SaveCampaignLogDraftRevisionCommand
 } from '$lib/modules/campaign-record/core/commands';
 import type {
 	CorrectDraftTranscriptTextResult,
 	MapDraftTranscriptSpeakerLabelsResult,
+	SaveCampaignLogDraftRevisionResult,
 	SearchDraftTranscriptResult
 } from '$lib/modules/campaign-record/core/results';
 import {
+	authenticatedPersonId,
 	campaignId,
+	campaignLogDraftRevisionId,
 	campaignSessionId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 
@@ -32,7 +36,9 @@ import {
 	readLatestPublishedSessionRecord,
 	searchDraftTranscript,
 	correctDraftTranscriptText,
-	mapDraftTranscriptSpeakerLabels
+	mapDraftTranscriptSpeakerLabels,
+	readLatestCampaignLogDraftRevision,
+	saveCampaignLogDraftRevision
 } from './session-materials.remote';
 
 describe('Campaign Record remote driver adapter', () => {
@@ -45,6 +51,8 @@ describe('Campaign Record remote driver adapter', () => {
 		expect(remoteTypeOf(searchDraftTranscript)).toBe('query');
 		expect(remoteTypeOf(correctDraftTranscriptText)).toBe('command');
 		expect(remoteTypeOf(mapDraftTranscriptSpeakerLabels)).toBe('command');
+		expect(remoteTypeOf(readLatestCampaignLogDraftRevision)).toBe('query');
+		expect(remoteTypeOf(saveCampaignLogDraftRevision)).toBe('command');
 	});
 
 	it('rejects invalid transport input before extracting the caller', async () => {
@@ -140,6 +148,39 @@ describe('Campaign Record remote driver adapter', () => {
 						mappedLabel: '   '
 					}
 				]
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'INVALID_INPUT'
+		});
+		expect(callerExtractions).toBe(0);
+	});
+
+	it('rejects invalid campaign-log draft revision save input before extracting the caller', async () => {
+		expect.hasAssertions();
+
+		let callerExtractions = 0;
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => {
+				callerExtractions += 1;
+				return { personId: 'person-member' };
+			}
+		});
+
+		const validCampaignLog = campaignLogPayload('Valid submitted text.');
+		await expect(
+			handlers.saveCampaignLogDraftRevision({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				baseRevisionId: 'draft-campaign-log-revision-001',
+				campaignLog: {
+					...validCampaignLog,
+					sections: {
+						...validCampaignLog.sections,
+						recap: { description: '   ' }
+					}
+				}
 			})
 		).resolves.toStrictEqual({
 			ok: false,
@@ -424,6 +465,105 @@ describe('Campaign Record remote driver adapter', () => {
 		expectSpeakerLabelMappingResponseRedacted(result);
 	});
 
+	it('maps member campaign-log draft revision read and save through fake local wiring', async () => {
+		expect.hasAssertions();
+
+		const campaignRecord = createFakeUs001CampaignRecordServiceApi();
+		const memberHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord,
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+		const otherMemberHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord,
+			getCaller: async () => ({ personId: 'person-guardrail' })
+		});
+
+		const initialRead = await memberHandlers.readLatestCampaignLogDraftRevision({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+
+		expect(initialRead).toMatchObject({
+			ok: true,
+			draftRevision: {
+				revisionId: 'draft-campaign-log-revision-generated-campaign-m001-session-001',
+				origin: 'generated',
+				campaignLog: {
+					schemaVersion: 'campaign_log.v1',
+					sections: {
+						recap: {
+							description: 'The party crossed the old bridge.'
+						}
+					}
+				}
+			},
+			revisionHistory: [
+				{
+					revisionId: 'draft-campaign-log-revision-generated-campaign-m001-session-001',
+					origin: 'generated'
+				}
+			]
+		});
+
+		if (!initialRead.ok) {
+			return;
+		}
+
+		const saveResult = await memberHandlers.saveCampaignLogDraftRevision({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			baseRevisionId: initialRead.draftRevision.revisionId,
+			campaignLog: campaignLogPayload('Corrected remote campaign log draft.')
+		});
+
+		expect(saveResult).toMatchObject({
+			ok: true,
+			draftRevision: {
+				revisionId: 'draft-campaign-log-revision-001',
+				origin: 'member_saved',
+				createdBy: 'person-member',
+				campaignLog: {
+					sections: {
+						recap: {
+							description: 'Corrected remote campaign log draft.'
+						}
+					}
+				}
+			},
+			revisionHistory: [
+				{
+					revisionId: 'draft-campaign-log-revision-001',
+					origin: 'member_saved',
+					createdBy: 'person-member'
+				},
+				{
+					revisionId: 'draft-campaign-log-revision-generated-campaign-m001-session-001',
+					origin: 'generated'
+				}
+			]
+		});
+		expectCampaignLogDraftRevisionResponseRedacted(saveResult);
+
+		await expect(
+			otherMemberHandlers.readLatestCampaignLogDraftRevision({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001'
+			})
+		).resolves.toMatchObject({
+			ok: true,
+			draftRevision: {
+				revisionId: 'draft-campaign-log-revision-001',
+				campaignLog: {
+					sections: {
+						recap: {
+							description: 'Corrected remote campaign log draft.'
+						}
+					}
+				}
+			}
+		});
+	});
+
 	it('maps non-member transcript search denial without transcript or match detail', async () => {
 		expect.hasAssertions();
 
@@ -504,6 +644,78 @@ describe('Campaign Record remote driver adapter', () => {
 		expect(JSON.stringify(result)).not.toContain('Speaker 1');
 		expect(JSON.stringify(result)).not.toContain('A draft transcript for the table.');
 		expectSpeakerLabelMappingResponseRedacted(result);
+	});
+
+	it('maps non-member campaign-log draft revision save denial without submitted campaign-log detail', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-non-member' })
+		});
+
+		const result = await handlers.saveCampaignLogDraftRevision({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			baseRevisionId: 'draft-campaign-log-revision-generated-campaign-m001-session-001',
+			campaignLog: campaignLogPayload('Secret submitted campaign-log edit.')
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(JSON.stringify(result)).not.toContain('Secret submitted');
+		expect(JSON.stringify(result)).not.toContain('The party crossed the old bridge.');
+		expectCampaignLogDraftRevisionResponseRedacted(result);
+	});
+
+	it('maps stale campaign-log draft revision save without echoing submitted content', async () => {
+		expect.hasAssertions();
+
+		const staleService = createCampaignLogDraftRevisionOnlyServiceApi({
+			saveResult: {
+				ok: false,
+				reason: 'stale_draft_revision',
+				latestRevision: {
+					campaignId: campaignId('campaign-m001'),
+					sessionId: campaignSessionId('session-001'),
+					revisionId: campaignLogDraftRevisionId('draft-campaign-log-revision-002'),
+					origin: 'member_saved',
+					createdBy: authenticatedPersonId('person-member-002'),
+					createdAt: '2026-06-14T14:00:00.000Z'
+				}
+			}
+		});
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: staleService,
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const result = await handlers.saveCampaignLogDraftRevision({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			baseRevisionId: 'draft-campaign-log-revision-001',
+			campaignLog: campaignLogPayload('Secret stale campaign-log edit.')
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			code: 'STALE_DRAFT_REVISION',
+			latestRevision: {
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				revisionId: 'draft-campaign-log-revision-002',
+				origin: 'member_saved',
+				createdBy: 'person-member-002',
+				createdAt: '2026-06-14T14:00:00.000Z'
+			}
+		});
+		expect(staleService.commands).toHaveLength(1);
+		expect(JSON.stringify(result)).not.toContain('Secret stale');
+		expectCampaignLogDraftRevisionResponseRedacted(result);
 	});
 
 	it('maps member processing status to UI-safe remote session and list responses', async () => {
@@ -828,6 +1040,54 @@ function expectSpeakerLabelMappingResponseRedacted(value: unknown) {
 	}
 }
 
+function expectCampaignLogDraftRevisionResponseRedacted(value: unknown) {
+	const serialized = JSON.stringify(value);
+
+	for (const forbidden of [
+		'storageKey',
+		'private/raw-audio',
+		'provider',
+		'prompt',
+		'upload-token',
+		'Latest official account.'
+	]) {
+		expect(serialized).not.toContain(forbidden);
+	}
+}
+
+function campaignLogPayload(recap: string) {
+	return {
+		schemaVersion: 'campaign_log.v1',
+		title: 'The bridge',
+		language: 'fr',
+		updatedAt: '2026-06-14T13:00:00.000Z',
+		sourceTranscriptReferenceId: 'draft-transcript-001',
+		isOfficial: false,
+		sections: {
+			recap: {
+				description: recap,
+				confidence: 'high',
+				sourceReferences: [{ transcriptSegmentId: 'segment-001' }]
+			},
+			keyEvents: [
+				{
+					title: 'Old bridge crossing',
+					description: 'The party crossed the old bridge before dawn.',
+					confidence: 'medium'
+				}
+			],
+			npcsEncountered: [],
+			locationsVisited: [],
+			questUpdates: [],
+			lootRewards: [],
+			characterMoments: [],
+			unresolvedQuestions: [],
+			nextSessionHooks: []
+		},
+		uncertainties: []
+	};
+}
+
 function expectStructuredDraftCampaignLogMaterial(
 	material: RemoteCampaignSessionMaterial | undefined
 ) {
@@ -1086,6 +1346,74 @@ function createSpeakerLabelMappingOnlyCampaignRecordServiceApi(
 		},
 		storeDraftCampaignLog: async () => {
 			throw new Error('Not implemented for speaker-label mapping remote tests');
+		}
+	};
+}
+
+function createCampaignLogDraftRevisionOnlyServiceApi(input: {
+	saveResult: SaveCampaignLogDraftRevisionResult;
+}): CampaignRecordServiceApi & { commands: SaveCampaignLogDraftRevisionCommand[] } {
+	const commands: SaveCampaignLogDraftRevisionCommand[] = [];
+
+	return {
+		commands,
+		saveCampaignLogDraftRevision: async (command) => {
+			commands.push(command);
+			return input.saveResult;
+		},
+		openCampaignSession: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		listVisibleCampaignSessions: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		readLatestPublishedSessionRecord: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		readLatestCampaignLogDraftRevision: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		initiateSessionAudioUpload: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		completeSessionAudioUpload: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		abortSessionAudioUpload: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		readSessionAudioUploadState: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		searchDraftTranscript: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		listCampaignVocabularyHints: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		addCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		editCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		removeCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		retryFailedProcessingStep: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		storeDraftTranscript: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		correctDraftTranscriptText: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		mapDraftTranscriptSpeakerLabels: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		storeDraftCampaignLog: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
 		}
 	};
 }
