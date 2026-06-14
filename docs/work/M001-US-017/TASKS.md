@@ -23,7 +23,9 @@
 - `US017-T001` implementation verdict: pass.
 - `US017-T002` implementation reviewed on 2026-06-14.
 - `US017-T002` implementation verdict: pass.
-- Recommended next step: start `US017-T003`.
+- `US017-T003` implementation reviewed on 2026-06-14.
+- `US017-T003` implementation verdict: pass.
+- Recommended next step: start `US017-T004`.
 
 ## Task Overview
 
@@ -31,7 +33,7 @@
 |---|---|---|---|---|---|
 | US017-T001 | Define Campaign Record corrected-publication contracts | tdd | Completed | US-015, US-016, DESIGN | Campaign Record core tests |
 | US017-T002 | Persist corrected-publication source metadata and history behavior | Database implementation focus | Completed | US017-T001 | Drizzle/fake repository, migration, and history immutability integration tests |
-| US017-T003 | Expose corrected publication and version history through SvelteKit remote drivers | sveltekit | Planned | US017-T001, US017-T002 | Remote-driver and access-control integration tests |
+| US017-T003 | Expose corrected publication and version history through SvelteKit remote drivers | sveltekit | Completed | US017-T001, US017-T002 | Remote-driver and access-control integration tests |
 | US017-T004 | Build member-facing corrected-publication and version-history UI | svelte-5 | Planned | US017-T003, DESIGN | Component and browser validation |
 | US017-T005 | Add US-017 acceptance, security, and validation evidence | Validation and security evidence | Planned | US017-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
@@ -318,7 +320,7 @@ Persist corrected published versions with explicit correction-source metadata, p
 
 ### US017-T003 - Expose Corrected Publication And Version History Through SvelteKit Remote Drivers
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-017
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -384,6 +386,42 @@ Expose corrected-publication readiness, publish confirmation, and version-histor
 **Risks / Assumptions:**
 
 - Reusing ordinary publication remote names or payloads could confuse correction and normal draft publication. The adapter contract must make corrected publication explicit.
+
+**Implementation Notes (2026-06-14):**
+
+- Added SvelteKit remote query exports for corrected-publication readiness and session record version history.
+- Added a SvelteKit remote command export for publishing a corrected session record.
+- Extended the Campaign Record session-materials remote handler contract with corrected-publication readiness, corrected publish, and version-history methods.
+- Added explicit remote payloads for corrected published versions, correction-source metadata, corrected-publication readiness, and version-history entries with current/older state.
+- Added transport parsing for corrected publication confirmation identifiers: source correction draft revision ID and source published record ID.
+- Delegated authorization, active correction draft policy, stale correction draft/source official record checks, snapshot availability, and persistence to Campaign Record core/services.
+- Mapped core outcomes to UI-safe remote results for invalid input, access denied, not found, no active correction draft, source snapshot unavailable, source correction draft changed, and source published record changed.
+- Kept server-only wiring unchanged because T001/T002 already composed the corrected-publication service methods; T003 only exposed them through the existing remote driver adapter.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` failed 5 tests because corrected-publication remote exports and handler methods did not exist.
+- Green: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` passed 1 file / 39 tests after adding remote exports, handler methods, input parsing, and result mappers.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts src/lib/server/modules/us017-corrected-publication-persistence.integration.spec.ts` passed 3 files / 54 tests.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run lint` reported all matched files use Prettier style and no ESLint errors.
+- Passed: `npm run check:boundaries` reported no dependency violations across 172 modules / 145 dependencies.
+- Passed: `npm run validate` passed check, lint, import boundaries, skill validation, unit coverage, 23 integration files / 169 tests, and build.
+- Passed: unit coverage in `npm run validate` remained at 86.65% statements, 77.79% branches, 85.63% functions, and 86.59% lines.
+- Passed: `git diff --check`.
+- Passed with note: changed-code provider/privacy scan over `git diff -- src` matched only test sentinel strings and redaction assertions in the integration spec.
+- Passed: changed-production-code provider/privacy scan over `session-materials.adapter.ts` and `session-materials.remote.ts` found no `voxtral`, `mistral`, API key/secret, private URL, storage-key, provider-payload, or prompt markers.
+- Passed: `.env` remains ignored (`git status --ignored --short .env` shows `!! .env`).
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US017-T003`: SvelteKit remote driver exports, handler methods, transport validation, UI-safe result mapping, and remote integration tests were added; no core policy, Drizzle schema, persistence behavior, member-facing UI, compare/restore, branch/merge, deletion, public sharing, provider calls, queues, or cost records were added.
+- Hexagonal boundary passed: remote functions remain driving adapters outside `$lib/server`; server-only wiring remains in `$lib/server`; Campaign Record core was not changed by T003.
+- Authorization and privacy posture passed: the adapter delegates all authorization to Campaign Record core/services, denies non-members without official/correction/transcript content or submitted confirmation IDs, and changed-production-code provider/privacy scan was clean.
+- TDD posture passed for this adapter task: red evidence captured missing remote exports/handler methods before implementation and green evidence passed after the narrow production change.
+- T003 does not close member-facing UI or final acceptance evidence; `US017-T004` and `US017-T005` remain responsible for those.
+- T003 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US017-T004 - Build Member-Facing Corrected-Publication And Version-History UI
 
