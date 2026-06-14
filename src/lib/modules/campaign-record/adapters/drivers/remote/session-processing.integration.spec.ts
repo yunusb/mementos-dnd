@@ -220,6 +220,12 @@ function recordingRetryService(
 		publishSessionRecord: async () => {
 			throw new Error('Not implemented for processing remote tests');
 		},
+		readSessionCorrectionDraftReadiness: async () => {
+			throw new Error('Not implemented for processing remote tests');
+		},
+		startSessionCorrectionDraft: async () => {
+			throw new Error('Not implemented for processing remote tests');
+		},
 		readLatestCampaignLogDraftRevision: async () => {
 			throw new Error('Not implemented for processing remote tests');
 		},

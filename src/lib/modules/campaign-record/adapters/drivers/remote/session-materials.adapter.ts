@@ -233,7 +233,7 @@ export interface RemoteCampaignLogDraftRevisionMetadata {
 	campaignId: string;
 	sessionId: string;
 	revisionId: string;
-	origin: 'generated' | 'member_saved';
+	origin: 'generated' | 'member_saved' | 'correction_started';
 	createdAt: string;
 	createdBy?: string;
 }

@@ -15,6 +15,7 @@ import type {
 	StructuredDraftCampaignLog,
 	StructuredDraftTranscript,
 	RetainedRawAudioReference,
+	SessionCorrectionDraft,
 	SessionAudioFileCandidate,
 	SessionAudioUploadRejectionReason,
 	SessionAudioUploadState,
@@ -290,6 +291,62 @@ export interface SessionPublicationRepository {
 	): Promise<PublishSessionRecordResultRecord>;
 }
 
+export type SessionCorrectionDraftRecord = SessionCorrectionDraft & {
+	status: 'started' | 'active';
+};
+
+export type SessionCorrectionDraftReadinessRecord =
+	| {
+			status: 'ready_to_start';
+			latestPublishedRecord: PublishedSessionRecordVersion;
+			supportingTranscriptSnapshotReferenceId: string;
+	  }
+	| {
+			status: 'active';
+			correctionDraft: SessionCorrectionDraftRecord;
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'no_published_session_record';
+	  }
+	| {
+			status: 'source_snapshot_unavailable';
+	  };
+
+export interface StartSessionCorrectionDraftRequest extends SessionMaterialsLookup {
+	sourcePublishedRecordId: PublishedSessionRecordId;
+	draftRevisionId: CampaignLogDraftRevisionId;
+	startedBy: AuthenticatedPersonId;
+	startedAt: string;
+}
+
+export type StartSessionCorrectionDraftResultRecord =
+	| SessionCorrectionDraftRecord
+	| {
+			status: 'source_published_record_changed';
+			latestPublishedRecord: PublishedSessionRecordVersion;
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'no_published_session_record';
+	  }
+	| {
+			status: 'source_snapshot_unavailable';
+	  };
+
+export interface SessionCorrectionDraftRepository {
+	getSessionCorrectionDraftReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionCorrectionDraftReadinessRecord>;
+	startSessionCorrectionDraft(
+		request: StartSessionCorrectionDraftRequest
+	): Promise<StartSessionCorrectionDraftResultRecord>;
+}
+
 export interface SessionProcessingStatusLookup {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
@@ -546,6 +603,7 @@ export interface CampaignRecordSpi {
 	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
 	draftCampaignLogRevisions?: DraftCampaignLogRevisionRepository;
 	sessionPublications?: SessionPublicationRepository;
+	sessionCorrectionDrafts?: SessionCorrectionDraftRepository;
 	vocabularyHints?: CampaignVocabularyHintRepository;
 	observability?: CampaignRecordObservabilityPort;
 	uploadObservability?: CampaignRecordUploadObservabilityPort;
@@ -635,6 +693,11 @@ export const emptySessionPublicationRepository: SessionPublicationRepository = {
 	publishSessionRecord: async () => ({ status: 'session_not_found' })
 };
 
+export const emptySessionCorrectionDraftRepository: SessionCorrectionDraftRepository = {
+	getSessionCorrectionDraftReadiness: async () => ({ status: 'session_not_found' }),
+	startSessionCorrectionDraft: async () => ({ status: 'session_not_found' })
+};
+
 export const emptyCampaignVocabularyHintRepository: CampaignVocabularyHintRepository = {
 	listCampaignVocabularyHints: async () => [],
 	getCampaignVocabularyHint: async () => null,
@@ -710,6 +773,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	draftCampaignLogs: noopDraftCampaignLogMaterialWriter,
 	draftCampaignLogRevisions: emptyDraftCampaignLogRevisionRepository,
 	sessionPublications: emptySessionPublicationRepository,
+	sessionCorrectionDrafts: emptySessionCorrectionDraftRepository,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,
 	observability: noopCampaignRecordObservabilityPort,
 	uploadObservability: noopCampaignRecordUploadObservabilityPort,

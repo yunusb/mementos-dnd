@@ -8,6 +8,7 @@ import type {
 	RemoveCampaignVocabularyHintCommand,
 	RetryFailedProcessingStepCommand,
 	SaveCampaignLogDraftRevisionCommand,
+	StartSessionCorrectionDraftCommand,
 	CorrectDraftTranscriptTextCommand,
 	PublishSessionRecordCommand,
 	StoreDraftCampaignLogCommand,
@@ -19,6 +20,7 @@ import type {
 	OpenCampaignSessionQuery,
 	ReadLatestCampaignLogDraftRevisionQuery,
 	ReadLatestPublishedSessionRecordQuery,
+	ReadSessionCorrectionDraftReadinessQuery,
 	ReadSessionPublicationReadinessQuery,
 	ReadSessionAudioUploadStateQuery,
 	SearchDraftTranscriptQuery
@@ -37,11 +39,13 @@ import type {
 	RemoveCampaignVocabularyHintResult,
 	ReadLatestCampaignLogDraftRevisionResult,
 	ReadLatestPublishedSessionRecordResult,
+	ReadSessionCorrectionDraftReadinessResult,
 	ReadSessionPublicationReadinessResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
 	SaveCampaignLogDraftRevisionResult,
 	SearchDraftTranscriptResult,
+	StartSessionCorrectionDraftResult,
 	CorrectDraftTranscriptTextResult,
 	StoreDraftCampaignLogResult,
 	StoreDraftTranscriptResult
@@ -61,6 +65,12 @@ export interface CampaignRecordServiceApi {
 		query: ReadSessionPublicationReadinessQuery
 	): Promise<ReadSessionPublicationReadinessResult>;
 	publishSessionRecord(command: PublishSessionRecordCommand): Promise<PublishSessionRecordResult>;
+	readSessionCorrectionDraftReadiness(
+		query: ReadSessionCorrectionDraftReadinessQuery
+	): Promise<ReadSessionCorrectionDraftReadinessResult>;
+	startSessionCorrectionDraft(
+		command: StartSessionCorrectionDraftCommand
+	): Promise<StartSessionCorrectionDraftResult>;
 	initiateSessionAudioUpload(
 		command: InitiateSessionAudioUploadCommand
 	): Promise<InitiateSessionAudioUploadResult>;
@@ -139,7 +149,8 @@ export type {
 	SessionAudioUploadState,
 	StructuredDraftCampaignLog,
 	PublishedSessionRecord,
-	PublishedSessionRecordVersion
+	PublishedSessionRecordVersion,
+	SessionCorrectionDraft
 } from './domain/entities';
 export {
 	campaignMaterialTypes,

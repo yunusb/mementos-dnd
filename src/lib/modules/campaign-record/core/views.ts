@@ -109,6 +109,24 @@ export interface PublishedSessionRecordVersionView extends OfficialPublishedSess
 	supportingTranscriptSnapshotReferenceId: string;
 }
 
+export interface SessionCorrectionDraftView {
+	status: 'started' | 'active';
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	sourceOfficialRecord: PublishedSessionRecordVersionView;
+	supportingTranscriptSnapshotReferenceId: string;
+	draftRevision: CampaignLogDraftRevisionView;
+}
+
+export interface SessionCorrectionDraftReadinessView {
+	status: 'ready_to_start' | 'active';
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	latestOfficialRecord: PublishedSessionRecordVersionView;
+	supportingTranscriptSnapshotReferenceId: string;
+	correctionDraft?: SessionCorrectionDraftView;
+}
+
 export type CampaignSessionMaterialView =
 	| RawAudioMaterialView
 	| DraftTranscriptMaterialView
@@ -179,6 +197,8 @@ export type CampaignRecordView =
 	| CampaignLogDraftRevisionMetadataView
 	| SessionPublicationReadinessView
 	| PublishedSessionRecordVersionView
+	| SessionCorrectionDraftView
+	| SessionCorrectionDraftReadinessView
 	| CampaignVocabularyHintView
 	| OfficialPublishedSessionRecordSummaryView
 	| MultipartUploadInstructionsView;

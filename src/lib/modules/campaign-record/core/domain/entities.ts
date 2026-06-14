@@ -176,7 +176,7 @@ export interface DraftCampaignLogMaterialWrite extends CampaignSessionReference 
 	campaignLog: StructuredDraftCampaignLog;
 }
 
-export type CampaignLogDraftRevisionOrigin = 'generated' | 'member_saved';
+export type CampaignLogDraftRevisionOrigin = 'generated' | 'member_saved' | 'correction_started';
 
 export interface CampaignLogDraftRevisionMetadata extends CampaignSessionReference {
 	revisionId: CampaignLogDraftRevisionId;
@@ -203,6 +203,12 @@ export interface PublishedSessionRecordVersion extends PublishedSessionRecord {
 	publishedBy: AuthenticatedPersonId;
 	sourceDraftRevisionId: CampaignLogDraftRevisionId;
 	supportingTranscriptSnapshotReferenceId: string;
+}
+
+export interface SessionCorrectionDraft extends CampaignSessionReference {
+	sourcePublishedRecord: PublishedSessionRecordVersion;
+	supportingTranscriptSnapshotReferenceId: string;
+	draftRevision: CampaignLogDraftRevision;
 }
 
 export interface PublishedSessionRecordMaterial {

@@ -19,13 +19,15 @@
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
 - Task breakdown verdict: pass.
-- Recommended next step: implement `US016-T001` with `tdd`.
+- `US016-T001` implementation reviewed on 2026-06-14.
+- `US016-T001` implementation verdict: pass.
+- Recommended next step: implement `US016-T002`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US016-T001 | Define Campaign Record correction-draft contracts | tdd | Planned | US-015, DESIGN | Campaign Record core tests |
+| US016-T001 | Define Campaign Record correction-draft contracts | tdd | Completed | US-015, DESIGN | Campaign Record core tests |
 | US016-T002 | Persist correction drafts and source-version metadata | Database implementation focus | Planned | US016-T001 | Drizzle/fake repository, migration, and immutability integration tests |
 | US016-T003 | Expose correction draft reads and start command through SvelteKit remote drivers | sveltekit | Planned | US016-T001, US016-T002 | Remote-driver and access-control integration tests |
 | US016-T004 | Build member-facing correction draft start and editing UI | svelte-5 | Planned | US016-T003, DESIGN | Component and browser validation |
@@ -164,6 +166,42 @@ Add framework-free Campaign Record service contracts for reading correction-draf
 
 - Reusing draft revision editing for correction drafts is acceptable only if source official version metadata remains visible and persisted.
 - If correction drafts need a separate architectural lane beyond Campaign Record-owned draft state, pause and route to `architecture-direction` before inventing a parallel workflow.
+
+**Implementation Notes (2026-06-14):**
+
+- Added framework-free Campaign Record correction draft readiness and start/resume operations to the service API.
+- Added core-owned correction draft command, query, result, view, domain, and repository SPI contracts.
+- Modeled correction drafts as Campaign Record-owned draft work copied from a published session record version, with source official version metadata, supporting transcript snapshot/reference ID, and a `correction_started` draft revision origin.
+- Correction draft readiness authorizes `published_session_record` access before loading official/correction metadata and returns ready-to-start, active, no-official, source-snapshot-unavailable, not-found, or denied outcomes.
+- Correction draft start validates the source published record ID before repository calls, authorizes access before private lookups, attributes starts to the authenticated actor, generates the correction draft revision ID through the core ID port, and delegates source-version/duplicate handling to the correction draft repository SPI.
+- Source-version-changed results return only latest official summary metadata, not campaign-log body content or copied correction draft content.
+- Existing remote-driver test doubles were extended with throwing correction-draft stubs to satisfy the expanded `CampaignRecordServiceApi`; no US-016 remote transport behavior was implemented in this Task.
+- The remote campaign-log draft revision metadata transport type now accepts `correction_started` as a draft revision origin for future UI/remote work.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-correction-draft.service.spec.ts` failed 10 tests because `readSessionCorrectionDraftReadiness` and `startSessionCorrectionDraft` did not exist on the service API.
+- Green: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-correction-draft.service.spec.ts` passed 1 file / 10 tests after adding core contracts and service orchestration.
+- Refactor/tightening: focused rerun initially left one failing source-version-changed assertion because the result exposed latest official body content; the mapper was tightened to return summary metadata only, then the focused test passed.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core` passed 12 files / 104 tests.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts` passed 2 files / 41 tests.
+- Passed: `npm run check:boundaries` reported no dependency violations across 168 modules / 142 dependencies.
+- Passed: `npm run test:coverage` passed 18 files / 140 tests with 87.87% statements, 78.74% branches, 86.25% functions, and 87.81% lines.
+- Passed: `npm run lint` after formatting `src/lib/modules/campaign-record/core/service.ts` and `src/lib/modules/campaign-record/core/session-record-correction-draft.service.spec.ts`.
+- Passed: `npm run validate` passed check, lint, import boundaries, skill validation, unit coverage, 21 integration files / 149 tests, and build.
+- Passed: `git diff --check`.
+- Passed: changed-code provider/privacy scan over `git diff -- src` found no `voxtral`, `mistral`, API key/secret, raw-audio storage key, private URL, provider payload, or prompt markers.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US016-T001`: framework-free Campaign Record correction draft contracts and service orchestration only; no Drizzle schema, persistence implementation, remote query/command behavior, member-facing UI, corrected-version publication, compare/restore, branch/merge, deletion, public sharing, provider diagnostics, queue, or real provider behavior was added.
+- Hexagonal boundary passed: Campaign Record core remains free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, and browser APIs.
+- Authorization posture passed: readiness/start authorize `published_session_record` access before loading private official/correction material, and denied paths do not call the correction draft repository.
+- Privacy posture passed: source-version-changed results expose only safe latest official summary metadata; denied, invalid, unavailable, and not-found paths do not expose campaign-log body, correction draft content, transcript content, provider payloads, prompts, raw-audio storage keys, or private URLs.
+- T001 does not close correction draft persistence; `US016-T002` remains responsible for durable correction draft/source-version metadata, duplicate-start idempotency, immutable published rows, and fake/local plus Drizzle parity.
+- T001 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US016-T002 - Persist Correction Drafts And Source-Version Metadata
 

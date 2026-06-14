@@ -14,6 +14,8 @@ import type {
 	MultipartUploadInstructionsView,
 	OfficialPublishedSessionRecordSummaryView,
 	PublishedSessionRecordVersionView,
+	SessionCorrectionDraftReadinessView,
+	SessionCorrectionDraftView,
 	SessionPublicationReadinessView,
 	VisibleCampaignSessionView
 } from './views';
@@ -328,6 +330,54 @@ export type PublishSessionRecordResult =
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
+export interface ReadSessionCorrectionDraftReadinessSuccessResult {
+	ok: true;
+	readiness: SessionCorrectionDraftReadinessView;
+}
+
+export interface NoPublishedSessionRecordResult {
+	ok: false;
+	reason: 'no_published_session_record';
+}
+
+export interface SourceSnapshotUnavailableResult {
+	ok: false;
+	reason: 'source_snapshot_unavailable';
+}
+
+export type ReadSessionCorrectionDraftReadinessResult =
+	| ReadSessionCorrectionDraftReadinessSuccessResult
+	| NoPublishedSessionRecordResult
+	| SourceSnapshotUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
+export interface StartSessionCorrectionDraftSuccessResult {
+	ok: true;
+	status: 'started' | 'active';
+	correctionDraft: SessionCorrectionDraftView;
+}
+
+export interface StartSessionCorrectionDraftInvalidInputResult {
+	ok: false;
+	reason: 'invalid_correction_source';
+}
+
+export interface StartSessionCorrectionDraftSourceChangedResult {
+	ok: false;
+	reason: 'source_published_record_changed';
+	latestOfficialRecord: OfficialPublishedSessionRecordSummaryView;
+}
+
+export type StartSessionCorrectionDraftResult =
+	| StartSessionCorrectionDraftSuccessResult
+	| StartSessionCorrectionDraftInvalidInputResult
+	| StartSessionCorrectionDraftSourceChangedResult
+	| NoPublishedSessionRecordResult
+	| SourceSnapshotUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
 export type CampaignRecordResult =
 	| OpenCampaignSessionResult
 	| ListVisibleCampaignSessionsResult
@@ -349,4 +399,6 @@ export type CampaignRecordResult =
 	| ReadLatestCampaignLogDraftRevisionResult
 	| SaveCampaignLogDraftRevisionResult
 	| ReadSessionPublicationReadinessResult
-	| PublishSessionRecordResult;
+	| PublishSessionRecordResult
+	| ReadSessionCorrectionDraftReadinessResult
+	| StartSessionCorrectionDraftResult;

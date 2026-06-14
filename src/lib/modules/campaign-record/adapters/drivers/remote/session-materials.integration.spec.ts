@@ -1522,6 +1522,12 @@ function createSearchOnlyCampaignRecordServiceApi(
 		publishSessionRecord: async () => {
 			throw new Error('Not implemented for transcript search remote tests');
 		},
+		readSessionCorrectionDraftReadiness: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
+		startSessionCorrectionDraft: async () => {
+			throw new Error('Not implemented for transcript search remote tests');
+		},
 		readLatestCampaignLogDraftRevision: async () => {
 			throw new Error('Not implemented for transcript search remote tests');
 		},
@@ -1594,6 +1600,12 @@ function createCorrectionOnlyCampaignRecordServiceApi(
 			throw new Error('Not implemented for transcript correction remote tests');
 		},
 		publishSessionRecord: async () => {
+			throw new Error('Not implemented for transcript correction remote tests');
+		},
+		readSessionCorrectionDraftReadiness: async () => {
+			throw new Error('Not implemented for transcript correction remote tests');
+		},
+		startSessionCorrectionDraft: async () => {
 			throw new Error('Not implemented for transcript correction remote tests');
 		},
 		readLatestCampaignLogDraftRevision: async () => {
@@ -1670,6 +1682,12 @@ function createSpeakerLabelMappingOnlyCampaignRecordServiceApi(
 		publishSessionRecord: async () => {
 			throw new Error('Not implemented for speaker-label mapping remote tests');
 		},
+		readSessionCorrectionDraftReadiness: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
+		startSessionCorrectionDraft: async () => {
+			throw new Error('Not implemented for speaker-label mapping remote tests');
+		},
 		readLatestCampaignLogDraftRevision: async () => {
 			throw new Error('Not implemented for speaker-label mapping remote tests');
 		},
@@ -1742,6 +1760,12 @@ function createCampaignLogDraftRevisionOnlyServiceApi(input: {
 			throw new Error('Not implemented for campaign-log draft revision remote tests');
 		},
 		publishSessionRecord: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		readSessionCorrectionDraftReadiness: async () => {
+			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		},
+		startSessionCorrectionDraft: async () => {
 			throw new Error('Not implemented for campaign-log draft revision remote tests');
 		},
 		readLatestCampaignLogDraftRevision: async () => {
@@ -1830,6 +1854,12 @@ function createPublicationOnlyCampaignRecordServiceApi(input: {
 			throw new Error('Not implemented for publication remote tests');
 		},
 		readLatestPublishedSessionRecord: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		readSessionCorrectionDraftReadiness: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		startSessionCorrectionDraft: async () => {
 			throw new Error('Not implemented for publication remote tests');
 		},
 		readLatestCampaignLogDraftRevision: async () => {

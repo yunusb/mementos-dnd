@@ -11,6 +11,7 @@ import type {
 	CampaignLogDraftRevisionId,
 	CampaignId,
 	CampaignSessionId,
+	PublishedSessionRecordId,
 	SessionAudioUploadAttemptId
 } from './domain/value-objects';
 import type { CompletedUploadPart } from './spi';
@@ -123,6 +124,13 @@ export interface PublishSessionRecordCommand {
 	sourceDraftRevisionId: CampaignLogDraftRevisionId;
 }
 
+export interface StartSessionCorrectionDraftCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	sourcePublishedRecordId: PublishedSessionRecordId;
+}
+
 export type CampaignRecordCommand =
 	| InitiateSessionAudioUploadCommand
 	| CompleteSessionAudioUploadCommand
@@ -136,4 +144,5 @@ export type CampaignRecordCommand =
 	| MapDraftTranscriptSpeakerLabelsCommand
 	| StoreDraftCampaignLogCommand
 	| SaveCampaignLogDraftRevisionCommand
-	| PublishSessionRecordCommand;
+	| PublishSessionRecordCommand
+	| StartSessionCorrectionDraftCommand;
