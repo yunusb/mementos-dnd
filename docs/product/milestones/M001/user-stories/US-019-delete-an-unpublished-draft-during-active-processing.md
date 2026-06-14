@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+implemented
 
 ## Story
 
@@ -48,7 +48,8 @@ As an `Invited Table Member`, I want deletion during active processing to preven
 - `US019-T003` is complete.
 - `US019-T004` is complete.
 - `US019-T005` is complete.
-- `US019-T006` is the next implementation task.
+- `US019-T006` is complete.
+- US-019 final acceptance, security/privacy, product-surface, validation, review, handoff, and lifecycle evidence is recorded in [US-019 Tasks](../../../../work/M001-US-019/TASKS.md).
 
 ## Source
 

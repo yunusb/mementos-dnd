@@ -1,15 +1,15 @@
 ---
-stage: implementation
-depth: D3
-recommended_next_skill: review
+stage: task_breakdown
+depth: D4
+recommended_next_skill: task-breakdown
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
 active_milestone: M001
-active_user_story: US-019
-active_task: US019-T006
+active_user_story: none
+active_task: none
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-018 are implemented. `US-018 - Delete an Unpublished Session Draft and Artifacts` has final acceptance, security/privacy, product-surface, validation, review, handoff, and lifecycle evidence recorded in `docs/work/M001-US-018/TASKS.md`, and its story status is implemented under `docs/product/milestones/M001/user-stories/US-018-delete-an-unpublished-session-draft-and-artifacts.md`. The current lifecycle focus is `US-019 - Delete an Unpublished Draft During Active Processing`. US-019 story design is ready and reviewed in `docs/work/M001-US-019/DESIGN.md`, task breakdown is ready and reviewed in `docs/work/M001-US-019/TASKS.md`, and `US019-T001` through `US019-T005` are complete with validation and review evidence recorded. Continue with `US019-T006 - Add US-019 Acceptance, Security, And Validation Evidence`. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-019 are implemented. `US-019 - Delete an Unpublished Draft During Active Processing` has final acceptance, security/privacy, product-surface, validation, review, handoff, and lifecycle evidence recorded in `docs/work/M001-US-019/TASKS.md`, and its story status is implemented under `docs/product/milestones/M001/user-stories/US-019-delete-an-unpublished-draft-during-active-processing.md`. M001 is not deployable-release-ready yet: real Voxtral/Mistral Session Processing is still not implemented. Fake/local processors and seeded drafts were valid for independent User Story validation, but the real provider path must now be planned and implemented before M001 release-readiness/final acceptance is claimed. Continue by running `task-breakdown` for a dedicated M001 real-provider release-readiness gate covering real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, queue/callback behavior, and cost-capped real-provider validation.
 
 ## Stable Product Direction
 
@@ -133,7 +133,7 @@ US-001 through US-018 are implemented. `US-018 - Delete an Unpublished Session D
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-018 work. `US-019` story design and task breakdown are ready and reviewed; `US019-T001` through `US019-T005` are complete, and `US019-T006` is the next implementation task.
+- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-019 story work. All planned M001 User Stories are implemented with fake/local default validation. A dedicated M001 real-provider release-readiness task breakdown is now required before claiming MVP release readiness.
 - US-009 story design is reviewed in `docs/work/M001-US-009/DESIGN.md`. It frames transcript search as a focused supporting-material tool for detail recovery, keeps the draft campaign log primary when present, and records member access, no-match, multiple-match, blank-query, mobile, accessibility, and privacy validation expectations.
 - US-009 task breakdown is complete in `docs/work/M001-US-009/TASKS.md`, covering Campaign Record transcript search contracts, database-backed and fake/local search adapters, SvelteKit remote query exposure, member-facing transcript search UI, and final acceptance/security validation.
 - `US009-T001` is complete. Campaign Record now exposes a framework-free `searchDraftTranscript` service query with core-owned query/result/view/SPI contracts, member-authorized `draft_transcript` material access, blank-term validation, UI-safe match/no-match/unavailable/denied outcomes, and no persistence, remote, or UI implementation. TDD evidence, implementation review, import-boundary checks, coverage, integration, build, and full `npm run validate` passed.
@@ -185,6 +185,7 @@ US-001 through US-018 are implemented. `US-018 - Delete an Unpublished Session D
 - `US019-T003` is complete. Server-only fake/local wiring now composes Campaign Record active-processing deletion with Session Processing abandonment, exposes deterministic fake/local late transcription and campaign-log outcome controls, keeps abandoned jobs terminal, prevents late outcomes from recreating deleted Campaign Record artifacts, and records redacted abandonment/late-outcome diagnostics. Focused TDD-style red evidence, focused and adjacent integration tests, full `npm run validate`, review, and lifecycle evidence are recorded in `docs/work/M001-US-019/TASKS.md`.
 - `US019-T004` is complete. Campaign Record SvelteKit remote drivers now expose active-processing deletion readiness and confirmation through the existing unpublished-deletion query/command payloads, including UI-safe active-step-only metadata for active and abandoned processing. Focused red/green remote integration, adjacent remote integration, full `npm run validate`, review, and lifecycle evidence are recorded in `docs/work/M001-US-019/TASKS.md`.
 - `US019-T005` is complete. The session workspace now renders processing-aware "Delete in-progress draft" copy, active-step confirmation, explicit pending status, success/deleted states, published deferral, and denied/unavailable redaction without provider/job/private-material details. Fake/local browser fixtures cover both transcribing and generating-campaign-log active deletion. Focused component, route E2E, integration, full `npm run validate`, full `npm run validate:browser`, privacy/no-real-provider scans, review, and lifecycle evidence are recorded in `docs/work/M001-US-019/TASKS.md`.
+- `US019-T006` is complete. US-019 final acceptance, security/privacy, product-surface, redaction/no-real-provider, late-result, boundary, coverage, integration, browser, build, review, handoff, and lifecycle evidence is recorded in `docs/work/M001-US-019/TASKS.md`. Focused core, persistence/wiring/remote integration, component, and route E2E validation passed; full `npm run validate` and `npm run validate:browser` passed. US-019 is implemented, and M001/US-019 story status now reflects that.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -197,8 +198,8 @@ US-001 through US-018 are implemented. `US-018 - Delete an Unpublished Session D
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- Release-readiness gap, not blocking remaining independent `US-019` implementation work: M001 needs a concrete provider-readiness path for real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, and gated/cost-capped real-provider validation. The root `.env` now contains `MISTRAL_API_KEY`, but fake/local and seeded-draft validation remain required for default CI and do not prove deployable MVP readiness.
+- Release-readiness gap, now blocking MVP release-readiness: M001 needs a concrete provider-readiness path for real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, queue/callback behavior, usage/cost records, and gated/cost-capped real-provider validation. The root `.env` now contains `MISTRAL_API_KEY`, but fake/local and seeded-draft validation remain required for default CI and do not prove deployable MVP readiness.
 
 ## Next Action
 
-Complete `US019-T006 - Add US-019 Acceptance, Security, And Validation Evidence`. Trace US-019 acceptance criteria across core, persistence, fake/local wiring, remote, component, and route evidence; record final security/privacy, no-real-provider, late-result, browser, build, review, handoff, and lifecycle status; keep the M001 real Voxtral/Mistral release-readiness gap open and route that gap to a dedicated post-US-019 provider-readiness planning gate before claiming MVP release readiness.
+Run `task-breakdown` for a dedicated M001 real Voxtral/Mistral provider-readiness gate. Convert the accepted product/architecture direction and existing release-readiness gap into executable tasks for real transcription/diarization, provider-limit-aware chunking/reconstruction, Mistral Small 4 campaign-log generation, queue/callback execution, usage/cost records, configuration gates, redaction, and cost-capped real-provider validation before any MVP release-readiness claim.

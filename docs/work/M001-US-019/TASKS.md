@@ -30,7 +30,7 @@
 | US019-T003 | Wire fake/local abandonment, cleanup, and late-outcome no-ops      | Backend integration focus          | Complete | US019-T001, US019-T002   | Fake/local wiring integration and processing outcome tests                 |
 | US019-T004 | Expose active-processing deletion through SvelteKit remote drivers | sveltekit                          | Complete | US019-T001, US019-T003   | Remote-driver and access-control integration tests                         |
 | US019-T005 | Build member-facing active-processing deletion UI                  | svelte-5                           | Complete | US019-T004, DESIGN       | Component and browser validation                                           |
-| US019-T006 | Add US-019 acceptance, security, and validation evidence           | Validation and security evidence   | Planned | US019-T005               | Focused acceptance, late-result, boundary, browser, build, and scan gates  |
+| US019-T006 | Add US-019 acceptance, security, and validation evidence           | Validation and security evidence   | Complete | US019-T005               | Focused acceptance, late-result, boundary, browser, build, and scan gates  |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -566,7 +566,7 @@ Add the member-facing active-processing deletion surface that lets invited membe
 
 ### US019-T006 - Add US-019 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Complete
 **Linked User Story:** US-019
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -640,3 +640,33 @@ Record final US-019 acceptance, security/privacy, validation, product-surface, l
 **Risks / Assumptions:**
 
 - Passing US-019 validates fake/local active-processing deletion and late-outcome behavior by default. It does not prove real Voxtral/Mistral provider cancellation or callback behavior.
+
+**Final Acceptance Evidence (2026-06-14):**
+
+- Acceptance traceability:
+  - `AC1` is evidenced by T001 core active-processing deletion contracts, T002 persistence/product-accessible cleanup, T003 fake/local abandonment wiring, T004 remote exposure, and T005 component/E2E deletion journeys for both `transcribing` and `generating_campaign_log`.
+  - `AC2` is evidenced by T001 abandoned/late-transition no-op contracts, T002 no-op late writer behavior after deletion, T003 fake/local late transcription and campaign-log outcome controls, T004 remote reads staying deleted after late writes, and T005 route/list/direct-link checks that deleted active drafts do not reappear.
+  - `AC3` is evidenced by T002 tombstone-aware reads/lists, T004 remote list/direct-link redaction, and T005 Playwright list/direct-link deleted states for invited members plus non-member concealment.
+- Fresh focused validation:
+  - `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-unpublished-deletion.service.spec.ts src/lib/modules/session-processing/core/status.service.spec.ts`: 2 files / 22 tests passed.
+  - `npm run test:integration -- src/lib/server/modules/us005-processing-status-persistence.integration.spec.ts src/lib/server/modules/us018-unpublished-deletion-persistence.integration.spec.ts src/lib/server/modules/us019-active-processing-deletion-wiring.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts`: 4 files / 63 tests passed.
+  - `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts`: 1 file / 29 tests passed.
+  - `npm run test:e2e -- src/routes/campaign-session.e2e.ts -g "US-018|US-019"`: 5 tests passed.
+- Full validation:
+  - `npm run validate`: passed; includes check, lint, boundaries, skill validation, 20 unit files / 157 coverage tests, 25 integration files / 190 tests, and production build.
+  - Coverage from `npm run validate`: statements 86.52%, branches 77.6%, functions 85.51%, lines 86.46%.
+  - `npm run validate:browser`: passed; 5 component files / 87 tests and 31 Playwright E2E tests.
+  - `git diff --check`: passed.
+- Security/privacy and redaction:
+  - Denied and deleted route/component tests assert no provider/job/private raw-audio/storage/download details are rendered.
+  - Focused scan over US-019 UI/remote/core exposure surfaces found no real provider calls, Mistral/Voxtral API-key usage, provider imports, prompts, private URLs, or provider payload exposure.
+  - Job IDs and storage keys remain core/server-only implementation details or fake/local server fixtures; core/remote/UI tests assert they are not returned in UI-safe results or rendered to members.
+  - No raw audio content, transcript content, campaign-log content, provider payloads, prompts, provider correlation IDs, private URLs, or guaranteed provider-cancellation/physical-erasure claims were introduced.
+- Product-surface review:
+  - The active-processing delete action sits near processing status and draft context, names the active step in confirmation, announces pending/success states, leaves published records stable, and keeps mobile route checks free of horizontal overflow.
+  - Review mode: final acceptance + validation + security/privacy + product surface + lifecycle gap.
+  - Verdict: pass.
+- Release-readiness gap:
+  - US-019 is implemented and independently valid with fake/local processing and seeded active-processing states.
+  - M001 is still not deployable-release-ready because real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost recording, queue/callback behavior, and cost-capped real-provider validation remain unimplemented/unproven.
+  - Next lifecycle step after committing T006: run `task-breakdown` for a dedicated M001 real-provider release-readiness gate before claiming MVP release readiness.
