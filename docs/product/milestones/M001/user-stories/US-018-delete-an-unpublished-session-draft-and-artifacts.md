@@ -36,6 +36,15 @@ As an `Invited Table Member`, I want to delete an unpublished mistaken or privat
 
 - Non-blocking: Published deletion policy remains deferred.
 
+## Design Status
+
+- Story design is ready and reviewed on 2026-06-14 in [US-018 Design](../../../../work/M001-US-018/DESIGN.md).
+
+## Task Breakdown Status
+
+- Not drafted yet.
+- Recommended next step: create task breakdown from the reviewed story design, accepted architecture constraints, and US-018 acceptance criteria.
+
 ## Source
 
 - Milestone: [M001.md](../M001.md)
