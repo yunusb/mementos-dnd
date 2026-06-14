@@ -36,6 +36,15 @@ As an `Invited Table Member`, I want deletion during active processing to preven
 
 - None blocking.
 
+## Design Status
+
+- Story design is ready and reviewed on 2026-06-14 in [US-019 Design](../../../../work/M001-US-019/DESIGN.md).
+
+## Task Breakdown Status
+
+- Not started.
+- Ready for task breakdown.
+
 ## Source
 
 - Milestone: [M001.md](../M001.md)
