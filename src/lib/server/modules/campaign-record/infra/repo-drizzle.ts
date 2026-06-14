@@ -17,8 +17,12 @@ import type {
 	DraftTranscriptSearchRecord,
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
+	PublishSessionRecordRequest,
+	PublishSessionRecordResultRecord,
 	SessionMaterialReader,
-	SessionMaterialsLookup
+	SessionMaterialsLookup,
+	SessionPublicationReadinessRecord,
+	SessionPublicationRepository
 } from '$lib/modules/campaign-record/core/spi';
 import type {
 	CampaignLogDraftRevision,
@@ -32,13 +36,16 @@ import type {
 	DraftTranscriptSpeakerLabelState,
 	DraftTranscriptMaterialWrite,
 	PublishedSessionRecord,
+	PublishedSessionRecordVersion,
 	StructuredDraftTranscript
 } from '$lib/modules/campaign-record/core/domain/entities';
 import {
 	authenticatedPersonId,
 	campaignId,
 	campaignLogDraftRevisionId,
+	campaignRecordVersionNumber,
 	campaignSessionId,
+	publishedSessionRecordId,
 	type CampaignLogDraftRevisionId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 import type { Us001DrizzleDatabase } from '$lib/server/db/types';
@@ -55,6 +62,8 @@ import {
 	campaignRecordCampaignLogDraftRevisionSections,
 	campaignRecordCampaignLogDraftRevisions,
 	campaignRecordPublishedSessionRecords,
+	campaignRecordPublishedSessionRecordSectionItems,
+	campaignRecordPublishedSessionRecordSections,
 	campaignRecordDraftCampaignLogSectionItems,
 	campaignRecordDraftCampaignLogSections,
 	campaignRecordDraftCampaignLogs,
@@ -98,7 +107,8 @@ export class DrizzleCampaignSessionMaterialRepository
 		DraftTranscriptSpeakerLabelMappingRepository,
 		DraftTranscriptSearchReader,
 		DraftCampaignLogMaterialWriter,
-		DraftCampaignLogRevisionRepository
+		DraftCampaignLogRevisionRepository,
+		SessionPublicationRepository
 {
 	constructor(private readonly db: Us001DrizzleDatabase) {}
 
@@ -194,6 +204,128 @@ export class DrizzleCampaignSessionMaterialRepository
 			.limit(1);
 
 		return record === undefined ? null : publishedRecordToDomain(record);
+	}
+
+	async getSessionPublicationReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionPublicationReadinessRecord> {
+		if (!(await this.sessionExists(lookup))) {
+			return { status: 'session_not_found' };
+		}
+
+		const latestDraftRevision = await latestCampaignLogDraftRevisionForPublication(this.db, lookup);
+		if (latestDraftRevision === null) {
+			return { status: 'draft_campaign_log_unavailable' };
+		}
+
+		const supportingTranscriptSnapshotReferenceId =
+			await supportingTranscriptSnapshotReferenceIdFromDatabase(this.db, lookup);
+		if (supportingTranscriptSnapshotReferenceId === null) {
+			return { status: 'supporting_transcript_unavailable' };
+		}
+
+		const latestPublishedRecord = await this.getLatestPublishedSessionRecord(lookup);
+
+		return {
+			status: 'found',
+			latestDraftRevision: draftCampaignLogRevisionMetadata(latestDraftRevision),
+			latestPublishedRecord,
+			nextVersionNumber: campaignRecordVersionNumber(
+				latestPublishedRecord === null ? 1 : Number(latestPublishedRecord.versionNumber) + 1
+			),
+			supportingTranscriptSnapshotReferenceId
+		};
+	}
+
+	async publishSessionRecord(
+		request: PublishSessionRecordRequest
+	): Promise<PublishSessionRecordResultRecord> {
+		return this.db.transaction(async (tx) => {
+			const db = tx as unknown as Us001DrizzleDatabase;
+			const [session] = await tx
+				.select({ id: campaignRecordSessions.id })
+				.from(campaignRecordSessions)
+				.where(
+					and(
+						eq(campaignRecordSessions.campaignId, request.campaignId),
+						eq(campaignRecordSessions.id, request.sessionId)
+					)
+				)
+				.limit(1);
+
+			if (session === undefined) {
+				return { status: 'session_not_found' as const };
+			}
+
+			const latestDraftRevision = await latestCampaignLogDraftRevisionForPublication(db, request);
+			if (latestDraftRevision === null) {
+				return { status: 'draft_campaign_log_unavailable' as const };
+			}
+
+			if (latestDraftRevision.revisionId !== request.sourceDraftRevisionId) {
+				return {
+					status: 'source_draft_changed' as const,
+					latestDraftRevision: draftCampaignLogRevisionMetadata(latestDraftRevision)
+				};
+			}
+
+			const supportingTranscriptSnapshotReferenceId =
+				await supportingTranscriptSnapshotReferenceIdFromDatabase(db, request);
+			if (supportingTranscriptSnapshotReferenceId === null) {
+				return { status: 'supporting_transcript_unavailable' as const };
+			}
+
+			const latestPublishedRecord = await latestPublishedSessionRecordFromDatabase(db, request);
+			const record = publishedSessionRecordVersionFromDraft({
+				request,
+				versionNumber:
+					latestPublishedRecord === null ? 1 : Number(latestPublishedRecord.versionNumber) + 1,
+				latestDraftRevision,
+				supportingTranscriptSnapshotReferenceId
+			});
+
+			await tx.insert(campaignRecordPublishedSessionRecords).values({
+				id: record.recordId,
+				campaignId: record.campaignId,
+				sessionId: record.sessionId,
+				versionNumber: record.versionNumber,
+				title: record.title,
+				body: record.body,
+				publishedBy: record.publishedBy,
+				sourceDraftRevisionId: record.sourceDraftRevisionId,
+				supportingTranscriptSnapshotReferenceId: record.supportingTranscriptSnapshotReferenceId,
+				schemaVersion: latestDraftRevision.campaignLog.schemaVersion,
+				language: latestDraftRevision.campaignLog.language,
+				sourceTranscriptReferenceId:
+					latestDraftRevision.campaignLog.sourceTranscriptReferenceId ?? null,
+				isOfficial: true,
+				uncertainties: latestDraftRevision.campaignLog.uncertainties,
+				publishedAt: record.publishedAt
+			});
+			await tx
+				.insert(campaignRecordPublishedSessionRecordSections)
+				.values(publishedCampaignLogSectionRows(record.recordId, latestDraftRevision.campaignLog));
+			const itemRows = publishedCampaignLogSectionItemRows(
+				record.recordId,
+				latestDraftRevision.campaignLog
+			);
+			if (itemRows.length > 0) {
+				await tx.insert(campaignRecordPublishedSessionRecordSectionItems).values(itemRows);
+			}
+			await tx
+				.insert(campaignRecordSessionMaterials)
+				.values({
+					campaignId: request.campaignId,
+					sessionId: request.sessionId,
+					materialType: 'published_session_record'
+				})
+				.onConflictDoNothing();
+
+			return {
+				status: 'published' as const,
+				record
+			};
+		});
 	}
 
 	async saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
@@ -1174,6 +1306,158 @@ async function persistedDraftCampaignLogRevisionFromDatabase(input: {
 	return draftCampaignLogRevisionRecordToDomain({ record, sections, items });
 }
 
+async function latestCampaignLogDraftRevisionForPublication(
+	db: Us001DrizzleDatabase,
+	lookup: SessionMaterialsLookup
+): Promise<CampaignLogDraftRevision | null> {
+	const [latestPointer] = await db
+		.select({ revisionId: campaignRecordCampaignLogDraftLatestRevisions.revisionId })
+		.from(campaignRecordCampaignLogDraftLatestRevisions)
+		.where(
+			and(
+				eq(campaignRecordCampaignLogDraftLatestRevisions.campaignId, lookup.campaignId),
+				eq(campaignRecordCampaignLogDraftLatestRevisions.sessionId, lookup.sessionId)
+			)
+		)
+		.limit(1);
+
+	if (latestPointer !== undefined) {
+		return persistedDraftCampaignLogRevisionFromDatabase({
+			db,
+			lookup: {
+				...lookup,
+				revisionId: campaignLogDraftRevisionId(latestPointer.revisionId)
+			}
+		});
+	}
+
+	const [draftCampaignLog] = await db
+		.select()
+		.from(campaignRecordDraftCampaignLogs)
+		.where(
+			and(
+				eq(campaignRecordDraftCampaignLogs.campaignId, lookup.campaignId),
+				eq(campaignRecordDraftCampaignLogs.sessionId, lookup.sessionId)
+			)
+		)
+		.limit(1);
+
+	if (draftCampaignLog === undefined) {
+		return null;
+	}
+
+	const sections = await db
+		.select()
+		.from(campaignRecordDraftCampaignLogSections)
+		.where(
+			and(
+				eq(campaignRecordDraftCampaignLogSections.campaignId, lookup.campaignId),
+				eq(campaignRecordDraftCampaignLogSections.sessionId, lookup.sessionId)
+			)
+		)
+		.orderBy(asc(campaignRecordDraftCampaignLogSections.sectionIndex));
+	const items = await db
+		.select()
+		.from(campaignRecordDraftCampaignLogSectionItems)
+		.where(
+			and(
+				eq(campaignRecordDraftCampaignLogSectionItems.campaignId, lookup.campaignId),
+				eq(campaignRecordDraftCampaignLogSectionItems.sessionId, lookup.sessionId)
+			)
+		)
+		.orderBy(
+			asc(campaignRecordDraftCampaignLogSectionItems.sectionKey),
+			asc(campaignRecordDraftCampaignLogSectionItems.itemIndex)
+		);
+
+	return currentDraftCampaignLogToInitialRevision({
+		lookup,
+		record: draftCampaignLog,
+		sections,
+		items
+	});
+}
+
+async function supportingTranscriptSnapshotReferenceIdFromDatabase(
+	db: Us001DrizzleDatabase,
+	lookup: SessionMaterialsLookup
+): Promise<string | null> {
+	const [draftTranscript] = await db
+		.select({
+			updatedAt: campaignRecordDraftTranscripts.updatedAt
+		})
+		.from(campaignRecordDraftTranscripts)
+		.where(
+			and(
+				eq(campaignRecordDraftTranscripts.campaignId, lookup.campaignId),
+				eq(campaignRecordDraftTranscripts.sessionId, lookup.sessionId)
+			)
+		)
+		.limit(1);
+
+	if (draftTranscript === undefined) {
+		return null;
+	}
+
+	const [segment] = await db
+		.select({ segmentIndex: campaignRecordDraftTranscriptSegments.segmentIndex })
+		.from(campaignRecordDraftTranscriptSegments)
+		.where(
+			and(
+				eq(campaignRecordDraftTranscriptSegments.campaignId, lookup.campaignId),
+				eq(campaignRecordDraftTranscriptSegments.sessionId, lookup.sessionId)
+			)
+		)
+		.limit(1);
+
+	if (segment === undefined) {
+		return null;
+	}
+
+	return `draft-transcript-snapshot-${lookup.campaignId}-${lookup.sessionId}-${
+		draftTranscript.updatedAt ?? 'unversioned'
+	}`;
+}
+
+async function latestPublishedSessionRecordFromDatabase(
+	db: Us001DrizzleDatabase,
+	lookup: LatestPublishedSessionRecordLookup
+): Promise<PublishedSessionRecord | null> {
+	const [record] = await db
+		.select()
+		.from(campaignRecordPublishedSessionRecords)
+		.where(
+			and(
+				eq(campaignRecordPublishedSessionRecords.campaignId, lookup.campaignId),
+				eq(campaignRecordPublishedSessionRecords.sessionId, lookup.sessionId)
+			)
+		)
+		.orderBy(desc(campaignRecordPublishedSessionRecords.versionNumber))
+		.limit(1);
+
+	return record === undefined ? null : publishedRecordToDomain(record);
+}
+
+function publishedSessionRecordVersionFromDraft(input: {
+	request: PublishSessionRecordRequest;
+	versionNumber: number;
+	latestDraftRevision: CampaignLogDraftRevision;
+	supportingTranscriptSnapshotReferenceId: string;
+}): PublishedSessionRecordVersion {
+	return {
+		recordId: publishedSessionRecordId(input.request.recordId),
+		campaignId: campaignId(input.request.campaignId),
+		sessionId: campaignSessionId(input.request.sessionId),
+		versionNumber: campaignRecordVersionNumber(input.versionNumber),
+		title: input.latestDraftRevision.campaignLog.title ?? 'Official session record',
+		body: input.latestDraftRevision.campaignLog.content,
+		publishedAt: input.request.publishedAt,
+		publishedBy: authenticatedPersonId(input.request.publishedBy),
+		sourceDraftRevisionId: campaignLogDraftRevisionId(input.request.sourceDraftRevisionId),
+		supportingTranscriptSnapshotReferenceId: input.supportingTranscriptSnapshotReferenceId
+	};
+}
+
 function draftCampaignLogRevisionRecordToDomain(input: {
 	record: CampaignRecordCampaignLogDraftRevisionRecord;
 	sections: readonly CampaignRecordCampaignLogDraftRevisionSectionRecord[];
@@ -1296,6 +1580,35 @@ function campaignLogRevisionSectionRows(
 	});
 }
 
+function publishedCampaignLogSectionRows(
+	recordId: PublishedSessionRecordVersion['recordId'],
+	campaignLog: CampaignLogDraftRevision['campaignLog']
+) {
+	return campaignLogSectionOrder.map((definition, sectionIndex) => {
+		if (definition.sectionId === 'recap') {
+			return {
+				recordId,
+				sectionKey: definition.sectionId,
+				sectionIndex,
+				title: campaignLog.sections.recap.title ?? null,
+				description: campaignLog.sections.recap.description,
+				confidence: campaignLog.sections.recap.confidence ?? null,
+				sourceReferences: campaignLog.sections.recap.sourceReferences ?? []
+			};
+		}
+
+		return {
+			recordId,
+			sectionKey: definition.sectionId,
+			sectionIndex,
+			title: null,
+			description: null,
+			confidence: null,
+			sourceReferences: []
+		};
+	});
+}
+
 function campaignLogRevisionSectionItemRows(
 	revision: Pick<
 		CampaignLogDraftRevision,
@@ -1307,6 +1620,25 @@ function campaignLogRevisionSectionItemRows(
 			campaignId: revision.campaignId,
 			sessionId: revision.sessionId,
 			revisionId: revision.revisionId,
+			sectionKey: definition.sectionId,
+			itemIndex,
+			title: item.title ?? null,
+			name: item.name ?? null,
+			description: item.description,
+			involvedNames: item.involvedNames ?? [],
+			confidence: item.confidence ?? null,
+			sourceReferences: item.sourceReferences ?? []
+		}))
+	);
+}
+
+function publishedCampaignLogSectionItemRows(
+	recordId: PublishedSessionRecordVersion['recordId'],
+	campaignLog: CampaignLogDraftRevision['campaignLog']
+) {
+	return campaignLogItemSectionDefinitions().flatMap((definition) =>
+		campaignLogItems(campaignLog.sections, definition).map((item, itemIndex) => ({
+			recordId,
 			sectionKey: definition.sectionId,
 			itemIndex,
 			title: item.title ?? null,

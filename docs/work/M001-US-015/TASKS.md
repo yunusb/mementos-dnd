@@ -23,14 +23,16 @@
 - Task breakdown verdict: pass.
 - `US015-T001` implementation reviewed on 2026-06-14.
 - `US015-T001` implementation verdict: pass.
-- Recommended next step: implement `US015-T002` with pragmatic test-first persistence work over the publication repository SPI.
+- `US015-T002` implementation reviewed on 2026-06-14.
+- `US015-T002` implementation verdict: pass.
+- Recommended next step: implement `US015-T003` to expose publication readiness and confirmation through SvelteKit remote drivers.
 
 ## Task Overview
 
 | ID         | Task                                                             | Primary Skill / Focus            | Status  | Depends On              | Validation                                                                          |
 | ---------- | ---------------------------------------------------------------- | -------------------------------- | ------- | ----------------------- | ----------------------------------------------------------------------------------- |
 | US015-T001 | Define Campaign Record publication contracts                     | tdd                              | Completed | US-013, US-014, DESIGN  | Campaign Record core tests                                                          |
-| US015-T002 | Persist published versions and snapshot boundaries               | Database implementation focus    | Planned | US015-T001              | Drizzle/fake repository, migration, and snapshot stability integration tests         |
+| US015-T002 | Persist published versions and snapshot boundaries               | Database implementation focus    | Completed | US015-T001              | Drizzle/fake repository, migration, and snapshot stability integration tests         |
 | US015-T003 | Expose publication through SvelteKit remote drivers              | sveltekit                        | Planned | US015-T001, US015-T002  | Remote-driver and access-control integration tests                                  |
 | US015-T004 | Build member-facing publication confirmation and official record UI | svelte-5                         | Planned | US015-T003, DESIGN      | Component and browser validation                                                    |
 | US015-T005 | Add US-015 acceptance, security, and validation evidence          | Validation and security evidence | Planned | US015-T004              | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
@@ -197,12 +199,12 @@ Add framework-free Campaign Record service contracts for reading publication rea
 - Verdict: pass.
 - Scope matched `US015-T001`: framework-free Campaign Record contracts only; no Drizzle schema, remote driver, UI, provider, approval, correction, deletion, or public-sharing behavior was added.
 - Hexagonal boundary passed: Campaign Record core remains free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, and browser APIs.
-- T001 does not close publication persistence: `US015-T002` still must prove durable immutable snapshots, atomic version allocation, latest official record updates, raw-audio exclusion from stored snapshots, and fake/local plus Drizzle parity.
+- T001 did not close publication persistence; `US015-T002` now provides durable immutable snapshots, transactional version allocation, latest official record updates, raw-audio exclusion from stored snapshots, and fake/local plus Drizzle parity.
 - T001 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US015-T002 - Persist Published Versions And Snapshot Boundaries
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-015
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4
 **Primary Skill / Focus:** Database implementation focus
@@ -274,6 +276,37 @@ Persist published session record versions with immutable campaign-log and suppor
 **Risks / Assumptions:**
 
 - Existing published-record seed data may be summary-only. Migrations and mappers must preserve current tests while enabling structured official snapshots.
+
+**Implementation Notes (2026-06-14):**
+
+- Added `0009_us015_publication_snapshots.sql` and matching Drizzle schema changes for published-version metadata: publishing actor, source draft revision ID, supporting transcript snapshot/reference ID, `campaign_log.v1` metadata, official-state check, and uncertainties.
+- Added Campaign Record-owned published section and section-item snapshot tables keyed by published record ID so official versions can store structured campaign-log snapshots without overloading summary fields.
+- Implemented `SessionPublicationRepository` in the Drizzle adapter with transactional publication: session existence check, latest saved draft resolution, source draft revision validation, supporting transcript availability check, next version allocation, published record insert, structured snapshot row insert, and latest official material availability.
+- Implemented matching fake/local publication readiness and publish behavior so later component/browser validation can use the same adapter semantics without real providers.
+- Preserved existing latest official record reads by mapping them from the newest persisted published record version.
+- Updated integration migration fixtures to include the US-015 migration wherever the latest Campaign Record schema is exercised by PGlite.
+- Publication persistence stores a stable supporting transcript snapshot/reference ID and excludes raw-audio columns from published-version tables; raw audio remains a session-level material.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:integration -- src/lib/server/modules/us015-publication-persistence.integration.spec.ts` failed 11 tests before implementation because the US-015 migration columns/tables and publication repository methods did not exist.
+- Green: `npm run test:integration -- src/lib/server/modules/us015-publication-persistence.integration.spec.ts` passed 12 tests after implementation, including Drizzle and fake parity, source-draft-changed rejection, supporting transcript unavailability, latest official reads, immutable snapshot behavior after later edits, direct Drizzle metadata/section/item row inspection, and raw-audio column exclusion.
+- Passed: `npm run test:integration` passed 21 files / 143 tests.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` reported no dependency violations across 166 modules / 139 dependencies.
+- Passed: `npm run test:coverage` passed 17 files / 130 tests with 87.94% statements, 78.84% branches, 86.27% functions, and 87.87% lines.
+- Passed: `git diff --check`.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US015-T002`: persistence, migration, Drizzle/fake adapter behavior, server wiring, and migration fixture updates only; no remote driver, UI, provider, approval, correction, deletion, or public-sharing behavior was added.
+- Hexagonal boundary passed: publication policy remains in Campaign Record core contracts from `US015-T001`, while Drizzle/fake persistence stays in driven adapters and server-only wiring composes the repository SPI.
+- Snapshot review passed: publication records store source draft revision, publishing metadata, stable supporting transcript snapshot/reference, structured section/item rows, and latest official summary compatibility while leaving prior published versions unchanged after later draft/transcript edits.
+- Privacy review passed for this Task scope: published-version tables do not duplicate raw-audio columns, validation results do not expose provider payloads or storage keys, and real provider calls remain out of scope.
+- `US015-T003` still must expose these behaviors through SvelteKit remote drivers and prove denied/error payload redaction at the transport boundary.
+- This Task does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US015-T003 - Expose Publication Through SvelteKit Remote Drivers
 

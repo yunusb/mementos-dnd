@@ -5,9 +5,11 @@ import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/cor
 import {
 	campaignLogDraftRevisionId,
 	campaignVocabularyHintId,
+	publishedSessionRecordId,
 	sessionAudioUploadAttemptId,
 	type CampaignLogDraftRevisionId,
 	type CampaignVocabularyHintId,
+	type PublishedSessionRecordId,
 	type SessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 import type {
@@ -55,6 +57,7 @@ export interface FakeUs001CampaignRecordServiceOptions {
 	draftTranscriptSpeakerLabels?: DraftTranscriptSpeakerLabelMappingRepository;
 	draftCampaignLogRevisions?: DraftCampaignLogRevisionRepository;
 	nextCampaignLogDraftRevisionId?: () => CampaignLogDraftRevisionId;
+	nextPublishedSessionRecordId?: () => PublishedSessionRecordId;
 }
 
 export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001CampaignRecordServiceOptions {
@@ -71,6 +74,7 @@ export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001Campaign
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
 	nextCampaignLogDraftRevisionId?: () => CampaignLogDraftRevisionId;
+	nextPublishedSessionRecordId?: () => PublishedSessionRecordId;
 }
 
 export interface DrizzleCampaignRecordServiceOptions {
@@ -91,6 +95,7 @@ export interface DrizzleCampaignRecordServiceOptions {
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
 	nextCampaignLogDraftRevisionId?: () => CampaignLogDraftRevisionId;
+	nextPublishedSessionRecordId?: () => PublishedSessionRecordId;
 	createUploadOperationalRecordId?: () => string;
 }
 
@@ -120,13 +125,16 @@ export function createFakeUs001CampaignRecordServiceApi(
 		draftTranscriptCorrections: options.draftTranscriptCorrections ?? materials,
 		draftTranscriptSpeakerLabels: options.draftTranscriptSpeakerLabels ?? materials,
 		draftCampaignLogRevisions: options.draftCampaignLogRevisions ?? materials,
+		sessionPublications: materials,
 		processingStatuses: options.processingStatuses,
 		observability: options.observability,
 		ids: {
 			nextSessionAudioUploadAttemptId: createSequentialUploadId(),
 			nextCampaignVocabularyHintId: createSequentialVocabularyHintId(),
 			nextCampaignLogDraftRevisionId:
-				options.nextCampaignLogDraftRevisionId ?? createSequentialDraftRevisionId()
+				options.nextCampaignLogDraftRevisionId ?? createSequentialDraftRevisionId(),
+			nextPublishedSessionRecordId:
+				options.nextPublishedSessionRecordId ?? createSequentialPublishedSessionRecordId()
 		}
 	});
 }
@@ -171,6 +179,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 		draftTranscriptCorrections: options.draftTranscriptCorrections ?? materials,
 		draftTranscriptSpeakerLabels: options.draftTranscriptSpeakerLabels ?? materials,
 		draftCampaignLogRevisions: options.draftCampaignLogRevisions ?? materials,
+		sessionPublications: materials,
 		processingStatuses:
 			options.processingStatuses ??
 			(defaultSessionProcessing === null
@@ -200,7 +209,9 @@ export function createFakeUs002CampaignRecordServiceApi(
 			nextCampaignVocabularyHintId:
 				options.nextVocabularyHintId ?? createSequentialVocabularyHintId(),
 			nextCampaignLogDraftRevisionId:
-				options.nextCampaignLogDraftRevisionId ?? createSequentialDraftRevisionId()
+				options.nextCampaignLogDraftRevisionId ?? createSequentialDraftRevisionId(),
+			nextPublishedSessionRecordId:
+				options.nextPublishedSessionRecordId ?? createSequentialPublishedSessionRecordId()
 		}
 	});
 }
@@ -231,6 +242,7 @@ export function createDrizzleCampaignRecordServiceApi(
 		draftTranscriptCorrections: options.draftTranscriptCorrections ?? materials,
 		draftTranscriptSpeakerLabels: options.draftTranscriptSpeakerLabels ?? materials,
 		draftCampaignLogRevisions: materials,
+		sessionPublications: materials,
 		processingStatuses: options.processingStatuses,
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,
@@ -251,7 +263,10 @@ export function createDrizzleCampaignRecordServiceApi(
 				options.nextVocabularyHintId ?? (() => campaignVocabularyHintId(crypto.randomUUID())),
 			nextCampaignLogDraftRevisionId:
 				options.nextCampaignLogDraftRevisionId ??
-				(() => campaignLogDraftRevisionId(crypto.randomUUID()))
+				(() => campaignLogDraftRevisionId(crypto.randomUUID())),
+			nextPublishedSessionRecordId:
+				options.nextPublishedSessionRecordId ??
+				(() => publishedSessionRecordId(crypto.randomUUID()))
 		}
 	});
 }
@@ -307,4 +322,11 @@ function createSequentialDraftRevisionId(): () => CampaignLogDraftRevisionId {
 
 	return () =>
 		campaignLogDraftRevisionId(`draft-campaign-log-revision-${String(nextId++).padStart(3, '0')}`);
+}
+
+function createSequentialPublishedSessionRecordId(): () => PublishedSessionRecordId {
+	let nextId = 1;
+
+	return () =>
+		publishedSessionRecordId(`published-session-record-${String(nextId++).padStart(3, '0')}`);
 }
