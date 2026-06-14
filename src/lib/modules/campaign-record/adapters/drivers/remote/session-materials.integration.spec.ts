@@ -900,6 +900,173 @@ describe('Campaign Record remote driver adapter', () => {
 		expectUnpublishedDeletionResponseRedacted(repeatedDeletion);
 	});
 
+	it.each([
+		['transcribing', 'transcription'],
+		['generating_campaign_log', 'campaign_log_generation']
+	] as const)(
+		'maps member active %s deletion readiness and delete success with UI-safe active step',
+		async (status, activeStep) => {
+			expect.hasAssertions();
+
+			const handlers = createCampaignRecordRemoteHandlers({
+				campaignRecord: createUnpublishedDeletionCampaignRecordServiceApi({
+					processingStatuses: new FakeSessionProcessingStatusReader([
+						{
+							campaignId: campaignId('campaign-m001'),
+							sessionId: campaignSessionId('session-unpublished'),
+							jobId: 'processing-job-private-001',
+							status,
+							updatedAt: '2026-06-14T19:50:00.000Z'
+						}
+					])
+				}),
+				getCaller: async () => ({ personId: 'person-member' })
+			});
+
+			const readiness = await handlers.readUnpublishedSessionDeletionReadiness({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished'
+			});
+			const deletion = await handlers.deleteUnpublishedSessionDraft({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished'
+			});
+			const reopen = await handlers.openCampaignSession({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished'
+			});
+			const list = await handlers.listVisibleCampaignSessions({
+				campaignId: 'campaign-m001'
+			});
+
+			expect(readiness).toStrictEqual({
+				ok: true,
+				readiness: {
+					campaignId: 'campaign-m001',
+					sessionId: 'session-unpublished',
+					title: 'Unpublished cleanup target',
+					productAccessibleMaterials: ['raw_audio', 'draft_transcript', 'draft_campaign_log'],
+					activeProcessing: { activeStep }
+				}
+			});
+			expect(deletion).toStrictEqual({
+				ok: true,
+				deletion: {
+					campaignId: 'campaign-m001',
+					sessionId: 'session-unpublished',
+					deletedAt: '2026-06-14T20:00:00.000Z',
+					deletedBy: 'person-member',
+					abandonedProcessing: { activeStep }
+				}
+			});
+			expect(reopen).toStrictEqual({
+				ok: false,
+				code: 'SESSION_NOT_FOUND'
+			});
+			expect(list).toStrictEqual({
+				ok: true,
+				sessions: []
+			});
+			expectUnpublishedDeletionResponseRedacted(readiness);
+			expectUnpublishedDeletionResponseRedacted(deletion);
+			expect(JSON.stringify(readiness)).not.toContain('processing-job-private-001');
+			expect(JSON.stringify(deletion)).not.toContain('processing-job-private-001');
+		}
+	);
+
+	it('keeps late material writes hidden from remote session and list reads after active deletion', async () => {
+		expect.hasAssertions();
+
+		const fixture = createUnpublishedDeletionCampaignRecordFixture({
+			processingStatuses: new FakeSessionProcessingStatusReader([
+				{
+					campaignId: campaignId('campaign-m001'),
+					sessionId: campaignSessionId('session-unpublished'),
+					jobId: 'processing-job-private-001',
+					status: 'transcribing',
+					updatedAt: '2026-06-14T19:50:00.000Z'
+				}
+			])
+		});
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: fixture.campaignRecord,
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		await expect(
+			handlers.deleteUnpublishedSessionDraft({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-unpublished'
+			})
+		).resolves.toMatchObject({
+			ok: true,
+			deletion: {
+				abandonedProcessing: { activeStep: 'transcription' }
+			}
+		});
+
+		await fixture.materials.saveDraftTranscriptMaterial({
+			campaignId: campaignId('campaign-m001'),
+			sessionId: campaignSessionId('session-unpublished'),
+			transcript: draftTranscriptMaterial({
+				language: 'fr',
+				updatedAt: '2026-06-14T20:10:00.000Z',
+				sourceRawAudioReferenceId: 'raw-audio-unpublished-001',
+				segments: [
+					{
+						startOffsetSeconds: 1,
+						endOffsetSeconds: 4,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+						text: 'Late private transcript content.'
+					}
+				]
+			}).transcript
+		});
+		await fixture.materials.saveDraftCampaignLogMaterial({
+			campaignId: campaignId('campaign-m001'),
+			sessionId: campaignSessionId('session-unpublished'),
+			campaignLog: draftCampaignLogMaterial({
+				schemaVersion: 'campaign_log.v1',
+				language: 'fr',
+				updatedAt: '2026-06-14T20:11:00.000Z',
+				sourceTranscriptReferenceId: 'draft-transcript-late-001',
+				sections: {
+					recap: {
+						description: 'Late private campaign log content.'
+					},
+					keyEvents: [],
+					npcsEncountered: [],
+					locationsVisited: [],
+					questUpdates: [],
+					lootRewards: [],
+					characterMoments: [],
+					unresolvedQuestions: [],
+					nextSessionHooks: []
+				},
+				uncertainties: []
+			}).campaignLog
+		});
+
+		const reopen = await handlers.openCampaignSession({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-unpublished'
+		});
+		const list = await handlers.listVisibleCampaignSessions({
+			campaignId: 'campaign-m001'
+		});
+
+		expect(reopen).toStrictEqual({
+			ok: false,
+			code: 'SESSION_NOT_FOUND'
+		});
+		expect(list).toStrictEqual({
+			ok: true,
+			sessions: []
+		});
+		expect(JSON.stringify({ reopen, list })).not.toContain('Late private transcript content.');
+		expect(JSON.stringify({ reopen, list })).not.toContain('Late private campaign log content.');
+	});
+
 	it('maps published, active-processing, missing, and unavailable deletion outcomes to UI-safe codes', async () => {
 		expect.hasAssertions();
 
@@ -2467,23 +2634,37 @@ function createUnpublishedDeletionCampaignRecordServiceApi(
 		processingStatuses?: SessionProcessingStatusReader;
 	} = {}
 ): CampaignRecordServiceApi {
+	return createUnpublishedDeletionCampaignRecordFixture(input).campaignRecord;
+}
+
+function createUnpublishedDeletionCampaignRecordFixture(
+	input: {
+		processingStatuses?: SessionProcessingStatusReader;
+	} = {}
+): {
+	campaignRecord: CampaignRecordServiceApi;
+	materials: FakeCampaignSessionMaterialRepository;
+} {
 	const materials = new FakeCampaignSessionMaterialRepository([unpublishedSessionMaterials()], [], {
 		processingStatuses: input.processingStatuses
 	});
 
-	return createCampaignRecordServiceApi({
-		access: new MembershipAndAccessCampaignRecordAccessPort(
-			createFakeUs001MembershipAndAccessServiceApi()
-		),
-		sessionMaterials: materials,
-		publishedRecords: materials,
-		draftTranscriptSearch: materials,
-		draftCampaignLogRevisions: materials,
-		sessionUnpublishedDraftDeletions: materials,
-		clock: {
-			now: () => '2026-06-14T20:00:00.000Z'
-		}
-	});
+	return {
+		campaignRecord: createCampaignRecordServiceApi({
+			access: new MembershipAndAccessCampaignRecordAccessPort(
+				createFakeUs001MembershipAndAccessServiceApi()
+			),
+			sessionMaterials: materials,
+			publishedRecords: materials,
+			draftTranscriptSearch: materials,
+			draftCampaignLogRevisions: materials,
+			sessionUnpublishedDraftDeletions: materials,
+			clock: {
+				now: () => '2026-06-14T20:00:00.000Z'
+			}
+		}),
+		materials
+	};
 }
 
 function unpublishedSessionMaterials(): CampaignSessionMaterials {

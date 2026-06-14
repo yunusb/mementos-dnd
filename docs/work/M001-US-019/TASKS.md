@@ -28,7 +28,7 @@
 | US019-T001 | Define active-processing deletion and abandonment contracts        | tdd                                | Complete | DESIGN, ADR-005, ADR-010 | Campaign Record and Session Processing core tests                          |
 | US019-T002 | Persist active-processing deletion and abandoned processing state  | Database implementation focus      | Complete | US019-T001               | Drizzle/fake persistence, migration, idempotency, and late-guard tests     |
 | US019-T003 | Wire fake/local abandonment, cleanup, and late-outcome no-ops      | Backend integration focus          | Complete | US019-T001, US019-T002   | Fake/local wiring integration and processing outcome tests                 |
-| US019-T004 | Expose active-processing deletion through SvelteKit remote drivers | sveltekit                          | Planned | US019-T001, US019-T003   | Remote-driver and access-control integration tests                         |
+| US019-T004 | Expose active-processing deletion through SvelteKit remote drivers | sveltekit                          | Complete | US019-T001, US019-T003   | Remote-driver and access-control integration tests                         |
 | US019-T005 | Build member-facing active-processing deletion UI                  | svelte-5                           | Planned | US019-T004, DESIGN       | Component and browser validation                                           |
 | US019-T006 | Add US-019 acceptance, security, and validation evidence           | Validation and security evidence   | Planned | US019-T005               | Focused acceptance, late-result, boundary, browser, build, and scan gates  |
 
@@ -373,7 +373,7 @@ Compose Campaign Record active-processing deletion with Session Processing fake/
 
 ### US019-T004 - Expose Active-Processing Deletion Through SvelteKit Remote Drivers
 
-**Status:** Planned
+**Status:** Complete
 **Linked User Story:** US-019
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -435,6 +435,29 @@ Expose active-processing deletion readiness and delete confirmation through UI-s
 **Risks / Assumptions:**
 
 - If the existing US-018 remote result shape cannot represent active-processing deletion clearly, extend it in a backward-compatible way rather than adding route-specific business logic.
+
+**Implementation Evidence (2026-06-14):**
+
+- Test-first/red evidence:
+  - `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` initially failed as expected because active-processing deletion readiness/deletion remote payloads omitted `activeProcessing.activeStep` and `abandonedProcessing.activeStep`.
+- Green implementation:
+  - Extended the existing US-018 unpublished deletion remote DTOs with optional UI-safe active-processing references that expose only `activeStep`.
+  - Existing SvelteKit remote query/command exports continue to serve as the deletion readiness/delete surface; no separate route-specific business logic was added.
+  - Remote tests now cover invited-member active `transcribing` and `generating_campaign_log` deletion readiness/delete success, repeated deleted reads, late material writes after remote deletion staying hidden from remote session/list reads, and job-id redaction.
+- Validation:
+  - `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts`: 1 file / 45 tests passed.
+  - `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts src/lib/server/modules/us019-active-processing-deletion-wiring.integration.spec.ts`: 3 files / 57 tests passed.
+  - `npm run check`: passed with 0 Svelte diagnostics.
+  - `npm run lint`: passed.
+  - `npm run check:boundaries`: passed with 179 modules / 149 dependencies and no dependency violations.
+  - `git diff --check`: passed.
+  - Changed-production-code scan over touched remote production files found no Mistral/Voxtral/API-key/provider payload/prompt/private URL/storage-key/job-id leakage matches.
+  - `npm run validate`: passed; includes check, lint, boundaries, skill validation, 20 unit files / 157 coverage tests, 25 integration files / 190 tests, and production build.
+  - Coverage from `npm run validate`: statements 86.52%, branches 77.6%, functions 85.51%, lines 86.46%.
+- Implementation review:
+  - Review mode: implementation + validation + lifecycle gap.
+  - Verdict: pass.
+  - No real Voxtral/Mistral provider calls were added or run; the M001 real-provider release-readiness gap remains open.
 
 ### US019-T005 - Build Member-Facing Active-Processing Deletion UI
 

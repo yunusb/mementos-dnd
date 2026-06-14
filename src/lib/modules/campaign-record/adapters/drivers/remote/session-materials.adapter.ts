@@ -23,6 +23,7 @@ import type {
 	DraftCampaignLogSections,
 	DraftCampaignLogSourceReference,
 	DraftCampaignLogUncertainty,
+	CampaignRecordActiveProcessingStep,
 	StructuredDraftCampaignLog,
 	UnpublishedSessionDeletionMaterialClass
 } from '$lib/modules/campaign-record/core/domain/entities';
@@ -251,6 +252,7 @@ export interface RemoteUnpublishedSessionDeletionReadiness {
 	sessionId: string;
 	title: string;
 	productAccessibleMaterials: readonly UnpublishedSessionDeletionMaterialClass[];
+	activeProcessing?: RemoteActiveProcessingDeletionReference;
 }
 
 export interface RemoteUnpublishedSessionDeletion {
@@ -258,6 +260,11 @@ export interface RemoteUnpublishedSessionDeletion {
 	sessionId: string;
 	deletedAt: string;
 	deletedBy: string;
+	abandonedProcessing?: RemoteActiveProcessingDeletionReference;
+}
+
+export interface RemoteActiveProcessingDeletionReference {
+	activeStep: CampaignRecordActiveProcessingStep;
 }
 
 export type RemoteSessionRecordVersionHistoryEntry =
@@ -1912,7 +1919,10 @@ function mapUnpublishedSessionDeletionReadiness(
 		campaignId: String(readiness.campaignId),
 		sessionId: String(readiness.sessionId),
 		title: readiness.title,
-		productAccessibleMaterials: [...readiness.productAccessibleMaterials]
+		productAccessibleMaterials: [...readiness.productAccessibleMaterials],
+		...(readiness.activeProcessing === undefined
+			? {}
+			: { activeProcessing: { activeStep: readiness.activeProcessing.activeStep } })
 	};
 }
 
@@ -1923,7 +1933,10 @@ function mapUnpublishedSessionDeletion(
 		campaignId: String(deletion.campaignId),
 		sessionId: String(deletion.sessionId),
 		deletedAt: deletion.deletedAt,
-		deletedBy: String(deletion.deletedBy)
+		deletedBy: String(deletion.deletedBy),
+		...(deletion.abandonedProcessing === undefined
+			? {}
+			: { abandonedProcessing: { activeStep: deletion.abandonedProcessing.activeStep } })
 	};
 }
 
