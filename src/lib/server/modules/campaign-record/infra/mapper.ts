@@ -11,7 +11,8 @@ import type {
 	CampaignVocabularyHint,
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
-	PublishedSessionRecord
+	PublishedSessionRecord,
+	StructuredDraftCampaignLog
 } from '$lib/modules/campaign-record/core/domain/entities';
 import { campaignSession } from '$lib/modules/campaign-record/core/domain/entities';
 import {
@@ -54,6 +55,32 @@ type CampaignLogSectionKey =
 	| 'unresolved_questions'
 	| 'next_session_hooks';
 type CampaignLogItemSectionKey = Exclude<CampaignLogSectionKey, 'recap'>;
+type CampaignLogRecordLike = Pick<
+	CampaignRecordDraftCampaignLogRecord,
+	| 'title'
+	| 'content'
+	| 'updatedAt'
+	| 'schemaVersion'
+	| 'language'
+	| 'sourceTranscriptReferenceId'
+	| 'isOfficial'
+	| 'uncertainties'
+>;
+type CampaignLogSectionRecordLike = Pick<
+	CampaignRecordDraftCampaignLogSectionRecord,
+	'sectionKey' | 'title' | 'description' | 'confidence' | 'sourceReferences'
+>;
+type CampaignLogSectionItemRecordLike = Pick<
+	CampaignRecordDraftCampaignLogSectionItemRecord,
+	| 'sectionKey'
+	| 'itemIndex'
+	| 'title'
+	| 'name'
+	| 'description'
+	| 'involvedNames'
+	| 'confidence'
+	| 'sourceReferences'
+>;
 
 export function sessionRecordToSummary(
 	record: CampaignRecordSessionRecord
@@ -109,6 +136,27 @@ export function publishedRecordToDomain(
 		title: record.title,
 		body: record.body,
 		publishedAt: record.publishedAt
+	};
+}
+
+export function draftCampaignLogRecordToDomain(input: {
+	record: CampaignLogRecordLike;
+	sections: readonly CampaignLogSectionRecordLike[];
+	items: readonly CampaignLogSectionItemRecordLike[];
+}): StructuredDraftCampaignLog {
+	return {
+		title: input.record.title ?? undefined,
+		content: input.record.content,
+		updatedAt: input.record.updatedAt ?? undefined,
+		schemaVersion: campaignLogSchemaVersion(input.record.schemaVersion),
+		language: input.record.language,
+		sourceTranscriptReferenceId: input.record.sourceTranscriptReferenceId ?? undefined,
+		isOfficial: draftCampaignLogOfficialState(input.record.isOfficial),
+		sections: campaignLogSectionsFromRecords({
+			sections: input.sections,
+			items: input.items
+		}),
+		uncertainties: campaignLogUncertainties(input.record.uncertainties)
 	};
 }
 
@@ -194,24 +242,11 @@ function materialRecordToDomain(input: {
 								content: requireRecordField(input.record.campaignLogContent, 'campaignLogContent'),
 								updatedAt: input.record.campaignLogUpdatedAt ?? undefined
 							}
-						: {
-								title: input.draftCampaignLog.title ?? input.record.campaignLogTitle ?? undefined,
-								content: input.draftCampaignLog.content,
-								updatedAt:
-									input.draftCampaignLog.updatedAt ??
-									input.record.campaignLogUpdatedAt ??
-									undefined,
-								schemaVersion: campaignLogSchemaVersion(input.draftCampaignLog.schemaVersion),
-								language: input.draftCampaignLog.language,
-								sourceTranscriptReferenceId:
-									input.draftCampaignLog.sourceTranscriptReferenceId ?? undefined,
-								isOfficial: draftCampaignLogOfficialState(input.draftCampaignLog.isOfficial),
-								sections: campaignLogSectionsFromRecords({
-									sections: input.draftCampaignLogSections,
-									items: input.draftCampaignLogSectionItems
-								}),
-								uncertainties: campaignLogUncertainties(input.draftCampaignLog.uncertainties)
-							}
+						: draftCampaignLogRecordToDomain({
+								record: input.draftCampaignLog,
+								sections: input.draftCampaignLogSections,
+								items: input.draftCampaignLogSectionItems
+							})
 			};
 		case 'published_session_record':
 			return input.latestPublishedRecord === null
@@ -224,8 +259,8 @@ function materialRecordToDomain(input: {
 }
 
 function campaignLogSectionsFromRecords(input: {
-	sections: readonly CampaignRecordDraftCampaignLogSectionRecord[];
-	items: readonly CampaignRecordDraftCampaignLogSectionItemRecord[];
+	sections: readonly CampaignLogSectionRecordLike[];
+	items: readonly CampaignLogSectionItemRecordLike[];
 }): DraftCampaignLogSections {
 	const recapRecord = campaignLogSectionRecord(input.sections, 'recap');
 
@@ -243,9 +278,9 @@ function campaignLogSectionsFromRecords(input: {
 }
 
 function campaignLogSectionRecord(
-	records: readonly CampaignRecordDraftCampaignLogSectionRecord[],
+	records: readonly CampaignLogSectionRecordLike[],
 	sectionKey: CampaignLogSectionKey
-): CampaignRecordDraftCampaignLogSectionRecord {
+): CampaignLogSectionRecordLike {
 	const record = records.find((candidate) => candidate.sectionKey === sectionKey);
 
 	if (record === undefined) {
@@ -256,7 +291,7 @@ function campaignLogSectionRecord(
 }
 
 function campaignLogRecapRecordToDomain(
-	record: CampaignRecordDraftCampaignLogSectionRecord
+	record: CampaignLogSectionRecordLike
 ): DraftCampaignLogRecap {
 	return {
 		...(record.title === null ? {} : { title: record.title }),
@@ -269,7 +304,7 @@ function campaignLogRecapRecordToDomain(
 }
 
 function campaignLogItemsForSection(
-	records: readonly CampaignRecordDraftCampaignLogSectionItemRecord[],
+	records: readonly CampaignLogSectionItemRecordLike[],
 	sectionKey: CampaignLogItemSectionKey
 ): readonly DraftCampaignLogSectionItem[] {
 	return records
@@ -279,7 +314,7 @@ function campaignLogItemsForSection(
 }
 
 function campaignLogItemRecordToDomain(
-	record: CampaignRecordDraftCampaignLogSectionItemRecord
+	record: CampaignLogSectionItemRecordLike
 ): DraftCampaignLogSectionItem {
 	return {
 		...(record.title === null ? {} : { title: record.title }),

@@ -401,6 +401,267 @@ export const campaignRecordDraftCampaignLogSectionItems = pgTable(
 	]
 );
 
+export const campaignRecordCampaignLogDraftRevisions = pgTable(
+	'campaign_record_campaign_log_draft_revisions',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		revisionId: text('revision_id').notNull(),
+		origin: text('origin').notNull(),
+		createdBy: text('created_by'),
+		createdAt: text('created_at').notNull(),
+		title: text('title'),
+		content: text('content').notNull(),
+		schemaVersion: text('schema_version').notNull(),
+		language: text('language').notNull(),
+		sourceTranscriptReferenceId: text('source_transcript_reference_id'),
+		isOfficial: boolean('is_official').notNull().default(false),
+		uncertainties: jsonb('uncertainties')
+			.$type<readonly DraftCampaignLogUncertainty[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		updatedAt: text('updated_at')
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.sessionId, table.revisionId] }),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId],
+			foreignColumns: [campaignRecordSessions.campaignId, campaignRecordSessions.id]
+		}).onDelete('cascade'),
+		index('campaign_record_draft_revisions_by_session_created_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.createdAt
+		),
+		check(
+			'campaign_record_draft_revision_id_not_blank',
+			sql`length(btrim(${table.revisionId})) > 0`
+		),
+		check(
+			'campaign_record_draft_revision_origin_check',
+			sql`${table.origin} IN ('generated', 'member_saved')`
+		),
+		check(
+			'campaign_record_draft_revision_actor_check',
+			sql`(
+				${table.origin} = 'generated' AND ${table.createdBy} IS NULL
+			) OR (
+				${table.origin} = 'member_saved'
+				AND ${table.createdBy} IS NOT NULL
+				AND length(btrim(${table.createdBy})) > 0
+			)`
+		),
+		check(
+			'campaign_record_draft_revision_title_not_blank',
+			sql`${table.title} IS NULL OR length(btrim(${table.title})) > 0`
+		),
+		check(
+			'campaign_record_draft_revision_content_not_blank',
+			sql`length(btrim(${table.content})) > 0`
+		),
+		check(
+			'campaign_record_draft_revision_schema_version_check',
+			sql`${table.schemaVersion} = 'campaign_log.v1'`
+		),
+		check(
+			'campaign_record_draft_revision_language_not_blank',
+			sql`length(btrim(${table.language})) > 0`
+		),
+		check(
+			'campaign_record_draft_revision_source_not_blank',
+			sql`${table.sourceTranscriptReferenceId} IS NULL OR length(btrim(${table.sourceTranscriptReferenceId})) > 0`
+		),
+		check('campaign_record_draft_revision_not_official_check', sql`${table.isOfficial} = false`),
+		check(
+			'campaign_record_draft_revision_uncertainties_json_check',
+			sql`jsonb_typeof(${table.uncertainties}) = 'array'`
+		)
+	]
+);
+
+export const campaignRecordCampaignLogDraftRevisionSections = pgTable(
+	'campaign_record_campaign_log_draft_revision_sections',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		revisionId: text('revision_id').notNull(),
+		sectionKey: text('section_key').notNull(),
+		sectionIndex: integer('section_index').notNull(),
+		title: text('title'),
+		description: text('description'),
+		confidence: text('confidence'),
+		sourceReferences: jsonb('source_references')
+			.$type<readonly DraftCampaignLogSourceReference[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`)
+	},
+	(table) => [
+		primaryKey({
+			columns: [table.campaignId, table.sessionId, table.revisionId, table.sectionKey]
+		}),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId, table.revisionId],
+			foreignColumns: [
+				campaignRecordCampaignLogDraftRevisions.campaignId,
+				campaignRecordCampaignLogDraftRevisions.sessionId,
+				campaignRecordCampaignLogDraftRevisions.revisionId
+			]
+		}).onDelete('cascade'),
+		uniqueIndex('campaign_record_draft_revision_sections_order_unique').on(
+			table.campaignId,
+			table.sessionId,
+			table.revisionId,
+			table.sectionIndex
+		),
+		index('campaign_record_draft_revision_sections_order_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.revisionId,
+			table.sectionIndex
+		),
+		check(
+			'campaign_record_draft_revision_section_key_check',
+			sql`${table.sectionKey} IN (
+				'recap',
+				'key_events',
+				'npcs_encountered',
+				'locations_visited',
+				'quest_updates',
+				'loot_rewards',
+				'character_moments',
+				'unresolved_questions',
+				'next_session_hooks'
+			)`
+		),
+		check('campaign_record_draft_revision_section_index_check', sql`${table.sectionIndex} >= 0`),
+		check(
+			'campaign_record_draft_revision_section_title_not_blank',
+			sql`${table.title} IS NULL OR length(btrim(${table.title})) > 0`
+		),
+		check(
+			'campaign_record_draft_revision_recap_description_check',
+			sql`(
+				${table.sectionKey} = 'recap'
+				AND ${table.description} IS NOT NULL
+				AND length(btrim(${table.description})) > 0
+			) OR (${table.sectionKey} <> 'recap')`
+		),
+		check(
+			'campaign_record_draft_revision_section_confidence_check',
+			sql`${table.confidence} IS NULL OR ${table.confidence} IN ('low', 'medium', 'high')`
+		),
+		check(
+			'campaign_record_draft_revision_section_sources_json_check',
+			sql`jsonb_typeof(${table.sourceReferences}) = 'array'`
+		)
+	]
+);
+
+export const campaignRecordCampaignLogDraftRevisionSectionItems = pgTable(
+	'campaign_record_campaign_log_draft_revision_section_items',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		revisionId: text('revision_id').notNull(),
+		sectionKey: text('section_key').notNull(),
+		itemIndex: integer('item_index').notNull(),
+		title: text('title'),
+		name: text('item_name'),
+		description: text('description').notNull(),
+		involvedNames: jsonb('involved_names')
+			.$type<readonly string[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		confidence: text('confidence'),
+		sourceReferences: jsonb('source_references')
+			.$type<readonly DraftCampaignLogSourceReference[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`)
+	},
+	(table) => [
+		primaryKey({
+			columns: [
+				table.campaignId,
+				table.sessionId,
+				table.revisionId,
+				table.sectionKey,
+				table.itemIndex
+			]
+		}),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId, table.revisionId, table.sectionKey],
+			foreignColumns: [
+				campaignRecordCampaignLogDraftRevisionSections.campaignId,
+				campaignRecordCampaignLogDraftRevisionSections.sessionId,
+				campaignRecordCampaignLogDraftRevisionSections.revisionId,
+				campaignRecordCampaignLogDraftRevisionSections.sectionKey
+			]
+		}).onDelete('cascade'),
+		index('campaign_record_draft_revision_items_order_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.revisionId,
+			table.sectionKey,
+			table.itemIndex
+		),
+		check(
+			'campaign_record_draft_revision_item_not_recap_check',
+			sql`${table.sectionKey} <> 'recap'`
+		),
+		check('campaign_record_draft_revision_item_index_check', sql`${table.itemIndex} >= 0`),
+		check(
+			'campaign_record_draft_revision_item_title_not_blank',
+			sql`${table.title} IS NULL OR length(btrim(${table.title})) > 0`
+		),
+		check(
+			'campaign_record_draft_revision_item_name_not_blank',
+			sql`${table.name} IS NULL OR length(btrim(${table.name})) > 0`
+		),
+		check(
+			'campaign_record_draft_revision_item_description_not_blank',
+			sql`length(btrim(${table.description})) > 0`
+		),
+		check(
+			'campaign_record_draft_revision_item_names_json_check',
+			sql`jsonb_typeof(${table.involvedNames}) = 'array'`
+		),
+		check(
+			'campaign_record_draft_revision_item_confidence_check',
+			sql`${table.confidence} IS NULL OR ${table.confidence} IN ('low', 'medium', 'high')`
+		),
+		check(
+			'campaign_record_draft_revision_item_sources_json_check',
+			sql`jsonb_typeof(${table.sourceReferences}) = 'array'`
+		)
+	]
+);
+
+export const campaignRecordCampaignLogDraftLatestRevisions = pgTable(
+	'campaign_record_campaign_log_draft_latest_revisions',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		revisionId: text('revision_id').notNull(),
+		updatedAt: text('updated_at').notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.sessionId] }),
+		foreignKey({
+			columns: [table.campaignId, table.sessionId, table.revisionId],
+			foreignColumns: [
+				campaignRecordCampaignLogDraftRevisions.campaignId,
+				campaignRecordCampaignLogDraftRevisions.sessionId,
+				campaignRecordCampaignLogDraftRevisions.revisionId
+			]
+		}).onDelete('cascade'),
+		index('campaign_record_draft_latest_revisions_by_session_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.updatedAt
+		)
+	]
+);
+
 export const campaignRecordPublishedSessionRecords = pgTable(
 	'campaign_record_published_session_records',
 	{
@@ -623,6 +884,14 @@ export type CampaignRecordDraftCampaignLogSectionRecord =
 	typeof campaignRecordDraftCampaignLogSections.$inferSelect;
 export type CampaignRecordDraftCampaignLogSectionItemRecord =
 	typeof campaignRecordDraftCampaignLogSectionItems.$inferSelect;
+export type CampaignRecordCampaignLogDraftRevisionRecord =
+	typeof campaignRecordCampaignLogDraftRevisions.$inferSelect;
+export type CampaignRecordCampaignLogDraftRevisionSectionRecord =
+	typeof campaignRecordCampaignLogDraftRevisionSections.$inferSelect;
+export type CampaignRecordCampaignLogDraftRevisionSectionItemRecord =
+	typeof campaignRecordCampaignLogDraftRevisionSectionItems.$inferSelect;
+export type CampaignRecordCampaignLogDraftLatestRevisionRecord =
+	typeof campaignRecordCampaignLogDraftLatestRevisions.$inferSelect;
 export type CampaignRecordPublishedSessionRecord =
 	typeof campaignRecordPublishedSessionRecords.$inferSelect;
 export type CampaignRecordAccessDenialEventRecord =

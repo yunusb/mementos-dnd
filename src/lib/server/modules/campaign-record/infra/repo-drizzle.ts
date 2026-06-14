@@ -3,6 +3,10 @@ import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type {
 	CampaignSessionsLookup,
 	DraftCampaignLogMaterialWriter,
+	DraftCampaignLogRevisionReadRecord,
+	DraftCampaignLogRevisionRepository,
+	DraftCampaignLogRevisionSave,
+	DraftCampaignLogRevisionSaveResult,
 	DraftTranscriptCorrectionRecord,
 	DraftTranscriptCorrectionRepository,
 	DraftTranscriptMaterialWriter,
@@ -17,6 +21,8 @@ import type {
 	SessionMaterialsLookup
 } from '$lib/modules/campaign-record/core/spi';
 import type {
+	CampaignLogDraftRevision,
+	CampaignLogDraftRevisionMetadata,
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
 	DraftCampaignLogMaterialWrite,
@@ -28,14 +34,26 @@ import type {
 	PublishedSessionRecord,
 	StructuredDraftTranscript
 } from '$lib/modules/campaign-record/core/domain/entities';
+import {
+	authenticatedPersonId,
+	campaignId,
+	campaignLogDraftRevisionId,
+	campaignSessionId,
+	type CampaignLogDraftRevisionId
+} from '$lib/modules/campaign-record/core/domain/value-objects';
 import type { Us001DrizzleDatabase } from '$lib/server/db/types';
 
 import {
+	draftCampaignLogRecordToDomain,
 	publishedRecordToDomain,
 	sessionRecordToMaterials,
 	sessionRecordToSummary
 } from './mapper';
 import {
+	campaignRecordCampaignLogDraftLatestRevisions,
+	campaignRecordCampaignLogDraftRevisionSectionItems,
+	campaignRecordCampaignLogDraftRevisionSections,
+	campaignRecordCampaignLogDraftRevisions,
 	campaignRecordPublishedSessionRecords,
 	campaignRecordDraftCampaignLogSectionItems,
 	campaignRecordDraftCampaignLogSections,
@@ -46,6 +64,9 @@ import {
 	campaignRecordSessions
 } from './schema';
 import type {
+	CampaignRecordCampaignLogDraftRevisionRecord,
+	CampaignRecordCampaignLogDraftRevisionSectionItemRecord,
+	CampaignRecordCampaignLogDraftRevisionSectionRecord,
 	CampaignRecordDraftTranscriptRecord,
 	CampaignRecordDraftTranscriptSegmentRecord
 } from './schema';
@@ -76,7 +97,8 @@ export class DrizzleCampaignSessionMaterialRepository
 		DraftTranscriptCorrectionRepository,
 		DraftTranscriptSpeakerLabelMappingRepository,
 		DraftTranscriptSearchReader,
-		DraftCampaignLogMaterialWriter
+		DraftCampaignLogMaterialWriter,
+		DraftCampaignLogRevisionRepository
 {
 	constructor(private readonly db: Us001DrizzleDatabase) {}
 
@@ -117,7 +139,7 @@ export class DrizzleCampaignSessionMaterialRepository
 		const draftCampaignLogSectionItems =
 			draftCampaignLog === null ? [] : await this.listDraftCampaignLogSectionItems(lookup);
 
-		return sessionRecordToMaterials({
+		const sessionMaterials = sessionRecordToMaterials({
 			session,
 			materials,
 			draftTranscript,
@@ -127,6 +149,24 @@ export class DrizzleCampaignSessionMaterialRepository
 			draftCampaignLogSectionItems,
 			latestPublishedRecord
 		});
+		const latestDraftRevision =
+			await this.getLatestDraftCampaignLogDraftRevisionForMaterials(lookup);
+
+		if (latestDraftRevision === null) {
+			return sessionMaterials;
+		}
+
+		return {
+			...sessionMaterials,
+			materials: sessionMaterials.materials.map((material) =>
+				material.materialType === 'draft_campaign_log'
+					? {
+							materialType: 'draft_campaign_log',
+							campaignLog: latestDraftRevision.campaignLog
+						}
+					: material
+			)
+		};
 	}
 
 	async listCampaignSessions(lookup: CampaignSessionsLookup): Promise<CampaignSessionSummary[]> {
@@ -417,6 +457,328 @@ export class DrizzleCampaignSessionMaterialRepository
 		});
 	}
 
+	async getLatestDraftCampaignLogRevision(
+		lookup: SessionMaterialsLookup
+	): Promise<DraftCampaignLogRevisionReadRecord> {
+		if (!(await this.sessionExists(lookup))) {
+			return { status: 'session_not_found' };
+		}
+
+		const [latestPointer] = await this.db
+			.select()
+			.from(campaignRecordCampaignLogDraftLatestRevisions)
+			.where(
+				and(
+					eq(campaignRecordCampaignLogDraftLatestRevisions.campaignId, lookup.campaignId),
+					eq(campaignRecordCampaignLogDraftLatestRevisions.sessionId, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		if (latestPointer !== undefined) {
+			const revision = await this.getPersistedDraftCampaignLogRevision({
+				...lookup,
+				revisionId: campaignLogDraftRevisionId(latestPointer.revisionId)
+			});
+
+			if (revision === null) {
+				return { status: 'draft_campaign_log_unavailable' };
+			}
+
+			return {
+				status: 'found',
+				revision,
+				revisionHistory: await this.listDraftCampaignLogRevisionHistory(lookup)
+			};
+		}
+
+		const initialRevision = await this.getInitialGeneratedDraftCampaignLogRevision(lookup);
+		if (initialRevision === null) {
+			return { status: 'draft_campaign_log_unavailable' };
+		}
+
+		return {
+			status: 'found',
+			revision: initialRevision,
+			revisionHistory: [initialRevision]
+		};
+	}
+
+	async saveDraftCampaignLogRevision(
+		save: DraftCampaignLogRevisionSave
+	): Promise<DraftCampaignLogRevisionSaveResult> {
+		const transactionResult = await this.db.transaction(async (tx) => {
+			const [session] = await tx
+				.select({ id: campaignRecordSessions.id })
+				.from(campaignRecordSessions)
+				.where(
+					and(
+						eq(campaignRecordSessions.campaignId, save.campaignId),
+						eq(campaignRecordSessions.id, save.sessionId)
+					)
+				)
+				.limit(1);
+
+			if (session === undefined) {
+				return { status: 'session_not_found' as const };
+			}
+
+			const [currentDraft] = await tx
+				.select()
+				.from(campaignRecordDraftCampaignLogs)
+				.where(
+					and(
+						eq(campaignRecordDraftCampaignLogs.campaignId, save.campaignId),
+						eq(campaignRecordDraftCampaignLogs.sessionId, save.sessionId)
+					)
+				)
+				.limit(1);
+
+			if (currentDraft === undefined) {
+				return { status: 'draft_campaign_log_unavailable' as const };
+			}
+
+			const currentDraftSections = await tx
+				.select()
+				.from(campaignRecordDraftCampaignLogSections)
+				.where(
+					and(
+						eq(campaignRecordDraftCampaignLogSections.campaignId, save.campaignId),
+						eq(campaignRecordDraftCampaignLogSections.sessionId, save.sessionId)
+					)
+				)
+				.orderBy(asc(campaignRecordDraftCampaignLogSections.sectionIndex));
+			const currentDraftSectionItems = await tx
+				.select()
+				.from(campaignRecordDraftCampaignLogSectionItems)
+				.where(
+					and(
+						eq(campaignRecordDraftCampaignLogSectionItems.campaignId, save.campaignId),
+						eq(campaignRecordDraftCampaignLogSectionItems.sessionId, save.sessionId)
+					)
+				)
+				.orderBy(
+					asc(campaignRecordDraftCampaignLogSectionItems.sectionKey),
+					asc(campaignRecordDraftCampaignLogSectionItems.itemIndex)
+				);
+
+			const [latestPointer] = await tx
+				.select()
+				.from(campaignRecordCampaignLogDraftLatestRevisions)
+				.where(
+					and(
+						eq(campaignRecordCampaignLogDraftLatestRevisions.campaignId, save.campaignId),
+						eq(campaignRecordCampaignLogDraftLatestRevisions.sessionId, save.sessionId)
+					)
+				)
+				.limit(1);
+
+			const currentInitialRevision = currentDraftCampaignLogToInitialRevision({
+				lookup: save,
+				record: currentDraft,
+				sections: currentDraftSections,
+				items: currentDraftSectionItems
+			});
+			const latestRevision =
+				latestPointer === undefined
+					? draftCampaignLogRevisionMetadata(currentInitialRevision)
+					: draftCampaignLogRevisionRecordToMetadata(
+							await tx
+								.select()
+								.from(campaignRecordCampaignLogDraftRevisions)
+								.where(
+									and(
+										eq(campaignRecordCampaignLogDraftRevisions.campaignId, save.campaignId),
+										eq(campaignRecordCampaignLogDraftRevisions.sessionId, save.sessionId),
+										eq(campaignRecordCampaignLogDraftRevisions.revisionId, latestPointer.revisionId)
+									)
+								)
+								.limit(1)
+								.then(([record]) => record ?? null)
+						);
+
+			if (latestRevision === null) {
+				return { status: 'draft_campaign_log_unavailable' as const };
+			}
+
+			if (latestRevision.revisionId !== save.baseRevisionId) {
+				return {
+					status: 'stale_conflict' as const,
+					latestRevision: draftCampaignLogRevisionMetadata(latestRevision)
+				};
+			}
+
+			if (latestPointer === undefined) {
+				const [existingInitialRevision] = await tx
+					.select({ revisionId: campaignRecordCampaignLogDraftRevisions.revisionId })
+					.from(campaignRecordCampaignLogDraftRevisions)
+					.where(
+						and(
+							eq(
+								campaignRecordCampaignLogDraftRevisions.campaignId,
+								currentInitialRevision.campaignId
+							),
+							eq(
+								campaignRecordCampaignLogDraftRevisions.sessionId,
+								currentInitialRevision.sessionId
+							),
+							eq(
+								campaignRecordCampaignLogDraftRevisions.revisionId,
+								currentInitialRevision.revisionId
+							)
+						)
+					)
+					.limit(1);
+
+				if (existingInitialRevision === undefined) {
+					await tx
+						.insert(campaignRecordCampaignLogDraftRevisions)
+						.values(campaignLogRevisionRecordValues(currentInitialRevision));
+					await tx
+						.insert(campaignRecordCampaignLogDraftRevisionSections)
+						.values(campaignLogRevisionSectionRows(currentInitialRevision));
+					const initialRevisionItemRows =
+						campaignLogRevisionSectionItemRows(currentInitialRevision);
+					if (initialRevisionItemRows.length > 0) {
+						await tx
+							.insert(campaignRecordCampaignLogDraftRevisionSectionItems)
+							.values(initialRevisionItemRows);
+					}
+				}
+			}
+
+			await tx
+				.insert(campaignRecordCampaignLogDraftRevisions)
+				.values(campaignLogRevisionRecordValues(savedDraftCampaignLogRevision(save)));
+			await tx
+				.insert(campaignRecordCampaignLogDraftRevisionSections)
+				.values(campaignLogRevisionSectionRows(save));
+			const revisionItemRows = campaignLogRevisionSectionItemRows(save);
+			if (revisionItemRows.length > 0) {
+				await tx
+					.insert(campaignRecordCampaignLogDraftRevisionSectionItems)
+					.values(revisionItemRows);
+			}
+
+			await tx
+				.insert(campaignRecordSessionMaterials)
+				.values({
+					campaignId: save.campaignId,
+					sessionId: save.sessionId,
+					materialType: 'draft_campaign_log',
+					campaignLogTitle: save.campaignLog.title ?? null,
+					campaignLogContent: save.campaignLog.content,
+					campaignLogUpdatedAt: save.campaignLog.updatedAt ?? null
+				})
+				.onConflictDoUpdate({
+					target: [
+						campaignRecordSessionMaterials.campaignId,
+						campaignRecordSessionMaterials.sessionId,
+						campaignRecordSessionMaterials.materialType
+					],
+					set: {
+						campaignLogTitle: save.campaignLog.title ?? null,
+						campaignLogContent: save.campaignLog.content,
+						campaignLogUpdatedAt: save.campaignLog.updatedAt ?? null
+					}
+				});
+
+			await tx
+				.insert(campaignRecordDraftCampaignLogs)
+				.values({
+					campaignId: save.campaignId,
+					sessionId: save.sessionId,
+					title: save.campaignLog.title ?? null,
+					content: save.campaignLog.content,
+					schemaVersion: save.campaignLog.schemaVersion,
+					language: save.campaignLog.language,
+					sourceTranscriptReferenceId: save.campaignLog.sourceTranscriptReferenceId ?? null,
+					isOfficial: save.campaignLog.isOfficial,
+					uncertainties: save.campaignLog.uncertainties,
+					updatedAt: save.campaignLog.updatedAt ?? null
+				})
+				.onConflictDoUpdate({
+					target: [
+						campaignRecordDraftCampaignLogs.campaignId,
+						campaignRecordDraftCampaignLogs.sessionId
+					],
+					set: {
+						title: save.campaignLog.title ?? null,
+						content: save.campaignLog.content,
+						schemaVersion: save.campaignLog.schemaVersion,
+						language: save.campaignLog.language,
+						sourceTranscriptReferenceId: save.campaignLog.sourceTranscriptReferenceId ?? null,
+						isOfficial: save.campaignLog.isOfficial,
+						uncertainties: save.campaignLog.uncertainties,
+						updatedAt: save.campaignLog.updatedAt ?? null
+					}
+				});
+
+			await tx
+				.delete(campaignRecordDraftCampaignLogSectionItems)
+				.where(
+					and(
+						eq(campaignRecordDraftCampaignLogSectionItems.campaignId, save.campaignId),
+						eq(campaignRecordDraftCampaignLogSectionItems.sessionId, save.sessionId)
+					)
+				);
+			await tx
+				.delete(campaignRecordDraftCampaignLogSections)
+				.where(
+					and(
+						eq(campaignRecordDraftCampaignLogSections.campaignId, save.campaignId),
+						eq(campaignRecordDraftCampaignLogSections.sessionId, save.sessionId)
+					)
+				);
+			await tx
+				.insert(campaignRecordDraftCampaignLogSections)
+				.values(campaignLogSectionRows({ ...save, campaignLog: save.campaignLog }));
+			const currentItemRows = campaignLogSectionItemRows({
+				...save,
+				campaignLog: save.campaignLog
+			});
+			if (currentItemRows.length > 0) {
+				await tx.insert(campaignRecordDraftCampaignLogSectionItems).values(currentItemRows);
+			}
+
+			await tx
+				.insert(campaignRecordCampaignLogDraftLatestRevisions)
+				.values({
+					campaignId: save.campaignId,
+					sessionId: save.sessionId,
+					revisionId: save.revisionId,
+					updatedAt: save.savedAt
+				})
+				.onConflictDoUpdate({
+					target: [
+						campaignRecordCampaignLogDraftLatestRevisions.campaignId,
+						campaignRecordCampaignLogDraftLatestRevisions.sessionId
+					],
+					set: {
+						revisionId: save.revisionId,
+						updatedAt: save.savedAt
+					}
+				});
+
+			return { status: 'saved' as const };
+		});
+
+		if (transactionResult.status !== 'saved') {
+			return transactionResult;
+		}
+
+		const readRecord = await this.getLatestDraftCampaignLogRevision(save);
+		if (readRecord.status !== 'found') {
+			return readRecord;
+		}
+
+		return {
+			status: 'found',
+			revision: readRecord.revision,
+			revisionHistory: readRecord.revisionHistory
+		};
+	}
+
 	private async getDraftTranscript(lookup: SessionMaterialsLookup) {
 		const [record] = await this.db
 			.select()
@@ -458,6 +820,102 @@ export class DrizzleCampaignSessionMaterialRepository
 			.limit(1);
 
 		return record ?? null;
+	}
+
+	private async sessionExists(lookup: SessionMaterialsLookup): Promise<boolean> {
+		const [session] = await this.db
+			.select({ id: campaignRecordSessions.id })
+			.from(campaignRecordSessions)
+			.where(
+				and(
+					eq(campaignRecordSessions.campaignId, lookup.campaignId),
+					eq(campaignRecordSessions.id, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		return session !== undefined;
+	}
+
+	private async getInitialGeneratedDraftCampaignLogRevision(
+		lookup: SessionMaterialsLookup
+	): Promise<CampaignLogDraftRevision | null> {
+		const draftCampaignLog = await this.getDraftCampaignLog(lookup);
+
+		if (draftCampaignLog === null) {
+			return null;
+		}
+
+		return currentDraftCampaignLogToInitialRevision({
+			lookup,
+			record: draftCampaignLog,
+			sections: await this.listDraftCampaignLogSections(lookup),
+			items: await this.listDraftCampaignLogSectionItems(lookup)
+		});
+	}
+
+	private async getLatestDraftCampaignLogDraftRevisionForMaterials(
+		lookup: SessionMaterialsLookup
+	): Promise<CampaignLogDraftRevision | null> {
+		const [latestPointer] = await this.db
+			.select({ revisionId: campaignRecordCampaignLogDraftLatestRevisions.revisionId })
+			.from(campaignRecordCampaignLogDraftLatestRevisions)
+			.where(
+				and(
+					eq(campaignRecordCampaignLogDraftLatestRevisions.campaignId, lookup.campaignId),
+					eq(campaignRecordCampaignLogDraftLatestRevisions.sessionId, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		return latestPointer === undefined
+			? null
+			: this.getPersistedDraftCampaignLogRevision({
+					...lookup,
+					revisionId: campaignLogDraftRevisionId(latestPointer.revisionId)
+				});
+	}
+
+	private async getPersistedDraftCampaignLogRevision(
+		lookup: SessionMaterialsLookup & { revisionId: CampaignLogDraftRevisionId }
+	): Promise<CampaignLogDraftRevision | null> {
+		return persistedDraftCampaignLogRevisionFromDatabase({ db: this.db, lookup });
+	}
+
+	private async listDraftCampaignLogRevisionHistory(
+		lookup: SessionMaterialsLookup
+	): Promise<CampaignLogDraftRevision[]> {
+		const records = await this.db
+			.select()
+			.from(campaignRecordCampaignLogDraftRevisions)
+			.where(
+				and(
+					eq(campaignRecordCampaignLogDraftRevisions.campaignId, lookup.campaignId),
+					eq(campaignRecordCampaignLogDraftRevisions.sessionId, lookup.sessionId)
+				)
+			)
+			.orderBy(
+				desc(campaignRecordCampaignLogDraftRevisions.createdAt),
+				desc(campaignRecordCampaignLogDraftRevisions.revisionId)
+			);
+
+		const revisions = (
+			await Promise.all(
+				records.map((record) =>
+					this.getPersistedDraftCampaignLogRevision({
+						...lookup,
+						revisionId: campaignLogDraftRevisionId(record.revisionId)
+					})
+				)
+			)
+		).filter((revision): revision is CampaignLogDraftRevision => revision !== null);
+
+		if (revisions.some((revision) => revision.revisionId === initialRevisionId(lookup))) {
+			return revisions;
+		}
+
+		const initialRevision = await this.getInitialGeneratedDraftCampaignLogRevision(lookup);
+		return initialRevision === null ? revisions : [...revisions, initialRevision];
 	}
 
 	private async listDraftCampaignLogSections(lookup: SessionMaterialsLookup) {
@@ -643,4 +1101,220 @@ function campaignLogItems(
 	definition: CampaignLogItemSectionDefinition
 ): readonly DraftCampaignLogSectionItem[] {
 	return sections[definition.property];
+}
+
+function initialRevisionId(lookup: SessionMaterialsLookup): CampaignLogDraftRevisionId {
+	return campaignLogDraftRevisionId(
+		`draft-campaign-log-revision-generated-${lookup.campaignId}-${lookup.sessionId}`
+	);
+}
+
+function currentDraftCampaignLogToInitialRevision(input: {
+	lookup: SessionMaterialsLookup;
+	record: Parameters<typeof draftCampaignLogRecordToDomain>[0]['record'] & { createdAt: string };
+	sections: Parameters<typeof draftCampaignLogRecordToDomain>[0]['sections'];
+	items: Parameters<typeof draftCampaignLogRecordToDomain>[0]['items'];
+}): CampaignLogDraftRevision {
+	return {
+		campaignId: campaignId(input.lookup.campaignId),
+		sessionId: campaignSessionId(input.lookup.sessionId),
+		revisionId: initialRevisionId(input.lookup),
+		origin: 'generated',
+		createdAt: input.record.updatedAt ?? input.record.createdAt,
+		campaignLog: draftCampaignLogRecordToDomain(input)
+	};
+}
+
+async function persistedDraftCampaignLogRevisionFromDatabase(input: {
+	db: Us001DrizzleDatabase;
+	lookup: SessionMaterialsLookup & { revisionId: CampaignLogDraftRevisionId };
+}): Promise<CampaignLogDraftRevision | null> {
+	const [record] = await input.db
+		.select()
+		.from(campaignRecordCampaignLogDraftRevisions)
+		.where(
+			and(
+				eq(campaignRecordCampaignLogDraftRevisions.campaignId, input.lookup.campaignId),
+				eq(campaignRecordCampaignLogDraftRevisions.sessionId, input.lookup.sessionId),
+				eq(campaignRecordCampaignLogDraftRevisions.revisionId, input.lookup.revisionId)
+			)
+		)
+		.limit(1);
+
+	if (record === undefined) {
+		return null;
+	}
+
+	const sections = await input.db
+		.select()
+		.from(campaignRecordCampaignLogDraftRevisionSections)
+		.where(
+			and(
+				eq(campaignRecordCampaignLogDraftRevisionSections.campaignId, input.lookup.campaignId),
+				eq(campaignRecordCampaignLogDraftRevisionSections.sessionId, input.lookup.sessionId),
+				eq(campaignRecordCampaignLogDraftRevisionSections.revisionId, input.lookup.revisionId)
+			)
+		)
+		.orderBy(asc(campaignRecordCampaignLogDraftRevisionSections.sectionIndex));
+	const items = await input.db
+		.select()
+		.from(campaignRecordCampaignLogDraftRevisionSectionItems)
+		.where(
+			and(
+				eq(campaignRecordCampaignLogDraftRevisionSectionItems.campaignId, input.lookup.campaignId),
+				eq(campaignRecordCampaignLogDraftRevisionSectionItems.sessionId, input.lookup.sessionId),
+				eq(campaignRecordCampaignLogDraftRevisionSectionItems.revisionId, input.lookup.revisionId)
+			)
+		)
+		.orderBy(
+			asc(campaignRecordCampaignLogDraftRevisionSectionItems.sectionKey),
+			asc(campaignRecordCampaignLogDraftRevisionSectionItems.itemIndex)
+		);
+
+	return draftCampaignLogRevisionRecordToDomain({ record, sections, items });
+}
+
+function draftCampaignLogRevisionRecordToDomain(input: {
+	record: CampaignRecordCampaignLogDraftRevisionRecord;
+	sections: readonly CampaignRecordCampaignLogDraftRevisionSectionRecord[];
+	items: readonly CampaignRecordCampaignLogDraftRevisionSectionItemRecord[];
+}): CampaignLogDraftRevision {
+	const metadata = draftCampaignLogRevisionRecordToMetadata(input.record);
+	if (metadata === null) {
+		throw new Error('Missing Campaign Record campaign-log draft revision record');
+	}
+
+	return {
+		...metadata,
+		campaignLog: draftCampaignLogRecordToDomain(input)
+	};
+}
+
+function draftCampaignLogRevisionRecordToMetadata(
+	record: CampaignRecordCampaignLogDraftRevisionRecord | null
+): CampaignLogDraftRevisionMetadata | null {
+	if (record === null) {
+		return null;
+	}
+
+	return {
+		campaignId: campaignId(record.campaignId),
+		sessionId: campaignSessionId(record.sessionId),
+		revisionId: campaignLogDraftRevisionId(record.revisionId),
+		origin: draftCampaignLogRevisionOrigin(record.origin),
+		createdAt: record.createdAt,
+		...(record.createdBy === null ? {} : { createdBy: authenticatedPersonId(record.createdBy) })
+	};
+}
+
+function draftCampaignLogRevisionOrigin(value: string): CampaignLogDraftRevision['origin'] {
+	if (value === 'generated' || value === 'member_saved') {
+		return value;
+	}
+
+	throw new Error(`Invalid Campaign Record campaign-log draft revision origin: ${value}`);
+}
+
+function draftCampaignLogRevisionMetadata(
+	revision: CampaignLogDraftRevisionMetadata
+): CampaignLogDraftRevisionMetadata {
+	return {
+		campaignId: revision.campaignId,
+		sessionId: revision.sessionId,
+		revisionId: revision.revisionId,
+		origin: revision.origin,
+		createdAt: revision.createdAt,
+		...(revision.createdBy === undefined ? {} : { createdBy: revision.createdBy })
+	};
+}
+
+function savedDraftCampaignLogRevision(
+	save: DraftCampaignLogRevisionSave
+): CampaignLogDraftRevision {
+	return {
+		campaignId: save.campaignId,
+		sessionId: save.sessionId,
+		revisionId: save.revisionId,
+		origin: 'member_saved',
+		createdBy: save.savedBy,
+		createdAt: save.savedAt,
+		campaignLog: save.campaignLog
+	};
+}
+
+function campaignLogRevisionRecordValues(revision: CampaignLogDraftRevision) {
+	return {
+		campaignId: revision.campaignId,
+		sessionId: revision.sessionId,
+		revisionId: revision.revisionId,
+		origin: revision.origin,
+		createdBy: revision.createdBy ?? null,
+		createdAt: revision.createdAt,
+		title: revision.campaignLog.title ?? null,
+		content: revision.campaignLog.content,
+		schemaVersion: revision.campaignLog.schemaVersion,
+		language: revision.campaignLog.language,
+		sourceTranscriptReferenceId: revision.campaignLog.sourceTranscriptReferenceId ?? null,
+		isOfficial: revision.campaignLog.isOfficial,
+		uncertainties: revision.campaignLog.uncertainties,
+		updatedAt: revision.campaignLog.updatedAt ?? null
+	};
+}
+
+function campaignLogRevisionSectionRows(
+	revision: Pick<
+		CampaignLogDraftRevision,
+		'campaignId' | 'sessionId' | 'revisionId' | 'campaignLog'
+	>
+) {
+	return campaignLogSectionOrder.map((definition, sectionIndex) => {
+		if (definition.sectionId === 'recap') {
+			return {
+				campaignId: revision.campaignId,
+				sessionId: revision.sessionId,
+				revisionId: revision.revisionId,
+				sectionKey: definition.sectionId,
+				sectionIndex,
+				title: revision.campaignLog.sections.recap.title ?? null,
+				description: revision.campaignLog.sections.recap.description,
+				confidence: revision.campaignLog.sections.recap.confidence ?? null,
+				sourceReferences: revision.campaignLog.sections.recap.sourceReferences ?? []
+			};
+		}
+
+		return {
+			campaignId: revision.campaignId,
+			sessionId: revision.sessionId,
+			revisionId: revision.revisionId,
+			sectionKey: definition.sectionId,
+			sectionIndex,
+			title: null,
+			description: null,
+			confidence: null,
+			sourceReferences: []
+		};
+	});
+}
+
+function campaignLogRevisionSectionItemRows(
+	revision: Pick<
+		CampaignLogDraftRevision,
+		'campaignId' | 'sessionId' | 'revisionId' | 'campaignLog'
+	>
+) {
+	return campaignLogItemSectionDefinitions().flatMap((definition) =>
+		campaignLogItems(revision.campaignLog.sections, definition).map((item, itemIndex) => ({
+			campaignId: revision.campaignId,
+			sessionId: revision.sessionId,
+			revisionId: revision.revisionId,
+			sectionKey: definition.sectionId,
+			itemIndex,
+			title: item.title ?? null,
+			name: item.name ?? null,
+			description: item.description,
+			involvedNames: item.involvedNames ?? [],
+			confidence: item.confidence ?? null,
+			sourceReferences: item.sourceReferences ?? []
+		}))
+	);
 }

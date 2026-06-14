@@ -11,7 +11,9 @@ import {
 	authenticatedPersonId,
 	campaignId,
 	campaignLogDraftRevisionId,
-	campaignSessionId
+	campaignSessionId,
+	campaignVocabularyHintId,
+	sessionAudioUploadAttemptId
 } from './domain/value-objects';
 import type {
 	CampaignMaterialReadAuthorization,
@@ -93,7 +95,7 @@ class FakeDraftCampaignLogRevisionRepository implements DraftCampaignLogRevision
 		const revision = {
 			campaignId: save.campaignId,
 			sessionId: save.sessionId,
-			revisionId: campaignLogDraftRevisionId('draft-campaign-log-revision-002'),
+			revisionId: save.revisionId,
 			origin: 'member_saved' as const,
 			createdBy: save.savedBy,
 			createdAt: save.savedAt,
@@ -178,6 +180,7 @@ describe('Campaign Record campaign-log draft revision core', () => {
 			},
 			publishedRecords: { getLatestPublishedSessionRecord: async () => null },
 			draftCampaignLogRevisions: revisions,
+			ids: fixedIdPort(),
 			clock: new FixedClock('2026-06-14T12:00:00.000Z')
 		});
 		const editedCampaignLog = campaignLog({
@@ -223,6 +226,7 @@ describe('Campaign Record campaign-log draft revision core', () => {
 				campaignId: ids.campaignId,
 				sessionId: ids.sessionId,
 				baseRevisionId: campaignLogDraftRevisionId('draft-campaign-log-revision-001'),
+				revisionId: campaignLogDraftRevisionId('draft-campaign-log-revision-002'),
 				campaignLog: editedCampaignLog,
 				savedBy: ids.memberId,
 				savedAt: '2026-06-14T12:00:00.000Z'
@@ -295,6 +299,7 @@ describe('Campaign Record campaign-log draft revision core', () => {
 			},
 			publishedRecords: { getLatestPublishedSessionRecord: async () => null },
 			draftCampaignLogRevisions: revisions,
+			ids: fixedIdPort(),
 			clock: new FixedClock('2026-06-14T12:30:00.000Z')
 		});
 
@@ -404,6 +409,15 @@ function testIds() {
 		nonMemberId: authenticatedPersonId('person-non-member-001'),
 		campaignId: campaignId('campaign-001'),
 		sessionId: campaignSessionId('session-001')
+	};
+}
+
+function fixedIdPort() {
+	return {
+		nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-unused'),
+		nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unused'),
+		nextCampaignLogDraftRevisionId: () =>
+			campaignLogDraftRevisionId('draft-campaign-log-revision-002')
 	};
 }
 

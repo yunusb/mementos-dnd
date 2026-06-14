@@ -223,7 +223,8 @@ async function createMigratedDatabase() {
 		'../db/migrations/0004_us003_vocabulary_hints.sql',
 		'../db/migrations/0005_us005_processing_status.sql',
 		'../db/migrations/0006_us006_draft_transcripts.sql',
-		'../db/migrations/0007_us007_draft_campaign_logs.sql'
+		'../db/migrations/0007_us007_draft_campaign_logs.sql',
+		'../db/migrations/0008_us013_campaign_log_draft_revisions.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

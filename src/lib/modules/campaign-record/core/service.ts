@@ -372,6 +372,10 @@ async function saveCampaignLogDraftRevision(
 			campaignId: command.campaignId,
 			sessionId: command.sessionId,
 			baseRevisionId: command.baseRevisionId,
+			revisionId: (
+				spi.ids?.nextCampaignLogDraftRevisionId ??
+				deterministicCampaignRecordIdPort.nextCampaignLogDraftRevisionId!
+			)(),
 			campaignLog,
 			savedBy: actorPersonId,
 			savedAt: (spi.clock ?? systemClock).now()

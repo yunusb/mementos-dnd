@@ -1,5 +1,7 @@
 import {
 	draftCampaignLogMaterial,
+	type CampaignLogDraftRevision,
+	type CampaignLogDraftRevisionMetadata,
 	type CampaignRecordMaterial,
 	type CampaignSessionMaterials,
 	type CampaignSessionSummary,
@@ -11,6 +13,10 @@ import {
 } from '$lib/modules/campaign-record/core/domain/entities';
 import type {
 	DraftCampaignLogMaterialWriter,
+	DraftCampaignLogRevisionRepository,
+	DraftCampaignLogRevisionSave,
+	DraftCampaignLogRevisionSaveResult,
+	DraftCampaignLogRevisionReadRecord,
 	DraftTranscriptCorrectionRecord,
 	DraftTranscriptCorrectionRepository,
 	DraftTranscriptMaterialWriter,
@@ -27,8 +33,10 @@ import type {
 } from '$lib/modules/campaign-record/core/spi';
 import {
 	campaignId,
+	campaignLogDraftRevisionId,
 	campaignRecordVersionNumber,
 	campaignSessionId,
+	type CampaignLogDraftRevisionId,
 	publishedSessionRecordId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 
@@ -40,9 +48,11 @@ export class FakeCampaignSessionMaterialRepository
 		DraftTranscriptCorrectionRepository,
 		DraftTranscriptSpeakerLabelMappingRepository,
 		DraftTranscriptSearchReader,
-		DraftCampaignLogMaterialWriter
+		DraftCampaignLogMaterialWriter,
+		DraftCampaignLogRevisionRepository
 {
 	private readonly sessions: CampaignSessionMaterials[];
+	private readonly draftCampaignLogRevisions: CampaignLogDraftRevision[] = [];
 
 	constructor(
 		sessions: readonly CampaignSessionMaterials[] = [],
@@ -88,12 +98,28 @@ export class FakeCampaignSessionMaterialRepository
 	async getSessionMaterials(
 		lookup: SessionMaterialsLookup
 	): Promise<CampaignSessionMaterials | null> {
-		return (
-			this.sessions.find(
-				(session) =>
-					session.campaignId === lookup.campaignId && session.sessionId === lookup.sessionId
-			) ?? null
-		);
+		const session = this.findSession(lookup);
+
+		if (session === undefined) {
+			return null;
+		}
+
+		const latestRevision = this.persistedDraftCampaignLogRevisions(lookup)[0] ?? null;
+		if (latestRevision === null) {
+			return session;
+		}
+
+		return {
+			...session,
+			materials: session.materials.map((material) =>
+				material.materialType === 'draft_campaign_log'
+					? {
+							materialType: 'draft_campaign_log',
+							campaignLog: latestRevision.campaignLog
+						}
+					: material
+			)
+		};
 	}
 
 	async listCampaignSessions(lookup: CampaignSessionsLookup): Promise<CampaignSessionSummary[]> {
@@ -264,6 +290,188 @@ export class FakeCampaignSessionMaterialRepository
 			materials
 		};
 	}
+
+	async getLatestDraftCampaignLogRevision(
+		lookup: SessionMaterialsLookup
+	): Promise<DraftCampaignLogRevisionReadRecord> {
+		const session = this.findSession(lookup);
+
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		const persistedRevisions = this.persistedDraftCampaignLogRevisions(lookup);
+		const latestRevision = persistedRevisions[0] ?? this.initialDraftCampaignLogRevision(session);
+
+		if (latestRevision === null) {
+			return { status: 'draft_campaign_log_unavailable' };
+		}
+
+		return {
+			status: 'found',
+			revision: latestRevision,
+			revisionHistory: this.draftCampaignLogRevisionHistory(session)
+		};
+	}
+
+	async saveDraftCampaignLogRevision(
+		save: DraftCampaignLogRevisionSave
+	): Promise<DraftCampaignLogRevisionSaveResult> {
+		const session = this.findSession(save);
+
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		const persistedRevisions = this.persistedDraftCampaignLogRevisions(save);
+		const initialRevision = this.initialDraftCampaignLogRevision(session);
+		const latestRevision = persistedRevisions[0] ?? initialRevision;
+
+		if (latestRevision === null) {
+			return { status: 'draft_campaign_log_unavailable' };
+		}
+
+		if (latestRevision.revisionId !== save.baseRevisionId) {
+			return {
+				status: 'stale_conflict',
+				latestRevision: draftCampaignLogRevisionMetadata(latestRevision)
+			};
+		}
+
+		if (
+			initialRevision !== null &&
+			!this.draftCampaignLogRevisions.some(
+				(revision) =>
+					revision.campaignId === save.campaignId &&
+					revision.sessionId === save.sessionId &&
+					revision.revisionId === initialRevision.revisionId
+			)
+		) {
+			this.draftCampaignLogRevisions.push(initialRevision);
+		}
+
+		const savedRevision: CampaignLogDraftRevision = {
+			campaignId: save.campaignId,
+			sessionId: save.sessionId,
+			revisionId: save.revisionId,
+			origin: 'member_saved',
+			createdBy: save.savedBy,
+			createdAt: save.savedAt,
+			campaignLog: save.campaignLog
+		};
+		this.draftCampaignLogRevisions.push(savedRevision);
+		await this.saveDraftCampaignLogMaterial({
+			campaignId: save.campaignId,
+			sessionId: save.sessionId,
+			campaignLog: save.campaignLog
+		});
+
+		return {
+			status: 'found',
+			revision: savedRevision,
+			revisionHistory: this.draftCampaignLogRevisionHistory(this.findSession(save) ?? session)
+		};
+	}
+
+	private findSession(lookup: SessionMaterialsLookup): CampaignSessionMaterials | undefined {
+		return this.sessions.find(
+			(session) =>
+				session.campaignId === lookup.campaignId && session.sessionId === lookup.sessionId
+		);
+	}
+
+	private persistedDraftCampaignLogRevisions(
+		lookup: SessionMaterialsLookup
+	): CampaignLogDraftRevision[] {
+		return this.draftCampaignLogRevisions
+			.filter(
+				(revision) =>
+					revision.campaignId === lookup.campaignId && revision.sessionId === lookup.sessionId
+			)
+			.toSorted((left, right) => {
+				const createdAtOrder = right.createdAt.localeCompare(left.createdAt);
+				return createdAtOrder === 0
+					? String(right.revisionId).localeCompare(String(left.revisionId))
+					: createdAtOrder;
+			});
+	}
+
+	private draftCampaignLogRevisionHistory(
+		session: CampaignSessionMaterials
+	): CampaignLogDraftRevision[] {
+		const persistedRevisions = this.persistedDraftCampaignLogRevisions(session);
+
+		if (
+			persistedRevisions.some(
+				(revision) => revision.revisionId === initialDraftCampaignLogRevisionId(session)
+			)
+		) {
+			return persistedRevisions;
+		}
+
+		const initialRevision = this.initialDraftCampaignLogRevision(session);
+		return initialRevision === null ? persistedRevisions : [...persistedRevisions, initialRevision];
+	}
+
+	private initialDraftCampaignLogRevision(
+		session: CampaignSessionMaterials
+	): CampaignLogDraftRevision | null {
+		const material = session.materials.find(
+			(candidate) => candidate.materialType === 'draft_campaign_log'
+		);
+
+		if (material === undefined) {
+			return null;
+		}
+
+		const campaignLog = material.campaignLog;
+		if (
+			campaignLog.schemaVersion !== 'campaign_log.v1' ||
+			campaignLog.language === undefined ||
+			campaignLog.sections === undefined ||
+			campaignLog.uncertainties === undefined
+		) {
+			return null;
+		}
+
+		return {
+			campaignId: session.campaignId,
+			sessionId: session.sessionId,
+			revisionId: initialDraftCampaignLogRevisionId(session),
+			origin: 'generated',
+			createdAt: campaignLog.updatedAt ?? '1970-01-01T00:00:00.000Z',
+			campaignLog: draftCampaignLogMaterial({
+				schemaVersion: campaignLog.schemaVersion,
+				title: campaignLog.title,
+				language: campaignLog.language,
+				updatedAt: campaignLog.updatedAt,
+				sourceTranscriptReferenceId: campaignLog.sourceTranscriptReferenceId,
+				sections: campaignLog.sections,
+				uncertainties: campaignLog.uncertainties
+			}).campaignLog
+		};
+	}
+}
+
+function initialDraftCampaignLogRevisionId(
+	lookup: SessionMaterialsLookup
+): CampaignLogDraftRevisionId {
+	return campaignLogDraftRevisionId(
+		`draft-campaign-log-revision-generated-${lookup.campaignId}-${lookup.sessionId}`
+	);
+}
+
+function draftCampaignLogRevisionMetadata(
+	revision: CampaignLogDraftRevisionMetadata
+): CampaignLogDraftRevisionMetadata {
+	return {
+		campaignId: revision.campaignId,
+		sessionId: revision.sessionId,
+		revisionId: revision.revisionId,
+		origin: revision.origin,
+		createdAt: revision.createdAt,
+		...(revision.createdBy === undefined ? {} : { createdBy: revision.createdBy })
+	};
 }
 
 function defaultMaterials(latestPublishedRecord: PublishedSessionRecord): CampaignRecordMaterial[] {

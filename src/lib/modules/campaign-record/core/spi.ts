@@ -191,6 +191,7 @@ export type DraftCampaignLogRevisionReadRecord =
 
 export interface DraftCampaignLogRevisionSave extends SessionMaterialsLookup {
 	baseRevisionId: CampaignLogDraftRevisionId;
+	revisionId: CampaignLogDraftRevisionId;
 	campaignLog: StructuredDraftCampaignLog;
 	savedBy: AuthenticatedPersonId;
 	savedAt: string;
@@ -433,6 +434,7 @@ export interface ClockPort {
 export interface CampaignRecordIdPort {
 	nextSessionAudioUploadAttemptId(): SessionAudioUploadAttemptId;
 	nextCampaignVocabularyHintId(): CampaignVocabularyHintId;
+	nextCampaignLogDraftRevisionId?(): CampaignLogDraftRevisionId;
 }
 
 interface CampaignRecordAccessDeniedEventBase {
@@ -623,7 +625,9 @@ export const systemClock: ClockPort = {
 export const deterministicCampaignRecordIdPort: CampaignRecordIdPort = {
 	nextSessionAudioUploadAttemptId: () =>
 		'upload-attempt-unconfigured' as SessionAudioUploadAttemptId,
-	nextCampaignVocabularyHintId: () => 'vocabulary-hint-unconfigured' as CampaignVocabularyHintId
+	nextCampaignVocabularyHintId: () => 'vocabulary-hint-unconfigured' as CampaignVocabularyHintId,
+	nextCampaignLogDraftRevisionId: () =>
+		'draft-campaign-log-revision-unconfigured' as CampaignLogDraftRevisionId
 };
 
 export const denyAllCampaignRecordSpi: CampaignRecordSpi = {

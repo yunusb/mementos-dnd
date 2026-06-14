@@ -20,14 +20,15 @@
 - Task breakdown reviewed on 2026-06-14.
 - Verdict: pass.
 - `US013-T001` completed on 2026-06-14.
-- Recommended next step: implement `US013-T002` with database implementation focus and pragmatic test-first validation.
+- `US013-T002` completed on 2026-06-14.
+- Recommended next step: implement `US013-T003` with SvelteKit remote-driver focus and pragmatic test-first validation.
 
 ## Task Overview
 
 | ID         | Task                                                             | Primary Skill / Focus            | Status    | Depends On                | Validation                                                                         |
 | ---------- | ---------------------------------------------------------------- | -------------------------------- | --------- | ------------------------- | ---------------------------------------------------------------------------------- |
 | US013-T001 | Define Campaign Record draft revision contracts                  | tdd                              | Completed | US-007, US-012, DESIGN.md | Campaign Record core tests                                                         |
-| US013-T002 | Persist campaign-log draft revisions and latest pointer          | Database implementation focus    | Planned   | US013-T001                | Drizzle/fake repository and migration integration tests                            |
+| US013-T002 | Persist campaign-log draft revisions and latest pointer          | Database implementation focus    | Completed | US013-T001                | Drizzle/fake repository and migration integration tests                            |
 | US013-T003 | Expose draft revision read/save through SvelteKit remote drivers | sveltekit                        | Planned   | US013-T001, US013-T002    | Remote-driver and access-control integration tests                                 |
 | US013-T004 | Build member-facing campaign-log draft editor                    | svelte-5                         | Planned   | US013-T003, DESIGN.md     | Component and browser validation                                                   |
 | US013-T005 | Add US-013 acceptance, security, and validation evidence         | Validation and security evidence | Planned   | US013-T004                | Focused acceptance, boundary, coverage, integration, browser, and build validation |
@@ -278,6 +279,50 @@ Implement Campaign Record persistence for campaign-log draft revision history, i
 **Risks / Assumptions:**
 
 - The existing current-draft campaign-log tables may need compatibility mapping during the transition to revision history. Migration must avoid data loss and avoid changing product-visible content outside US-013 behavior.
+
+**Implementation Result (2026-06-14):**
+
+- Added `0008_us013_campaign_log_draft_revisions.sql` with Campaign Record-owned draft revision, revision section, revision section item, and latest revision pointer tables.
+- Added matching Drizzle schema definitions and select types for campaign-log draft revisions.
+- Extended the Campaign Record draft revision SPI so core-generated revision IDs are supplied to persistence adapters.
+- Implemented Drizzle `getLatestDraftCampaignLogRevision` and `saveDraftCampaignLogRevision` behavior on the Campaign Record session-material repository.
+- Implemented fake/local draft revision repository behavior with deterministic generated initial revision IDs and matching stale-save semantics.
+- Reused the existing current structured draft campaign-log tables as compatibility state, but made latest saved revisions authoritative for session material reads once a latest revision pointer exists.
+- Materialized the generated/current draft as the initial `generated` revision before first member save so later current-draft compatibility writes cannot erase the original generated revision history.
+- Successful saves append a `member_saved` revision, update current draft compatibility rows, advance the latest pointer, and leave latest published session records unchanged.
+- Stale saves return metadata-only `stale_draft_revision` results and do not insert a revision, advance the latest pointer, update current draft rows, or echo submitted campaign-log text.
+
+**TDD / Test-First Evidence (2026-06-14):**
+
+- Red: `npm run test:integration -- src/lib/server/modules/us013-campaign-log-draft-revision-persistence.integration.spec.ts` failed 7 tests before implementation because migration `0008_us013_campaign_log_draft_revisions.sql` did not exist and Drizzle/fake repositories did not implement `getLatestDraftCampaignLogRevision` or `saveDraftCampaignLogRevision`.
+- Green: the same focused command passed with 1 file and 7 tests after adding the migration, schema, Drizzle adapter, fake/local adapter, mapper support, and core revision ID handoff.
+- Review fix: implementation review found existing session material reads could still surface stale current-draft compatibility rows when revision rows existed. The adapters were updated so latest saved draft revision content overlays the draft campaign-log material when a latest pointer/saved revision exists, and the focused integration spec now proves a stale compatibility write cannot hide the saved revision.
+- Validation cleanup: the first full `npm run validate` rerun failed in integration because older PGlite fixtures applied migrations only through `0007` while the shared Drizzle session-material reader now references the `0008` latest-revision table. The affected integration fixture migration arrays were updated to apply `0008`, after which full integration and the full validation gate passed.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:integration -- src/lib/server/modules/us013-campaign-log-draft-revision-persistence.integration.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/campaign-log-draft-revision.service.spec.ts` with 1 file and 7 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` with no dependency violations across 164 modules and 136 dependencies.
+- Passed: `npm run test:coverage` with 16 unit test files and 121 tests; all-files coverage 88.17% statements, 79.01% branches, 86.64% functions, 88.1% lines.
+- Passed: `npm run test:integration` with 20 files and 126 tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Passed: `git diff --check`.
+- Passed: changed-code scan for Mistral, Voxtral, `fetch(`, API keys, secrets, bearer tokens, provider payloads, prompts, storage keys, private URLs, console logging, and logger calls found no relevant matches; only `campaign_log.v1` schema literals matched the broad `log.` pattern.
+- Not applicable: browser/component validation and real-provider validation for this Task because only Campaign Record persistence/fake adapters, core SPI ID handoff, mapper support, schema, and migration changed.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass after the session-material latest-revision overlay fix.
+- Findings: one blocking task-scope gap was found and fixed before handoff: session material reads could have remained tied to stale current-draft compatibility rows even though revision reads were correct.
+- Scope stayed inside Campaign Record core SPI/service ID handoff, Campaign Record server persistence/fake adapters, mapper/schema/migration files, and focused integration/core tests.
+- Hexagonal boundaries remain intact: core owns the revision ID handoff and service contract, while Drizzle/fake persistence stays in server infrastructure.
+- ADR-006 is preserved in persistence: saves compare the submitted base revision to the latest revision inside the save transaction and stale saves do not write new revision or latest-pointer state.
+- ADR-007 is preserved: draft revision saves do not mutate published session record rows.
+- Privacy review passed: stale, unavailable, missing-session, and denied handling do not add logs or diagnostics containing campaign-log content, submitted edits, transcript text, provider payloads, prompts, private URLs, or storage keys.
+- Residual release-readiness risk remains unchanged: this Task proves local/fake and Drizzle persistence only; real Voxtral/Mistral Session Processing remains tracked as an M001 release-readiness gap.
 
 ### US013-T003 - Expose Draft Revision Read/Save Through SvelteKit Remote Drivers
 
