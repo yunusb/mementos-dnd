@@ -27,7 +27,10 @@
 - `US017-T003` implementation verdict: pass.
 - `US017-T004` implementation reviewed on 2026-06-14.
 - `US017-T004` implementation verdict: pass.
-- Recommended next step: start `US017-T005`.
+- `US017-T005` validation/security evidence reviewed on 2026-06-14.
+- `US017-T005` review verdict: pass.
+- US-017 is implemented.
+- Recommended next step: create story design for `US-018 - Delete an Unpublished Session Draft and Artifacts`.
 
 ## Task Overview
 
@@ -37,7 +40,7 @@
 | US017-T002 | Persist corrected-publication source metadata and history behavior | Database implementation focus | Completed | US017-T001 | Drizzle/fake repository, migration, and history immutability integration tests |
 | US017-T003 | Expose corrected publication and version history through SvelteKit remote drivers | sveltekit | Completed | US017-T001, US017-T002 | Remote-driver and access-control integration tests |
 | US017-T004 | Build member-facing corrected-publication and version-history UI | svelte-5 | Completed | US017-T003, DESIGN | Component and browser validation |
-| US017-T005 | Add US-017 acceptance, security, and validation evidence | Validation and security evidence | Planned | US017-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
+| US017-T005 | Add US-017 acceptance, security, and validation evidence | Validation and security evidence | Completed | US017-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -541,7 +544,7 @@ Add the member-facing corrected-publication surface near the active correction d
 
 ### US017-T005 - Add US-017 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-017
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -613,3 +616,53 @@ Record final US-017 acceptance, security/privacy, validation, product-surface, a
 **Risks / Assumptions:**
 
 - Passing US-017 validates Campaign Record corrected-publication behavior only. It does not prove that real Voxtral/Mistral processing can produce the draft materials that may later be corrected.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-corrected-publication.service.spec.ts` passed 1 file / 5 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us017-corrected-publication-persistence.integration.spec.ts` passed 1 file / 5 tests and revalidated the US-017 migration path.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` passed 1 file / 39 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` passed 1 file / 18 tests.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts -g "US-017 member-facing corrected publication UI"` passed 1 Playwright test.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run lint` reported all matched files use Prettier style and no ESLint errors.
+- Passed: `npm run check:boundaries` reported no dependency violations across 174 modules / 145 dependencies.
+- Passed: `npm run test:coverage` passed 19 files / 145 tests with 86.65% statements, 77.79% branches, 85.63% functions, and 86.59% lines.
+- Passed: `npm run validate` passed check, lint, import boundaries, skill validation, unit coverage, 23 integration files / 169 tests, and build.
+- Passed: `npm run validate:browser` passed 5 component files / 76 tests and 26 Playwright tests.
+- Passed: `git diff --check`.
+- Passed: US-017 added-production-line provider/private-material scan over `git diff -U0 571a1b3..HEAD -- src ":(exclude)*.spec.ts" ":(exclude)*.e2e.ts"` found no `voxtral`, `mistral`, API key, secret, private URL, `storageKey`, download URL, provider payload, prompt, console/logger, or raw-audio storage-key markers added by US-017 production changes.
+- Not applicable: real Voxtral/Mistral provider validation for this story, because US-017 publishes already-owned Campaign Record correction draft material. The broader M001 real-provider release-readiness gap remains open.
+
+**Acceptance Traceability:**
+
+- `AC1` passed through core service tests, persistence integration, remote integration, component validation, and focused Playwright evidence that an invited member publishes the saved active correction draft as the next latest official version through explicit corrected-publication confirmation.
+- `AC2` passed through core/history contracts, persistence integration, remote integration, component validation, and focused Playwright evidence that version history shows the corrected current official version and older official versions with visible version numbers/current-vs-older orientation.
+- `AC3` passed through persistence tests that append corrected versions without mutating older published rows/snapshots, plus focused Playwright evidence that older official history remains readable after corrected publication.
+
+**Security / Privacy Evidence:**
+
+- Denied and unauthenticated posture is covered by Campaign Record core authorization before repository access, remote-driver denial mapping, existing non-member route coverage, and the full route E2E suite.
+- Stale correction draft and stale latest official source contexts require refresh/reconfirmation; stale results expose only UI-safe revision/source metadata and do not echo submitted correction content.
+- Local unsaved correction edits remain browser-local until saved; corrected publication commands use the latest saved correction draft revision ID and source official version shown in confirmation, not client-submitted campaign-log content.
+- Raw audio is excluded from corrected publication snapshot boundaries. US-017 production additions do not add raw-audio URLs, storage keys, private URLs, provider payloads, prompts, provider imports, or logging of transcript/campaign-log content.
+- No compare/restore, branch/merge, comments, suggestions, approval, deletion, public-sharing, provider diagnostic, or real-time collaboration controls were added.
+
+**Review Report (2026-06-14):**
+
+- Review target: US-017 completed Task set and T005 validation/security evidence.
+- Review mode: mixed validation, product surface, security/privacy, and lifecycle drift.
+- Source intent: US-017 story, reviewed `DESIGN.md`, reviewed task breakdown, ADR-006, ADR-007, ADR-010, ADR-011, ADR-014, ADR-017, `AGENTS.md`, and `docs/STATE.md`.
+- Verdict: pass.
+- Findings: no blocking findings.
+- Traceability: AC1, AC2, and AC3 are fully evidenced by focused core, persistence, remote, component, E2E, browser, validation, and scan results listed above.
+- Missing evidence: none for US-017 final acceptance. Real Voxtral/Mistral provider validation is not applicable to US-017 and remains a separate M001 release-readiness gate.
+- Risks / assumptions: US-017 proves Campaign Record corrected-publication behavior only; it does not prove real Session Processing can produce the draft materials that enter the review/correction flow.
+- Recommended next skill: `product-direction` for `US-018` story design.
+
+**Handoff / Lifecycle Evidence (2026-06-14):**
+
+- US-017 story and milestone status are updated to implemented.
+- `docs/STATE.md` advances from US-017 implementation evidence to US-018 story design.
+- No runtime/watch processes remain required; Playwright-managed web servers exited after validation.
+- M001 real Voxtral/Mistral provider-readiness gap remains visible in `docs/STATE.md`.

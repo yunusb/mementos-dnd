@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+implemented
 
 ## Story
 
@@ -47,7 +47,7 @@ As an `Invited Table Member`, I want to publish a corrected version while older 
 - `US017-T002` is complete with pragmatic test-first persistence, validation, and implementation review evidence recorded in [US-017 Tasks](../../../../work/M001-US-017/TASKS.md).
 - `US017-T003` is complete with remote-driver TDD, validation, and implementation review evidence recorded in [US-017 Tasks](../../../../work/M001-US-017/TASKS.md).
 - `US017-T004` is complete with component/browser validation and implementation review evidence recorded in [US-017 Tasks](../../../../work/M001-US-017/TASKS.md).
-- `US017-T005` is the next validation and security evidence task.
+- `US017-T005` is complete with final acceptance, security/privacy, product-surface, boundary, coverage, integration, browser, build, redaction/no-real-provider, review, handoff, and lifecycle evidence recorded in [US-017 Tasks](../../../../work/M001-US-017/TASKS.md).
 
 ## Source
 
