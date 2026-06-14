@@ -38,7 +38,12 @@ As an `Invited Table Member`, I want to publish a corrected version while older 
 ## Design Status
 
 - Story design is ready and reviewed on 2026-06-14 in [US-017 Design](../../../../work/M001-US-017/DESIGN.md).
-- Task breakdown is the next lifecycle step before implementation.
+
+## Task Breakdown Status
+
+- Drafted on 2026-06-14 in [US-017 Tasks](../../../../work/M001-US-017/TASKS.md).
+- Reviewed on 2026-06-14 with a pass verdict in [US-017 Tasks](../../../../work/M001-US-017/TASKS.md).
+- `US017-T001` is the next implementation task.
 
 ## Source
 
