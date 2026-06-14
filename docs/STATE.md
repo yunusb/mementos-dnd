@@ -1,7 +1,7 @@
 ---
-stage: task-breakdown
-depth: D3
-recommended_next_skill: task-breakdown
+stage: implementation
+depth: D4
+recommended_next_skill: tdd
 discovery_ready: true
 design_ready: true
 milestone_ready: true
@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-014
-active_task: null
+active_task: US014-T001
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-06-14
 
 ## Current Focus
 
-US-001 through US-013 are implemented. The current lifecycle focus is `US-014 - Prevent Silent Draft Overwrites`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-014-prevent-silent-draft-overwrites.md`. US-014 story-level design is ready and reviewed under `docs/work/M001-US-014/DESIGN.md`; the next step is task breakdown. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
+US-001 through US-013 are implemented. The current lifecycle focus is `US-014 - Prevent Silent Draft Overwrites`, which exists as a proposed User Story under `docs/product/milestones/M001/user-stories/US-014-prevent-silent-draft-overwrites.md`. US-014 story-level design is ready and reviewed under `docs/work/M001-US-014/DESIGN.md`, and task breakdown is reviewed in `docs/work/M001-US-014/TASKS.md`. The next implementation step is `US014-T001 - Harden Stale-Save Contract Evidence Across Campaign Record` with TDD and integration focus over stale-save contracts. M001 also has a tracked release-readiness gap: real Voxtral/Mistral Session Processing is not implemented yet. Fake/local processors and seeded drafts remain valid for independent User Story validation, but the real provider path must be planned and implemented before M001 release-readiness/final acceptance is claimed.
 
 ## Stable Product Direction
 
@@ -133,7 +133,7 @@ US-001 through US-013 are implemented. The current lifecycle focus is `US-014 - 
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-013 work. `US-014` is the active proposed User Story for task breakdown.
+- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-013 work. `US-014` is the active proposed User Story for implementation.
 - US-009 story design is reviewed in `docs/work/M001-US-009/DESIGN.md`. It frames transcript search as a focused supporting-material tool for detail recovery, keeps the draft campaign log primary when present, and records member access, no-match, multiple-match, blank-query, mobile, accessibility, and privacy validation expectations.
 - US-009 task breakdown is complete in `docs/work/M001-US-009/TASKS.md`, covering Campaign Record transcript search contracts, database-backed and fake/local search adapters, SvelteKit remote query exposure, member-facing transcript search UI, and final acceptance/security validation.
 - `US009-T001` is complete. Campaign Record now exposes a framework-free `searchDraftTranscript` service query with core-owned query/result/view/SPI contracts, member-authorized `draft_transcript` material access, blank-term validation, UI-safe match/no-match/unavailable/denied outcomes, and no persistence, remote, or UI implementation. TDD evidence, implementation review, import-boundary checks, coverage, integration, build, and full `npm run validate` passed.
@@ -154,6 +154,7 @@ US-001 through US-013 are implemented. The current lifecycle focus is `US-014 - 
 - `US013-T004` is complete. The session workspace now exposes an invited-member campaign-log draft editor over the latest saved draft revision, with editable accepted MVP sections, explicit empty-section notes, save/discard controls, local unsaved state, save-pending/success/validation/stale-conflict feedback, compact revision metadata, transcript support below, and stable official-record separation. Component tests cover editable revision metadata, local-only unsaved edits, save/discard, validation failure, stale conflict, item sections, existing loot/reward item edits, and empty-section editing; Playwright proves invited-member save/latest-draft visibility across members, unsaved local privacy, official-record stability, no publication/approval/compare/restore controls, and mobile no-horizontal-overflow. Full `npm run validate`, `npm run validate:browser`, `git diff --check`, and changed-code no-real-provider/redaction scan passed.
 - `US013-T005` is complete. US-013 final acceptance, security/privacy, product-surface, boundary, migration/PGlite, coverage, integration, browser, build, redaction/no-real-provider, review, handoff, and lifecycle evidence is recorded in `docs/work/M001-US-013/TASKS.md`. Focused core, persistence, remote, component, and route E2E validation passed; full `npm run validate` and `npm run validate:browser` passed. US-013 is implemented, and M001/US-013 story status now reflects that.
 - US-014 story design is ready and reviewed in `docs/work/M001-US-014/DESIGN.md`. It frames stale-save prevention as a calm collaboration safety state inside the existing campaign-log editor, requires local unsaved text preservation, protects the newer latest saved draft, avoids compare/restore/merge/publication scope, and records mobile, accessibility, privacy, and no-real-provider validation expectations.
+- US-014 task breakdown is reviewed and ready for implementation in `docs/work/M001-US-014/TASKS.md` with three Tasks covering stale-save contract evidence, member-facing stale conflict resolution, and final acceptance/security validation.
 - `US003-T003` is complete. Campaign Record now exposes framework-free service API operations for listing, adding, editing, and removing campaign-level vocabulary hints, with core-owned commands, queries, results, views, SPIs, value objects, default-deny access behavior, blank-text rejection, not-found outcomes, and TDD-backed fake-SPI tests. Membership and Access now exposes campaign-scoped material access for `vocabulary_hints`, and the Campaign Record server access adapter maps vocabulary-hints authorization through that service API.
 - `US003-T004` is complete. Campaign Record now has a `campaign_record_vocabulary_hints` Postgres/Drizzle table and migration, a server-only Drizzle repository, mapper functions, a deterministic fake vocabulary-hints repository, fake/local service wiring for vocabulary-hints persistence, and integration tests proving migration shape, empty lists, add/edit/remove, campaign scoping, deterministic ordering, and core-service compatibility for both Drizzle and fake adapters.
 - `US003-T005` is complete. Campaign Record now exposes SvelteKit remote driver adapters for listing, adding, editing, and removing campaign vocabulary hints. The adapter validates transport input, extracts the fake/local authenticated caller, maps core access-denied, invalid-input, and not-found outcomes to UI-safe codes, avoids private campaign material leakage, exports remote `query`/`command` functions, and includes Drizzle-backed server composition through the Campaign Record wiring factory.
@@ -166,8 +167,8 @@ US-001 through US-013 are implemented. The current lifecycle focus is `US-014 - 
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- Release-readiness gap, not blocking independent `US-014` task breakdown: M001 needs a concrete provider-readiness path for real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, and gated/cost-capped real-provider validation. Fake/local and seeded-draft validation remain required for default CI, but they do not prove deployable MVP readiness.
+- Release-readiness gap, not blocking independent `US-014` implementation: M001 needs a concrete provider-readiness path for real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, and gated/cost-capped real-provider validation. Fake/local and seeded-draft validation remain required for default CI, but they do not prove deployable MVP readiness.
 
 ## Next Action
 
-Create `docs/work/M001-US-014/TASKS.md` with `task-breakdown` for `US-014 - Prevent Silent Draft Overwrites`, using the reviewed story design, ADR-006, ADR-007, completed US-013 revision infrastructure/editor behavior, and existing Campaign Record/Membership and Access boundaries. Preserve the M001 real-provider release-readiness gap: it does not block independent US-014 task breakdown, but it must remain visible before MVP release readiness is claimed.
+Implement `US014-T001 - Harden Stale-Save Contract Evidence Across Campaign Record` with `tdd`, using `docs/work/M001-US-014/TASKS.md`, the reviewed story design, ADR-006, ADR-007, completed US-013 revision infrastructure, and existing Campaign Record/Membership and Access boundaries. Preserve the M001 real-provider release-readiness gap: it does not block independent US-014 implementation, but it must remain visible before MVP release readiness is claimed.
