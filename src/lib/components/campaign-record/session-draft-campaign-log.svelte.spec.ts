@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
 import type {
 	RemoteCampaignSessionProcessingStatus,
-	RemoteDraftCampaignLog
+	RemoteCampaignLogDraftRevision,
+	RemoteCampaignLogDraftRevisionMetadata,
+	RemoteDraftCampaignLog,
+	ReadLatestCampaignLogDraftRevisionRemoteResult,
+	SaveCampaignLogDraftRevisionRemoteResult
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 import SessionDraftCampaignLog from './session-draft-campaign-log.svelte';
@@ -145,6 +149,315 @@ describe('SessionDraftCampaignLog', () => {
 		await expect.element(screen.getByText('provider')).not.toBeInTheDocument();
 	});
 
+	it('renders editable latest draft revision metadata with save inactive until a change exists', async () => {
+		expect.hasAssertions();
+
+		const readCampaignLogDraftRevision = vi.fn(
+			async (): Promise<ReadLatestCampaignLogDraftRevisionRemoteResult> => ({
+				ok: true,
+				draftRevision: draftRevision(),
+				revisionHistory: [
+					revisionMetadata({
+						revisionId: 'draft-campaign-log-revision-001',
+						origin: 'member_saved',
+						createdBy: 'person-member'
+					}),
+					revisionMetadata({
+						revisionId: 'draft-campaign-log-revision-generated-campaign-m001-session-001',
+						origin: 'generated'
+					})
+				]
+			})
+		);
+
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({ readCampaignLogDraftRevision })
+		});
+
+		expect(readCampaignLogDraftRevision).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+		await expect.element(screen.getByText('Latest saved draft')).toBeVisible();
+		await expect
+			.element(screen.getByText('Editing draft revision draft-campaign-log-revision-001.'))
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByText('Unsaved changes are only visible to you until saved.', {
+					exact: true
+				})
+			)
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Recap' }))
+			.toHaveValue('The party crossed the old bridge before dawn.');
+		await expect
+			.element(screen.getByRole('button', { name: 'Save draft revision' }))
+			.toBeDisabled();
+		await expect.element(screen.getByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
+	});
+
+	it('saves edited campaign-log sections as a new latest draft revision', async () => {
+		expect.hasAssertions();
+
+		const saveCampaignLogDraftRevision = vi.fn(
+			async (): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+				ok: true,
+				draftRevision: draftRevision({
+					revisionId: 'draft-campaign-log-revision-002',
+					origin: 'member_saved',
+					createdBy: 'person-editor',
+					createdAt: '2026-06-14T15:00:00.000Z',
+					campaignLog: campaignLog({
+						updatedAt: '2026-06-14T15:00:00.000Z',
+						sections: {
+							...campaignLog().sections!,
+							recap: {
+								description: 'Corrected campaign log draft for the table.',
+								sourceReferences: [{ startOffsetSeconds: 0, endOffsetSeconds: 4 }]
+							}
+						}
+					})
+				}),
+				revisionHistory: [
+					revisionMetadata({
+						revisionId: 'draft-campaign-log-revision-002',
+						origin: 'member_saved',
+						createdBy: 'person-editor',
+						createdAt: '2026-06-14T15:00:00.000Z'
+					})
+				]
+			})
+		);
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
+		});
+
+		await screen
+			.getByRole('textbox', { name: 'Recap' })
+			.fill('Corrected campaign log draft for the table.');
+		await screen.getByRole('button', { name: 'Save draft revision' }).click();
+
+		expect(saveCampaignLogDraftRevision).toHaveBeenCalledWith(
+			expect.objectContaining({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				baseRevisionId: 'draft-campaign-log-revision-001',
+				campaignLog: expect.objectContaining({
+					schemaVersion: 'campaign_log.v1',
+					sections: expect.objectContaining({
+						recap: expect.objectContaining({
+							description: 'Corrected campaign log draft for the table.'
+						})
+					})
+				})
+			})
+		);
+		await expect.element(screen.getByText('Draft revision saved.')).toBeVisible();
+		await expect.element(screen.getByRole('status')).toHaveFocus();
+		await expect
+			.element(screen.getByText('Editing draft revision draft-campaign-log-revision-002.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Recap' }))
+			.toHaveValue('Corrected campaign log draft for the table.');
+	});
+
+	it('lets members edit existing item sections and explicit empty sections before saving', async () => {
+		expect.hasAssertions();
+
+		const saveCampaignLogDraftRevision = vi.fn(
+			async (): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+				ok: true,
+				draftRevision: draftRevision(),
+				revisionHistory: [revisionMetadata()]
+			})
+		);
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
+		});
+
+		await screen
+			.getByRole('textbox', { name: 'Key events item 1 description' })
+			.fill('Corrected the raven warning event.');
+		await screen
+			.getByRole('textbox', { name: 'Loot / rewards notes' })
+			.fill('The party found a silvered dagger.');
+		await screen.getByRole('button', { name: 'Save draft revision' }).click();
+
+		expect(saveCampaignLogDraftRevision).toHaveBeenCalledWith(
+			expect.objectContaining({
+				campaignLog: expect.objectContaining({
+					sections: expect.objectContaining({
+						keyEvents: [
+							expect.objectContaining({
+								description: 'Corrected the raven warning event.'
+							})
+						],
+						lootRewards: [
+							{
+								description: 'The party found a silvered dagger.'
+							}
+						]
+					})
+				})
+			})
+		);
+	});
+
+	it('lets members edit existing loot and reward items before saving', async () => {
+		expect.hasAssertions();
+
+		const saveCampaignLogDraftRevision = vi.fn(
+			async (): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+				ok: true,
+				draftRevision: draftRevision(),
+				revisionHistory: [revisionMetadata()]
+			})
+		);
+		const readCampaignLogDraftRevision = vi.fn(
+			async (): Promise<ReadLatestCampaignLogDraftRevisionRemoteResult> => ({
+				ok: true,
+				draftRevision: draftRevision({
+					campaignLog: campaignLog({
+						sections: {
+							...campaignLog().sections!,
+							lootRewards: [
+								{
+									title: 'Silver dagger',
+									description: 'The party found an old dagger.'
+								}
+							]
+						}
+					})
+				}),
+				revisionHistory: [revisionMetadata()]
+			})
+		);
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({
+				readCampaignLogDraftRevision,
+				saveCampaignLogDraftRevision
+			})
+		});
+
+		await screen
+			.getByRole('textbox', { name: 'Loot / rewards item 1 description' })
+			.fill('The party found a silvered dagger.');
+		await screen.getByRole('button', { name: 'Save draft revision' }).click();
+
+		expect(saveCampaignLogDraftRevision).toHaveBeenCalledWith(
+			expect.objectContaining({
+				campaignLog: expect.objectContaining({
+					sections: expect.objectContaining({
+						lootRewards: [
+							expect.objectContaining({
+								description: 'The party found a silvered dagger.'
+							})
+						]
+					})
+				})
+			})
+		);
+	});
+
+	it('keeps unsaved campaign-log edits local until save succeeds', async () => {
+		expect.hasAssertions();
+
+		const saveCampaignLogDraftRevision = vi.fn();
+		const firstMember = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
+		});
+
+		await firstMember.getByRole('textbox', { name: 'Recap' }).fill('Unsaved local campaign log.');
+
+		await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps()
+		});
+
+		const recapValues = [...document.querySelectorAll('textarea')]
+			.filter((textarea) => textarea.id.endsWith('campaign-log-recap-editor'))
+			.map((textarea) => textarea.value);
+
+		expect(saveCampaignLogDraftRevision).not.toHaveBeenCalled();
+		expect(recapValues).toContain('Unsaved local campaign log.');
+		expect(recapValues).toContain('The party crossed the old bridge before dawn.');
+	});
+
+	it('discards unsaved campaign-log edits without calling the remote command', async () => {
+		expect.hasAssertions();
+
+		const saveCampaignLogDraftRevision = vi.fn();
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
+		});
+
+		await screen.getByRole('textbox', { name: 'Recap' }).fill('Discarded local campaign-log edit.');
+		await screen.getByRole('button', { name: 'Discard changes' }).click();
+
+		expect(saveCampaignLogDraftRevision).not.toHaveBeenCalled();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Recap' }))
+			.toHaveValue('The party crossed the old bridge before dawn.');
+		await expect
+			.element(screen.getByText('Discarded local campaign-log edit.'))
+			.not.toBeInTheDocument();
+	});
+
+	it('preserves local campaign-log text after validation failure', async () => {
+		expect.hasAssertions();
+
+		const saveCampaignLogDraftRevision = vi.fn();
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
+		});
+
+		await screen.getByRole('textbox', { name: 'Recap' }).fill('   ');
+		await screen.getByRole('button', { name: 'Save draft revision' }).click();
+
+		expect(saveCampaignLogDraftRevision).not.toHaveBeenCalled();
+		await expect.element(screen.getByText('Save failed. Recap cannot be blank.')).toBeVisible();
+		await expect.element(screen.getByRole('textbox', { name: 'Recap' })).toHaveValue('   ');
+	});
+
+	it('preserves local text and avoids overwrite language when the base revision is stale', async () => {
+		expect.hasAssertions();
+
+		const saveCampaignLogDraftRevision = vi.fn(
+			async (): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+				ok: false,
+				code: 'STALE_DRAFT_REVISION',
+				latestRevision: revisionMetadata({
+					revisionId: 'draft-campaign-log-revision-003',
+					origin: 'member_saved',
+					createdBy: 'person-other-member',
+					createdAt: '2026-06-14T16:00:00.000Z'
+				})
+			})
+		);
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
+		});
+
+		await screen
+			.getByRole('textbox', { name: 'Recap' })
+			.fill('Local edit preserved after stale conflict.');
+		await screen.getByRole('button', { name: 'Save draft revision' }).click();
+
+		await expect
+			.element(
+				screen.getByText(
+					'Another table member saved a newer draft. Your local text has not been saved or discarded.'
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Recap' }))
+			.toHaveValue('Local edit preserved after stale conflict.');
+		await expect.element(screen.getByText(/overwrite/i)).not.toBeInTheDocument();
+	});
+
 	it('renders generating state without speculative campaign-log content', async () => {
 		expect.hasAssertions();
 
@@ -221,6 +534,58 @@ describe('SessionDraftCampaignLog', () => {
 });
 
 function campaignLog(overrides: Partial<RemoteDraftCampaignLog> = {}): RemoteDraftCampaignLog {
+	const sections = overrides.sections ?? {
+		recap: {
+			description: 'The party crossed the old bridge before dawn.',
+			sourceReferences: [{ startOffsetSeconds: 0, endOffsetSeconds: 4 }]
+		},
+		keyEvents: [
+			{
+				title: 'Ravens above the road',
+				description: 'The ravens circled while the party approached the bridge.',
+				sourceReferences: [{ transcriptSegmentId: 'segment-001' }]
+			}
+		],
+		npcsEncountered: [
+			{
+				name: 'Ireena',
+				description: 'Helped the party interpret the warning.'
+			}
+		],
+		locationsVisited: [
+			{
+				name: 'Old bridge',
+				description: 'A crossing marked by worn pillar runes.'
+			}
+		],
+		questUpdates: [
+			{
+				title: 'Find the relic',
+				description: 'The runes pointed toward the chapel.'
+			}
+		],
+		lootRewards: [],
+		characterMoments: [
+			{
+				title: 'Nadia refused the bargain',
+				description: 'Nadia chose not to trade the relic map.',
+				involvedNames: ['Nadia']
+			}
+		],
+		unresolvedQuestions: [
+			{
+				title: 'Raven warning',
+				description: 'The sender of the warning remains unknown.'
+			}
+		],
+		nextSessionHooks: [
+			{
+				title: 'Return to the chapel',
+				description: 'Follow the rune clue before nightfall.'
+			}
+		]
+	};
+
 	return {
 		title: 'The ambush at dawn',
 		content: 'Generated draft material.',
@@ -229,57 +594,7 @@ function campaignLog(overrides: Partial<RemoteDraftCampaignLog> = {}): RemoteDra
 		language: 'fr',
 		sourceTranscriptReferenceId: 'transcript-draft-session-001',
 		isOfficial: false,
-		sections: {
-			recap: {
-				description: 'The party crossed the old bridge before dawn.',
-				sourceReferences: [{ startOffsetSeconds: 0, endOffsetSeconds: 4 }]
-			},
-			keyEvents: [
-				{
-					title: 'Ravens above the road',
-					description: 'The ravens circled while the party approached the bridge.',
-					sourceReferences: [{ transcriptSegmentId: 'segment-001' }]
-				}
-			],
-			npcsEncountered: [
-				{
-					name: 'Ireena',
-					description: 'Helped the party interpret the warning.'
-				}
-			],
-			locationsVisited: [
-				{
-					name: 'Old bridge',
-					description: 'A crossing marked by worn pillar runes.'
-				}
-			],
-			questUpdates: [
-				{
-					title: 'Find the relic',
-					description: 'The runes pointed toward the chapel.'
-				}
-			],
-			lootRewards: [],
-			characterMoments: [
-				{
-					title: 'Nadia refused the bargain',
-					description: 'Nadia chose not to trade the relic map.',
-					involvedNames: ['Nadia']
-				}
-			],
-			unresolvedQuestions: [
-				{
-					title: 'Raven warning',
-					description: 'The sender of the warning remains unknown.'
-				}
-			],
-			nextSessionHooks: [
-				{
-					title: 'Return to the chapel',
-					description: 'Follow the rune clue before nightfall.'
-				}
-			]
-		},
+		sections,
 		uncertainties: [
 			{
 				description: 'The transcript does not identify who sent the raven warning.',
@@ -288,6 +603,65 @@ function campaignLog(overrides: Partial<RemoteDraftCampaignLog> = {}): RemoteDra
 			}
 		],
 		...overrides
+	};
+}
+
+function draftRevision(
+	overrides: Partial<RemoteCampaignLogDraftRevision> = {}
+): RemoteCampaignLogDraftRevision {
+	return {
+		...revisionMetadata(),
+		campaignLog: campaignLog(),
+		...overrides
+	};
+}
+
+function revisionMetadata(
+	overrides: Partial<RemoteCampaignLogDraftRevisionMetadata> = {}
+): RemoteCampaignLogDraftRevisionMetadata {
+	return {
+		campaignId: 'campaign-m001',
+		sessionId: 'session-001',
+		revisionId: 'draft-campaign-log-revision-001',
+		origin: 'member_saved',
+		createdAt: '2026-06-14T14:00:00.000Z',
+		createdBy: 'person-member',
+		...overrides
+	};
+}
+
+function editableCampaignLogProps(
+	overrides: {
+		readCampaignLogDraftRevision?: () => Promise<ReadLatestCampaignLogDraftRevisionRemoteResult>;
+		saveCampaignLogDraftRevision?: (
+			input: unknown
+		) => Promise<SaveCampaignLogDraftRevisionRemoteResult>;
+	} = {}
+) {
+	return {
+		campaignId: 'campaign-m001',
+		sessionId: 'session-001',
+		campaignLog: campaignLog(),
+		processingStatus: status({ status: 'ready_for_review', label: 'Ready for Review' }),
+		hasDraftTranscript: true,
+		readCampaignLogDraftRevision:
+			overrides.readCampaignLogDraftRevision ??
+			vi.fn(
+				async (): Promise<ReadLatestCampaignLogDraftRevisionRemoteResult> => ({
+					ok: true,
+					draftRevision: draftRevision(),
+					revisionHistory: [revisionMetadata()]
+				})
+			),
+		saveCampaignLogDraftRevision:
+			overrides.saveCampaignLogDraftRevision ??
+			vi.fn(
+				async (): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+					ok: true,
+					draftRevision: draftRevision(),
+					revisionHistory: [revisionMetadata()]
+				})
+			)
 	};
 }
 

@@ -49,7 +49,7 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
 		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
 		await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
-		await expect(campaignLogSection.getByText('Generated draft material')).toBeVisible();
+		await expect(campaignLogSection.getByText('Latest saved draft')).toBeVisible();
 		await expect(campaignLogSection.getByRole('heading', { name: 'Recap' })).toBeVisible();
 		await expect(campaignLogSection.getByRole('heading', { name: 'Key events' })).toBeVisible();
 		await expect(
@@ -72,11 +72,11 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(
 			campaignLogSection
 				.getByRole('region', { name: 'Recap' })
-				.getByText(/The party crossed the old bridge/)
-		).toBeVisible();
+				.getByRole('textbox', { name: 'Recap' })
+		).toHaveValue(/The party crossed the old bridge/);
 		await expect(campaignLogSection.getByText('Return to the chapel')).toBeVisible();
 		await expect(
-			campaignLogSection.getByText('No loot or rewards detected in this draft.')
+			campaignLogSection.getByRole('textbox', { name: 'Loot / rewards notes' })
 		).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Official session record' })).toBeVisible();
 		await expect(page.getByText('Latest official account.')).toBeVisible();
@@ -604,7 +604,11 @@ test.describe('US-012 member-facing campaign-log section review UI', () => {
 		await expect(officialRecordSection).toBeVisible();
 		await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
 		await expect(
-			campaignLogSection.getByText('Review generated sections before editing or publication.')
+			campaignLogSection.getByText('Edit sections and save a new draft revision for the table.')
+		).toBeVisible();
+		await expect(campaignLogSection.getByText('Latest saved draft')).toBeVisible();
+		await expect(
+			campaignLogSection.getByText(/Editing draft revision .*draft-campaign-log-revision/)
 		).toBeVisible();
 
 		const sectionOverview = campaignLogSection.getByRole('navigation', {
@@ -643,13 +647,16 @@ test.describe('US-012 member-facing campaign-log section review UI', () => {
 		await expect(
 			campaignLogSection
 				.getByRole('region', { name: 'Recap' })
-				.getByText(/The party crossed the old bridge/)
+				.getByRole('textbox', { name: 'Recap' })
+		).toHaveValue(/The party crossed the old bridge/);
+		await expect(
+			campaignLogSection.getByRole('textbox', { name: 'Loot / rewards notes' })
 		).toBeVisible();
 		await expect(
-			campaignLogSection.getByText('No loot or rewards detected in this draft.')
-		).toBeVisible();
+			campaignLogSection.getByRole('button', { name: 'Save draft revision' })
+		).toBeDisabled();
 		await expect(
-			campaignLogSection.getByRole('button', { name: /edit|save|publish|approve/i })
+			campaignLogSection.getByRole('button', { name: /publish|approve|compare|restore/i })
 		).toHaveCount(0);
 
 		const campaignLogBefore = await campaignLogSection.innerText();
@@ -706,6 +713,84 @@ test.describe('US-012 member-facing campaign-log section review UI', () => {
 		await expect(page.getByText('Return to the chapel')).not.toBeVisible();
 		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
 		await expect(page.getByText('Latest official account.')).not.toBeVisible();
+	});
+});
+
+test.describe('US-013 member-facing campaign-log draft revision editor', () => {
+	test('an invited table member saves a draft revision and another member sees it as latest', async ({
+		browser,
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
+		await expect(campaignLogSection.getByText('Latest saved draft')).toBeVisible();
+		await expect(
+			campaignLogSection.getByText(/Editing draft revision .*draft-campaign-log-revision/)
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('button', { name: 'Save draft revision' })
+		).toBeDisabled();
+
+		const officialRecordBefore = await officialRecordSection.innerText();
+		const savedDraftText = 'Saved browser draft revision for the table.';
+		const unsavedDraftText = 'Unsaved browser draft revision.';
+		await campaignLogSection.getByRole('textbox', { name: 'Recap' }).fill(unsavedDraftText);
+		await expect(
+			campaignLogSection.getByText('Unsaved changes are only visible to you until saved.')
+		).toBeVisible();
+
+		const otherContext = await browser.newContext();
+		try {
+			await authenticateAs(otherContext, 'person-guardrail');
+			const otherPage = await otherContext.newPage();
+			await otherPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			const otherCampaignLogSection = otherPage.locator(
+				'[aria-labelledby="draft-campaign-log-heading"]'
+			);
+			await expect(otherCampaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+				/The party crossed the old bridge/
+			);
+			await expect(otherCampaignLogSection.getByText(unsavedDraftText)).not.toBeVisible();
+
+			await campaignLogSection.getByRole('textbox', { name: 'Recap' }).fill(savedDraftText);
+			await campaignLogSection.getByRole('button', { name: 'Save draft revision' }).click();
+			await expect(campaignLogSection.getByText('Draft revision saved.')).toBeVisible();
+			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+				savedDraftText
+			);
+			expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
+			await expect(
+				campaignLogSection.getByRole('button', { name: /publish|approve|compare|restore/i })
+			).toHaveCount(0);
+
+			await otherPage.reload();
+			await expect(otherCampaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+				savedDraftText
+			);
+
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			const mobileCampaignLogSection = page.locator(
+				'[aria-labelledby="draft-campaign-log-heading"]'
+			);
+			await expect(mobileCampaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+				savedDraftText
+			);
+			await expect(
+				mobileCampaignLogSection.getByRole('button', { name: 'Save draft revision' })
+			).toBeDisabled();
+			const hasNoHorizontalOverflow = await page.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+			);
+			expect(hasNoHorizontalOverflow).toBe(true);
+		} finally {
+			await otherContext.close();
+		}
 	});
 });
 

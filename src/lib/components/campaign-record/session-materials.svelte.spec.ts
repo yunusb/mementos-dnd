@@ -5,7 +5,11 @@ import type { RetryFailedProcessingStepRemoteResult } from '$lib/modules/campaig
 import type {
 	CorrectDraftTranscriptTextRemoteResult,
 	MapDraftTranscriptSpeakerLabelsRemoteResult,
-	RemoteCampaignSessionView
+	RemoteCampaignLogDraftRevision,
+	RemoteCampaignLogDraftRevisionMetadata,
+	RemoteCampaignSessionView,
+	ReadLatestCampaignLogDraftRevisionRemoteResult,
+	SaveCampaignLogDraftRevisionRemoteResult
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 import SessionMaterials from './session-materials.svelte';
@@ -16,7 +20,8 @@ describe('SessionMaterials retry UI', () => {
 
 		const screen = await render(SessionMaterials, {
 			session: readyMaterialsSession(),
-			retryProcessingStep: vi.fn()
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
 		});
 
 		await expect.element(screen.getByText('No active processing')).toBeVisible();
@@ -43,7 +48,8 @@ describe('SessionMaterials retry UI', () => {
 		const screen = await render(SessionMaterials, {
 			session: failedTranscriptionSession(),
 			retryProcessingStep,
-			onSessionRefresh: refreshSession
+			onSessionRefresh: refreshSession,
+			...campaignLogDraftRevisionRemotes()
 		});
 
 		await expect
@@ -84,7 +90,8 @@ describe('SessionMaterials retry UI', () => {
 		const screen = await render(SessionMaterials, {
 			session: failedCampaignLogSession(),
 			retryProcessingStep,
-			onSessionRefresh: vi.fn()
+			onSessionRefresh: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
 		});
 
 		await expect
@@ -140,7 +147,8 @@ describe('SessionMaterials retry UI', () => {
 		const screen = await render(SessionMaterials, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
-			correctTranscript
+			correctTranscript,
+			...campaignLogDraftRevisionRemotes()
 		});
 
 		await screen.getByRole('button', { name: 'Correct transcript' }).click();
@@ -184,7 +192,8 @@ describe('SessionMaterials retry UI', () => {
 		const screen = await render(SessionMaterials, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
-			mapSpeakerLabels
+			mapSpeakerLabels,
+			...campaignLogDraftRevisionRemotes()
 		});
 
 		await screen.getByRole('button', { name: 'Map speaker labels' }).click();
@@ -322,4 +331,47 @@ function campaignLog() {
 			{ materialType: 'draft_campaign_log' }
 		>['campaignLog']
 	>;
+}
+
+function campaignLogDraftRevisionRemotes() {
+	return {
+		readCampaignLogDraftRevision: vi.fn(
+			async (): Promise<ReadLatestCampaignLogDraftRevisionRemoteResult> => ({
+				ok: true,
+				draftRevision: campaignLogDraftRevision(),
+				revisionHistory: [campaignLogDraftRevisionMetadata()]
+			})
+		),
+		saveCampaignLogDraftRevision: vi.fn(
+			async (): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+				ok: true,
+				draftRevision: campaignLogDraftRevision(),
+				revisionHistory: [campaignLogDraftRevisionMetadata()]
+			})
+		)
+	};
+}
+
+function campaignLogDraftRevision(
+	overrides: Partial<RemoteCampaignLogDraftRevision> = {}
+): RemoteCampaignLogDraftRevision {
+	return {
+		...campaignLogDraftRevisionMetadata(),
+		campaignLog: campaignLog(),
+		...overrides
+	};
+}
+
+function campaignLogDraftRevisionMetadata(
+	overrides: Partial<RemoteCampaignLogDraftRevisionMetadata> = {}
+): RemoteCampaignLogDraftRevisionMetadata {
+	return {
+		campaignId: 'campaign-m001',
+		sessionId: 'session-001',
+		revisionId: 'draft-campaign-log-revision-001',
+		origin: 'member_saved',
+		createdAt: '2026-06-14T14:00:00.000Z',
+		createdBy: 'person-member',
+		...overrides
+	};
 }

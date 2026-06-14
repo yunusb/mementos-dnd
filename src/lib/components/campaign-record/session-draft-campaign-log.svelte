@@ -1,20 +1,54 @@
 <script lang="ts">
-	import { AlertTriangle, FileClock, ScrollText } from '@lucide/svelte';
+	import { tick } from 'svelte';
+	import {
+		AlertTriangle,
+		CheckCircle,
+		FileClock,
+		LoaderCircle,
+		RotateCcw,
+		Save,
+		ScrollText
+	} from '@lucide/svelte';
 
+	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
+	import { Label } from '$lib/components/ui/label';
 	import type {
 		RemoteCampaignSessionProcessingStatus,
+		RemoteCampaignLogDraftRevision,
+		RemoteCampaignLogDraftRevisionMetadata,
 		RemoteDraftCampaignLog,
 		RemoteDraftCampaignLogSectionItem,
 		RemoteDraftCampaignLogSections,
-		RemoteDraftCampaignLogSourceReference
+		RemoteDraftCampaignLogSourceReference,
+		ReadLatestCampaignLogDraftRevisionRemoteResult,
+		SaveCampaignLogDraftRevisionRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
+	type ReadCampaignLogDraftRevision = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<ReadLatestCampaignLogDraftRevisionRemoteResult>;
+	type SaveCampaignLogDraftRevision = (input: {
+		campaignId: string;
+		sessionId: string;
+		baseRevisionId: string;
+		campaignLog: RemoteDraftCampaignLog;
+	}) => Promise<SaveCampaignLogDraftRevisionRemoteResult>;
+	type CampaignLogSaveState = 'idle' | 'submitting';
+	type CampaignLogRevisionLoadState = 'idle' | 'loading' | 'ready' | 'unavailable';
+
 	interface Props {
+		campaignId?: string;
+		sessionId?: string;
 		campaignLog: RemoteDraftCampaignLog | null;
 		processingStatus: RemoteCampaignSessionProcessingStatus | null;
 		hasDraftTranscript?: boolean;
+		readCampaignLogDraftRevision?: ReadCampaignLogDraftRevision;
+		saveCampaignLogDraftRevision?: SaveCampaignLogDraftRevision;
+		onCampaignLogDraftRevisionSaved?: () => void | Promise<void>;
 		headingLevel?: 2 | 3 | 4;
 	}
 
@@ -37,30 +71,136 @@
 		sourceReferences?: readonly RemoteDraftCampaignLogSourceReference[];
 	}
 
+	interface CampaignLogSaveFeedback {
+		tone: 'status' | 'success' | 'error';
+		message: string;
+	}
+
 	let {
+		campaignId = undefined,
+		sessionId = undefined,
 		campaignLog,
 		processingStatus,
 		hasDraftTranscript = false,
+		readCampaignLogDraftRevision = undefined,
+		saveCampaignLogDraftRevision = undefined,
+		onCampaignLogDraftRevisionSaved = undefined,
 		headingLevel = 2
 	}: Props = $props();
 
+	let loadedDraftRevision = $state<RemoteCampaignLogDraftRevision | null>(null);
+	let revisionHistory = $state<RemoteCampaignLogDraftRevisionMetadata[]>([]);
+	let revisionLoadState: CampaignLogRevisionLoadState = $state('idle');
+	let currentRevisionLoadKey = $state('');
+	let draftSections = $state<RemoteDraftCampaignLogSections | null>(null);
+	let currentEditorKey = $state('');
+	let hasLocalDraftChanges = $state(false);
+	let saveState: CampaignLogSaveState = $state('idle');
+	let saveFeedback: CampaignLogSaveFeedback | null = $state(null);
 	const visibleCampaignLog = $derived(
 		shouldHideCurrentCampaignLog(campaignLog, processingStatus) ? null : campaignLog
 	);
-	const campaignLogState = $derived(
-		describeCampaignLog(visibleCampaignLog, processingStatus, hasDraftTranscript)
+	const currentCampaignLog = $derived(loadedDraftRevision?.campaignLog ?? visibleCampaignLog);
+	const editorEnabled = $derived(
+		currentCampaignLog !== null &&
+			currentCampaignLog.sections !== undefined &&
+			loadedDraftRevision !== null &&
+			campaignId !== undefined &&
+			sessionId !== undefined &&
+			saveCampaignLogDraftRevision !== undefined
 	);
+	const campaignLogState = $derived(
+		describeCampaignLog(currentCampaignLog, processingStatus, hasDraftTranscript, editorEnabled)
+	);
+	const visibleSections = $derived(draftSections ?? currentCampaignLog?.sections);
 	const sectionDescriptors = $derived(
-		visibleCampaignLog?.sections === undefined
-			? []
-			: campaignLogSections(visibleCampaignLog.sections)
+		visibleSections === undefined ? [] : campaignLogSections(visibleSections)
 	);
 	const updatedText = $derived(
-		visibleCampaignLog?.updatedAt === undefined
+		currentCampaignLog?.updatedAt === undefined
 			? null
-			: formatUpdatedAt(visibleCampaignLog.updatedAt)
+			: formatUpdatedAt(currentCampaignLog.updatedAt)
 	);
-	const uncertainties = $derived(visibleCampaignLog?.uncertainties ?? []);
+	const uncertainties = $derived(currentCampaignLog?.uncertainties ?? []);
+	const hasUnsavedChanges = $derived(editorEnabled && hasLocalDraftChanges);
+	const revisionLoadKey = $derived(
+		`${campaignId ?? ''}:${sessionId ?? ''}:${visibleCampaignLog?.updatedAt ?? ''}:${visibleCampaignLog?.content ?? ''}:${visibleCampaignLog?.sections === undefined ? 'simple' : 'structured'}`
+	);
+	const editorKey = $derived(
+		`${loadedDraftRevision?.revisionId ?? ''}:${currentCampaignLog?.updatedAt ?? ''}:${currentCampaignLog?.content ?? ''}`
+	);
+
+	$effect(() => {
+		if (
+			campaignId === undefined ||
+			sessionId === undefined ||
+			readCampaignLogDraftRevision === undefined ||
+			visibleCampaignLog === null ||
+			visibleCampaignLog.sections === undefined
+		) {
+			currentRevisionLoadKey = '';
+			loadedDraftRevision = null;
+			revisionHistory = [];
+			revisionLoadState = 'idle';
+			return;
+		}
+
+		if (currentRevisionLoadKey === revisionLoadKey) {
+			return;
+		}
+
+		currentRevisionLoadKey = revisionLoadKey;
+		void loadDraftRevision(revisionLoadKey);
+	});
+
+	$effect(() => {
+		if (currentEditorKey === editorKey) {
+			return;
+		}
+
+		currentEditorKey = editorKey;
+		saveState = 'idle';
+		hasLocalDraftChanges = false;
+		draftSections =
+			currentCampaignLog?.sections === undefined
+				? null
+				: cloneDraftCampaignLogSections(currentCampaignLog.sections);
+	});
+
+	async function loadDraftRevision(loadKey: string) {
+		if (
+			campaignId === undefined ||
+			sessionId === undefined ||
+			readCampaignLogDraftRevision === undefined
+		) {
+			return;
+		}
+
+		revisionLoadState = 'loading';
+		if (saveFeedback?.tone !== 'success') {
+			saveFeedback = null;
+		}
+
+		const result = await readCampaignLogDraftRevision({ campaignId, sessionId });
+		if (currentRevisionLoadKey !== loadKey) {
+			return;
+		}
+
+		if (result.ok) {
+			loadedDraftRevision = result.draftRevision;
+			revisionHistory = [...result.revisionHistory];
+			revisionLoadState = 'ready';
+			return;
+		}
+
+		loadedDraftRevision = null;
+		revisionHistory = [];
+		revisionLoadState = 'unavailable';
+		saveFeedback = {
+			tone: 'error',
+			message: revisionReadFailureMessage(result)
+		};
+	}
 
 	function shouldHideCurrentCampaignLog(
 		currentCampaignLog: RemoteDraftCampaignLog | null,
@@ -76,12 +216,15 @@
 	function describeCampaignLog(
 		currentCampaignLog: RemoteDraftCampaignLog | null,
 		status: RemoteCampaignSessionProcessingStatus | null,
-		transcriptAvailable: boolean
+		transcriptAvailable: boolean,
+		canEdit: boolean
 	): CampaignLogState {
 		if (currentCampaignLog !== null) {
 			return {
 				badge: 'Draft, not official',
-				description: 'Review generated sections before editing or publication.',
+				description: canEdit
+					? 'Edit sections and save a new draft revision for the table.'
+					: 'Review generated sections before editing or publication.',
 				detail: transcriptAvailable
 					? 'Use the draft transcript below as supporting material.'
 					: 'Review against the transcript when it becomes available.',
@@ -191,6 +334,372 @@
 				items: sections.nextSessionHooks
 			}
 		];
+	}
+
+	function updateRecapDescription(value: string) {
+		if (draftSections === null) {
+			return;
+		}
+
+		draftSections = {
+			...draftSections,
+			recap: {
+				...draftSections.recap,
+				description: value
+			}
+		};
+		hasLocalDraftChanges = true;
+	}
+
+	function updateSectionItemDescription(sectionId: string, itemIndex: number, value: string) {
+		if (draftSections === null) {
+			return;
+		}
+
+		switch (sectionId) {
+			case 'campaign-log-key-events':
+				draftSections = {
+					...draftSections,
+					keyEvents: draftSections.keyEvents.map((item, index) =>
+						index === itemIndex ? { ...item, description: value } : item
+					)
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-npcs':
+				draftSections = {
+					...draftSections,
+					npcsEncountered: draftSections.npcsEncountered.map((item, index) =>
+						index === itemIndex ? { ...item, description: value } : item
+					)
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-locations':
+				draftSections = {
+					...draftSections,
+					locationsVisited: draftSections.locationsVisited.map((item, index) =>
+						index === itemIndex ? { ...item, description: value } : item
+					)
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-quests':
+				draftSections = {
+					...draftSections,
+					questUpdates: draftSections.questUpdates.map((item, index) =>
+						index === itemIndex ? { ...item, description: value } : item
+					)
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-loot':
+				draftSections = {
+					...draftSections,
+					lootRewards: draftSections.lootRewards.map((item, index) =>
+						index === itemIndex ? { ...item, description: value } : item
+					)
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-character-moments':
+				draftSections = {
+					...draftSections,
+					characterMoments: draftSections.characterMoments.map((item, index) =>
+						index === itemIndex ? { ...item, description: value } : item
+					)
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-questions':
+				draftSections = {
+					...draftSections,
+					unresolvedQuestions: draftSections.unresolvedQuestions.map((item, index) =>
+						index === itemIndex ? { ...item, description: value } : item
+					)
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-hooks':
+				draftSections = {
+					...draftSections,
+					nextSessionHooks: draftSections.nextSessionHooks.map((item, index) =>
+						index === itemIndex ? { ...item, description: value } : item
+					)
+				};
+				hasLocalDraftChanges = true;
+				return;
+			default:
+				return;
+		}
+	}
+
+	function updateEmptySectionDescription(sectionId: string, value: string) {
+		if (draftSections === null) {
+			return;
+		}
+
+		switch (sectionId) {
+			case 'campaign-log-loot':
+				draftSections = {
+					...draftSections,
+					lootRewards: value.length === 0 ? [] : [{ description: value }]
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-key-events':
+				draftSections = {
+					...draftSections,
+					keyEvents: value.length === 0 ? [] : [{ description: value }]
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-npcs':
+				draftSections = {
+					...draftSections,
+					npcsEncountered: value.length === 0 ? [] : [{ description: value }]
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-locations':
+				draftSections = {
+					...draftSections,
+					locationsVisited: value.length === 0 ? [] : [{ description: value }]
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-quests':
+				draftSections = {
+					...draftSections,
+					questUpdates: value.length === 0 ? [] : [{ description: value }]
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-character-moments':
+				draftSections = {
+					...draftSections,
+					characterMoments: value.length === 0 ? [] : [{ description: value }]
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-questions':
+				draftSections = {
+					...draftSections,
+					unresolvedQuestions: value.length === 0 ? [] : [{ description: value }]
+				};
+				hasLocalDraftChanges = true;
+				return;
+			case 'campaign-log-hooks':
+				draftSections = {
+					...draftSections,
+					nextSessionHooks: value.length === 0 ? [] : [{ description: value }]
+				};
+				hasLocalDraftChanges = true;
+				return;
+			default:
+				return;
+		}
+	}
+
+	function discardDraftChanges() {
+		if (currentCampaignLog?.sections === undefined) {
+			return;
+		}
+
+		draftSections = cloneDraftCampaignLogSections(currentCampaignLog.sections);
+		hasLocalDraftChanges = false;
+		saveFeedback = null;
+	}
+
+	async function saveDraftRevision() {
+		if (
+			!editorEnabled ||
+			!hasUnsavedChanges ||
+			saveState === 'submitting' ||
+			draftSections === null ||
+			currentCampaignLog === null ||
+			loadedDraftRevision === null ||
+			campaignId === undefined ||
+			sessionId === undefined ||
+			saveCampaignLogDraftRevision === undefined
+		) {
+			return;
+		}
+
+		const validationMessage = validateDraftSections(draftSections);
+		if (validationMessage !== null) {
+			saveFeedback = {
+				tone: 'error',
+				message: validationMessage
+			};
+			return;
+		}
+
+		saveState = 'submitting';
+		saveFeedback = {
+			tone: 'status',
+			message: 'Saving draft revision...'
+		};
+
+		const result = await saveCampaignLogDraftRevision({
+			campaignId,
+			sessionId,
+			baseRevisionId: loadedDraftRevision.revisionId,
+			campaignLog: campaignLogForSave(currentCampaignLog, draftSections)
+		});
+
+		saveState = 'idle';
+
+		if (result.ok) {
+			loadedDraftRevision = result.draftRevision;
+			revisionHistory = [...result.revisionHistory];
+			draftSections =
+				result.draftRevision.campaignLog.sections === undefined
+					? null
+					: cloneDraftCampaignLogSections(result.draftRevision.campaignLog.sections);
+			hasLocalDraftChanges = false;
+			saveFeedback = {
+				tone: 'success',
+				message: 'Draft revision saved.'
+			};
+			await onCampaignLogDraftRevisionSaved?.();
+			void focusSavedDraftRevisionStatus();
+			return;
+		}
+
+		saveFeedback = {
+			tone: 'error',
+			message: saveFailureMessage(result)
+		};
+	}
+
+	function campaignLogForSave(
+		sourceCampaignLog: RemoteDraftCampaignLog,
+		sections: RemoteDraftCampaignLogSections
+	): RemoteDraftCampaignLog {
+		const draftCampaignLog: RemoteDraftCampaignLog = {
+			content: sections.recap.description,
+			schemaVersion: 'campaign_log.v1',
+			language: sourceCampaignLog.language ?? 'fr',
+			isOfficial: false,
+			sections,
+			uncertainties: sourceCampaignLog.uncertainties ?? []
+		};
+
+		if (sourceCampaignLog.title !== undefined) {
+			draftCampaignLog.title = sourceCampaignLog.title;
+		}
+		if (sourceCampaignLog.updatedAt !== undefined) {
+			draftCampaignLog.updatedAt = sourceCampaignLog.updatedAt;
+		}
+		if (sourceCampaignLog.sourceTranscriptReferenceId !== undefined) {
+			draftCampaignLog.sourceTranscriptReferenceId = sourceCampaignLog.sourceTranscriptReferenceId;
+		}
+
+		return draftCampaignLog;
+	}
+
+	function validateDraftSections(sections: RemoteDraftCampaignLogSections): string | null {
+		if (sections.recap.description.trim().length === 0) {
+			return 'Save failed. Recap cannot be blank.';
+		}
+
+		const invalidSection = [
+			{ label: 'Key events', items: sections.keyEvents },
+			{ label: 'NPCs encountered', items: sections.npcsEncountered },
+			{ label: 'Locations visited', items: sections.locationsVisited },
+			{ label: 'Quest updates', items: sections.questUpdates },
+			{ label: 'Loot / rewards', items: sections.lootRewards },
+			{ label: 'Character moments', items: sections.characterMoments },
+			{ label: 'Unresolved questions', items: sections.unresolvedQuestions },
+			{ label: 'Next-session hooks', items: sections.nextSessionHooks }
+		].find((section) => section.items.some((item) => item.description.trim().length === 0));
+
+		if (invalidSection !== undefined) {
+			return `Save failed. ${invalidSection.label} entries cannot be blank.`;
+		}
+
+		return null;
+	}
+
+	function saveFailureMessage(
+		result: Exclude<SaveCampaignLogDraftRevisionRemoteResult, { ok: true }>
+	): string {
+		switch (result.code) {
+			case 'ACCESS_DENIED':
+				return 'Save failed. Draft editing is only available to campaign members.';
+			case 'INVALID_INPUT':
+				return 'Save failed. Check the campaign-log sections and try again.';
+			case 'SESSION_NOT_FOUND':
+				return 'Save failed. This session is no longer available.';
+			case 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE':
+				return 'Save failed. The draft campaign log is not available for this session.';
+			case 'STALE_DRAFT_REVISION':
+				return 'Another table member saved a newer draft. Your local text has not been saved or discarded.';
+		}
+	}
+
+	function revisionReadFailureMessage(
+		result: Exclude<ReadLatestCampaignLogDraftRevisionRemoteResult, { ok: true }>
+	): string {
+		switch (result.code) {
+			case 'ACCESS_DENIED':
+				return 'Draft revision editing is only available to campaign members.';
+			case 'INVALID_INPUT':
+				return 'Draft revision context could not be loaded for this session.';
+			case 'SESSION_NOT_FOUND':
+				return 'This session is no longer available.';
+			case 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE':
+				return 'The draft campaign log is not available for this session.';
+		}
+	}
+
+	async function focusSavedDraftRevisionStatus() {
+		await tick();
+		document.getElementById('campaign-log-draft-revision-saved-status')?.focus();
+	}
+
+	function cloneDraftCampaignLogSections(
+		sections: RemoteDraftCampaignLogSections
+	): RemoteDraftCampaignLogSections {
+		return {
+			recap: {
+				...sections.recap,
+				sourceReferences:
+					sections.recap.sourceReferences === undefined
+						? undefined
+						: sections.recap.sourceReferences.map((sourceReference) => ({ ...sourceReference }))
+			},
+			keyEvents: cloneDraftCampaignLogSectionItems(sections.keyEvents),
+			npcsEncountered: cloneDraftCampaignLogSectionItems(sections.npcsEncountered),
+			locationsVisited: cloneDraftCampaignLogSectionItems(sections.locationsVisited),
+			questUpdates: cloneDraftCampaignLogSectionItems(sections.questUpdates),
+			lootRewards: cloneDraftCampaignLogSectionItems(sections.lootRewards),
+			characterMoments: cloneDraftCampaignLogSectionItems(sections.characterMoments),
+			unresolvedQuestions: cloneDraftCampaignLogSectionItems(sections.unresolvedQuestions),
+			nextSessionHooks: cloneDraftCampaignLogSectionItems(sections.nextSessionHooks)
+		};
+	}
+
+	function cloneDraftCampaignLogSectionItems(
+		items: readonly RemoteDraftCampaignLogSectionItem[]
+	): RemoteDraftCampaignLogSectionItem[] {
+		return items.map((item) => ({
+			...item,
+			involvedNames: item.involvedNames === undefined ? undefined : [...item.involvedNames],
+			sourceReferences:
+				item.sourceReferences === undefined
+					? undefined
+					: item.sourceReferences.map((sourceReference) => ({ ...sourceReference }))
+		}));
+	}
+
+	function revisionOriginText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
+		return revision.origin === 'generated' ? 'generated draft' : 'saved draft';
+	}
+
+	function revisionActorText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
+		return revision.createdBy === undefined ? revisionOriginText(revision) : revision.createdBy;
 	}
 
 	function formatUpdatedAt(value: string): string {
@@ -327,7 +836,9 @@
 				>
 					{campaignLogState.badge}
 				</Badge>
-				{#if visibleCampaignLog !== null}
+				{#if loadedDraftRevision !== null}
+					<Badge variant="outline" class="max-w-full whitespace-normal">Latest saved draft</Badge>
+				{:else if currentCampaignLog !== null}
 					<Badge variant="outline" class="max-w-full whitespace-normal">
 						Generated draft material
 					</Badge>
@@ -340,15 +851,109 @@
 		<div class="space-y-1">
 			<p class="text-sm leading-6 text-foreground">{campaignLogState.description}</p>
 			<p class="text-sm leading-6 text-muted-foreground">{campaignLogState.detail}</p>
-			{#if visibleCampaignLog !== null && (visibleCampaignLog.language || updatedText)}
+			{#if currentCampaignLog !== null && (currentCampaignLog.language || updatedText)}
 				<p class="text-xs leading-5 text-muted-foreground">
-					{visibleCampaignLog.language ?? 'Draft'}{#if updatedText}
+					{currentCampaignLog.language ?? 'Draft'}{#if updatedText}
 						· Updated {updatedText}{/if}
 				</p>
 			{/if}
 		</div>
 
-		{#if visibleCampaignLog !== null && visibleCampaignLog.sections !== undefined}
+		{#if revisionLoadState === 'loading'}
+			<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
+				<LoaderCircle class="mt-1 size-4 shrink-0" aria-hidden="true" />
+				<span>Loading latest saved draft...</span>
+			</p>
+		{/if}
+
+		{#if editorEnabled && loadedDraftRevision !== null}
+			<div class="space-y-3 rounded-md border border-border bg-muted/25 p-3">
+				<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+					<div class="min-w-0 space-y-1">
+						<p class="text-sm leading-6 font-medium text-foreground">
+							Editing draft revision {loadedDraftRevision.revisionId}.
+						</p>
+						<p class="text-sm leading-6 text-muted-foreground">
+							Saving creates a new draft revision for the table.
+						</p>
+						{#if hasUnsavedChanges}
+							<p class="text-sm leading-6 text-amber-800">
+								Unsaved changes are only visible to you until saved.
+							</p>
+						{/if}
+					</div>
+					<div class="flex flex-col gap-2 sm:flex-row">
+						<Button
+							type="button"
+							disabled={!hasUnsavedChanges || saveState === 'submitting'}
+							onclick={() => void saveDraftRevision()}
+						>
+							{#if saveState === 'submitting'}
+								<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+								<span>Saving draft revision</span>
+							{:else}
+								<Save data-icon="inline-start" class="size-4" aria-hidden="true" />
+								<span>Save draft revision</span>
+							{/if}
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							disabled={!hasUnsavedChanges || saveState === 'submitting'}
+							onclick={discardDraftChanges}
+						>
+							<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+							<span>Discard changes</span>
+						</Button>
+					</div>
+				</div>
+
+				{#if saveFeedback !== null}
+					{#if saveFeedback.tone === 'success'}
+						<p
+							id="campaign-log-draft-revision-saved-status"
+							role="status"
+							tabindex="-1"
+							class="flex gap-2 text-sm leading-6 text-emerald-700 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+						>
+							<CheckCircle class="mt-1 size-4 shrink-0" aria-hidden="true" />
+							<span>{saveFeedback.message}</span>
+						</p>
+					{:else if saveFeedback.tone === 'error'}
+						<Alert role="alert" variant="destructive" class="py-2">
+							<AlertDescription>{saveFeedback.message}</AlertDescription>
+						</Alert>
+					{:else}
+						<p role="status" class="text-sm leading-6 text-muted-foreground">
+							{saveFeedback.message}
+						</p>
+					{/if}
+				{/if}
+
+				{#if revisionHistory.length > 0}
+					<div class="space-y-1">
+						<p class="text-xs font-medium tracking-normal text-muted-foreground">
+							Revision history
+						</p>
+						<ul class="space-y-1 text-xs leading-5 text-muted-foreground">
+							{#each revisionHistory as revision (revision.revisionId)}
+								<li class="break-words">
+									{revision.revisionId} · {revisionOriginText(revision)} · {revisionActorText(
+										revision
+									)}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+			</div>
+		{:else if saveFeedback !== null && saveFeedback.tone === 'error'}
+			<Alert role="alert" variant="destructive" class="py-2">
+				<AlertDescription>{saveFeedback.message}</AlertDescription>
+			</Alert>
+		{/if}
+
+		{#if currentCampaignLog !== null && currentCampaignLog.sections !== undefined}
 			<nav
 				aria-label="Campaign log section overview"
 				class="min-w-0 rounded-md border border-border bg-muted/30 px-3 py-3"
@@ -397,7 +1002,7 @@
 			</section>
 		{/if}
 
-		{#if visibleCampaignLog !== null && visibleCampaignLog.sections !== undefined}
+		{#if currentCampaignLog !== null && currentCampaignLog.sections !== undefined}
 			<div class="space-y-5" aria-label="Draft campaign log sections">
 				{#each sectionDescriptors as section (section.key)}
 					<section
@@ -410,9 +1015,23 @@
 
 						{#if section.recap !== undefined}
 							{@const sourceLabels = sourceReferenceLabels(section.sourceReferences)}
-							<p class="mt-2 text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
-								{section.recap}
-							</p>
+							{#if editorEnabled}
+								<div class="mt-3 space-y-2">
+									<Label for={`${section.id}-editor`}>Recap</Label>
+									<textarea
+										id={`${section.id}-editor`}
+										class="min-h-28 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+										value={section.recap}
+										disabled={saveState === 'submitting'}
+										aria-invalid={saveFeedback?.tone === 'error'}
+										oninput={(event) => updateRecapDescription(event.currentTarget.value)}
+									></textarea>
+								</div>
+							{:else}
+								<p class="mt-2 text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
+									{section.recap}
+								</p>
+							{/if}
 							{#if sourceLabels.length > 0}
 								<p class="mt-1 text-xs leading-5 break-words text-muted-foreground">
 									{#each sourceLabels as sourceLabel, sourceIndex (sourceIndex)}
@@ -432,11 +1051,32 @@
 												{itemLabel(item)}
 											</p>
 										{/if}
-										<p
-											class="mt-1 text-sm leading-6 break-words whitespace-pre-wrap text-foreground"
-										>
-											{item.description}
-										</p>
+										{#if editorEnabled}
+											<div class="mt-2 space-y-2">
+												<Label for={`${section.id}-item-${itemIndex}-editor`}>
+													{section.label} item {itemIndex + 1} description
+												</Label>
+												<textarea
+													id={`${section.id}-item-${itemIndex}-editor`}
+													class="min-h-24 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+													value={item.description}
+													disabled={saveState === 'submitting'}
+													aria-invalid={saveFeedback?.tone === 'error'}
+													oninput={(event) =>
+														updateSectionItemDescription(
+															section.id,
+															itemIndex,
+															event.currentTarget.value
+														)}
+												></textarea>
+											</div>
+										{:else}
+											<p
+												class="mt-1 text-sm leading-6 break-words whitespace-pre-wrap text-foreground"
+											>
+												{item.description}
+											</p>
+										{/if}
 										{#if item.involvedNames !== undefined || item.confidence !== undefined}
 											<p class="mt-1 text-xs leading-5 break-words text-muted-foreground">
 												{#if item.involvedNames !== undefined}
@@ -460,15 +1100,28 @@
 									</li>
 								{/each}
 							</ol>
+						{:else if editorEnabled}
+							<div class="mt-3 space-y-2">
+								<Label for={`${section.id}-empty-editor`}>{section.label} notes</Label>
+								<textarea
+									id={`${section.id}-empty-editor`}
+									class="min-h-24 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+									value=""
+									disabled={saveState === 'submitting'}
+									placeholder={section.emptyCopy}
+									oninput={(event) =>
+										updateEmptySectionDescription(section.id, event.currentTarget.value)}
+								></textarea>
+							</div>
 						{:else}
 							<p class="mt-2 text-sm leading-6 text-muted-foreground">{section.emptyCopy}</p>
 						{/if}
 					</section>
 				{/each}
 			</div>
-		{:else if visibleCampaignLog !== null}
+		{:else if currentCampaignLog !== null}
 			<p class="text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
-				{visibleCampaignLog.content}
+				{currentCampaignLog.content}
 			</p>
 		{/if}
 	</CardContent>

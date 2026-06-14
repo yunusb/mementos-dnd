@@ -22,7 +22,8 @@
 - `US013-T001` completed on 2026-06-14.
 - `US013-T002` completed on 2026-06-14.
 - `US013-T003` completed on 2026-06-14.
-- Recommended next step: implement `US013-T004` with Svelte 5 component/editor focus and browser/product-surface validation.
+- `US013-T004` completed on 2026-06-14.
+- Recommended next step: implement `US013-T005` with validation, security/privacy, product-surface review, handoff, and lifecycle evidence focus.
 
 ## Task Overview
 
@@ -31,7 +32,7 @@
 | US013-T001 | Define Campaign Record draft revision contracts                  | tdd                              | Completed | US-007, US-012, DESIGN.md | Campaign Record core tests                                                         |
 | US013-T002 | Persist campaign-log draft revisions and latest pointer          | Database implementation focus    | Completed | US013-T001                | Drizzle/fake repository and migration integration tests                            |
 | US013-T003 | Expose draft revision read/save through SvelteKit remote drivers | sveltekit                        | Completed | US013-T001, US013-T002    | Remote-driver and access-control integration tests                                 |
-| US013-T004 | Build member-facing campaign-log draft editor                    | svelte-5                         | Planned   | US013-T003, DESIGN.md     | Component and browser validation                                                   |
+| US013-T004 | Build member-facing campaign-log draft editor                    | svelte-5                         | Completed | US013-T003, DESIGN.md     | Component and browser validation                                                   |
 | US013-T005 | Add US-013 acceptance, security, and validation evidence         | Validation and security evidence | Planned   | US013-T004                | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
@@ -434,7 +435,7 @@ Expose latest campaign-log draft revision reads and save-revision commands throu
 
 ### US013-T004 - Build Member-Facing Campaign-Log Draft Editor
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-013
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -519,6 +520,50 @@ Turn the US-012 draft campaign-log review surface into a member-facing editor wh
 **Risks / Assumptions:**
 
 - The current draft campaign-log component may need careful decomposition to keep review, edit, and support metadata readable without turning the session workspace into a dense generic form.
+
+**Implementation Result (2026-06-14):**
+
+- Extended the app-owned `SessionDraftCampaignLog` surface from read-only review into an explicit latest-saved-draft editor when draft revision read/save remotes are provided.
+- Added local editable form state for all accepted MVP campaign-log sections, including recap, populated item sections, and explicit empty-section notes.
+- Added latest saved draft metadata, compact revision history orientation, save/discard controls, save-pending, save-success, validation-error, draft-unavailable, and stale-conflict feedback.
+- Saves now submit the opened latest draft revision as the base revision, preserve source references, confidence, involved names, uncertainty notes, transcript reference metadata, language, and non-official draft state, and create a new saved revision only through the remote save command.
+- Unsaved local edits remain local until explicit save; discard resets local text without calling the remote command.
+- Stale conflicts preserve local editor text and avoid overwrite/last-write-wins language.
+- The session workspace wires the editor to the completed latest-draft read/save remotes while keeping transcript support below the campaign-log editor and the latest official record visually separate.
+- Existing session-material component tests now inject fake draft-revision remotes so component tests do not call SvelteKit remote query proxies outside the app runtime.
+- No publish, approval, compare, restore, branch, merge, comment, suggestion, provider diagnostic, real-time collaboration, or real-provider controls were introduced.
+
+**TDD / Regression Evidence (2026-06-14):**
+
+- Red: focused component behavior was added before implementation for latest saved draft metadata, unsaved local edits, explicit save, discard, validation error, stale conflict, editable item sections, and explicit empty sections; the initial focused component run failed because the editor controls and revision state did not exist.
+- Green: `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` passed with 1 file and 15 tests after adding the editor surface.
+- Review red: implementation review found existing loot/reward items rendered as editable fields but did not update `lootRewards`. A new regression test failed with 1 failed test because the save button stayed disabled after editing an existing loot/reward item.
+- Review green: the same focused command passed with 1 file and 16 tests after adding the missing `campaign-log-loot` item-update branch.
+- Refactor/cleanup: full component validation initially failed because `SessionMaterials` tests mounted default SvelteKit remotes outside an app runtime; injecting fake draft-revision remotes in those component tests restored presentation-boundary validation without changing production defaults.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` with 1 file and 16 tests.
+- Passed: `npm run test:component` with 5 files and 60 tests.
+- Passed: `npm run test:e2e -- src/routes/campaign-session.e2e.ts` with 21 tests, including the US-013 invited-member save/latest-draft multi-member flow and existing non-member concealment flows.
+- Passed: `npm run validate:browser`, including all component tests and all Playwright E2E tests.
+- Passed: `npm run validate`, including `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+- Passed: `npm run check:boundaries` with no dependency violations across 164 modules and 136 dependencies.
+- Passed: `npm run test:coverage` with 16 unit test files and 121 tests; coverage stayed at 88.17% statements, 79.01% branches, 86.64% functions, and 88.1% lines.
+- Passed: `npm run test:integration` with 20 files and 130 tests.
+- Passed: `git diff --check`.
+- Passed with no matches: changed-code scan for Mistral, Voxtral, `fetch(`, API keys, secrets, bearer tokens, provider payloads, prompts, storage keys, private URLs, console logging, logger calls, raw audio, transcript content, and campaign-log content.
+- Not applicable: migration checks and real-provider validation for this Task because only member-facing Svelte presentation, component tests, route E2E coverage, and existing remote wiring composition changed.
+
+**Implementation / Product-Surface Review (2026-06-14):**
+
+- Verdict: pass after the review-found existing loot/reward item editing bug was fixed and validated.
+- Scope stayed inside app-owned Campaign Record presentation components, their component tests, the session workspace composition component, and the campaign-session Playwright route tests.
+- Svelte/SvelteKit boundaries remain intact: UI components consume UI-safe remote response types and injected remote functions; they do not import server-only modules, Drizzle, provider SDKs, Campaign Record core, or infrastructure adapters.
+- shadcn-svelte primitives remain in the presentation layer; no UI primitive imports leak into core/application/persistence/provider code.
+- US-013 design intent is preserved: campaign log remains the primary material, the draft is clearly non-official, the transcript stays supporting material below, existing official record content remains stable, and revision saving is explicit sequential editing rather than autosave or real-time collaboration.
+- Privacy review passed for the changed surface: non-member Playwright paths continue to hide private campaign-log review affordances, and changed UI/test code does not add provider calls, secrets, raw-audio URLs, storage keys, transcript-content logs, campaign-log-content logs, prompts, or provider diagnostics.
+- The M001 real Voxtral/Mistral provider-readiness gap remains unchanged and tracked outside this independent User Story work.
 
 ### US013-T005 - Add US-013 Acceptance, Security, And Validation Evidence
 

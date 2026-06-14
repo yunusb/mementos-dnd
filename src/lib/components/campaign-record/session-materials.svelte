@@ -20,6 +20,8 @@
 		MapDraftTranscriptSpeakerLabelsRemoteResult,
 		RemoteCampaignSessionMaterial,
 		RemoteCampaignSessionView,
+		ReadLatestCampaignLogDraftRevisionRemoteResult,
+		SaveCampaignLogDraftRevisionRemoteResult,
 		SearchDraftTranscriptRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 	import { retryFailedProcessingStep } from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.remote';
@@ -30,6 +32,8 @@
 	import {
 		correctDraftTranscriptText,
 		mapDraftTranscriptSpeakerLabels,
+		readLatestCampaignLogDraftRevision as readLatestCampaignLogDraftRevisionRemote,
+		saveCampaignLogDraftRevision as saveCampaignLogDraftRevisionRemote,
 		searchDraftTranscript
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
 
@@ -69,6 +73,18 @@
 			mappedLabel: string;
 		}[];
 	}) => Promise<MapDraftTranscriptSpeakerLabelsRemoteResult>;
+	type ReadCampaignLogDraftRevision = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<ReadLatestCampaignLogDraftRevisionRemoteResult>;
+	type SaveCampaignLogDraftRevision = (input: {
+		campaignId: string;
+		sessionId: string;
+		baseRevisionId: string;
+		campaignLog: NonNullable<
+			Extract<RemoteCampaignSessionMaterial, { materialType: 'draft_campaign_log' }>['campaignLog']
+		>;
+	}) => Promise<SaveCampaignLogDraftRevisionRemoteResult>;
 
 	interface Props {
 		session: RemoteCampaignSessionView;
@@ -76,6 +92,8 @@
 		searchTranscript?: SearchTranscript;
 		correctTranscript?: CorrectTranscript;
 		mapSpeakerLabels?: MapSpeakerLabels;
+		readCampaignLogDraftRevision?: ReadCampaignLogDraftRevision;
+		saveCampaignLogDraftRevision?: SaveCampaignLogDraftRevision;
 		onSessionRefresh?: () => void | Promise<void>;
 	}
 
@@ -85,6 +103,8 @@
 		searchTranscript = searchDraftTranscript,
 		correctTranscript = correctDraftTranscriptText,
 		mapSpeakerLabels = mapDraftTranscriptSpeakerLabels,
+		readCampaignLogDraftRevision = readLatestCampaignLogDraftRevisionRemote,
+		saveCampaignLogDraftRevision = saveCampaignLogDraftRevisionRemote,
 		onSessionRefresh = undefined
 	}: Props = $props();
 
@@ -284,11 +304,16 @@
 	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)]">
 		<div class="space-y-4">
 			<SessionDraftCampaignLog
+				campaignId={session.campaignId}
+				sessionId={session.sessionId}
 				campaignLog={materials.campaignLog?.materialType === 'draft_campaign_log'
 					? materials.campaignLog.campaignLog
 					: null}
 				processingStatus={session.processingStatus}
 				hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
+				{readCampaignLogDraftRevision}
+				{saveCampaignLogDraftRevision}
+				onCampaignLogDraftRevisionSaved={onSessionRefresh}
 			/>
 
 			<SessionDraftTranscript
