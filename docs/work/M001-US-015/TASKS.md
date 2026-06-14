@@ -20,14 +20,16 @@
 
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
-- Verdict: pass.
-- Recommended next step: implement `US015-T001` with TDD over Campaign Record publication contracts.
+- Task breakdown verdict: pass.
+- `US015-T001` implementation reviewed on 2026-06-14.
+- `US015-T001` implementation verdict: pass.
+- Recommended next step: implement `US015-T002` with pragmatic test-first persistence work over the publication repository SPI.
 
 ## Task Overview
 
 | ID         | Task                                                             | Primary Skill / Focus            | Status  | Depends On              | Validation                                                                          |
 | ---------- | ---------------------------------------------------------------- | -------------------------------- | ------- | ----------------------- | ----------------------------------------------------------------------------------- |
-| US015-T001 | Define Campaign Record publication contracts                     | tdd                              | Planned | US-013, US-014, DESIGN  | Campaign Record core tests                                                          |
+| US015-T001 | Define Campaign Record publication contracts                     | tdd                              | Completed | US-013, US-014, DESIGN  | Campaign Record core tests                                                          |
 | US015-T002 | Persist published versions and snapshot boundaries               | Database implementation focus    | Planned | US015-T001              | Drizzle/fake repository, migration, and snapshot stability integration tests         |
 | US015-T003 | Expose publication through SvelteKit remote drivers              | sveltekit                        | Planned | US015-T001, US015-T002  | Remote-driver and access-control integration tests                                  |
 | US015-T004 | Build member-facing publication confirmation and official record UI | svelte-5                         | Planned | US015-T003, DESIGN      | Component and browser validation                                                    |
@@ -90,7 +92,7 @@ Each implementation Task should finish with implementation review, task/state do
 
 ### US015-T001 - Define Campaign Record Publication Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-015
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** tdd
@@ -166,6 +168,37 @@ Add framework-free Campaign Record service contracts for reading publication rea
 
 - Existing published-record domain shape is summary-oriented. T001 may need to introduce a richer official record view while keeping compatibility with current latest-published reads.
 - If supporting transcript snapshot/reference semantics need a new architecture decision beyond ADR-007, pause and route to `architecture-direction`.
+
+**Implementation Notes (2026-06-14):**
+
+- Added Campaign Record core publication readiness and publish confirmation operations to the service API.
+- Added core-owned publication command, query, result, view, domain, ID, and repository SPI contracts.
+- Publication readiness exposes latest saved draft metadata, latest official summary, next version number, and a supporting transcript snapshot/reference ID.
+- Publish confirmation accepts only the source saved draft revision ID, not campaign-log content, and passes record ID, actor, and timestamp to the publication repository.
+- Core maps source-draft-changed, missing session, missing draft, missing supporting transcript, invalid source, and access-denied paths to UI-safe results.
+- Published version views include visible version number, official record metadata, body, publishing actor, source draft revision ID, and supporting transcript snapshot/reference ID.
+- Affected remote integration test service doubles were extended with throwing publication stubs to keep existing tests scoped after the service API grew.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-publication.service.spec.ts` failed 5 tests because `readSessionPublicationReadiness` and `publishSessionRecord` did not exist on the service API.
+- Green: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-publication.service.spec.ts` passed 9 tests after implementation and added validation coverage.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core` passed 11 files / 94 tests.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts` passed 2 files / 35 tests.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` reported no dependency violations across 165 modules / 139 dependencies.
+- Passed: `npm run test:coverage` passed 17 files / 130 tests with 87.94% statements, 78.84% branches, 86.27% functions, and 87.87% lines.
+- Passed: `git diff --check`.
+- Passed: changed-code provider/redaction scan over `git diff -- src` found no `voxtral`, `mistral`, API key/secret, private raw-audio, provider payload, prompt, or storage-key markers.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US015-T001`: framework-free Campaign Record contracts only; no Drizzle schema, remote driver, UI, provider, approval, correction, deletion, or public-sharing behavior was added.
+- Hexagonal boundary passed: Campaign Record core remains free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, and browser APIs.
+- T001 does not close publication persistence: `US015-T002` still must prove durable immutable snapshots, atomic version allocation, latest official record updates, raw-audio exclusion from stored snapshots, and fake/local plus Drizzle parity.
+- T001 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US015-T002 - Persist Published Versions And Snapshot Boundaries
 

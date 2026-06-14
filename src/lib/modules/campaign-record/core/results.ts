@@ -13,6 +13,8 @@ import type {
 	DraftTranscriptMaterialView,
 	MultipartUploadInstructionsView,
 	OfficialPublishedSessionRecordSummaryView,
+	PublishedSessionRecordVersionView,
+	SessionPublicationReadinessView,
 	VisibleCampaignSessionView
 } from './views';
 
@@ -284,6 +286,48 @@ export type SaveCampaignLogDraftRevisionResult =
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
+export interface ReadSessionPublicationReadinessSuccessResult {
+	ok: true;
+	readiness: SessionPublicationReadinessView;
+}
+
+export interface SupportingTranscriptUnavailableResult {
+	ok: false;
+	reason: 'supporting_transcript_unavailable';
+}
+
+export type ReadSessionPublicationReadinessResult =
+	| ReadSessionPublicationReadinessSuccessResult
+	| DraftCampaignLogUnavailableResult
+	| SupportingTranscriptUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
+export interface PublishSessionRecordSuccessResult {
+	ok: true;
+	record: PublishedSessionRecordVersionView;
+}
+
+export interface PublishSessionRecordInvalidInputResult {
+	ok: false;
+	reason: 'invalid_publication_source';
+}
+
+export interface PublishSessionRecordSourceChangedResult {
+	ok: false;
+	reason: 'source_draft_changed';
+	latestDraftRevision: CampaignLogDraftRevisionMetadataView;
+}
+
+export type PublishSessionRecordResult =
+	| PublishSessionRecordSuccessResult
+	| PublishSessionRecordInvalidInputResult
+	| PublishSessionRecordSourceChangedResult
+	| DraftCampaignLogUnavailableResult
+	| SupportingTranscriptUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
 export type CampaignRecordResult =
 	| OpenCampaignSessionResult
 	| ListVisibleCampaignSessionsResult
@@ -303,4 +347,6 @@ export type CampaignRecordResult =
 	| MapDraftTranscriptSpeakerLabelsResult
 	| StoreDraftCampaignLogResult
 	| ReadLatestCampaignLogDraftRevisionResult
-	| SaveCampaignLogDraftRevisionResult;
+	| SaveCampaignLogDraftRevisionResult
+	| ReadSessionPublicationReadinessResult
+	| PublishSessionRecordResult;

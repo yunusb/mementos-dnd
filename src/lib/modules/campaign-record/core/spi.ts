@@ -21,14 +21,17 @@ import type {
 	UploadedSessionAudioUpload,
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
-	PublishedSessionRecord
+	PublishedSessionRecord,
+	PublishedSessionRecordVersion
 } from './domain/entities';
 import type {
 	AuthenticatedPersonId,
 	CampaignId,
 	CampaignLogDraftRevisionId,
+	CampaignRecordVersionNumber,
 	CampaignVocabularyHintId,
 	CampaignSessionId,
+	PublishedSessionRecordId,
 	SessionAudioUploadAttemptId
 } from './domain/value-objects';
 import type { CampaignRecordAccessDeniedReason } from './results';
@@ -234,6 +237,59 @@ export interface LatestPublishedSessionRecordReader {
 	): Promise<PublishedSessionRecord | null>;
 }
 
+export type SessionPublicationReadinessRecord =
+	| {
+			status: 'found';
+			latestDraftRevision: CampaignLogDraftRevisionMetadata;
+			latestPublishedRecord: PublishedSessionRecord | null;
+			nextVersionNumber: CampaignRecordVersionNumber;
+			supportingTranscriptSnapshotReferenceId: string;
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'draft_campaign_log_unavailable';
+	  }
+	| {
+			status: 'supporting_transcript_unavailable';
+	  };
+
+export interface PublishSessionRecordRequest extends SessionMaterialsLookup {
+	recordId: PublishedSessionRecordId;
+	sourceDraftRevisionId: CampaignLogDraftRevisionId;
+	publishedBy: AuthenticatedPersonId;
+	publishedAt: string;
+}
+
+export type PublishSessionRecordResultRecord =
+	| {
+			status: 'published';
+			record: PublishedSessionRecordVersion;
+	  }
+	| {
+			status: 'source_draft_changed';
+			latestDraftRevision: CampaignLogDraftRevisionMetadata;
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'draft_campaign_log_unavailable';
+	  }
+	| {
+			status: 'supporting_transcript_unavailable';
+	  };
+
+export interface SessionPublicationRepository {
+	getSessionPublicationReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionPublicationReadinessRecord>;
+	publishSessionRecord(
+		request: PublishSessionRecordRequest
+	): Promise<PublishSessionRecordResultRecord>;
+}
+
 export interface SessionProcessingStatusLookup {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
@@ -435,6 +491,7 @@ export interface CampaignRecordIdPort {
 	nextSessionAudioUploadAttemptId(): SessionAudioUploadAttemptId;
 	nextCampaignVocabularyHintId(): CampaignVocabularyHintId;
 	nextCampaignLogDraftRevisionId?(): CampaignLogDraftRevisionId;
+	nextPublishedSessionRecordId?(): PublishedSessionRecordId;
 }
 
 interface CampaignRecordAccessDeniedEventBase {
@@ -488,6 +545,7 @@ export interface CampaignRecordSpi {
 	draftTranscriptSearch?: DraftTranscriptSearchReader;
 	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
 	draftCampaignLogRevisions?: DraftCampaignLogRevisionRepository;
+	sessionPublications?: SessionPublicationRepository;
 	vocabularyHints?: CampaignVocabularyHintRepository;
 	observability?: CampaignRecordObservabilityPort;
 	uploadObservability?: CampaignRecordUploadObservabilityPort;
@@ -572,6 +630,11 @@ export const emptyDraftCampaignLogRevisionRepository: DraftCampaignLogRevisionRe
 	saveDraftCampaignLogRevision: async () => ({ status: 'session_not_found' })
 };
 
+export const emptySessionPublicationRepository: SessionPublicationRepository = {
+	getSessionPublicationReadiness: async () => ({ status: 'session_not_found' }),
+	publishSessionRecord: async () => ({ status: 'session_not_found' })
+};
+
 export const emptyCampaignVocabularyHintRepository: CampaignVocabularyHintRepository = {
 	listCampaignVocabularyHints: async () => [],
 	getCampaignVocabularyHint: async () => null,
@@ -627,7 +690,9 @@ export const deterministicCampaignRecordIdPort: CampaignRecordIdPort = {
 		'upload-attempt-unconfigured' as SessionAudioUploadAttemptId,
 	nextCampaignVocabularyHintId: () => 'vocabulary-hint-unconfigured' as CampaignVocabularyHintId,
 	nextCampaignLogDraftRevisionId: () =>
-		'draft-campaign-log-revision-unconfigured' as CampaignLogDraftRevisionId
+		'draft-campaign-log-revision-unconfigured' as CampaignLogDraftRevisionId,
+	nextPublishedSessionRecordId: () =>
+		'published-session-record-unconfigured' as PublishedSessionRecordId
 };
 
 export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
@@ -644,6 +709,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	draftTranscriptSearch: emptyDraftTranscriptSearchReader,
 	draftCampaignLogs: noopDraftCampaignLogMaterialWriter,
 	draftCampaignLogRevisions: emptyDraftCampaignLogRevisionRepository,
+	sessionPublications: emptySessionPublicationRepository,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,
 	observability: noopCampaignRecordObservabilityPort,
 	uploadObservability: noopCampaignRecordUploadObservabilityPort,

@@ -199,6 +199,12 @@ export interface PublishedSessionRecord {
 	publishedAt: string;
 }
 
+export interface PublishedSessionRecordVersion extends PublishedSessionRecord {
+	publishedBy: AuthenticatedPersonId;
+	sourceDraftRevisionId: CampaignLogDraftRevisionId;
+	supportingTranscriptSnapshotReferenceId: string;
+}
+
 export interface PublishedSessionRecordMaterial {
 	materialType: 'published_session_record';
 	publishedRecord: PublishedSessionRecord;
@@ -350,6 +356,7 @@ export type CampaignRecordEntity =
 	| CampaignLogDraftRevisionMetadata
 	| CampaignLogDraftRevision
 	| PublishedSessionRecord
+	| PublishedSessionRecordVersion
 	| SessionAudioUploadState;
 
 export function draftTranscriptMaterial(input: {

@@ -9,6 +9,7 @@ import type {
 	RetryFailedProcessingStepCommand,
 	SaveCampaignLogDraftRevisionCommand,
 	CorrectDraftTranscriptTextCommand,
+	PublishSessionRecordCommand,
 	StoreDraftCampaignLogCommand,
 	StoreDraftTranscriptCommand
 } from './commands';
@@ -18,6 +19,7 @@ import type {
 	OpenCampaignSessionQuery,
 	ReadLatestCampaignLogDraftRevisionQuery,
 	ReadLatestPublishedSessionRecordQuery,
+	ReadSessionPublicationReadinessQuery,
 	ReadSessionAudioUploadStateQuery,
 	SearchDraftTranscriptQuery
 } from './queries';
@@ -30,10 +32,12 @@ import type {
 	ListCampaignVocabularyHintsResult,
 	ListVisibleCampaignSessionsResult,
 	MapDraftTranscriptSpeakerLabelsResult,
-	RemoveCampaignVocabularyHintResult,
 	OpenCampaignSessionResult,
+	PublishSessionRecordResult,
+	RemoveCampaignVocabularyHintResult,
 	ReadLatestCampaignLogDraftRevisionResult,
 	ReadLatestPublishedSessionRecordResult,
+	ReadSessionPublicationReadinessResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
 	SaveCampaignLogDraftRevisionResult,
@@ -53,6 +57,10 @@ export interface CampaignRecordServiceApi {
 	readLatestPublishedSessionRecord(
 		query: ReadLatestPublishedSessionRecordQuery
 	): Promise<ReadLatestPublishedSessionRecordResult>;
+	readSessionPublicationReadiness(
+		query: ReadSessionPublicationReadinessQuery
+	): Promise<ReadSessionPublicationReadinessResult>;
+	publishSessionRecord(command: PublishSessionRecordCommand): Promise<PublishSessionRecordResult>;
 	initiateSessionAudioUpload(
 		command: InitiateSessionAudioUploadCommand
 	): Promise<InitiateSessionAudioUploadResult>;
@@ -130,7 +138,8 @@ export type {
 	SessionAudioUploadRejectionReason,
 	SessionAudioUploadState,
 	StructuredDraftCampaignLog,
-	PublishedSessionRecord
+	PublishedSessionRecord,
+	PublishedSessionRecordVersion
 } from './domain/entities';
 export {
 	campaignMaterialTypes,
@@ -147,4 +156,4 @@ export type {
 	SessionAudioUploadAttemptId,
 	PublishedSessionRecordId
 } from './domain/value-objects';
-export { campaignLogDraftRevisionId } from './domain/value-objects';
+export { campaignLogDraftRevisionId, publishedSessionRecordId } from './domain/value-objects';

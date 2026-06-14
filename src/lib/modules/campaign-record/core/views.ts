@@ -93,6 +93,22 @@ export interface PublishedSessionRecordMaterialView {
 	};
 }
 
+export interface SessionPublicationReadinessView {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	latestDraftRevision: CampaignLogDraftRevisionMetadataView;
+	latestOfficialRecord: OfficialPublishedSessionRecordSummaryView | null;
+	nextVersionNumber: CampaignRecordVersionNumber;
+	supportingTranscriptSnapshotReferenceId: string;
+}
+
+export interface PublishedSessionRecordVersionView extends OfficialPublishedSessionRecordSummaryView {
+	body: string;
+	publishedBy: AuthenticatedPersonId;
+	sourceDraftRevisionId: CampaignLogDraftRevisionId;
+	supportingTranscriptSnapshotReferenceId: string;
+}
+
 export type CampaignSessionMaterialView =
 	| RawAudioMaterialView
 	| DraftTranscriptMaterialView
@@ -161,6 +177,8 @@ export type CampaignRecordView =
 	| DraftTranscriptSearchView
 	| CampaignLogDraftRevisionView
 	| CampaignLogDraftRevisionMetadataView
+	| SessionPublicationReadinessView
+	| PublishedSessionRecordVersionView
 	| CampaignVocabularyHintView
 	| OfficialPublishedSessionRecordSummaryView
 	| MultipartUploadInstructionsView;

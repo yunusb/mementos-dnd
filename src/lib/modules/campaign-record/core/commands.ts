@@ -116,6 +116,13 @@ export interface SaveCampaignLogDraftRevisionCommand {
 	campaignLog: StructuredDraftCampaignLog;
 }
 
+export interface PublishSessionRecordCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	sourceDraftRevisionId: CampaignLogDraftRevisionId;
+}
+
 export type CampaignRecordCommand =
 	| InitiateSessionAudioUploadCommand
 	| CompleteSessionAudioUploadCommand
@@ -128,4 +135,5 @@ export type CampaignRecordCommand =
 	| CorrectDraftTranscriptTextCommand
 	| MapDraftTranscriptSpeakerLabelsCommand
 	| StoreDraftCampaignLogCommand
-	| SaveCampaignLogDraftRevisionCommand;
+	| SaveCampaignLogDraftRevisionCommand
+	| PublishSessionRecordCommand;
