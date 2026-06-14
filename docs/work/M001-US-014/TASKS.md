@@ -25,7 +25,7 @@
 
 | ID         | Task                                                        | Primary Skill / Focus            | Status  | Depends On      | Validation                                                                |
 | ---------- | ----------------------------------------------------------- | -------------------------------- | ------- | --------------- | ------------------------------------------------------------------------- |
-| US014-T001 | Harden stale-save contract evidence across Campaign Record  | tdd                              | Planned | US-013          | Core, persistence, and remote stale-save tests                            |
+| US014-T001 | Harden stale-save contract evidence across Campaign Record  | tdd                              | Done    | US-013          | Core, persistence, and remote stale-save tests                            |
 | US014-T002 | Build member-facing stale-save conflict resolution surface  | svelte-5                         | Planned | US014-T001      | Component and browser validation                                          |
 | US014-T003 | Add US-014 acceptance, security, and validation evidence    | Validation and security evidence | Planned | US014-T002      | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
@@ -76,7 +76,7 @@ Each implementation Task should finish with implementation review, task/state do
 
 ### US014-T001 - Harden Stale-Save Contract Evidence Across Campaign Record
 
-**Status:** Planned
+**Status:** Done
 **Linked User Story:** US-014
 **Acceptance Criteria Covered:** AC1, AC3
 **Primary Skill / Focus:** tdd
@@ -136,6 +136,28 @@ Ensure Campaign Record stale-save behavior is explicitly validated across core, 
 **Risks / Assumptions:**
 
 - This Task may be mostly test hardening if US-013 behavior already satisfies the invariant. That is acceptable if fresh tests prove the acceptance path.
+
+**Completion Evidence (2026-06-14):**
+
+- Added remote-driver validation that blank campaign-log draft base revision input is rejected before caller extraction.
+- Hardened persistence integration coverage for stale campaign-log draft saves across Drizzle/PGlite and fake repositories:
+  - stale save returns `stale_draft_revision` with safe latest-revision metadata only;
+  - submitted stale campaign-log text is not echoed;
+  - latest revision history remains the member-saved revision plus the generated base revision, proving no appended stale revision;
+  - raw-audio material, draft transcript material, latest visible draft campaign log, and published session record material remain stable after stale rejection;
+  - latest official record reader still returns the unchanged official record.
+- Existing core stale-save tests remained green; no production code changes were required.
+- TDD / test-first note: new persistence assertions initially failed before fixture support for transcript and published material parity was added, then passed. The final work is test/evidence hardening around existing US-013 production behavior, not a production behavior change.
+- Validation passed:
+  - `npm run test:unit -- src/lib/modules/campaign-record/core/campaign-log-draft-revision.service.spec.ts` - 1 file / 7 tests passed.
+  - `npm run test:integration -- src/lib/server/modules/us013-campaign-log-draft-revision-persistence.integration.spec.ts` - 1 file / 7 tests passed.
+  - `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` - 1 file / 25 tests passed.
+  - `npm run check` - passed with 0 Svelte diagnostics.
+  - `npm run lint` - passed.
+  - `npm run check:boundaries` - passed, 164 modules / 136 dependencies cruised.
+  - `git diff --check` - passed.
+  - Changed-line provider/redaction scan for provider calls, API keys, auth headers, prompts, raw-audio storage keys, and console logging - no matches.
+- Implementation review: pass; scope is test-only, core/adapters boundaries are preserved, conflict payloads remain metadata-only, and the M001 real-provider release-readiness gap remains unclosed.
 
 ### US014-T002 - Build Member-Facing Stale-Save Conflict Resolution Surface
 

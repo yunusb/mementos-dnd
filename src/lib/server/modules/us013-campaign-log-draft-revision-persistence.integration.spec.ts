@@ -8,6 +8,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import {
 	authenticatedPerson,
 	draftCampaignLogMaterial,
+	draftTranscriptMaterial,
 	type CampaignSessionSummary,
 	type PublishedSessionRecord
 } from '$lib/modules/campaign-record/core/domain/entities';
@@ -29,6 +30,7 @@ import type {
 	CampaignSessionReadAuthorization,
 	DraftCampaignLogMaterialWriter,
 	DraftCampaignLogRevisionRepository,
+	DraftTranscriptMaterialWriter,
 	LatestPublishedSessionRecordReader,
 	SessionMaterialReader,
 	VisibleCampaignSessionsAuthorization
@@ -276,6 +278,7 @@ describe('US-013 campaign-log draft revision persistence adapters', () => {
 			const ids = testIds();
 			const repository = await createRepository(ids);
 			await seedDraftCampaignLog(repository.writer, ids, 'The party crossed the old bridge.');
+			await seedDraftTranscript(repository.writer, ids);
 			const service = createCampaignRecordServiceApi({
 				access: new AllowCampaignRecordAccessPort(),
 				sessionMaterials: repository.reader,
@@ -315,13 +318,12 @@ describe('US-013 campaign-log draft revision persistence adapters', () => {
 			});
 			expect(JSON.stringify(staleResult)).not.toContain('Secret stale edit');
 
-			await expect(
-				service.readLatestCampaignLogDraftRevision({
-					person: authenticatedPerson(ids.memberId),
-					campaignId: ids.campaignId,
-					sessionId: ids.sessionId
-				})
-			).resolves.toMatchObject({
+			const latestAfterStale = await service.readLatestCampaignLogDraftRevision({
+				person: authenticatedPerson(ids.memberId),
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId
+			});
+			expect(latestAfterStale).toMatchObject({
 				ok: true,
 				draftRevision: {
 					revisionId: campaignLogDraftRevisionId('draft-campaign-log-revision-002'),
@@ -334,6 +336,88 @@ describe('US-013 campaign-log draft revision persistence adapters', () => {
 					}
 				}
 			});
+			if (latestAfterStale.ok) {
+				expect(latestAfterStale.revisionHistory).toStrictEqual([
+					{
+						campaignId: ids.campaignId,
+						sessionId: ids.sessionId,
+						revisionId: campaignLogDraftRevisionId('draft-campaign-log-revision-002'),
+						origin: 'member_saved',
+						createdBy: ids.memberId,
+						createdAt: '2026-06-14T12:00:00.000Z'
+					},
+					{
+						campaignId: ids.campaignId,
+						sessionId: ids.sessionId,
+						revisionId: initialRevisionId(ids),
+						origin: 'generated',
+						createdAt: '2026-06-12T16:00:00.000Z'
+					}
+				]);
+				expect(JSON.stringify(latestAfterStale)).not.toContain('Secret stale edit');
+			}
+
+			const sessionAfterStale = await repository.reader.getSessionMaterials(ids);
+			const materialsAfterStale = sessionAfterStale?.materials ?? [];
+			expect(
+				materialsAfterStale.find((material) => material.materialType === 'raw_audio')
+			).toMatchObject({
+				materialType: 'raw_audio',
+				rawAudio: {
+					referenceId: 'raw-audio-session-001',
+					fileName: 'session-001.webm',
+					contentType: 'audio/webm',
+					durationSeconds: 5400
+				}
+			});
+			expect(
+				materialsAfterStale.find((material) => material.materialType === 'draft_transcript')
+			).toMatchObject({
+				materialType: 'draft_transcript',
+				transcript: {
+					content: 'Stable transcript supporting the draft campaign log.',
+					sourceRawAudioReferenceId: 'raw-audio-session-001'
+				}
+			});
+			expect(
+				materialsAfterStale.find((material) => material.materialType === 'draft_campaign_log')
+			).toMatchObject({
+				materialType: 'draft_campaign_log',
+				campaignLog: {
+					sections: {
+						recap: {
+							description: 'First saved correction.'
+						}
+					}
+				}
+			});
+			expect(
+				materialsAfterStale.find((material) => material.materialType === 'published_session_record')
+			).toMatchObject({
+				materialType: 'published_session_record',
+				publishedRecord: {
+					recordId: publishedSessionRecordId('published-session-record-001'),
+					body: 'Stable official record.'
+				}
+			});
+			await expect(
+				service.readLatestPublishedSessionRecord({
+					person: authenticatedPerson(ids.memberId),
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId
+				})
+			).resolves.toStrictEqual({
+				ok: true,
+				record: {
+					recordId: publishedSessionRecordId('published-session-record-001'),
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId,
+					versionNumber: campaignRecordVersionNumber(1),
+					title: 'Official session record',
+					publishedAt: '2026-06-06T19:30:00.000Z',
+					isOfficial: true
+				}
+			});
 		}
 	);
 });
@@ -341,12 +425,13 @@ describe('US-013 campaign-log draft revision persistence adapters', () => {
 type RevisionRepository = SessionMaterialReader &
 	LatestPublishedSessionRecordReader &
 	DraftCampaignLogMaterialWriter &
+	DraftTranscriptMaterialWriter &
 	DraftCampaignLogRevisionRepository;
 type TestDatabase = ReturnType<typeof drizzle<typeof schema>>;
 type TestIds = ReturnType<typeof testIds>;
 type RepositoryFactoryResult = {
 	reader: SessionMaterialReader;
-	writer: DraftCampaignLogMaterialWriter;
+	writer: DraftCampaignLogMaterialWriter & DraftTranscriptMaterialWriter;
 	publishedRecords: LatestPublishedSessionRecordReader;
 	revisions: DraftCampaignLogRevisionRepository;
 };
@@ -358,6 +443,7 @@ const repositoryFactories: readonly RepositoryFactory[] = [
 		async (ids) => {
 			const { db } = await createMigratedDatabase();
 			await seedSession(db, ids);
+			await seedRawAudioMaterial(db, ids);
 			await seedPublishedRecord(db, ids);
 			const repository: RevisionRepository = new DrizzleCampaignSessionMaterialRepository(db);
 
@@ -380,6 +466,15 @@ const repositoryFactories: readonly RepositoryFactory[] = [
 						sessionId: ids.sessionId,
 						title: 'Session 1',
 						materials: [
+							{
+								materialType: 'raw_audio',
+								rawAudio: {
+									referenceId: 'raw-audio-session-001',
+									fileName: 'session-001.webm',
+									contentType: 'audio/webm',
+									durationSeconds: 5400
+								}
+							},
 							{
 								materialType: 'published_session_record',
 								publishedRecord
@@ -437,7 +532,24 @@ async function seedSession(db: TestDatabase, ids: ReturnType<typeof testIds>) {
 	});
 }
 
+async function seedRawAudioMaterial(db: TestDatabase, ids: ReturnType<typeof testIds>) {
+	await db.insert(schema.campaignRecordSessionMaterials).values({
+		campaignId: ids.campaignId,
+		sessionId: ids.sessionId,
+		materialType: 'raw_audio',
+		rawAudioReferenceId: 'raw-audio-session-001',
+		rawAudioFileName: 'session-001.webm',
+		rawAudioContentType: 'audio/webm',
+		rawAudioDurationSeconds: 5400
+	});
+}
+
 async function seedPublishedRecord(db: TestDatabase, ids: ReturnType<typeof testIds>) {
+	await db.insert(schema.campaignRecordSessionMaterials).values({
+		campaignId: ids.campaignId,
+		sessionId: ids.sessionId,
+		materialType: 'published_session_record'
+	});
 	await db.insert(schema.campaignRecordPublishedSessionRecords).values({
 		id: publishedSessionRecordId('published-session-record-001'),
 		campaignId: ids.campaignId,
@@ -446,6 +558,29 @@ async function seedPublishedRecord(db: TestDatabase, ids: ReturnType<typeof test
 		title: 'Official session record',
 		body: 'Stable official record.',
 		publishedAt: '2026-06-06T19:30:00.000Z'
+	});
+}
+
+async function seedDraftTranscript(
+	writer: DraftTranscriptMaterialWriter,
+	ids: ReturnType<typeof testIds>
+) {
+	await writer.saveDraftTranscriptMaterial({
+		campaignId: ids.campaignId,
+		sessionId: ids.sessionId,
+		transcript: draftTranscriptMaterial({
+			language: 'fr',
+			updatedAt: '2026-06-12T15:30:00.000Z',
+			sourceRawAudioReferenceId: 'raw-audio-session-001',
+			segments: [
+				{
+					text: 'Stable transcript supporting the draft campaign log.',
+					startOffsetSeconds: 12,
+					endOffsetSeconds: 18,
+					speakerLabel: { kind: 'placeholder', label: 'Speaker 1' }
+				}
+			]
+		}).transcript
 	});
 }
 

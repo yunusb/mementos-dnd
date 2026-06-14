@@ -189,6 +189,32 @@ describe('Campaign Record remote driver adapter', () => {
 		expect(callerExtractions).toBe(0);
 	});
 
+	it('rejects blank campaign-log draft base revision input before extracting the caller', async () => {
+		expect.hasAssertions();
+
+		let callerExtractions = 0;
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => {
+				callerExtractions += 1;
+				return { personId: 'person-member' };
+			}
+		});
+
+		await expect(
+			handlers.saveCampaignLogDraftRevision({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				baseRevisionId: '   ',
+				campaignLog: campaignLogPayload('Valid submitted text.')
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'INVALID_INPUT'
+		});
+		expect(callerExtractions).toBe(0);
+	});
+
 	it('extracts a fake local caller and opens every member-visible session material', async () => {
 		expect.hasAssertions();
 
