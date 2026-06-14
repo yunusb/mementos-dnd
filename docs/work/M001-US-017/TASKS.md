@@ -21,14 +21,16 @@
 - Task breakdown verdict: pass after tightening version-history availability to include authorized older snapshot readability.
 - `US017-T001` implementation reviewed on 2026-06-14.
 - `US017-T001` implementation verdict: pass.
-- Recommended next step: start `US017-T002`.
+- `US017-T002` implementation reviewed on 2026-06-14.
+- `US017-T002` implementation verdict: pass.
+- Recommended next step: start `US017-T003`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
 | US017-T001 | Define Campaign Record corrected-publication contracts | tdd | Completed | US-015, US-016, DESIGN | Campaign Record core tests |
-| US017-T002 | Persist corrected-publication source metadata and history behavior | Database implementation focus | Planned | US017-T001 | Drizzle/fake repository, migration, and history immutability integration tests |
+| US017-T002 | Persist corrected-publication source metadata and history behavior | Database implementation focus | Completed | US017-T001 | Drizzle/fake repository, migration, and history immutability integration tests |
 | US017-T003 | Expose corrected publication and version history through SvelteKit remote drivers | sveltekit | Planned | US017-T001, US017-T002 | Remote-driver and access-control integration tests |
 | US017-T004 | Build member-facing corrected-publication and version-history UI | svelte-5 | Planned | US017-T003, DESIGN | Component and browser validation |
 | US017-T005 | Add US-017 acceptance, security, and validation evidence | Validation and security evidence | Planned | US017-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
@@ -205,7 +207,7 @@ Add framework-free Campaign Record service contracts for reading corrected-publi
 
 ### US017-T002 - Persist Corrected-Publication Source Metadata And History Behavior
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-017
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Database implementation focus
@@ -277,6 +279,42 @@ Persist corrected published versions with explicit correction-source metadata, p
 
 - Existing published-record metadata is summary-oriented; the migration must preserve current reads while adding correction-source traceability.
 - If implementation needs historical inactive correction drafts beyond source metadata retained on the published version, pause and route to `architecture-direction`.
+
+**Implementation Notes (2026-06-14):**
+
+- Added additive migration `0011_us017_corrected_publications.sql` with nullable corrected-publication source metadata on `campaign_record_published_session_records`.
+- Added Drizzle schema fields and constraints for `correction_source_draft_revision_id` and `correction_source_published_record_id`, including an all-null/all-present pair check, source-record foreign key, and source lookup index.
+- Implemented Drizzle `SessionCorrectedPublicationRepository` behavior for corrected-publication readiness, corrected publish, and version-history reads.
+- Corrected publish now runs transactionally across session lookup, active correction draft lookup, latest saved correction draft revision validation, latest official source validation, corrected published record insert, structured section/item snapshot inserts, published material marker, and active correction draft closure.
+- Corrected published records store the saved correction draft revision as the published `sourceDraftRevisionId` and store explicit correction-source metadata linking back to the source official record.
+- Version-history reads return current/latest and older official snapshots in descending version order, preserving correction-source relationships when a version came from a correction draft.
+- Implemented matching fake/local corrected-publication behavior and adjusted fake revision ordering so saved/member revisions outrank generated fallbacks when timestamps tie.
+- Wired fake/local and Drizzle Campaign Record service factories to provide `sessionCorrectedPublications`.
+- Updated existing integration migration helpers that already apply the publication migration so their PGlite schemas include the new US-017 publication columns.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:integration -- src/lib/server/modules/us017-corrected-publication-persistence.integration.spec.ts` failed 5 tests because `0011_us017_corrected_publications.sql` was missing and fake/local repositories did not implement `publishCorrectedSessionRecord`.
+- Green: `npm run test:integration -- src/lib/server/modules/us017-corrected-publication-persistence.integration.spec.ts` passed 1 file / 5 tests after migration, Drizzle repository, fake repository, and wiring changes.
+- Passed: `npm run test:integration -- src/lib/server/modules/us015-publication-persistence.integration.spec.ts src/lib/server/modules/us016-correction-draft-persistence.integration.spec.ts src/lib/server/modules/us017-corrected-publication-persistence.integration.spec.ts` passed 3 files / 24 tests after migration-chain alignment.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run lint` reported all matched files use Prettier style and no ESLint errors.
+- Passed: `npm run check:boundaries` reported no dependency violations across 172 modules / 145 dependencies.
+- Passed: `npm run validate` passed check, lint, import boundaries, skill validation, unit coverage, 23 integration files / 165 tests, and build.
+- Passed: unit coverage in `npm run validate` remained at 86.65% statements, 77.79% branches, 85.63% functions, and 86.59% lines.
+- Passed: `git diff --check`.
+- Passed: changed-code provider/privacy scan over `git diff -- src` found no `voxtral`, `mistral`, API key/secret, private URL, storage-key, provider-payload, or prompt markers.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US017-T002`: persistence/fake-local corrected-publication behavior, migration/schema changes, server service wiring, and migration-chain test alignment were added; no remote functions, member-facing UI, compare/restore, branch/merge, deletion, public sharing, provider calls, queues, or cost records were added.
+- Hexagonal boundary passed: changes stay in Campaign Record infrastructure, server wiring, migrations, and integration tests; core was not changed by T002.
+- Persistence posture passed: corrected publication is append-only for published records, older published rows and section/item snapshots remain unchanged, version allocation appends after the latest official version, and successful corrected publication removes the active correction draft row.
+- Compatibility posture passed: ordinary US-015 publication remains compatible with null correction-source metadata and adjacent US-015/US-016 persistence tests pass.
+- Privacy posture passed: corrected-publication metadata stores IDs and official-version relationships only, does not persist raw-audio keys/provider payloads/prompts/private URLs, and changed-code provider/privacy scan was clean.
+- T002 does not close remote exposure or member-facing UI; `US017-T003` and `US017-T004` remain responsible for those.
+- T002 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US017-T003 - Expose Corrected Publication And Version History Through SvelteKit Remote Drivers
 

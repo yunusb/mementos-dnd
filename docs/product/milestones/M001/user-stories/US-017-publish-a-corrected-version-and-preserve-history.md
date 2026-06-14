@@ -44,7 +44,8 @@ As an `Invited Table Member`, I want to publish a corrected version while older 
 - Drafted on 2026-06-14 in [US-017 Tasks](../../../../work/M001-US-017/TASKS.md).
 - Reviewed on 2026-06-14 with a pass verdict in [US-017 Tasks](../../../../work/M001-US-017/TASKS.md).
 - `US017-T001` is complete with TDD, validation, and implementation review evidence recorded in [US-017 Tasks](../../../../work/M001-US-017/TASKS.md).
-- `US017-T002` is the next implementation task.
+- `US017-T002` is complete with pragmatic test-first persistence, validation, and implementation review evidence recorded in [US-017 Tasks](../../../../work/M001-US-017/TASKS.md).
+- `US017-T003` is the next implementation task.
 
 ## Source
 

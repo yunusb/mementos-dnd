@@ -674,6 +674,8 @@ export const campaignRecordPublishedSessionRecords = pgTable(
 		publishedBy: text('published_by'),
 		sourceDraftRevisionId: text('source_draft_revision_id'),
 		supportingTranscriptSnapshotReferenceId: text('supporting_transcript_snapshot_reference_id'),
+		correctionSourceDraftRevisionId: text('correction_source_draft_revision_id'),
+		correctionSourcePublishedRecordId: text('correction_source_published_record_id'),
 		schemaVersion: text('schema_version'),
 		language: text('language'),
 		sourceTranscriptReferenceId: text('source_transcript_reference_id'),
@@ -702,6 +704,21 @@ export const campaignRecordPublishedSessionRecords = pgTable(
 			sql`${table.supportingTranscriptSnapshotReferenceId} IS NULL OR length(btrim(${table.supportingTranscriptSnapshotReferenceId})) > 0`
 		),
 		check(
+			'campaign_record_corrected_source_pair_check',
+			sql`(
+				(
+					${table.correctionSourceDraftRevisionId} IS NULL
+					AND ${table.correctionSourcePublishedRecordId} IS NULL
+				)
+				OR (
+					${table.correctionSourceDraftRevisionId} IS NOT NULL
+					AND length(btrim(${table.correctionSourceDraftRevisionId})) > 0
+					AND ${table.correctionSourcePublishedRecordId} IS NOT NULL
+					AND length(btrim(${table.correctionSourcePublishedRecordId})) > 0
+				)
+			)`
+		),
+		check(
 			'campaign_record_published_session_schema_version_check',
 			sql`${table.schemaVersion} IS NULL OR ${table.schemaVersion} = 'campaign_log.v1'`
 		),
@@ -728,10 +745,18 @@ export const campaignRecordPublishedSessionRecords = pgTable(
 			table.sessionId,
 			table.versionNumber
 		),
+		index('campaign_record_corrected_publications_by_source_idx').on(
+			table.correctionSourcePublishedRecordId,
+			table.correctionSourceDraftRevisionId
+		),
 		foreignKey({
 			columns: [table.campaignId, table.sessionId],
 			foreignColumns: [campaignRecordSessions.campaignId, campaignRecordSessions.id]
-		}).onDelete('cascade')
+		}).onDelete('cascade'),
+		foreignKey({
+			columns: [table.correctionSourcePublishedRecordId],
+			foreignColumns: [table.id]
+		}).onDelete('restrict')
 	]
 );
 

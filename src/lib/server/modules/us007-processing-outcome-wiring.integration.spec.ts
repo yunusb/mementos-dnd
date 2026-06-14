@@ -324,7 +324,8 @@ async function createMigratedDatabase() {
 		'../db/migrations/0006_us006_draft_transcripts.sql',
 		'../db/migrations/0007_us007_draft_campaign_logs.sql',
 		'../db/migrations/0008_us013_campaign_log_draft_revisions.sql',
-		'../db/migrations/0009_us015_publication_snapshots.sql'
+		'../db/migrations/0009_us015_publication_snapshots.sql',
+		'../db/migrations/0011_us017_corrected_publications.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

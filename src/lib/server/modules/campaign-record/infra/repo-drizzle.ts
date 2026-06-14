@@ -17,8 +17,12 @@ import type {
 	DraftTranscriptSearchRecord,
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
+	PublishCorrectedSessionRecordRequest,
+	PublishCorrectedSessionRecordResultRecord,
 	PublishSessionRecordRequest,
 	PublishSessionRecordResultRecord,
+	SessionCorrectedPublicationReadinessRecord,
+	SessionCorrectedPublicationRepository,
 	SessionCorrectionDraftReadinessRecord,
 	SessionCorrectionDraftRecord,
 	SessionCorrectionDraftRepository,
@@ -26,6 +30,7 @@ import type {
 	SessionMaterialsLookup,
 	SessionPublicationReadinessRecord,
 	SessionPublicationRepository,
+	SessionRecordVersionHistoryRecord,
 	StartSessionCorrectionDraftRequest,
 	StartSessionCorrectionDraftResultRecord
 } from '$lib/modules/campaign-record/core/spi';
@@ -40,6 +45,7 @@ import type {
 	DraftTranscriptSegment,
 	DraftTranscriptSpeakerLabelState,
 	DraftTranscriptMaterialWrite,
+	CorrectedPublishedSessionRecordVersion,
 	PublishedSessionRecord,
 	PublishedSessionRecordVersion,
 	StructuredDraftCampaignLog,
@@ -118,7 +124,8 @@ export class DrizzleCampaignSessionMaterialRepository
 		DraftCampaignLogMaterialWriter,
 		DraftCampaignLogRevisionRepository,
 		SessionPublicationRepository,
-		SessionCorrectionDraftRepository
+		SessionCorrectionDraftRepository,
+		SessionCorrectedPublicationRepository
 {
 	constructor(private readonly db: Us001DrizzleDatabase) {}
 
@@ -498,6 +505,210 @@ export class DrizzleCampaignSessionMaterialRepository
 				draftRevision
 			};
 		});
+	}
+
+	async getSessionCorrectedPublicationReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionCorrectedPublicationReadinessRecord> {
+		if (!(await this.sessionExists(lookup))) {
+			return { status: 'session_not_found' };
+		}
+
+		const activeCorrectionDraft = await correctionDraftFromDatabase({
+			db: this.db,
+			lookup,
+			status: 'active'
+		});
+		if (activeCorrectionDraft.status === 'not_found') {
+			return { status: 'no_active_correction_draft' };
+		}
+		if (activeCorrectionDraft.status === 'source_snapshot_unavailable') {
+			return { status: 'source_snapshot_unavailable' };
+		}
+
+		const latestCorrectionDraftRevision = await latestCampaignLogDraftRevisionForPublication(
+			this.db,
+			lookup
+		);
+		const latestPublishedRecord = await latestPublishedSnapshotForCorrection(this.db, lookup);
+		if (latestCorrectionDraftRevision === null || latestPublishedRecord.status !== 'found') {
+			return { status: 'source_snapshot_unavailable' };
+		}
+
+		return {
+			status: 'found',
+			correctionDraft: {
+				...activeCorrectionDraft.correctionDraft,
+				draftRevision: latestCorrectionDraftRevision
+			},
+			latestPublishedRecord: latestPublishedRecord.record,
+			nextVersionNumber: campaignRecordVersionNumber(
+				Number(latestPublishedRecord.record.versionNumber) + 1
+			),
+			supportingTranscriptSnapshotReferenceId:
+				activeCorrectionDraft.correctionDraft.supportingTranscriptSnapshotReferenceId
+		};
+	}
+
+	async publishCorrectedSessionRecord(
+		request: PublishCorrectedSessionRecordRequest
+	): Promise<PublishCorrectedSessionRecordResultRecord> {
+		return this.db.transaction(async (tx) => {
+			const db = tx as unknown as Us001DrizzleDatabase;
+			const [session] = await tx
+				.select({ id: campaignRecordSessions.id })
+				.from(campaignRecordSessions)
+				.where(
+					and(
+						eq(campaignRecordSessions.campaignId, request.campaignId),
+						eq(campaignRecordSessions.id, request.sessionId)
+					)
+				)
+				.limit(1);
+
+			if (session === undefined) {
+				return { status: 'session_not_found' as const };
+			}
+
+			const activeCorrectionDraft = await correctionDraftFromDatabase({
+				db,
+				lookup: request,
+				status: 'active'
+			});
+			if (activeCorrectionDraft.status === 'not_found') {
+				return { status: 'no_active_correction_draft' as const };
+			}
+			if (activeCorrectionDraft.status === 'source_snapshot_unavailable') {
+				return { status: 'source_snapshot_unavailable' as const };
+			}
+
+			const latestCorrectionDraftRevision = await latestCampaignLogDraftRevisionForPublication(
+				db,
+				request
+			);
+			if (latestCorrectionDraftRevision === null) {
+				return { status: 'source_snapshot_unavailable' as const };
+			}
+			if (latestCorrectionDraftRevision.revisionId !== request.sourceCorrectionDraftRevisionId) {
+				return {
+					status: 'source_correction_draft_changed' as const,
+					latestCorrectionDraftRevision: draftCampaignLogRevisionMetadata(
+						latestCorrectionDraftRevision
+					)
+				};
+			}
+
+			const latestPublishedRecord = await latestPublishedSnapshotForCorrection(db, request);
+			if (latestPublishedRecord.status !== 'found') {
+				return { status: 'source_snapshot_unavailable' as const };
+			}
+			if (latestPublishedRecord.record.recordId !== request.sourcePublishedRecordId) {
+				return {
+					status: 'source_published_record_changed' as const,
+					latestPublishedRecord: latestPublishedRecord.record
+				};
+			}
+
+			const record = correctedPublishedSessionRecordVersionFromDraft({
+				request,
+				versionNumber: Number(latestPublishedRecord.record.versionNumber) + 1,
+				latestDraftRevision: latestCorrectionDraftRevision,
+				supportingTranscriptSnapshotReferenceId:
+					activeCorrectionDraft.correctionDraft.supportingTranscriptSnapshotReferenceId,
+				sourcePublishedRecord: activeCorrectionDraft.correctionDraft.sourcePublishedRecord
+			});
+
+			await tx.insert(campaignRecordPublishedSessionRecords).values({
+				id: record.recordId,
+				campaignId: record.campaignId,
+				sessionId: record.sessionId,
+				versionNumber: record.versionNumber,
+				title: record.title,
+				body: record.body,
+				publishedBy: record.publishedBy,
+				sourceDraftRevisionId: record.sourceDraftRevisionId,
+				supportingTranscriptSnapshotReferenceId: record.supportingTranscriptSnapshotReferenceId,
+				correctionSourceDraftRevisionId: record.correctionSource.correctionDraftRevisionId,
+				correctionSourcePublishedRecordId: record.correctionSource.sourcePublishedRecord.recordId,
+				schemaVersion: latestCorrectionDraftRevision.campaignLog.schemaVersion,
+				language: latestCorrectionDraftRevision.campaignLog.language,
+				sourceTranscriptReferenceId:
+					latestCorrectionDraftRevision.campaignLog.sourceTranscriptReferenceId ?? null,
+				isOfficial: true,
+				uncertainties: latestCorrectionDraftRevision.campaignLog.uncertainties,
+				publishedAt: record.publishedAt
+			});
+			await tx
+				.insert(campaignRecordPublishedSessionRecordSections)
+				.values(
+					publishedCampaignLogSectionRows(
+						record.recordId,
+						latestCorrectionDraftRevision.campaignLog
+					)
+				);
+			const itemRows = publishedCampaignLogSectionItemRows(
+				record.recordId,
+				latestCorrectionDraftRevision.campaignLog
+			);
+			if (itemRows.length > 0) {
+				await tx.insert(campaignRecordPublishedSessionRecordSectionItems).values(itemRows);
+			}
+			await tx
+				.insert(campaignRecordSessionMaterials)
+				.values({
+					campaignId: request.campaignId,
+					sessionId: request.sessionId,
+					materialType: 'published_session_record'
+				})
+				.onConflictDoNothing();
+			await tx
+				.delete(campaignRecordSessionCorrectionDrafts)
+				.where(
+					and(
+						eq(campaignRecordSessionCorrectionDrafts.campaignId, request.campaignId),
+						eq(campaignRecordSessionCorrectionDrafts.sessionId, request.sessionId)
+					)
+				);
+
+			return {
+				status: 'published' as const,
+				record
+			};
+		});
+	}
+
+	async getSessionRecordVersionHistory(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionRecordVersionHistoryRecord> {
+		if (!(await this.sessionExists(lookup))) {
+			return { status: 'session_not_found' };
+		}
+
+		const records = await this.db
+			.select()
+			.from(campaignRecordPublishedSessionRecords)
+			.where(
+				and(
+					eq(campaignRecordPublishedSessionRecords.campaignId, lookup.campaignId),
+					eq(campaignRecordPublishedSessionRecords.sessionId, lookup.sessionId)
+				)
+			)
+			.orderBy(desc(campaignRecordPublishedSessionRecords.versionNumber));
+		const versions = (
+			await Promise.all(
+				records.map((record) => publishedVersionFromRecordWithCorrectionSource(this.db, record))
+			)
+		).filter(
+			(record): record is PublishedSessionRecordVersion | CorrectedPublishedSessionRecordVersion =>
+				record !== null
+		);
+
+		return {
+			status: 'found',
+			campaignId: lookup.campaignId,
+			sessionId: lookup.sessionId,
+			versions
+		};
 	}
 
 	async saveDraftTranscriptMaterial(write: DraftTranscriptMaterialWrite): Promise<void> {
@@ -1923,6 +2134,68 @@ function publishedSessionRecordVersionFromDraft(input: {
 		publishedBy: authenticatedPersonId(input.request.publishedBy),
 		sourceDraftRevisionId: campaignLogDraftRevisionId(input.request.sourceDraftRevisionId),
 		supportingTranscriptSnapshotReferenceId: input.supportingTranscriptSnapshotReferenceId
+	};
+}
+
+function correctedPublishedSessionRecordVersionFromDraft(input: {
+	request: PublishCorrectedSessionRecordRequest;
+	versionNumber: number;
+	latestDraftRevision: CampaignLogDraftRevision;
+	supportingTranscriptSnapshotReferenceId: string;
+	sourcePublishedRecord: PublishedSessionRecordVersion;
+}): CorrectedPublishedSessionRecordVersion {
+	return {
+		recordId: publishedSessionRecordId(input.request.recordId),
+		campaignId: campaignId(input.request.campaignId),
+		sessionId: campaignSessionId(input.request.sessionId),
+		versionNumber: campaignRecordVersionNumber(input.versionNumber),
+		title: input.latestDraftRevision.campaignLog.title ?? 'Official session record',
+		body: input.latestDraftRevision.campaignLog.content,
+		publishedAt: input.request.publishedAt,
+		publishedBy: authenticatedPersonId(input.request.publishedBy),
+		sourceDraftRevisionId: campaignLogDraftRevisionId(
+			input.request.sourceCorrectionDraftRevisionId
+		),
+		supportingTranscriptSnapshotReferenceId: input.supportingTranscriptSnapshotReferenceId,
+		correctionSource: {
+			correctionDraftRevisionId: campaignLogDraftRevisionId(
+				input.request.sourceCorrectionDraftRevisionId
+			),
+			sourcePublishedRecord: input.sourcePublishedRecord
+		}
+	};
+}
+
+async function publishedVersionFromRecordWithCorrectionSource(
+	db: Us001DrizzleDatabase,
+	record: CampaignRecordPublishedSessionRecord
+): Promise<PublishedSessionRecordVersion | CorrectedPublishedSessionRecordVersion | null> {
+	const version = publishedSessionRecordVersionFromRecord(record);
+	if (version === null) {
+		return null;
+	}
+
+	if (
+		record.correctionSourceDraftRevisionId === null ||
+		record.correctionSourcePublishedRecordId === null
+	) {
+		return version;
+	}
+
+	const sourcePublishedRecord = await publishedSessionRecordVersionByIdFromDatabase(
+		db,
+		record.correctionSourcePublishedRecordId
+	);
+	if (sourcePublishedRecord === null) {
+		return null;
+	}
+
+	return {
+		...version,
+		correctionSource: {
+			correctionDraftRevisionId: campaignLogDraftRevisionId(record.correctionSourceDraftRevisionId),
+			sourcePublishedRecord
+		}
 	};
 }
 

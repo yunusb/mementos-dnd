@@ -9,6 +9,7 @@ import {
 	type DraftCampaignLogSections,
 	type DraftTranscriptMaterialWrite,
 	type StructuredDraftTranscript,
+	type CorrectedPublishedSessionRecordVersion,
 	type PublishedSessionRecord,
 	type PublishedSessionRecordVersion
 } from '$lib/modules/campaign-record/core/domain/entities';
@@ -29,8 +30,12 @@ import type {
 	CampaignSessionsLookup,
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
+	PublishCorrectedSessionRecordRequest,
+	PublishCorrectedSessionRecordResultRecord,
 	SessionMaterialReader,
 	SessionMaterialsLookup,
+	SessionCorrectedPublicationReadinessRecord,
+	SessionCorrectedPublicationRepository,
 	SessionPublicationReadinessRecord,
 	SessionPublicationRepository,
 	PublishSessionRecordRequest,
@@ -39,7 +44,8 @@ import type {
 	SessionCorrectionDraftRecord,
 	SessionCorrectionDraftRepository,
 	StartSessionCorrectionDraftRequest,
-	StartSessionCorrectionDraftResultRecord
+	StartSessionCorrectionDraftResultRecord,
+	SessionRecordVersionHistoryRecord
 } from '$lib/modules/campaign-record/core/spi';
 import {
 	authenticatedPersonId,
@@ -62,7 +68,8 @@ export class FakeCampaignSessionMaterialRepository
 		DraftCampaignLogMaterialWriter,
 		DraftCampaignLogRevisionRepository,
 		SessionPublicationRepository,
-		SessionCorrectionDraftRepository
+		SessionCorrectionDraftRepository,
+		SessionCorrectedPublicationRepository
 {
 	private readonly sessions: CampaignSessionMaterials[];
 	private readonly draftCampaignLogRevisions: CampaignLogDraftRevision[] = [];
@@ -351,6 +358,137 @@ export class FakeCampaignSessionMaterialRepository
 		return correctionDraft;
 	}
 
+	async getSessionCorrectedPublicationReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionCorrectedPublicationReadinessRecord> {
+		const session = this.findSession(lookup);
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		const activeCorrectionDraft = this.activeCorrectionDraft(lookup);
+		if (activeCorrectionDraft === null) {
+			return { status: 'no_active_correction_draft' };
+		}
+
+		const latestCorrectionDraftRevision = this.latestDraftCampaignLogRevision(session);
+		const latestPublishedRecord = await this.getLatestPublishedSessionRecord(lookup);
+		const latestPublishedVersion =
+			latestPublishedRecord === null ? null : publishedSessionRecordVersion(latestPublishedRecord);
+		if (latestCorrectionDraftRevision === null || latestPublishedVersion === null) {
+			return { status: 'source_snapshot_unavailable' };
+		}
+
+		return {
+			status: 'found',
+			correctionDraft: {
+				...activeCorrectionDraft,
+				draftRevision: latestCorrectionDraftRevision
+			},
+			latestPublishedRecord: latestPublishedVersion,
+			nextVersionNumber: campaignRecordVersionNumber(
+				Number(latestPublishedVersion.versionNumber) + 1
+			),
+			supportingTranscriptSnapshotReferenceId:
+				activeCorrectionDraft.supportingTranscriptSnapshotReferenceId
+		};
+	}
+
+	async publishCorrectedSessionRecord(
+		request: PublishCorrectedSessionRecordRequest
+	): Promise<PublishCorrectedSessionRecordResultRecord> {
+		const session = this.findSession(request);
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		const activeCorrectionDraft = this.activeCorrectionDraft(request);
+		if (activeCorrectionDraft === null) {
+			return { status: 'no_active_correction_draft' };
+		}
+
+		const latestCorrectionDraftRevision = this.latestDraftCampaignLogRevision(session);
+		if (latestCorrectionDraftRevision === null) {
+			return { status: 'source_snapshot_unavailable' };
+		}
+		if (latestCorrectionDraftRevision.revisionId !== request.sourceCorrectionDraftRevisionId) {
+			return {
+				status: 'source_correction_draft_changed',
+				latestCorrectionDraftRevision: draftCampaignLogRevisionMetadata(
+					latestCorrectionDraftRevision
+				)
+			};
+		}
+
+		const latestPublishedRecord = await this.getLatestPublishedSessionRecord(request);
+		const latestPublishedVersion =
+			latestPublishedRecord === null ? null : publishedSessionRecordVersion(latestPublishedRecord);
+		if (latestPublishedVersion === null) {
+			return { status: 'source_snapshot_unavailable' };
+		}
+		if (latestPublishedVersion.recordId !== request.sourcePublishedRecordId) {
+			return {
+				status: 'source_published_record_changed',
+				latestPublishedRecord: latestPublishedVersion
+			};
+		}
+
+		const record: CorrectedPublishedSessionRecordVersion = {
+			recordId: request.recordId,
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			versionNumber: campaignRecordVersionNumber(Number(latestPublishedVersion.versionNumber) + 1),
+			title: latestCorrectionDraftRevision.campaignLog.title ?? 'Official session record',
+			body: latestCorrectionDraftRevision.campaignLog.content,
+			publishedAt: request.publishedAt,
+			publishedBy: request.publishedBy,
+			sourceDraftRevisionId: request.sourceCorrectionDraftRevisionId,
+			supportingTranscriptSnapshotReferenceId:
+				activeCorrectionDraft.supportingTranscriptSnapshotReferenceId,
+			correctionSource: {
+				correctionDraftRevisionId: request.sourceCorrectionDraftRevisionId,
+				sourcePublishedRecord: activeCorrectionDraft.sourcePublishedRecord
+			}
+		};
+
+		this.publishedRecords.push(record);
+		this.replacePublishedRecordMaterial(session, record);
+		this.closeActiveCorrectionDraft(request);
+
+		return {
+			status: 'published',
+			record
+		};
+	}
+
+	async getSessionRecordVersionHistory(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionRecordVersionHistoryRecord> {
+		const session = this.findSession(lookup);
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		return {
+			status: 'found',
+			campaignId: lookup.campaignId,
+			sessionId: lookup.sessionId,
+			versions: this.publishedRecords
+				.filter(
+					(record) =>
+						record.campaignId === lookup.campaignId && record.sessionId === lookup.sessionId
+				)
+				.map(publishedSessionRecordVersion)
+				.filter(
+					(
+						record
+					): record is PublishedSessionRecordVersion | CorrectedPublishedSessionRecordVersion =>
+						record !== null
+				)
+				.toSorted((left, right) => Number(right.versionNumber) - Number(left.versionNumber))
+		};
+	}
+
 	async searchDraftTranscript(
 		lookup: DraftTranscriptSearchLookup
 	): Promise<DraftTranscriptSearchRecord> {
@@ -599,9 +737,14 @@ export class FakeCampaignSessionMaterialRepository
 			)
 			.toSorted((left, right) => {
 				const createdAtOrder = right.createdAt.localeCompare(left.createdAt);
-				return createdAtOrder === 0
+				if (createdAtOrder !== 0) {
+					return createdAtOrder;
+				}
+
+				const originOrder = revisionOriginRank(right.origin) - revisionOriginRank(left.origin);
+				return originOrder === 0
 					? String(right.revisionId).localeCompare(String(left.revisionId))
-					: createdAtOrder;
+					: originOrder;
 			});
 	}
 
@@ -648,6 +791,17 @@ export class FakeCampaignSessionMaterialRepository
 			...correctionDraft,
 			status: 'active'
 		};
+	}
+
+	private closeActiveCorrectionDraft(lookup: SessionMaterialsLookup): void {
+		const index = this.correctionDrafts.findIndex(
+			(candidate) =>
+				candidate.campaignId === lookup.campaignId && candidate.sessionId === lookup.sessionId
+		);
+
+		if (index >= 0) {
+			this.correctionDrafts.splice(index, 1);
+		}
 	}
 
 	private supportingTranscriptSnapshotReferenceId(
@@ -753,7 +907,7 @@ function initialDraftCampaignLogRevisionId(
 
 function publishedSessionRecordVersion(
 	record: PublishedSessionRecord
-): PublishedSessionRecordVersion | null {
+): PublishedSessionRecordVersion | CorrectedPublishedSessionRecordVersion | null {
 	const candidate = record as Partial<PublishedSessionRecordVersion>;
 
 	if (
@@ -764,7 +918,7 @@ function publishedSessionRecordVersion(
 		return null;
 	}
 
-	return {
+	const version: PublishedSessionRecordVersion = {
 		recordId: record.recordId,
 		campaignId: record.campaignId,
 		sessionId: record.sessionId,
@@ -775,6 +929,15 @@ function publishedSessionRecordVersion(
 		publishedBy: candidate.publishedBy,
 		sourceDraftRevisionId: candidate.sourceDraftRevisionId,
 		supportingTranscriptSnapshotReferenceId: candidate.supportingTranscriptSnapshotReferenceId
+	};
+	const correctedCandidate = record as Partial<CorrectedPublishedSessionRecordVersion>;
+	if (correctedCandidate.correctionSource === undefined) {
+		return version;
+	}
+
+	return {
+		...version,
+		correctionSource: correctedCandidate.correctionSource
 	};
 }
 
@@ -821,6 +984,17 @@ function draftCampaignLogRevisionMetadata(
 		createdAt: revision.createdAt,
 		...(revision.createdBy === undefined ? {} : { createdBy: revision.createdBy })
 	};
+}
+
+function revisionOriginRank(origin: CampaignLogDraftRevision['origin']): number {
+	switch (origin) {
+		case 'member_saved':
+			return 2;
+		case 'correction_started':
+			return 1;
+		case 'generated':
+			return 0;
+	}
 }
 
 function defaultMaterials(latestPublishedRecord: PublishedSessionRecord): CampaignRecordMaterial[] {
