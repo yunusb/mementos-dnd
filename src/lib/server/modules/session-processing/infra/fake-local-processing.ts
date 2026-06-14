@@ -2,6 +2,10 @@ import {
 	draftCampaignLogMaterial,
 	draftTranscriptMaterial
 } from '$lib/modules/campaign-record/core/api';
+import {
+	campaignId as recordCampaignId,
+	campaignSessionId as recordCampaignSessionId
+} from '$lib/modules/campaign-record/core/domain/value-objects';
 import type {
 	DraftTranscriptProcessingReferenceReader,
 	DraftCampaignLogMaterialWriter,
@@ -14,11 +18,16 @@ import type {
 } from '$lib/modules/campaign-record/core/spi';
 import type { SessionProcessingServiceApi } from '$lib/modules/session-processing/core/api';
 import type {
+	RunCampaignLogGenerationStepCommand,
+	RunTranscriptionStepCommand
+} from '$lib/modules/session-processing/core/commands';
+import type {
 	DraftCampaignLogOutcome,
 	DraftCampaignLogSections,
 	DraftTranscriptOutcome,
 	DraftTranscriptSegment,
 	ProcessingJobReference,
+	ProcessingJobStatus,
 	ProcessingStep
 } from '$lib/modules/session-processing/core/domain/entities';
 import {
@@ -42,7 +51,12 @@ import type {
 
 export type FakeLocalSessionProcessingDiagnosticStep = 'transcription' | 'campaign_log_generation';
 
-export interface FakeLocalSessionProcessingDiagnosticRecord {
+export type FakeLocalSessionProcessingDiagnosticRecord =
+	| FakeLocalSessionProcessingProviderDiagnosticRecord
+	| FakeLocalSessionProcessingAbandonmentDiagnosticRecord
+	| FakeLocalSessionProcessingLateOutcomeDiagnosticRecord;
+
+export interface FakeLocalSessionProcessingProviderDiagnosticRecord {
 	step: FakeLocalSessionProcessingDiagnosticStep;
 	campaignId: string;
 	sessionId: string;
@@ -55,6 +69,27 @@ export interface FakeLocalSessionProcessingDiagnosticRecord {
 	transcriptReferenceId?: string;
 	schemaVersion?: 'campaign_log.v1';
 	campaignLogSectionCount?: number;
+}
+
+export interface FakeLocalSessionProcessingAbandonmentDiagnosticRecord {
+	event: 'processing_abandonment';
+	campaignId: string;
+	sessionId: string;
+	jobId: string;
+	activeStep: ProcessingStep;
+	abandonedAt: string;
+	abandonedBy: string;
+	cancellationAttempted: false;
+	cancellationResult: 'not_supported';
+}
+
+export interface FakeLocalSessionProcessingLateOutcomeDiagnosticRecord {
+	event: 'late_outcome_ignored';
+	step: FakeLocalSessionProcessingDiagnosticStep;
+	campaignId: string;
+	sessionId: string;
+	jobId: string;
+	ignoredLateOutcomeCount: number;
 }
 
 export interface FakeLocalTranscriptionProviderOptions {
@@ -72,6 +107,9 @@ export interface FakeLocalProcessingFailure {
 	failureClass?: string;
 	failureReason?: string;
 }
+
+export type FakeLocalLateTranscriptionOutcomeRequest = RunTranscriptionStepCommand;
+export type FakeLocalLateCampaignLogOutcomeRequest = RunCampaignLogGenerationStepCommand;
 
 export interface FakeLocalSessionProcessingControlOptions {
 	initialFailureStep?: ProcessingStep;
@@ -575,6 +613,161 @@ export class FakeLocalSessionProcessingRetryPort
 			failedStep,
 			failureClass: failure.failureClass ?? 'fake_local_retry_failure',
 			failureReason: failure.failureReason
+		});
+	}
+}
+
+export class FakeLocalLateOutcomeControls {
+	private readonly ignoredLateOutcomeCounts = new Map<string, number>();
+
+	constructor(
+		private readonly sessionProcessing: SessionProcessingServiceApi,
+		private readonly draftTranscripts: DraftTranscriptMaterialWriter | undefined,
+		private readonly draftCampaignLogs: DraftCampaignLogMaterialWriter | undefined,
+		private readonly transcriptReferences: Map<
+			string,
+			{ transcriptReferenceId: string; language: string }
+		>,
+		private readonly diagnosticRecords: FakeLocalSessionProcessingDiagnosticRecord[]
+	) {}
+
+	async deliverLateTranscriptionOutcome(
+		request: FakeLocalLateTranscriptionOutcomeRequest
+	): Promise<void> {
+		const transcriptionResult = await this.sessionProcessing.runTranscriptionStep(request);
+		if (!transcriptionResult.ok || !('transcript' in transcriptionResult)) {
+			return;
+		}
+
+		const currentStatus = await this.currentStatus(request);
+		if (currentStatus?.status === 'abandoned') {
+			const transition = await this.sessionProcessing.markCampaignLogGenerationStarted(request);
+			this.recordIgnoredLateOutcome('transcription', request, transition.status);
+			return;
+		}
+
+		await this.storeDraftTranscriptOutcome(request, transcriptionResult.transcript);
+		await this.sessionProcessing.markCampaignLogGenerationStarted(request);
+	}
+
+	async deliverLateCampaignLogOutcome(
+		request: FakeLocalLateCampaignLogOutcomeRequest
+	): Promise<void> {
+		const campaignLogResult = await this.sessionProcessing.runCampaignLogGenerationStep(request);
+		if (!campaignLogResult.ok || !('campaignLog' in campaignLogResult)) {
+			return;
+		}
+
+		const currentStatus = await this.currentStatus(request);
+		if (currentStatus?.status === 'abandoned') {
+			const transition = await this.sessionProcessing.markCampaignLogGenerationSucceeded(request);
+			this.recordIgnoredLateOutcome('campaign_log_generation', request, transition.status);
+			return;
+		}
+
+		const storedCampaignLog = await this.storeDraftCampaignLogOutcome(
+			request,
+			campaignLogResult.campaignLog
+		);
+		if (storedCampaignLog) {
+			await this.sessionProcessing.markCampaignLogGenerationSucceeded(request);
+		}
+	}
+
+	private async currentStatus(
+		request: ProcessingJobReference
+	): Promise<ProcessingJobStatus | null> {
+		const result = await this.sessionProcessing.inspectProcessingStatus({
+			campaignId: request.campaignId,
+			sessionId: request.sessionId
+		});
+
+		return result.status;
+	}
+
+	private async storeDraftTranscriptOutcome(
+		request: FakeLocalLateTranscriptionOutcomeRequest,
+		outcome: DraftTranscriptOutcome
+	): Promise<void> {
+		if (this.draftTranscripts === undefined) {
+			return;
+		}
+
+		const material = draftTranscriptMaterial({
+			language: outcome.language,
+			sourceRawAudioReferenceId: outcome.sourceRawAudioReferenceId,
+			updatedAt: outcome.producedAt,
+			segments: outcome.segments.map((segment) => ({
+				text: segment.text,
+				startOffsetSeconds: segment.startOffsetSeconds,
+				endOffsetSeconds: segment.endOffsetSeconds,
+				speakerLabel:
+					segment.speakerLabel === undefined
+						? undefined
+						: {
+								kind: segment.speakerLabel.kind,
+								label: segment.speakerLabel.label
+							}
+			}))
+		});
+
+		await this.draftTranscripts.saveDraftTranscriptMaterial({
+			campaignId: recordCampaignId(String(request.campaignId)),
+			sessionId: recordCampaignSessionId(String(request.sessionId)),
+			transcript: material.transcript
+		});
+		this.transcriptReferences.set(sessionKey(request), {
+			transcriptReferenceId: String(outcome.transcriptReferenceId),
+			language: outcome.language
+		});
+	}
+
+	private async storeDraftCampaignLogOutcome(
+		request: FakeLocalLateCampaignLogOutcomeRequest,
+		outcome: DraftCampaignLogOutcome
+	): Promise<boolean> {
+		if (this.draftCampaignLogs === undefined) {
+			return false;
+		}
+
+		const material = draftCampaignLogMaterial({
+			schemaVersion: outcome.schemaVersion,
+			language: outcome.language,
+			updatedAt: outcome.producedAt,
+			sourceTranscriptReferenceId: String(outcome.sourceTranscriptReferenceId),
+			sections: outcome.sections,
+			uncertainties: outcome.uncertainties
+		});
+
+		await this.draftCampaignLogs.saveDraftCampaignLogMaterial({
+			campaignId: recordCampaignId(String(request.campaignId)),
+			sessionId: recordCampaignSessionId(String(request.sessionId)),
+			campaignLog: material.campaignLog
+		});
+		return true;
+	}
+
+	private recordIgnoredLateOutcome(
+		step: FakeLocalSessionProcessingDiagnosticStep,
+		request: ProcessingJobReference,
+		status: ProcessingJobStatus
+	): void {
+		if (status.status !== 'abandoned') {
+			return;
+		}
+
+		const key = `${String(request.campaignId)}:${String(request.sessionId)}:${String(
+			request.jobId
+		)}:${step}`;
+		const ignoredLateOutcomeCount = (this.ignoredLateOutcomeCounts.get(key) ?? 0) + 1;
+		this.ignoredLateOutcomeCounts.set(key, ignoredLateOutcomeCount);
+		this.diagnosticRecords.push({
+			event: 'late_outcome_ignored',
+			step,
+			campaignId: String(request.campaignId),
+			sessionId: String(request.sessionId),
+			jobId: String(request.jobId),
+			ignoredLateOutcomeCount
 		});
 	}
 }

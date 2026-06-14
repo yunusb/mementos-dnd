@@ -15,10 +15,13 @@ import type {
 
 import {
 	FakeLocalCampaignLogGenerationProviderAdapter,
+	FakeLocalLateOutcomeControls,
 	FakeLocalSessionProcessingRetryPort,
 	FakeLocalSessionProcessingStartPort,
 	FakeLocalTranscriptionProviderAdapter,
 	type FakeLocalCampaignLogGenerationProviderOptions,
+	type FakeLocalLateCampaignLogOutcomeRequest,
+	type FakeLocalLateTranscriptionOutcomeRequest,
 	type FakeLocalProcessingFailure,
 	type FakeLocalSessionProcessingDiagnosticRecord,
 	type FakeLocalTranscriptionProviderOptions
@@ -58,6 +61,8 @@ export interface FakeLocalSessionProcessingRuntime {
 		reference: ProcessingJobReference,
 		failure?: FakeLocalProcessingFailure
 	): Promise<ProcessingStatusChangeResult>;
+	deliverLateTranscriptionOutcome(request: FakeLocalLateTranscriptionOutcomeRequest): Promise<void>;
+	deliverLateCampaignLogOutcome(request: FakeLocalLateCampaignLogOutcomeRequest): Promise<void>;
 }
 
 export function createFakeLocalSessionProcessingRuntime(
@@ -101,6 +106,13 @@ export function createFakeLocalSessionProcessingRuntime(
 		options.draftCampaignLogs,
 		controls
 	);
+	const lateOutcomes = new FakeLocalLateOutcomeControls(
+		service,
+		options.draftTranscripts,
+		options.draftCampaignLogs,
+		transcriptReferences,
+		diagnosticRecords
+	);
 
 	return {
 		startPort,
@@ -117,7 +129,10 @@ export function createFakeLocalSessionProcessingRuntime(
 		recordTranscriptionFailure: (reference, failure) =>
 			recordFakeLocalFailure(service, reference, 'transcription', failure),
 		recordCampaignLogGenerationFailure: (reference, failure) =>
-			recordFakeLocalFailure(service, reference, 'campaign_log_generation', failure)
+			recordFakeLocalFailure(service, reference, 'campaign_log_generation', failure),
+		deliverLateTranscriptionOutcome: (request) =>
+			lateOutcomes.deliverLateTranscriptionOutcome(request),
+		deliverLateCampaignLogOutcome: (request) => lateOutcomes.deliverLateCampaignLogOutcome(request)
 	};
 }
 
@@ -137,6 +152,8 @@ function recordFakeLocalFailure(
 
 export type {
 	FakeLocalCampaignLogGenerationProviderOptions,
+	FakeLocalLateCampaignLogOutcomeRequest,
+	FakeLocalLateTranscriptionOutcomeRequest,
 	FakeLocalSessionProcessingDiagnosticRecord,
 	FakeLocalSessionProcessingDiagnosticStep,
 	FakeLocalProcessingFailure,

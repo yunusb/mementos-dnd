@@ -27,7 +27,7 @@
 | ---------- | ------------------------------------------------------------------ | ---------------------------------- | ------- | ------------------------ | -------------------------------------------------------------------------- |
 | US019-T001 | Define active-processing deletion and abandonment contracts        | tdd                                | Complete | DESIGN, ADR-005, ADR-010 | Campaign Record and Session Processing core tests                          |
 | US019-T002 | Persist active-processing deletion and abandoned processing state  | Database implementation focus      | Complete | US019-T001               | Drizzle/fake persistence, migration, idempotency, and late-guard tests     |
-| US019-T003 | Wire fake/local abandonment, cleanup, and late-outcome no-ops      | Backend integration focus          | Planned | US019-T001, US019-T002   | Fake/local wiring integration and processing outcome tests                 |
+| US019-T003 | Wire fake/local abandonment, cleanup, and late-outcome no-ops      | Backend integration focus          | Complete | US019-T001, US019-T002   | Fake/local wiring integration and processing outcome tests                 |
 | US019-T004 | Expose active-processing deletion through SvelteKit remote drivers | sveltekit                          | Planned | US019-T001, US019-T003   | Remote-driver and access-control integration tests                         |
 | US019-T005 | Build member-facing active-processing deletion UI                  | svelte-5                           | Planned | US019-T004, DESIGN       | Component and browser validation                                           |
 | US019-T006 | Add US-019 acceptance, security, and validation evidence           | Validation and security evidence   | Planned | US019-T005               | Focused acceptance, late-result, boundary, browser, build, and scan gates  |
@@ -287,7 +287,7 @@ Persist active-processing deletion and Session Processing abandoned-job state so
 
 ### US019-T003 - Wire Fake/Local Abandonment, Cleanup, And Late-Outcome No-Ops
 
-**Status:** Planned
+**Status:** Complete
 **Linked User Story:** US-019
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Backend integration focus
@@ -349,6 +349,27 @@ Compose Campaign Record active-processing deletion with Session Processing fake/
 **Risks / Assumptions:**
 
 - Fake/local controls must not create test-only product behavior that production adapters cannot later mirror through the same core contracts.
+
+**Implementation Evidence (2026-06-14):**
+
+- Test-first/red evidence:
+  - `npm run test:integration -- src/lib/server/modules/us019-active-processing-deletion-wiring.integration.spec.ts` initially failed as expected because the server-only `SessionProcessingServiceAbandonmentPort` did not exist.
+- Green implementation:
+  - Added a server-only Campaign Record abandonment adapter that maps Campaign Record active-processing deletion requests into `SessionProcessingServiceApi.abandonProcessingJob`.
+  - Fake/local Campaign Record wiring now composes active-processing deletion with Session Processing abandonment by default, and the seeded active-processing deletion fixture carries a job id while deferring to real fake/local status once a job exists.
+  - Fake/local Session Processing runtime now exposes deterministic late transcription and campaign-log outcome controls that re-run provider-shaped results, check abandoned status before writing Campaign Record materials, keep the status abandoned, and record redacted `late_outcome_ignored` diagnostics with ignored-outcome counts.
+  - Fake/local abandonment diagnostics record identifiers, active step, actor, timestamp, and unsupported provider-cancellation result without exposing raw audio storage keys, transcript text, campaign-log content, prompts, or provider payloads.
+- Validation:
+  - `npm run test:integration -- src/lib/server/modules/us019-active-processing-deletion-wiring.integration.spec.ts`: 1 file / 2 tests passed.
+  - `npm run test:integration -- src/lib/server/modules/us004-processing-wiring.integration.spec.ts src/lib/server/modules/us008-retry-processing-wiring.integration.spec.ts src/lib/server/modules/us018-unpublished-deletion-persistence.integration.spec.ts src/lib/server/modules/us019-active-processing-deletion-wiring.integration.spec.ts`: 4 files / 19 tests passed.
+  - `npm run validate`: passed; includes check, lint, boundaries, skill validation, 20 unit files / 157 coverage tests, 25 integration files / 187 tests, and production build.
+  - Coverage from `npm run validate`: statements 86.52%, branches 77.6%, functions 85.51%, lines 86.46%.
+  - After implementation-review cleanup, reran `npm run test:integration -- src/lib/server/modules/us019-active-processing-deletion-wiring.integration.spec.ts`, `npm run check`, `npm run lint`, `npm run check:boundaries`, and `git diff --check`; all passed.
+  - Changed-production-code scan found no Mistral/Voxtral/API-key/provider payload/prompt/private URL matches.
+- Implementation review:
+  - Review mode: implementation + validation + lifecycle gap.
+  - Verdict: pass after replacing a fake/local diagnostics type import in the Campaign Record abandonment adapter with a local structural diagnostics sink.
+  - No real Voxtral/Mistral provider calls were added or run; the M001 real-provider release-readiness gap remains open.
 
 ### US019-T004 - Expose Active-Processing Deletion Through SvelteKit Remote Drivers
 

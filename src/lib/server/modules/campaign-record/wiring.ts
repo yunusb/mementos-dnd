@@ -32,6 +32,7 @@ import type {
 	SessionCorrectionDraftRepository,
 	SessionCorrectedPublicationRepository,
 	SessionProcessingRetryPort,
+	SessionProcessingAbandonmentPort,
 	AcceptedUploadCounter
 } from '$lib/modules/campaign-record/core/spi';
 import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
@@ -48,6 +49,7 @@ import { DrizzleCampaignSessionMaterialRepository } from './infra/repo-drizzle';
 import { DrizzleSessionAudioUploadRepository } from './infra/repo-upload-drizzle';
 import { DrizzleCampaignVocabularyHintRepository } from './infra/repo-vocabulary-hints-drizzle';
 import { SessionProcessingServiceStatusReader } from './infra/session-processing-status-reader';
+import { SessionProcessingServiceAbandonmentPort } from './infra/session-processing-abandonment-port';
 import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/repo-drizzle';
 
 export interface FakeUs001CampaignRecordServiceOptions {
@@ -74,6 +76,7 @@ export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001Campaign
 	retainedRawAudio?: RetainedRawAudioReader;
 	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
+	sessionProcessingAbandonment?: SessionProcessingAbandonmentPort;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
@@ -97,6 +100,7 @@ export interface DrizzleCampaignRecordServiceOptions {
 	sessionCorrectionDrafts?: SessionCorrectionDraftRepository;
 	sessionCorrectedPublications?: SessionCorrectedPublicationRepository;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
+	sessionProcessingAbandonment?: SessionProcessingAbandonmentPort;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
@@ -155,6 +159,11 @@ class SeededActiveProcessingStatusReader implements SessionProcessingStatusReade
 	async getLatestProcessingStatus(
 		lookup: Parameters<SessionProcessingStatusReader['getLatestProcessingStatus']>[0]
 	): ReturnType<SessionProcessingStatusReader['getLatestProcessingStatus']> {
+		const delegated = (await this.delegate?.getLatestProcessingStatus(lookup)) ?? null;
+		if (delegated !== null) {
+			return delegated;
+		}
+
 		if (
 			String(lookup.campaignId) === 'campaign-m001' &&
 			String(lookup.sessionId) === 'session-processing-delete'
@@ -162,12 +171,13 @@ class SeededActiveProcessingStatusReader implements SessionProcessingStatusReade
 			return {
 				campaignId: lookup.campaignId,
 				sessionId: lookup.sessionId,
+				jobId: 'processing-job-session-processing-delete',
 				status: 'transcribing',
 				updatedAt: '2026-06-09T10:00:00.000Z'
 			};
 		}
 
-		return this.delegate?.getLatestProcessingStatus(lookup) ?? null;
+		return null;
 	}
 }
 
@@ -213,6 +223,13 @@ export function createFakeUs002CampaignRecordServiceApi(
 		defaultSessionProcessing === null
 			? undefined
 			: new SessionProcessingServiceStatusReader(defaultSessionProcessing.service);
+	const defaultSessionProcessingAbandonment =
+		defaultSessionProcessing === null
+			? undefined
+			: new SessionProcessingServiceAbandonmentPort(
+					defaultSessionProcessing.service,
+					defaultSessionProcessing.diagnosticRecords
+				);
 	const processingStatuses =
 		options.processingStatuses ??
 		new SeededActiveProcessingStatusReader(defaultProcessingStatusReader);
@@ -240,6 +257,8 @@ export function createFakeUs002CampaignRecordServiceApi(
 		draftTranscriptProcessingReferences:
 			options.draftTranscriptProcessingReferences ?? defaultSessionProcessing?.retryPort,
 		sessionProcessingRetry: options.sessionProcessingRetry ?? defaultSessionProcessing?.retryPort,
+		sessionProcessingAbandonment:
+			options.sessionProcessingAbandonment ?? defaultSessionProcessingAbandonment,
 		vocabularyHints,
 		objectStorage:
 			options.objectStorage ??
@@ -301,6 +320,7 @@ export function createDrizzleCampaignRecordServiceApi(
 		retainedRawAudio: options.retainedRawAudio ?? uploads,
 		draftTranscriptProcessingReferences: options.draftTranscriptProcessingReferences,
 		sessionProcessingRetry: options.sessionProcessingRetry,
+		sessionProcessingAbandonment: options.sessionProcessingAbandonment,
 		vocabularyHints: new DrizzleCampaignVocabularyHintRepository(db),
 		objectStorage: options.objectStorage,
 		mediaValidation: options.mediaValidation,
