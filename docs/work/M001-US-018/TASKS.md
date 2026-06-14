@@ -19,14 +19,14 @@
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
 - Task breakdown verdict: pass after tightening deletion scope away from correction-draft rows.
-- Recommended next step: start `US018-T002`.
+- Recommended next step: start `US018-T003`.
 
 ## Task Overview
 
 | ID         | Task                                                               | Primary Skill / Focus            | Status    | Depends On               | Validation                                                                          |
 | ---------- | ------------------------------------------------------------------ | -------------------------------- | --------- | ------------------------ | ----------------------------------------------------------------------------------- |
 | US018-T001 | Define Campaign Record unpublished-draft deletion contracts        | tdd                              | Completed | DESIGN, ADR-010, ADR-014 | Campaign Record core tests                                                          |
-| US018-T002 | Persist product-accessible deletion and raw-audio cleanup intent   | Database implementation focus    | Planned   | US018-T001               | Drizzle/fake repository, migration, and idempotency integration tests               |
+| US018-T002 | Persist product-accessible deletion and raw-audio cleanup intent   | Database implementation focus    | Completed | US018-T001               | Drizzle/fake repository, migration, and idempotency integration tests               |
 | US018-T003 | Expose unpublished-draft deletion through SvelteKit remote drivers | sveltekit                        | Planned   | US018-T001, US018-T002   | Remote-driver and access-control integration tests                                  |
 | US018-T004 | Build member-facing unpublished-draft deletion UI                  | svelte-5                         | Planned   | US018-T003, DESIGN       | Component and browser validation                                                    |
 | US018-T005 | Add US-018 acceptance, security, and validation evidence           | Validation and security evidence | Planned   | US018-T004               | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
@@ -204,7 +204,7 @@ Add framework-free Campaign Record service contracts for reading unpublished-dra
 
 ### US018-T002 - Persist Product-Accessible Deletion And Raw-Audio Cleanup Intent
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-018
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Database implementation focus
@@ -278,6 +278,44 @@ Implement durable Drizzle/Postgres and fake/local behavior that removes eligible
 
 - Deleting session rows may cascade more than intended. Persistence tests must prove published records are preserved or that published sessions cannot enter the deletion transaction.
 - Retained raw-audio cleanup intent may require a small server-only storage adapter addition; keep it best-effort and out of client-visible guarantees.
+
+**Implementation Notes (2026-06-14):**
+
+- Added additive migration `0012_us018_unpublished_session_deletions.sql` with Campaign Record unpublished-session deletion tombstones and server-only raw-audio cleanup intents.
+- Added Drizzle schema exports for tombstones and cleanup intents, and updated PGlite migration chains across integration specs to apply the full current migration sequence through `0012`.
+- Implemented fake/local and Drizzle `SessionUnpublishedDraftDeletionRepository` behavior on the existing Campaign Record material repositories.
+- Deletion keeps the session row as a privacy-safe tombstone anchor, hides deleted sessions from session reads and campaign session lists, removes product-accessible raw-audio, draft transcript, draft campaign-log, and draft-revision rows/materials, and records raw-audio cleanup intent before removing retained raw-audio references.
+- Published records block the flow and remain unchanged; active-processing sessions block the flow and remain for US-019.
+- Repeated deletion returns a redacted already-deleted outcome, and deleted direct member reads/lists no longer expose removed artifacts.
+- Accepted-upload guardrail rows are preserved as operational/guardrail facts; product-accessible retained raw-audio references and material rows are removed.
+- Server wiring now passes the deletion repository into Campaign Record service composition for fake/local and Drizzle adapters.
+
+**TDD / Test-First Evidence (2026-06-14):**
+
+- Red: `npm run test:integration -- src/lib/server/modules/us018-unpublished-deletion-persistence.integration.spec.ts` failed because migration `0012_us018_unpublished_session_deletions.sql` did not exist and fake/local repository deletion methods were missing.
+- Green: the same focused command passed after migration/schema/repository/wiring implementation and review fixes.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:integration -- src/lib/server/modules/us018-unpublished-deletion-persistence.integration.spec.ts` (1 file, 7 tests).
+- Passed: `npm run test:integration -- src/lib/server/modules/us013-campaign-log-draft-revision-persistence.integration.spec.ts src/lib/server/modules/us015-publication-persistence.integration.spec.ts src/lib/server/modules/us016-correction-draft-persistence.integration.spec.ts src/lib/server/modules/us017-corrected-publication-persistence.integration.spec.ts src/lib/server/modules/us018-unpublished-deletion-persistence.integration.spec.ts` (5 files, 38 tests).
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:coverage` (20 files, 153 tests; statements 86.48%, branches 77.62%, functions 85.59%, lines 86.41%).
+- Passed: `npm run test:integration` (24 files, 176 tests).
+- Passed: `npm run validate` (typecheck, lint, boundaries, skill validation, coverage, full integration, build).
+- Passed: `git diff --check`.
+- Passed with expected matches only: changed-code provider/private-material scan found no Mistral/Voxtral provider calls; matches were server-only storage-key cleanup-intent handling and negative privacy assertions in tests.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass after two review fixes.
+- Fix 1: moved Drizzle active-processing check after deleted/session/published guards so stale status data cannot reveal more than the deletion contract allows.
+- Fix 2: preserved accepted-upload guardrail rows instead of deleting them during draft cleanup.
+- Scope matches `US018-T002`: persistence, fake/local parity, migration fixtures, server wiring, and integration evidence only; no remote driver or UI was added.
+- Hexagonal boundaries hold: Campaign Record core remains framework-free; Drizzle/fake behavior stays in driven adapters; SvelteKit remote/UI work remains for T003/T004.
+- Release-readiness gap remains open: this Task does not call real Voxtral/Mistral providers, real R2 cleanup, provider cancellation, or physical erasure.
 
 ### US018-T003 - Expose Unpublished-Draft Deletion Through SvelteKit Remote Drivers
 

@@ -1088,6 +1088,89 @@ export const campaignRecordAcceptedUploads = pgTable(
 	]
 );
 
+export const campaignRecordUnpublishedSessionDeletions = pgTable(
+	'campaign_record_unpublished_session_deletions',
+	{
+		campaignId: text('campaign_id')
+			.notNull()
+			.references(() => campaignRecordCampaigns.id, { onDelete: 'cascade' }),
+		sessionId: text('session_id').notNull(),
+		deletedBy: text('deleted_by').notNull(),
+		deletedAt: text('deleted_at').notNull(),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.sessionId] }),
+		check(
+			'campaign_record_unpublished_deletion_session_not_blank',
+			sql`length(btrim(${table.sessionId})) > 0`
+		),
+		check(
+			'campaign_record_unpublished_deletion_deleted_by_not_blank',
+			sql`length(btrim(${table.deletedBy})) > 0`
+		),
+		check(
+			'campaign_record_unpublished_deletion_deleted_at_not_blank',
+			sql`length(btrim(${table.deletedAt})) > 0`
+		),
+		index('campaign_record_unpublished_deletions_by_campaign_deleted_idx').on(
+			table.campaignId,
+			table.deletedAt
+		)
+	]
+);
+
+export const campaignRecordRawAudioCleanupIntents = pgTable(
+	'campaign_record_raw_audio_cleanup_intents',
+	{
+		referenceId: text('reference_id').primaryKey(),
+		campaignId: text('campaign_id')
+			.notNull()
+			.references(() => campaignRecordCampaigns.id, { onDelete: 'cascade' }),
+		sessionId: text('session_id').notNull(),
+		storageKey: text('storage_key').notNull(),
+		requestedBy: text('requested_by').notNull(),
+		requestedAt: text('requested_at').notNull(),
+		reason: text('reason').notNull().default('unpublished_session_deleted'),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		check(
+			'campaign_record_raw_audio_cleanup_reference_not_blank',
+			sql`length(btrim(${table.referenceId})) > 0`
+		),
+		check(
+			'campaign_record_raw_audio_cleanup_session_not_blank',
+			sql`length(btrim(${table.sessionId})) > 0`
+		),
+		check(
+			'campaign_record_raw_audio_cleanup_storage_key_not_blank',
+			sql`length(btrim(${table.storageKey})) > 0`
+		),
+		check(
+			'campaign_record_raw_audio_cleanup_requested_by_not_blank',
+			sql`length(btrim(${table.requestedBy})) > 0`
+		),
+		check(
+			'campaign_record_raw_audio_cleanup_requested_at_not_blank',
+			sql`length(btrim(${table.requestedAt})) > 0`
+		),
+		check(
+			'campaign_record_raw_audio_cleanup_reason_check',
+			sql`${table.reason} = 'unpublished_session_deleted'`
+		),
+		index('campaign_record_raw_audio_cleanup_by_session_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.requestedAt
+		)
+	]
+);
+
 export const campaignRecordUploadOperationalRecords = pgTable(
 	'campaign_record_upload_operational_records',
 	{
@@ -1174,5 +1257,9 @@ export type CampaignRecordAccessDenialEventRecord =
 export type CampaignRecordUploadAttemptRecord = typeof campaignRecordUploadAttempts.$inferSelect;
 export type CampaignRecordUploadOperationalRecord =
 	typeof campaignRecordUploadOperationalRecords.$inferSelect;
+export type CampaignRecordUnpublishedSessionDeletionRecord =
+	typeof campaignRecordUnpublishedSessionDeletions.$inferSelect;
+export type CampaignRecordRawAudioCleanupIntentRecord =
+	typeof campaignRecordRawAudioCleanupIntents.$inferSelect;
 export type CampaignRecordVocabularyHintRecord = typeof campaignRecordVocabularyHints.$inferSelect;
 export type CampaignRecordVocabularyHintInsert = typeof campaignRecordVocabularyHints.$inferInsert;

@@ -120,7 +120,8 @@ export function createFakeUs001CampaignRecordServiceApi(
 	const materials = FakeCampaignSessionMaterialRepository.withSeededSession({
 		campaignId: 'campaign-m001',
 		sessionId: 'session-001',
-		title: 'Session 1'
+		title: 'Session 1',
+		processingStatuses: options.processingStatuses
 	});
 
 	return createCampaignRecordServiceApi({
@@ -134,6 +135,7 @@ export function createFakeUs001CampaignRecordServiceApi(
 		sessionPublications: materials,
 		sessionCorrectionDrafts: options.sessionCorrectionDrafts ?? materials,
 		sessionCorrectedPublications: options.sessionCorrectedPublications ?? materials,
+		sessionUnpublishedDraftDeletions: materials,
 		processingStatuses: options.processingStatuses,
 		observability: options.observability,
 		ids: {
@@ -163,7 +165,8 @@ export function createFakeUs002CampaignRecordServiceApi(
 	const materials = FakeCampaignSessionMaterialRepository.withSeededSession({
 		campaignId: 'campaign-m001',
 		sessionId: 'session-001',
-		title: 'Session 1'
+		title: 'Session 1',
+		processingStatuses: options.processingStatuses
 	});
 	const uploads = options.uploads ?? new FakeSessionAudioUploadRepository();
 	const vocabularyHints = options.vocabularyHints ?? new FakeCampaignVocabularyHintRepository();
@@ -190,6 +193,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 		sessionPublications: materials,
 		sessionCorrectionDrafts: options.sessionCorrectionDrafts ?? materials,
 		sessionCorrectedPublications: options.sessionCorrectedPublications ?? materials,
+		sessionUnpublishedDraftDeletions: materials,
 		processingStatuses:
 			options.processingStatuses ??
 			(defaultSessionProcessing === null
@@ -238,7 +242,9 @@ export function createDrizzleCampaignRecordServiceApi(
 		createMembershipAndAccessServiceApi({
 			campaignMemberships: new DrizzleCampaignMembershipReader(db)
 		});
-	const materials = new DrizzleCampaignSessionMaterialRepository(db);
+	const materials = new DrizzleCampaignSessionMaterialRepository(db, {
+		processingStatuses: options.processingStatuses
+	});
 	const uploads = new DrizzleSessionAudioUploadRepository(db, {
 		createOperationalRecordId: options.createUploadOperationalRecordId,
 		now: clock.now
@@ -255,6 +261,7 @@ export function createDrizzleCampaignRecordServiceApi(
 		sessionPublications: materials,
 		sessionCorrectionDrafts: options.sessionCorrectionDrafts ?? materials,
 		sessionCorrectedPublications: options.sessionCorrectedPublications ?? materials,
+		sessionUnpublishedDraftDeletions: materials,
 		processingStatuses: options.processingStatuses,
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,

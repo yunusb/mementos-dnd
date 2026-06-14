@@ -1,7 +1,10 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import type {
 	CampaignSessionsLookup,
+	DeleteUnpublishedSessionDraftRequest,
+	DeleteUnpublishedSessionDraftResultRecord,
 	DraftCampaignLogMaterialWriter,
 	DraftCampaignLogRevisionReadRecord,
 	DraftCampaignLogRevisionRepository,
@@ -30,7 +33,10 @@ import type {
 	SessionMaterialsLookup,
 	SessionPublicationReadinessRecord,
 	SessionPublicationRepository,
+	SessionProcessingStatusReader,
 	SessionRecordVersionHistoryRecord,
+	SessionUnpublishedDraftDeletionReadinessRecord,
+	SessionUnpublishedDraftDeletionRepository,
 	StartSessionCorrectionDraftRequest,
 	StartSessionCorrectionDraftResultRecord
 } from '$lib/modules/campaign-record/core/spi';
@@ -49,7 +55,8 @@ import type {
 	PublishedSessionRecord,
 	PublishedSessionRecordVersion,
 	StructuredDraftCampaignLog,
-	StructuredDraftTranscript
+	StructuredDraftTranscript,
+	UnpublishedSessionDeletionMaterialClass
 } from '$lib/modules/campaign-record/core/domain/entities';
 import {
 	authenticatedPersonId,
@@ -73,6 +80,7 @@ import {
 	campaignRecordCampaignLogDraftRevisionSectionItems,
 	campaignRecordCampaignLogDraftRevisionSections,
 	campaignRecordCampaignLogDraftRevisions,
+	campaignRecordRawAudioCleanupIntents,
 	campaignRecordPublishedSessionRecords,
 	campaignRecordPublishedSessionRecordSectionItems,
 	campaignRecordPublishedSessionRecordSections,
@@ -82,7 +90,9 @@ import {
 	campaignRecordDraftCampaignLogs,
 	campaignRecordDraftTranscriptSegments,
 	campaignRecordDraftTranscripts,
+	campaignRecordRetainedRawAudioReferences,
 	campaignRecordSessionMaterials,
+	campaignRecordUnpublishedSessionDeletions,
 	campaignRecordSessions
 } from './schema';
 import type {
@@ -125,13 +135,21 @@ export class DrizzleCampaignSessionMaterialRepository
 		DraftCampaignLogRevisionRepository,
 		SessionPublicationRepository,
 		SessionCorrectionDraftRepository,
-		SessionCorrectedPublicationRepository
+		SessionCorrectedPublicationRepository,
+		SessionUnpublishedDraftDeletionRepository
 {
-	constructor(private readonly db: Us001DrizzleDatabase) {}
+	constructor(
+		private readonly db: Us001DrizzleDatabase,
+		private readonly options: { processingStatuses?: SessionProcessingStatusReader } = {}
+	) {}
 
 	async getSessionMaterials(
 		lookup: SessionMaterialsLookup
 	): Promise<CampaignSessionMaterials | null> {
+		if (await this.isDeleted(lookup)) {
+			return null;
+		}
+
 		const [session] = await this.db
 			.select()
 			.from(campaignRecordSessions)
@@ -201,8 +219,16 @@ export class DrizzleCampaignSessionMaterialRepository
 			.select()
 			.from(campaignRecordSessions)
 			.where(eq(campaignRecordSessions.campaignId, lookup.campaignId));
+		const deleted = new Set(
+			(
+				await this.db
+					.select({ sessionId: campaignRecordUnpublishedSessionDeletions.sessionId })
+					.from(campaignRecordUnpublishedSessionDeletions)
+					.where(eq(campaignRecordUnpublishedSessionDeletions.campaignId, lookup.campaignId))
+			).map((record) => record.sessionId)
+		);
 
-		return records.map(sessionRecordToSummary);
+		return records.filter((record) => !deleted.has(record.id)).map(sessionRecordToSummary);
 	}
 
 	async getLatestPublishedSessionRecord(
@@ -221,6 +247,186 @@ export class DrizzleCampaignSessionMaterialRepository
 			.limit(1);
 
 		return record === undefined ? null : publishedRecordToDomain(record);
+	}
+
+	async getUnpublishedSessionDeletionReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionUnpublishedDraftDeletionReadinessRecord> {
+		if (await this.isDeleted(lookup)) {
+			return { status: 'already_deleted' };
+		}
+
+		const [session] = await this.db
+			.select()
+			.from(campaignRecordSessions)
+			.where(
+				and(
+					eq(campaignRecordSessions.campaignId, lookup.campaignId),
+					eq(campaignRecordSessions.id, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		if (await this.hasPublishedRecord(lookup)) {
+			return { status: 'published_record_exists' };
+		}
+
+		if (await this.isActivelyProcessing(lookup)) {
+			return { status: 'active_processing' };
+		}
+
+		return {
+			status: 'ready',
+			campaignId: lookup.campaignId,
+			sessionId: lookup.sessionId,
+			title: session.title,
+			productAccessibleMaterials: await this.deletionMaterialClasses(lookup)
+		};
+	}
+
+	async deleteUnpublishedSessionDraft(
+		request: DeleteUnpublishedSessionDraftRequest
+	): Promise<DeleteUnpublishedSessionDraftResultRecord> {
+		if (await this.isDeleted(request)) {
+			return { status: 'already_deleted' };
+		}
+
+		return this.db.transaction(async (tx) => {
+			const [deleted] = await tx
+				.select({ sessionId: campaignRecordUnpublishedSessionDeletions.sessionId })
+				.from(campaignRecordUnpublishedSessionDeletions)
+				.where(
+					and(
+						eq(campaignRecordUnpublishedSessionDeletions.campaignId, request.campaignId),
+						eq(campaignRecordUnpublishedSessionDeletions.sessionId, request.sessionId)
+					)
+				)
+				.limit(1);
+			if (deleted !== undefined) {
+				return { status: 'already_deleted' };
+			}
+
+			const [session] = await tx
+				.select({ id: campaignRecordSessions.id })
+				.from(campaignRecordSessions)
+				.where(
+					and(
+						eq(campaignRecordSessions.campaignId, request.campaignId),
+						eq(campaignRecordSessions.id, request.sessionId)
+					)
+				)
+				.limit(1);
+			if (session === undefined) {
+				return { status: 'session_not_found' };
+			}
+
+			const [published] = await tx
+				.select({ id: campaignRecordPublishedSessionRecords.id })
+				.from(campaignRecordPublishedSessionRecords)
+				.where(
+					and(
+						eq(campaignRecordPublishedSessionRecords.campaignId, request.campaignId),
+						eq(campaignRecordPublishedSessionRecords.sessionId, request.sessionId)
+					)
+				)
+				.limit(1);
+			if (published !== undefined) {
+				return { status: 'published_record_exists' };
+			}
+
+			if (await this.isActivelyProcessing(request)) {
+				return { status: 'active_processing' };
+			}
+
+			const rawAudioReferences = await tx
+				.select()
+				.from(campaignRecordRetainedRawAudioReferences)
+				.where(
+					and(
+						eq(campaignRecordRetainedRawAudioReferences.campaignId, request.campaignId),
+						eq(campaignRecordRetainedRawAudioReferences.sessionId, request.sessionId)
+					)
+				);
+			if (rawAudioReferences.length > 0) {
+				await tx
+					.insert(campaignRecordRawAudioCleanupIntents)
+					.values(
+						rawAudioReferences.map((reference) => ({
+							referenceId: reference.referenceId,
+							campaignId: reference.campaignId,
+							sessionId: reference.sessionId,
+							storageKey: reference.storageKey,
+							requestedBy: request.deletedBy,
+							requestedAt: request.deletedAt,
+							reason: 'unpublished_session_deleted'
+						}))
+					)
+					.onConflictDoNothing();
+			}
+
+			await tx
+				.delete(campaignRecordCampaignLogDraftLatestRevisions)
+				.where(sessionPredicate(campaignRecordCampaignLogDraftLatestRevisions, request));
+			await tx
+				.delete(campaignRecordCampaignLogDraftRevisionSectionItems)
+				.where(sessionPredicate(campaignRecordCampaignLogDraftRevisionSectionItems, request));
+			await tx
+				.delete(campaignRecordCampaignLogDraftRevisionSections)
+				.where(sessionPredicate(campaignRecordCampaignLogDraftRevisionSections, request));
+			await tx
+				.delete(campaignRecordCampaignLogDraftRevisions)
+				.where(sessionPredicate(campaignRecordCampaignLogDraftRevisions, request));
+			await tx
+				.delete(campaignRecordDraftCampaignLogSectionItems)
+				.where(sessionPredicate(campaignRecordDraftCampaignLogSectionItems, request));
+			await tx
+				.delete(campaignRecordDraftCampaignLogSections)
+				.where(sessionPredicate(campaignRecordDraftCampaignLogSections, request));
+			await tx
+				.delete(campaignRecordDraftCampaignLogs)
+				.where(sessionPredicate(campaignRecordDraftCampaignLogs, request));
+			await tx
+				.delete(campaignRecordDraftTranscriptSegments)
+				.where(sessionPredicate(campaignRecordDraftTranscriptSegments, request));
+			await tx
+				.delete(campaignRecordDraftTranscripts)
+				.where(sessionPredicate(campaignRecordDraftTranscripts, request));
+			await tx
+				.delete(campaignRecordSessionMaterials)
+				.where(
+					and(
+						sessionPredicate(campaignRecordSessionMaterials, request),
+						inArray(campaignRecordSessionMaterials.materialType, [
+							'raw_audio',
+							'draft_transcript',
+							'draft_campaign_log'
+						])
+					)
+				);
+			await tx
+				.delete(campaignRecordRetainedRawAudioReferences)
+				.where(sessionPredicate(campaignRecordRetainedRawAudioReferences, request));
+			await tx.insert(campaignRecordUnpublishedSessionDeletions).values({
+				campaignId: request.campaignId,
+				sessionId: request.sessionId,
+				deletedBy: request.deletedBy,
+				deletedAt: request.deletedAt
+			});
+
+			return {
+				status: 'deleted',
+				deletion: {
+					campaignId: request.campaignId,
+					sessionId: request.sessionId,
+					deletedBy: request.deletedBy,
+					deletedAt: request.deletedAt
+				}
+			};
+		});
 	}
 
 	async getSessionPublicationReadiness(
@@ -788,18 +994,7 @@ export class DrizzleCampaignSessionMaterialRepository
 	async getCurrentDraftTranscript(
 		lookup: SessionMaterialsLookup
 	): Promise<DraftTranscriptCorrectionRecord> {
-		const [session] = await this.db
-			.select({ id: campaignRecordSessions.id })
-			.from(campaignRecordSessions)
-			.where(
-				and(
-					eq(campaignRecordSessions.campaignId, lookup.campaignId),
-					eq(campaignRecordSessions.id, lookup.sessionId)
-				)
-			)
-			.limit(1);
-
-		if (session === undefined) {
+		if (!(await this.sessionExists(lookup))) {
 			return { status: 'session_not_found' };
 		}
 
@@ -831,18 +1026,7 @@ export class DrizzleCampaignSessionMaterialRepository
 	async searchDraftTranscript(
 		lookup: DraftTranscriptSearchLookup
 	): Promise<DraftTranscriptSearchRecord> {
-		const [session] = await this.db
-			.select({ id: campaignRecordSessions.id })
-			.from(campaignRecordSessions)
-			.where(
-				and(
-					eq(campaignRecordSessions.campaignId, lookup.campaignId),
-					eq(campaignRecordSessions.id, lookup.sessionId)
-				)
-			)
-			.limit(1);
-
-		if (session === undefined) {
+		if (!(await this.sessionExists(lookup))) {
 			return { status: 'session_not_found' };
 		}
 
@@ -1338,6 +1522,10 @@ export class DrizzleCampaignSessionMaterialRepository
 	}
 
 	private async sessionExists(lookup: SessionMaterialsLookup): Promise<boolean> {
+		if (await this.isDeleted(lookup)) {
+			return false;
+		}
+
 		const [session] = await this.db
 			.select({ id: campaignRecordSessions.id })
 			.from(campaignRecordSessions)
@@ -1350,6 +1538,82 @@ export class DrizzleCampaignSessionMaterialRepository
 			.limit(1);
 
 		return session !== undefined;
+	}
+
+	private async isDeleted(lookup: SessionMaterialsLookup): Promise<boolean> {
+		const [deletion] = await this.db
+			.select({ sessionId: campaignRecordUnpublishedSessionDeletions.sessionId })
+			.from(campaignRecordUnpublishedSessionDeletions)
+			.where(
+				and(
+					eq(campaignRecordUnpublishedSessionDeletions.campaignId, lookup.campaignId),
+					eq(campaignRecordUnpublishedSessionDeletions.sessionId, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		return deletion !== undefined;
+	}
+
+	private async hasPublishedRecord(lookup: SessionMaterialsLookup): Promise<boolean> {
+		const [record] = await this.db
+			.select({ id: campaignRecordPublishedSessionRecords.id })
+			.from(campaignRecordPublishedSessionRecords)
+			.where(
+				and(
+					eq(campaignRecordPublishedSessionRecords.campaignId, lookup.campaignId),
+					eq(campaignRecordPublishedSessionRecords.sessionId, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		return record !== undefined;
+	}
+
+	private async isActivelyProcessing(lookup: SessionMaterialsLookup): Promise<boolean> {
+		const status = await this.options.processingStatuses?.getLatestProcessingStatus(lookup);
+		return status?.status === 'transcribing' || status?.status === 'generating_campaign_log';
+	}
+
+	private async deletionMaterialClasses(
+		lookup: SessionMaterialsLookup
+	): Promise<readonly UnpublishedSessionDeletionMaterialClass[]> {
+		const records = await this.db
+			.select({ materialType: campaignRecordSessionMaterials.materialType })
+			.from(campaignRecordSessionMaterials)
+			.where(
+				and(
+					eq(campaignRecordSessionMaterials.campaignId, lookup.campaignId),
+					eq(campaignRecordSessionMaterials.sessionId, lookup.sessionId)
+				)
+			);
+		const materialTypes = new Set(records.map((record) => record.materialType));
+		const [draftRevision] = await this.db
+			.select({ revisionId: campaignRecordCampaignLogDraftRevisions.revisionId })
+			.from(campaignRecordCampaignLogDraftRevisions)
+			.where(
+				and(
+					eq(campaignRecordCampaignLogDraftRevisions.campaignId, lookup.campaignId),
+					eq(campaignRecordCampaignLogDraftRevisions.sessionId, lookup.sessionId)
+				)
+			)
+			.limit(1);
+
+		const materialClasses: UnpublishedSessionDeletionMaterialClass[] = [];
+		if (materialTypes.has('raw_audio')) {
+			materialClasses.push('raw_audio');
+		}
+		if (materialTypes.has('draft_transcript')) {
+			materialClasses.push('draft_transcript');
+		}
+		if (materialTypes.has('draft_campaign_log')) {
+			materialClasses.push('draft_campaign_log');
+		}
+		if (draftRevision !== undefined) {
+			materialClasses.push('draft_revision');
+		}
+
+		return materialClasses;
 	}
 
 	private async getInitialGeneratedDraftCampaignLogRevision(
@@ -1461,6 +1725,16 @@ export class DrizzleCampaignSessionMaterialRepository
 				asc(campaignRecordDraftCampaignLogSectionItems.itemIndex)
 			);
 	}
+}
+
+function sessionPredicate(
+	table: {
+		campaignId: AnyPgColumn;
+		sessionId: AnyPgColumn;
+	},
+	lookup: SessionMaterialsLookup
+) {
+	return and(eq(table.campaignId, lookup.campaignId), eq(table.sessionId, lookup.sessionId));
 }
 
 function secondsToMilliseconds(value: number | undefined): number | null {

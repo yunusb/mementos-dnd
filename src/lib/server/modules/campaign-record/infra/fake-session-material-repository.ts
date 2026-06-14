@@ -11,9 +11,13 @@ import {
 	type StructuredDraftTranscript,
 	type CorrectedPublishedSessionRecordVersion,
 	type PublishedSessionRecord,
-	type PublishedSessionRecordVersion
+	type PublishedSessionRecordVersion,
+	type UnpublishedSessionDeletion,
+	type UnpublishedSessionDeletionMaterialClass
 } from '$lib/modules/campaign-record/core/domain/entities';
 import type {
+	DeleteUnpublishedSessionDraftRequest,
+	DeleteUnpublishedSessionDraftResultRecord,
 	DraftCampaignLogMaterialWriter,
 	DraftCampaignLogRevisionRepository,
 	DraftCampaignLogRevisionSave,
@@ -45,7 +49,10 @@ import type {
 	SessionCorrectionDraftRepository,
 	StartSessionCorrectionDraftRequest,
 	StartSessionCorrectionDraftResultRecord,
-	SessionRecordVersionHistoryRecord
+	SessionRecordVersionHistoryRecord,
+	SessionProcessingStatusReader,
+	SessionUnpublishedDraftDeletionReadinessRecord,
+	SessionUnpublishedDraftDeletionRepository
 } from '$lib/modules/campaign-record/core/spi';
 import {
 	authenticatedPersonId,
@@ -69,16 +76,20 @@ export class FakeCampaignSessionMaterialRepository
 		DraftCampaignLogRevisionRepository,
 		SessionPublicationRepository,
 		SessionCorrectionDraftRepository,
-		SessionCorrectedPublicationRepository
+		SessionCorrectedPublicationRepository,
+		SessionUnpublishedDraftDeletionRepository
 {
 	private readonly sessions: CampaignSessionMaterials[];
 	private readonly draftCampaignLogRevisions: CampaignLogDraftRevision[] = [];
 	private readonly publishedRecords: PublishedSessionRecord[];
 	private readonly correctionDrafts: SessionCorrectionDraftRecord[] = [];
+	private readonly unpublishedSessionDeletions: UnpublishedSessionDeletion[] = [];
+	private readonly rawAudioCleanupIntents: RawAudioCleanupIntent[] = [];
 
 	constructor(
 		sessions: readonly CampaignSessionMaterials[] = [],
-		publishedRecords: readonly PublishedSessionRecord[] = []
+		publishedRecords: readonly PublishedSessionRecord[] = [],
+		private readonly options: { processingStatuses?: SessionProcessingStatusReader } = {}
 	) {
 		this.sessions = sessions.map((session) => ({
 			...session,
@@ -91,6 +102,7 @@ export class FakeCampaignSessionMaterialRepository
 		campaignId: string;
 		sessionId: string;
 		title: string;
+		processingStatuses?: SessionProcessingStatusReader;
 	}): FakeCampaignSessionMaterialRepository {
 		const ids = {
 			campaignId: campaignId(input.campaignId),
@@ -120,7 +132,8 @@ export class FakeCampaignSessionMaterialRepository
 					materials: defaultMaterials(latestPublishedRecord)
 				}
 			],
-			[latestPublishedRecord]
+			[latestPublishedRecord],
+			{ processingStatuses: input.processingStatuses }
 		);
 	}
 
@@ -153,7 +166,11 @@ export class FakeCampaignSessionMaterialRepository
 
 	async listCampaignSessions(lookup: CampaignSessionsLookup): Promise<CampaignSessionSummary[]> {
 		return this.sessions
-			.filter((session) => session.campaignId === lookup.campaignId)
+			.filter(
+				(session) =>
+					session.campaignId === lookup.campaignId &&
+					!this.isDeleted({ campaignId: session.campaignId, sessionId: session.sessionId })
+			)
 			.map((session) => ({
 				campaignId: session.campaignId,
 				sessionId: session.sessionId,
@@ -173,6 +190,112 @@ export class FakeCampaignSessionMaterialRepository
 				.toSorted((left, right) => Number(right.versionNumber) - Number(left.versionNumber))[0] ??
 			null
 		);
+	}
+
+	async getUnpublishedSessionDeletionReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionUnpublishedDraftDeletionReadinessRecord> {
+		if (this.isDeleted(lookup)) {
+			return { status: 'already_deleted' };
+		}
+
+		const session = this.findSessionIncludingDeleted(lookup);
+		if (session === undefined) {
+			return { status: 'session_not_found' };
+		}
+
+		if (await this.hasPublishedRecord(lookup)) {
+			return { status: 'published_record_exists' };
+		}
+
+		if (await this.isActivelyProcessing(lookup)) {
+			return { status: 'active_processing' };
+		}
+
+		return {
+			status: 'ready',
+			campaignId: lookup.campaignId,
+			sessionId: lookup.sessionId,
+			title: session.title,
+			productAccessibleMaterials: this.deletionMaterialClasses(session)
+		};
+	}
+
+	async deleteUnpublishedSessionDraft(
+		request: DeleteUnpublishedSessionDraftRequest
+	): Promise<DeleteUnpublishedSessionDraftResultRecord> {
+		if (this.isDeleted(request)) {
+			return { status: 'already_deleted' };
+		}
+
+		const sessionIndex = this.sessions.findIndex(
+			(session) =>
+				session.campaignId === request.campaignId && session.sessionId === request.sessionId
+		);
+		if (sessionIndex < 0) {
+			return { status: 'session_not_found' };
+		}
+
+		if (await this.hasPublishedRecord(request)) {
+			return { status: 'published_record_exists' };
+		}
+
+		if (await this.isActivelyProcessing(request)) {
+			return { status: 'active_processing' };
+		}
+
+		const session = this.sessions[sessionIndex];
+		for (const material of session.materials) {
+			if (material.materialType !== 'raw_audio') {
+				continue;
+			}
+
+			if (
+				!this.rawAudioCleanupIntents.some(
+					(intent) => intent.referenceId === material.rawAudio.referenceId
+				)
+			) {
+				this.rawAudioCleanupIntents.push({
+					campaignId: request.campaignId,
+					sessionId: request.sessionId,
+					referenceId: material.rawAudio.referenceId,
+					storageKey: material.rawAudio.storageKey,
+					requestedAt: request.deletedAt,
+					requestedBy: request.deletedBy
+				});
+			}
+		}
+
+		this.sessions[sessionIndex] = {
+			...session,
+			materials: session.materials.filter(
+				(material) =>
+					material.materialType !== 'raw_audio' &&
+					material.materialType !== 'draft_transcript' &&
+					material.materialType !== 'draft_campaign_log'
+			)
+		};
+		deleteForSession(this.draftCampaignLogRevisions, request);
+		this.unpublishedSessionDeletions.push({
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			deletedBy: request.deletedBy,
+			deletedAt: request.deletedAt
+		});
+
+		return {
+			status: 'deleted',
+			deletion: {
+				campaignId: request.campaignId,
+				sessionId: request.sessionId,
+				deletedBy: request.deletedBy,
+				deletedAt: request.deletedAt
+			}
+		};
+	}
+
+	async rawAudioCleanupIntentCount(): Promise<number> {
+		return this.rawAudioCleanupIntents.length;
 	}
 
 	async getSessionPublicationReadiness(
@@ -492,10 +615,7 @@ export class FakeCampaignSessionMaterialRepository
 	async searchDraftTranscript(
 		lookup: DraftTranscriptSearchLookup
 	): Promise<DraftTranscriptSearchRecord> {
-		const session = this.sessions.find(
-			(candidate) =>
-				candidate.campaignId === lookup.campaignId && candidate.sessionId === lookup.sessionId
-		);
+		const session = this.findSession(lookup);
 
 		if (session === undefined) {
 			return { status: 'session_not_found' };
@@ -532,10 +652,7 @@ export class FakeCampaignSessionMaterialRepository
 	async getCurrentDraftTranscript(
 		lookup: SessionMaterialsLookup
 	): Promise<DraftTranscriptCorrectionRecord> {
-		const session = this.sessions.find(
-			(candidate) =>
-				candidate.campaignId === lookup.campaignId && candidate.sessionId === lookup.sessionId
-		);
+		const session = this.findSession(lookup);
 
 		if (session === undefined) {
 			return { status: 'session_not_found' };
@@ -721,10 +838,57 @@ export class FakeCampaignSessionMaterialRepository
 	}
 
 	private findSession(lookup: SessionMaterialsLookup): CampaignSessionMaterials | undefined {
+		const session = this.findSessionIncludingDeleted(lookup);
+		if (session === undefined || this.isDeleted(lookup)) {
+			return undefined;
+		}
+
+		return session;
+	}
+
+	private findSessionIncludingDeleted(
+		lookup: SessionMaterialsLookup
+	): CampaignSessionMaterials | undefined {
 		return this.sessions.find(
 			(session) =>
 				session.campaignId === lookup.campaignId && session.sessionId === lookup.sessionId
 		);
+	}
+
+	private isDeleted(lookup: SessionMaterialsLookup): boolean {
+		return this.unpublishedSessionDeletions.some(
+			(deletion) =>
+				deletion.campaignId === lookup.campaignId && deletion.sessionId === lookup.sessionId
+		);
+	}
+
+	private async hasPublishedRecord(lookup: SessionMaterialsLookup): Promise<boolean> {
+		return (await this.getLatestPublishedSessionRecord(lookup)) !== null;
+	}
+
+	private async isActivelyProcessing(lookup: SessionMaterialsLookup): Promise<boolean> {
+		const status = await this.options.processingStatuses?.getLatestProcessingStatus(lookup);
+		return status?.status === 'transcribing' || status?.status === 'generating_campaign_log';
+	}
+
+	private deletionMaterialClasses(
+		session: CampaignSessionMaterials
+	): readonly UnpublishedSessionDeletionMaterialClass[] {
+		const materialClasses: UnpublishedSessionDeletionMaterialClass[] = [];
+		if (session.materials.some((material) => material.materialType === 'raw_audio')) {
+			materialClasses.push('raw_audio');
+		}
+		if (session.materials.some((material) => material.materialType === 'draft_transcript')) {
+			materialClasses.push('draft_transcript');
+		}
+		if (session.materials.some((material) => material.materialType === 'draft_campaign_log')) {
+			materialClasses.push('draft_campaign_log');
+		}
+		if (this.persistedDraftCampaignLogRevisions(session).length > 0) {
+			materialClasses.push('draft_revision');
+		}
+
+		return materialClasses;
 	}
 
 	private persistedDraftCampaignLogRevisions(
@@ -994,6 +1158,27 @@ function revisionOriginRank(origin: CampaignLogDraftRevision['origin']): number 
 			return 1;
 		case 'generated':
 			return 0;
+	}
+}
+
+interface RawAudioCleanupIntent {
+	campaignId: string;
+	sessionId: string;
+	referenceId: string;
+	storageKey?: string;
+	requestedAt: string;
+	requestedBy: string;
+}
+
+function deleteForSession<T extends { campaignId: string; sessionId: string }>(
+	records: T[],
+	lookup: { campaignId: string; sessionId: string }
+): void {
+	for (let index = records.length - 1; index >= 0; index -= 1) {
+		const record = records[index];
+		if (record.campaignId === lookup.campaignId && record.sessionId === lookup.sessionId) {
+			records.splice(index, 1);
+		}
 	}
 }
 
