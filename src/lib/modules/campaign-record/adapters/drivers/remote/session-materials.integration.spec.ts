@@ -11,11 +11,15 @@ import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core
 import type {
 	CorrectDraftTranscriptTextCommand,
 	MapDraftTranscriptSpeakerLabelsCommand,
+	PublishSessionRecordCommand,
 	SaveCampaignLogDraftRevisionCommand
 } from '$lib/modules/campaign-record/core/commands';
+import type { ReadSessionPublicationReadinessQuery } from '$lib/modules/campaign-record/core/queries';
 import type {
 	CorrectDraftTranscriptTextResult,
 	MapDraftTranscriptSpeakerLabelsResult,
+	PublishSessionRecordResult,
+	ReadSessionPublicationReadinessResult,
 	SaveCampaignLogDraftRevisionResult,
 	SearchDraftTranscriptResult
 } from '$lib/modules/campaign-record/core/results';
@@ -23,7 +27,8 @@ import {
 	authenticatedPersonId,
 	campaignId,
 	campaignLogDraftRevisionId,
-	campaignSessionId
+	campaignSessionId,
+	publishedSessionRecordId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 
 import {
@@ -34,6 +39,8 @@ import {
 	listVisibleCampaignSessions,
 	openCampaignSession,
 	readLatestPublishedSessionRecord,
+	readSessionPublicationReadiness,
+	publishSessionRecord,
 	searchDraftTranscript,
 	correctDraftTranscriptText,
 	mapDraftTranscriptSpeakerLabels,
@@ -49,6 +56,8 @@ describe('Campaign Record remote driver adapter', () => {
 		expect(remoteTypeOf(listVisibleCampaignSessions)).toBe('query');
 		expect(remoteTypeOf(readLatestPublishedSessionRecord)).toBe('query');
 		expect(remoteTypeOf(searchDraftTranscript)).toBe('query');
+		expect(remoteTypeOf(readSessionPublicationReadiness)).toBe('query');
+		expect(remoteTypeOf(publishSessionRecord)).toBe('command');
 		expect(remoteTypeOf(correctDraftTranscriptText)).toBe('command');
 		expect(remoteTypeOf(mapDraftTranscriptSpeakerLabels)).toBe('command');
 		expect(remoteTypeOf(readLatestCampaignLogDraftRevision)).toBe('query');
@@ -69,6 +78,31 @@ describe('Campaign Record remote driver adapter', () => {
 
 		await expect(
 			handlers.openCampaignSession({ campaignId: 'campaign-m001', sessionId: '' })
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'INVALID_INPUT'
+		});
+		expect(callerExtractions).toBe(0);
+	});
+
+	it('rejects blank publication source input before extracting the caller', async () => {
+		expect.hasAssertions();
+
+		let callerExtractions = 0;
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => {
+				callerExtractions += 1;
+				return { personId: 'person-member' };
+			}
+		});
+
+		await expect(
+			handlers.publishSessionRecord({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				sourceDraftRevisionId: '   '
+			})
 		).resolves.toStrictEqual({
 			ok: false,
 			code: 'INVALID_INPUT'
@@ -590,6 +624,279 @@ describe('Campaign Record remote driver adapter', () => {
 		});
 	});
 
+	it('maps member publication readiness and publish success through fake local wiring', async () => {
+		expect.hasAssertions();
+
+		const campaignRecord = createFakeUs001CampaignRecordServiceApi({
+			nextPublishedSessionRecordId: () => publishedSessionRecordId('published-session-record-003')
+		});
+		const memberHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord,
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+		const otherMemberHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord,
+			getCaller: async () => ({ personId: 'person-guardrail' })
+		});
+		const initialRead = await memberHandlers.readLatestCampaignLogDraftRevision({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+		if (!initialRead.ok) {
+			throw new Error('Expected seeded latest draft revision');
+		}
+		const saveResult = await memberHandlers.saveCampaignLogDraftRevision({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			baseRevisionId: initialRead.draftRevision.revisionId,
+			campaignLog: campaignLogPayload('Remote publication draft.')
+		});
+		if (!saveResult.ok) {
+			throw new Error('Expected saved publication draft');
+		}
+
+		const readiness = await memberHandlers.readSessionPublicationReadiness({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+		const publication = await otherMemberHandlers.publishSessionRecord({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			sourceDraftRevisionId: saveResult.draftRevision.revisionId
+		});
+		const latestPublished = await memberHandlers.readLatestPublishedSessionRecord({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+
+		expect(readiness).toStrictEqual({
+			ok: true,
+			readiness: {
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				latestDraftRevision: {
+					campaignId: 'campaign-m001',
+					sessionId: 'session-001',
+					revisionId: saveResult.draftRevision.revisionId,
+					origin: 'member_saved',
+					createdBy: 'person-member',
+					createdAt: expect.any(String)
+				},
+				latestOfficialRecord: {
+					recordId: 'published-session-record-002',
+					campaignId: 'campaign-m001',
+					sessionId: 'session-001',
+					versionNumber: 2,
+					title: 'The ambush at dawn',
+					publishedAt: '2026-06-06T19:30:00.000Z',
+					isOfficial: true
+				},
+				nextVersionNumber: 3,
+				supportingTranscriptSnapshotReferenceId:
+					'draft-transcript-snapshot-campaign-m001-session-001-2026-06-06T18:30:00.000Z'
+			}
+		});
+		expect(publication).toStrictEqual({
+			ok: true,
+			record: {
+				recordId: 'published-session-record-003',
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				versionNumber: 3,
+				title: 'The bridge',
+				body: expect.stringContaining('Remote publication draft.'),
+				publishedAt: expect.any(String),
+				publishedBy: 'person-guardrail',
+				sourceDraftRevisionId: saveResult.draftRevision.revisionId,
+				supportingTranscriptSnapshotReferenceId:
+					'draft-transcript-snapshot-campaign-m001-session-001-2026-06-06T18:30:00.000Z',
+				isOfficial: true
+			}
+		});
+		expect(latestPublished).toMatchObject({
+			ok: true,
+			record: {
+				recordId: 'published-session-record-003',
+				versionNumber: 3,
+				isOfficial: true
+			}
+		});
+		expectPublicationResponseRedacted(readiness);
+		expectPublicationResponseRedacted(publication);
+	});
+
+	it('maps non-member publication readiness and publish denial without private material detail', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => ({ personId: 'person-non-member' })
+		});
+
+		const readiness = await handlers.readSessionPublicationReadiness({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+		const publication = await handlers.publishSessionRecord({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			sourceDraftRevisionId: 'draft-campaign-log-revision-secret'
+		});
+
+		expect(readiness).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(publication).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(JSON.stringify(readiness)).not.toContain('The party crossed the old bridge.');
+		expect(JSON.stringify(publication)).not.toContain('draft-campaign-log-revision-secret');
+		expectPublicationResponseRedacted(readiness);
+		expectPublicationResponseRedacted(publication);
+	});
+
+	it('maps unauthenticated publication readiness and publish denial without private material detail', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
+			getCaller: async () => null
+		});
+
+		const readiness = await handlers.readSessionPublicationReadiness({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+		const publication = await handlers.publishSessionRecord({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			sourceDraftRevisionId: 'draft-campaign-log-revision-secret'
+		});
+
+		expect(readiness).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(publication).toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(JSON.stringify(readiness)).not.toContain('The party crossed the old bridge.');
+		expect(JSON.stringify(publication)).not.toContain('draft-campaign-log-revision-secret');
+		expectPublicationResponseRedacted(readiness);
+		expectPublicationResponseRedacted(publication);
+	});
+
+	it('maps changed publication source without echoing draft content', async () => {
+		expect.hasAssertions();
+
+		const campaignRecord = createFakeUs001CampaignRecordServiceApi();
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord,
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+		const initialRead = await handlers.readLatestCampaignLogDraftRevision({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+		if (!initialRead.ok) {
+			throw new Error('Expected seeded latest draft revision');
+		}
+		const firstSave = await handlers.saveCampaignLogDraftRevision({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			baseRevisionId: initialRead.draftRevision.revisionId,
+			campaignLog: campaignLogPayload('First saved draft for confirmation.')
+		});
+		if (!firstSave.ok) {
+			throw new Error('Expected first saved draft');
+		}
+		const secondSave = await handlers.saveCampaignLogDraftRevision({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			baseRevisionId: firstSave.draftRevision.revisionId,
+			campaignLog: campaignLogPayload('Newer saved draft that requires reconfirmation.')
+		});
+		if (!secondSave.ok) {
+			throw new Error('Expected second saved draft');
+		}
+
+		const result = await handlers.publishSessionRecord({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			sourceDraftRevisionId: firstSave.draftRevision.revisionId
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			code: 'SOURCE_DRAFT_CHANGED',
+			latestDraftRevision: {
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				revisionId: secondSave.draftRevision.revisionId,
+				origin: 'member_saved',
+				createdBy: 'person-member',
+				createdAt: expect.any(String)
+			}
+		});
+		expect(JSON.stringify(result)).not.toContain('First saved draft');
+		expect(JSON.stringify(result)).not.toContain('Newer saved draft');
+		expectPublicationResponseRedacted(result);
+	});
+
+	it('maps unavailable publication prerequisites to UI-safe remote codes', async () => {
+		expect.hasAssertions();
+
+		const readinessHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createPublicationOnlyCampaignRecordServiceApi({
+				readinessResult: {
+					ok: false,
+					reason: 'supporting_transcript_unavailable'
+				}
+			}),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+		const publishHandlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createPublicationOnlyCampaignRecordServiceApi({
+				publishResult: {
+					ok: false,
+					reason: 'draft_campaign_log_unavailable'
+				}
+			}),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		await expect(
+			readinessHandlers.readSessionPublicationReadiness({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'SUPPORTING_TRANSCRIPT_UNAVAILABLE'
+		});
+		await expect(
+			publishHandlers.publishSessionRecord({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				sourceDraftRevisionId: 'draft-campaign-log-revision-001'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE'
+		});
+	});
+
 	it('maps non-member transcript search denial without transcript or match detail', async () => {
 		expect.hasAssertions();
 
@@ -1081,6 +1388,23 @@ function expectCampaignLogDraftRevisionResponseRedacted(value: unknown) {
 	}
 }
 
+function expectPublicationResponseRedacted(value: unknown) {
+	const serialized = JSON.stringify(value);
+
+	for (const forbidden of [
+		'raw-audio-session-001',
+		'storageKey',
+		'private/raw-audio',
+		'provider',
+		'prompt',
+		'upload-token',
+		'A draft transcript for the table.',
+		'Speaker 1'
+	]) {
+		expect(serialized).not.toContain(forbidden);
+	}
+}
+
 function campaignLogPayload(recap: string) {
 	return {
 		schemaVersion: 'campaign_log.v1',
@@ -1464,6 +1788,97 @@ function createCampaignLogDraftRevisionOnlyServiceApi(input: {
 		},
 		storeDraftCampaignLog: async () => {
 			throw new Error('Not implemented for campaign-log draft revision remote tests');
+		}
+	};
+}
+
+function createPublicationOnlyCampaignRecordServiceApi(input: {
+	readinessResult?: ReadSessionPublicationReadinessResult;
+	publishResult?: PublishSessionRecordResult;
+}): CampaignRecordServiceApi & {
+	readinessQueries: ReadSessionPublicationReadinessQuery[];
+	publishCommands: PublishSessionRecordCommand[];
+} {
+	const readinessQueries: ReadSessionPublicationReadinessQuery[] = [];
+	const publishCommands: PublishSessionRecordCommand[] = [];
+
+	return {
+		readinessQueries,
+		publishCommands,
+		readSessionPublicationReadiness: async (query) => {
+			readinessQueries.push(query);
+			return (
+				input.readinessResult ?? {
+					ok: false,
+					reason: 'not_found'
+				}
+			);
+		},
+		publishSessionRecord: async (command) => {
+			publishCommands.push(command);
+			return (
+				input.publishResult ?? {
+					ok: false,
+					reason: 'not_found'
+				}
+			);
+		},
+		openCampaignSession: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		listVisibleCampaignSessions: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		readLatestPublishedSessionRecord: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		readLatestCampaignLogDraftRevision: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		saveCampaignLogDraftRevision: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		initiateSessionAudioUpload: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		completeSessionAudioUpload: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		abortSessionAudioUpload: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		readSessionAudioUploadState: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		searchDraftTranscript: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		listCampaignVocabularyHints: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		addCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		editCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		removeCampaignVocabularyHint: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		retryFailedProcessingStep: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		storeDraftTranscript: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		correctDraftTranscriptText: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		mapDraftTranscriptSpeakerLabels: async () => {
+			throw new Error('Not implemented for publication remote tests');
+		},
+		storeDraftCampaignLog: async () => {
+			throw new Error('Not implemented for publication remote tests');
 		}
 	};
 }

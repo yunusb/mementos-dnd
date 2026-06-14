@@ -25,7 +25,9 @@
 - `US015-T001` implementation verdict: pass.
 - `US015-T002` implementation reviewed on 2026-06-14.
 - `US015-T002` implementation verdict: pass.
-- Recommended next step: implement `US015-T003` to expose publication readiness and confirmation through SvelteKit remote drivers.
+- `US015-T003` implementation reviewed on 2026-06-14.
+- `US015-T003` implementation verdict: pass.
+- Recommended next step: implement `US015-T004` to build the member-facing publication confirmation and latest official record UI.
 
 ## Task Overview
 
@@ -33,7 +35,7 @@
 | ---------- | ---------------------------------------------------------------- | -------------------------------- | ------- | ----------------------- | ----------------------------------------------------------------------------------- |
 | US015-T001 | Define Campaign Record publication contracts                     | tdd                              | Completed | US-013, US-014, DESIGN  | Campaign Record core tests                                                          |
 | US015-T002 | Persist published versions and snapshot boundaries               | Database implementation focus    | Completed | US015-T001              | Drizzle/fake repository, migration, and snapshot stability integration tests         |
-| US015-T003 | Expose publication through SvelteKit remote drivers              | sveltekit                        | Planned | US015-T001, US015-T002  | Remote-driver and access-control integration tests                                  |
+| US015-T003 | Expose publication through SvelteKit remote drivers              | sveltekit                        | Completed | US015-T001, US015-T002  | Remote-driver and access-control integration tests                                  |
 | US015-T004 | Build member-facing publication confirmation and official record UI | svelte-5                         | Planned | US015-T003, DESIGN      | Component and browser validation                                                    |
 | US015-T005 | Add US-015 acceptance, security, and validation evidence          | Validation and security evidence | Planned | US015-T004              | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
@@ -305,12 +307,12 @@ Persist published session record versions with immutable campaign-log and suppor
 - Hexagonal boundary passed: publication policy remains in Campaign Record core contracts from `US015-T001`, while Drizzle/fake persistence stays in driven adapters and server-only wiring composes the repository SPI.
 - Snapshot review passed: publication records store source draft revision, publishing metadata, stable supporting transcript snapshot/reference, structured section/item rows, and latest official summary compatibility while leaving prior published versions unchanged after later draft/transcript edits.
 - Privacy review passed for this Task scope: published-version tables do not duplicate raw-audio columns, validation results do not expose provider payloads or storage keys, and real provider calls remain out of scope.
-- `US015-T003` still must expose these behaviors through SvelteKit remote drivers and prove denied/error payload redaction at the transport boundary.
+- `US015-T003` now exposes these behaviors through SvelteKit remote drivers and proves denied/error payload redaction at the transport boundary.
 - This Task does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US015-T003 - Expose Publication Through SvelteKit Remote Drivers
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-015
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC5
 **Primary Skill / Focus:** sveltekit
@@ -376,6 +378,37 @@ Expose publication readiness and publish confirmation through SvelteKit remote d
 **Risks / Assumptions:**
 
 - Remote result shapes may need to include enough metadata for confirmation while avoiding official/draft content exposure on denied paths.
+
+**Implementation Notes (2026-06-14):**
+
+- Added `readSessionPublicationReadiness` as a SvelteKit remote `query` and `publishSessionRecord` as a remote `command` in the existing Campaign Record session-materials remote driver.
+- Extended `createCampaignRecordRemoteHandlers` with publication input parsing, caller extraction, service delegation, and UI-safe result mapping.
+- Publication readiness remote responses include campaign/session IDs, latest saved draft revision metadata, latest official record summary, next version number, and supporting transcript snapshot/reference ID.
+- Publish remote responses accept only `sourceDraftRevisionId` as the confirmation token and return the new official published version with visible version number, body, publishing actor, source draft revision ID, and supporting transcript snapshot/reference ID.
+- Denied, invalid-input, missing-session, draft-unavailable, supporting-transcript-unavailable, and source-draft-changed paths map to typed UI-safe codes without echoing draft, transcript, submitted source IDs on denial, provider payloads, prompts, raw-audio URLs, storage keys, or private URLs.
+- Existing server-only Campaign Record wiring from `US015-T002` composes the fake/local and Drizzle publication repositories through the service API; the remote driver owns only transport validation and mapping.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` failed 6 tests because publication remote exports and handler methods did not exist.
+- Green: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` passed 31 tests after implementation, including export shape, invalid source input before caller extraction, member readiness and cross-member publish success, latest official read update, non-member and unauthenticated denial redaction, source-draft-changed mapping, and unavailable prerequisite mapping.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-upload.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/vocabulary-hints.integration.spec.ts` passed 4 files / 58 tests.
+- Passed: `npm run test:integration` passed 21 files / 149 tests.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries` reported no dependency violations across 166 modules / 139 dependencies.
+- Passed: `npm run test:coverage` passed 17 files / 130 tests with 87.94% statements, 78.84% branches, 86.27% functions, and 87.87% lines.
+- Passed: `git diff --check`.
+- Passed: production remote diff provider/redaction scan found no Voxtral, Mistral, API key/secret, provider payload, prompt, storage key, private URL, private raw-audio, or raw-audio reference markers.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US015-T003`: SvelteKit remote driver exports, transport validation, caller extraction, service delegation, result mapping, and focused remote integration tests only; no UI, schema, provider, approval, correction, deletion, or public-sharing behavior was added.
+- Boundary review passed: remote functions remain under the Campaign Record driver adapter area and call the core service API through server-only wiring; core remains free of SvelteKit, `$app/server`, `$lib/server/**`, Drizzle, providers, and UI imports.
+- Privacy review passed for this Task scope: invalid input is rejected before caller extraction where possible, denial/source-changed/unavailable paths do not echo private draft/transcript content or submitted source IDs on denial, and production remote code contains no provider or raw-audio/private-storage markers.
+- `US015-T004` still must build and validate the member-facing confirmation and official-record UI, including mobile and browser coverage for unsaved-local-edit exclusion.
+- This Task does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US015-T004 - Build Member-Facing Publication Confirmation And Official Record UI
 

@@ -30,8 +30,16 @@ export const readLatestCampaignLogDraftRevision = query('unchecked', (input: unk
 	defaultHandlers.readLatestCampaignLogDraftRevision(input)
 );
 
+export const readSessionPublicationReadiness = query('unchecked', (input: unknown) =>
+	defaultHandlers.readSessionPublicationReadiness(input)
+);
+
 export const saveCampaignLogDraftRevision = command('unchecked', (input: unknown) =>
 	defaultHandlers.saveCampaignLogDraftRevision(input)
+);
+
+export const publishSessionRecord = command('unchecked', (input: unknown) =>
+	defaultHandlers.publishSessionRecord(input)
 );
 
 export const correctDraftTranscriptText = command('unchecked', (input: unknown) =>
