@@ -26,7 +26,7 @@
 | ID         | Task                                                     | Primary Skill / Focus            | Status    | Depends On        | Validation                                                                         |
 | ---------- | -------------------------------------------------------- | -------------------------------- | --------- | ----------------- | ---------------------------------------------------------------------------------- |
 | US012-T001 | Refine member-facing campaign-log section review surface | svelte-5                         | Completed | US-007, DESIGN.md | Component and browser validation                                                   |
-| US012-T002 | Add US-012 acceptance, security, and validation evidence | Validation and security evidence | Planned   | US012-T001        | Focused acceptance, boundary, coverage, integration, browser, and build validation |
+| US012-T002 | Add US-012 acceptance, security, and validation evidence | Validation and security evidence | Completed | US012-T001        | Focused acceptance, boundary, coverage, integration, browser, and build validation |
 
 Unless explicitly marked not applicable, implementation task validation should include `npm run test:coverage` through the default `npm run validate` path when framework-free core/application code changes.
 
@@ -182,7 +182,7 @@ Make the existing draft campaign-log surface explicitly support section-by-secti
 
 ### US012-T002 - Add US-012 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-012
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -254,3 +254,52 @@ Record final US-012 acceptance, security/privacy, product-surface, validation, r
 **Risks / Assumptions:**
 
 - Since US-012 uses seeded/fake draft campaign-log material for independent validation, the task set must not claim deployable MVP processing readiness.
+
+**Final Acceptance Evidence (2026-06-14):**
+
+- `AC1` passed: invited members see the draft campaign log with `Draft, not official`, `Generated draft material`, and the review framing `Review generated sections before editing or publication.`
+- `AC2` passed: component and route validation cover all accepted MVP sections in stable order: recap, key events, NPCs encountered, locations visited, quest updates, loot/rewards, character moments, unresolved questions, and next-session hooks.
+- `AC3` passed: the surface keeps generated output as draft/non-canonical material, adds no edit/save-revision/approval/publish controls in US-012, and leaves campaign-log editing to US-013.
+- Latest official record separation passed: the US-012 route test captures the official record text before review navigation and proves it remains unchanged.
+- Transcript support hierarchy passed: E2E verifies the draft campaign log appears above the draft transcript and transcript support remains reachable below.
+- Mobile product-surface evidence passed: E2E verifies the campaign-log section overview is visible on a 390px mobile viewport, sections remain readable, and the document has no horizontal overflow.
+
+**Security / Privacy / Redaction Evidence (2026-06-14):**
+
+- Non-member denial passed: direct session E2E hides campaign-log content, transcript content, official-record content, section overview, and section-review affordances.
+- Source-reference rendering is UI-safe: component tests prove only timestamp ranges or generic `Source: transcript segment` labels appear; raw transcript text and provider details are not rendered.
+- No new logs, storage URLs, browser storage, provider calls, server handlers, core contracts, persistence adapters, migrations, or remote functions were added.
+- Changed-code real-provider scan passed with no matches for Mistral/Voxtral calls, `fetch(`, API keys, authorization headers, private raw-audio URLs, storage keys, download URLs, prompts, or raw provider payload patterns.
+- Real-provider evidence remains not applicable for US-012 final validation; this User Story reviews already-produced or seeded draft campaign-log material.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-draft-campaign-log.svelte.spec.ts` (1 file, 8 tests).
+- Passed: `npm run test:e2e -- --grep "US-012"` (2 tests).
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run validate`:
+  - `npm run check`
+  - `npm run lint`
+  - `npm run check:boundaries` (162 modules, 132 dependencies, no violations)
+  - `npm run validate:skills` (12 skills and 33 referenced skill resources)
+  - `npm run test:coverage` (15 unit files, 114 tests, coverage thresholds passed)
+  - `npm run test:integration` (19 files, 119 tests)
+  - `npm run build`
+- Passed: `npm run validate:browser` (5 component files / 52 tests, 20 E2E tests).
+- Not applicable: migrations and real-provider tests; no schema, persistence, or provider-path code changed.
+
+**Final Review (2026-06-14):**
+
+- Verdict: pass.
+- Findings: no blocking findings.
+- Traceability review: US-012 design, acceptance criteria, implementation, component tests, route E2E, and final validation evidence align.
+- Boundary review: Campaign Record presentation reads UI-safe draft material only; Membership and Access denial remains enforced by existing reads; Session Processing and provider paths are unchanged.
+- Product-surface review: the section overview supports review without saved checklist state, edit controls, approvals, publication, provider diagnostics, or real-time collaboration.
+- Lifecycle review: US-012 can be marked implemented after this task set; next lifecycle step is US-013 story-level product/design direction before task breakdown. The M001 real Voxtral/Mistral provider-readiness gap remains open and release-blocking.
+
+**Handoff Notes (2026-06-14):**
+
+- US-012 is implemented with seeded/fake draft campaign-log validation only.
+- The next User Story is `US-013 - Save Campaign Log Draft Revisions`; because it is UI-facing and introduces editing/revision behavior, create `docs/work/M001-US-013/DESIGN.md` with `product-direction` before task breakdown or implementation.
+- Do not claim M001 release readiness until the real Voxtral/Mistral processing path, usage/cost records, and gated real-provider validation are planned and completed or explicitly deferred by an accepted release decision.
