@@ -29,6 +29,7 @@ import type {
 	DraftTranscriptCorrectionRepository,
 	DraftTranscriptSpeakerLabelMappingRepository,
 	DraftCampaignLogRevisionRepository,
+	SessionCorrectionDraftRepository,
 	SessionProcessingRetryPort,
 	AcceptedUploadCounter
 } from '$lib/modules/campaign-record/core/spi';
@@ -56,6 +57,7 @@ export interface FakeUs001CampaignRecordServiceOptions {
 	draftTranscriptCorrections?: DraftTranscriptCorrectionRepository;
 	draftTranscriptSpeakerLabels?: DraftTranscriptSpeakerLabelMappingRepository;
 	draftCampaignLogRevisions?: DraftCampaignLogRevisionRepository;
+	sessionCorrectionDrafts?: SessionCorrectionDraftRepository;
 	nextCampaignLogDraftRevisionId?: () => CampaignLogDraftRevisionId;
 	nextPublishedSessionRecordId?: () => PublishedSessionRecordId;
 }
@@ -90,6 +92,7 @@ export interface DrizzleCampaignRecordServiceOptions {
 	draftTranscriptSearch?: DraftTranscriptSearchReader;
 	draftTranscriptCorrections?: DraftTranscriptCorrectionRepository;
 	draftTranscriptSpeakerLabels?: DraftTranscriptSpeakerLabelMappingRepository;
+	sessionCorrectionDrafts?: SessionCorrectionDraftRepository;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
@@ -126,6 +129,7 @@ export function createFakeUs001CampaignRecordServiceApi(
 		draftTranscriptSpeakerLabels: options.draftTranscriptSpeakerLabels ?? materials,
 		draftCampaignLogRevisions: options.draftCampaignLogRevisions ?? materials,
 		sessionPublications: materials,
+		sessionCorrectionDrafts: options.sessionCorrectionDrafts ?? materials,
 		processingStatuses: options.processingStatuses,
 		observability: options.observability,
 		ids: {
@@ -180,6 +184,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 		draftTranscriptSpeakerLabels: options.draftTranscriptSpeakerLabels ?? materials,
 		draftCampaignLogRevisions: options.draftCampaignLogRevisions ?? materials,
 		sessionPublications: materials,
+		sessionCorrectionDrafts: options.sessionCorrectionDrafts ?? materials,
 		processingStatuses:
 			options.processingStatuses ??
 			(defaultSessionProcessing === null
@@ -243,6 +248,7 @@ export function createDrizzleCampaignRecordServiceApi(
 		draftTranscriptSpeakerLabels: options.draftTranscriptSpeakerLabels ?? materials,
 		draftCampaignLogRevisions: materials,
 		sessionPublications: materials,
+		sessionCorrectionDrafts: options.sessionCorrectionDrafts ?? materials,
 		processingStatuses: options.processingStatuses,
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,

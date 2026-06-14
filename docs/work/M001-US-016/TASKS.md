@@ -23,7 +23,9 @@
 - `US016-T001` implementation verdict: pass.
 - `US016-T002` implementation reviewed on 2026-06-14.
 - `US016-T002` implementation verdict: pass.
-- Recommended next step: implement `US016-T003`.
+- `US016-T003` implementation reviewed on 2026-06-14.
+- `US016-T003` implementation verdict: pass.
+- Recommended next step: implement `US016-T004`.
 
 ## Task Overview
 
@@ -31,7 +33,7 @@
 |---|---|---|---|---|---|
 | US016-T001 | Define Campaign Record correction-draft contracts | tdd | Completed | US-015, DESIGN | Campaign Record core tests |
 | US016-T002 | Persist correction drafts and source-version metadata | Database implementation focus | Completed | US016-T001 | Drizzle/fake repository, migration, and immutability integration tests |
-| US016-T003 | Expose correction draft reads and start command through SvelteKit remote drivers | sveltekit | Planned | US016-T001, US016-T002 | Remote-driver and access-control integration tests |
+| US016-T003 | Expose correction draft reads and start command through SvelteKit remote drivers | sveltekit | Completed | US016-T001, US016-T002 | Remote-driver and access-control integration tests |
 | US016-T004 | Build member-facing correction draft start and editing UI | svelte-5 | Planned | US016-T003, DESIGN | Component and browser validation |
 | US016-T005 | Add US-016 acceptance, security, and validation evidence | Validation and security evidence | Planned | US016-T004 | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
@@ -319,12 +321,12 @@ Persist active correction draft state and source official version metadata while
 - Hexagonal boundary passed: Campaign Record core was not changed for persistence details; Drizzle and fake/local behavior stay in server infrastructure adapters.
 - Published-version immutability passed: tests prove correction start and a later correction draft save do not mutate published records or published section snapshot rows.
 - Privacy posture passed: correction start results and source-changed results do not expose raw-audio identifiers, provider payloads, prompts, private URLs, or stale mutable draft text.
-- T002 does not close remote transport, member-facing UI, corrected-version publication, or final US-016 acceptance; `US016-T003` through `US016-T005` remain planned.
+- T002 did not close remote transport, member-facing UI, corrected-version publication, or final US-016 acceptance; remote transport is now closed by `US016-T003`, while `US016-T004` and `US016-T005` remain planned.
 - T002 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US016-T003 - Expose Correction Draft Reads And Start Command Through SvelteKit Remote Drivers
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-016
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** sveltekit
@@ -390,6 +392,39 @@ Expose correction draft readiness and start/resume behavior through SvelteKit re
 **Risks / Assumptions:**
 
 - Remote result naming should distinguish correction draft source-version conflicts from existing US-014 stale draft-save conflicts and US-015 source-draft-changed publication conflicts.
+
+**Implementation Notes (2026-06-14):**
+
+- Added SvelteKit remote driver support for correction draft readiness and start/resume through `session-materials.remote.ts` and `session-materials.adapter.ts`.
+- Added transport validation for correction source published record input before caller extraction.
+- Mapped Campaign Record core outcomes to UI-safe remote results: ready, active, started, access-denied, not-found, invalid-input, no-published-session-record, source-snapshot-unavailable, and source-published-record-changed.
+- Authorized success responses include source official version metadata, supporting transcript snapshot/reference context, and correction draft revision content; denied, invalid, unavailable, and source-changed paths avoid echoing submitted source IDs or private material content.
+- Wired `sessionCorrectionDrafts` through fake/local and Drizzle Campaign Record service composition.
+- Updated the seeded fake published record to include full published-version source metadata so fake/local remote validation can exercise ready/start/active correction draft behavior.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` failed 5 tests because correction draft remote exports and handler methods were not implemented.
+- Green: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` passed 1 file / 35 tests after adding the remote query/command, mapping, wiring, and fake seed metadata.
+- Tightening: the focused remote test briefly failed because ready-to-start responses included `correctionDraft: undefined`; the mapper was tightened to omit absent optional correction draft data, and the focused suite passed again.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts src/lib/server/modules/us016-correction-draft-persistence.integration.spec.ts` passed 3 files / 52 tests.
+- Passed: `npm run check` reported 0 Svelte diagnostics after fixing a branded version-number test fixture.
+- Passed: `npm run lint` reported formatting and ESLint success.
+- Passed: `npm run check:boundaries` reported no dependency violations across 169 modules / 142 dependencies.
+- Passed: `npm run test:coverage` passed 18 unit files / 140 tests with 87.87% statements, 78.74% branches, 86.25% functions, and 87.81% lines.
+- Passed: `npm run validate` passed check, lint, import boundaries, skill validation, coverage, 22 integration files / 160 tests, and production build.
+- Passed: `git diff --check`.
+- Passed: changed-production-code provider/secret scan over the touched adapter, remote, fake repository, and wiring files found no `voxtral`, `mistral`, API key/secret, storage key, private raw-audio URL, provider payload, or prompt markers.
+- Intentional: changed-test redaction scan found only expected forbidden strings inside redaction assertions.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US016-T003`: SvelteKit remote driver exposure, UI-safe result mapping, input validation, fake/local and Drizzle server-only wiring, and adjacent compatibility validation.
+- Hexagonal boundary passed: core behavior and persistence rules remain in Campaign Record core/SPIs and server infrastructure; remote drivers validate transport, extract caller context, delegate to core, and map results.
+- Privacy posture passed: non-member and unauthenticated paths conceal published content, correction draft content, transcript content, submitted source IDs, raw-audio identifiers, provider payloads, prompts, private URLs, and storage keys.
+- Existing session material, publication, processing, draft revision, and US-016 persistence behavior stayed compatible under focused, adjacent, and full validation.
+- T003 does not close member-facing UI, final US-016 acceptance, corrected-version publication, or the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US016-T004 - Build Member-Facing Correction Draft Start And Editing UI
 

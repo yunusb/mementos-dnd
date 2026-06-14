@@ -34,12 +34,20 @@ export const readSessionPublicationReadiness = query('unchecked', (input: unknow
 	defaultHandlers.readSessionPublicationReadiness(input)
 );
 
+export const readSessionCorrectionDraftReadiness = query('unchecked', (input: unknown) =>
+	defaultHandlers.readSessionCorrectionDraftReadiness(input)
+);
+
 export const saveCampaignLogDraftRevision = command('unchecked', (input: unknown) =>
 	defaultHandlers.saveCampaignLogDraftRevision(input)
 );
 
 export const publishSessionRecord = command('unchecked', (input: unknown) =>
 	defaultHandlers.publishSessionRecord(input)
+);
+
+export const startSessionCorrectionDraft = command('unchecked', (input: unknown) =>
+	defaultHandlers.startSessionCorrectionDraft(input)
 );
 
 export const correctDraftTranscriptText = command('unchecked', (input: unknown) =>

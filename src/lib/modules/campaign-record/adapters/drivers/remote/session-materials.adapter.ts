@@ -6,9 +6,11 @@ import type {
 	OpenCampaignSessionResult,
 	PublishSessionRecordResult,
 	ReadLatestCampaignLogDraftRevisionResult,
+	ReadSessionCorrectionDraftReadinessResult,
 	ReadSessionPublicationReadinessResult,
 	SaveCampaignLogDraftRevisionResult,
-	SearchDraftTranscriptResult
+	SearchDraftTranscriptResult,
+	StartSessionCorrectionDraftResult
 } from '$lib/modules/campaign-record/core/results';
 import type {
 	DraftCampaignLogRecap,
@@ -29,6 +31,8 @@ import type {
 	DraftTranscriptSearchView,
 	OfficialPublishedSessionRecordSummaryView,
 	PublishedSessionRecordVersionView,
+	SessionCorrectionDraftReadinessView,
+	SessionCorrectionDraftView,
 	SessionPublicationReadinessView,
 	VisibleCampaignSessionView
 } from '$lib/modules/campaign-record/core/views';
@@ -38,7 +42,8 @@ import {
 	authenticatedPersonId,
 	campaignId,
 	campaignLogDraftRevisionId,
-	campaignSessionId
+	campaignSessionId,
+	publishedSessionRecordId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 
 export interface AuthenticatedCaller {
@@ -52,8 +57,11 @@ export type CampaignRecordRemoteErrorCode =
 	| 'DRAFT_TRANSCRIPT_UNAVAILABLE'
 	| 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE'
 	| 'SUPPORTING_TRANSCRIPT_UNAVAILABLE'
+	| 'NO_PUBLISHED_SESSION_RECORD'
+	| 'SOURCE_SNAPSHOT_UNAVAILABLE'
 	| 'STALE_DRAFT_REVISION'
-	| 'SOURCE_DRAFT_CHANGED';
+	| 'SOURCE_DRAFT_CHANGED'
+	| 'SOURCE_PUBLISHED_RECORD_CHANGED';
 
 export interface CampaignRecordRemoteAccessDenied {
 	ok: false;
@@ -87,6 +95,16 @@ export interface CampaignRecordRemoteSupportingTranscriptUnavailable {
 	code: 'SUPPORTING_TRANSCRIPT_UNAVAILABLE';
 }
 
+export interface CampaignRecordRemoteNoPublishedSessionRecord {
+	ok: false;
+	code: 'NO_PUBLISHED_SESSION_RECORD';
+}
+
+export interface CampaignRecordRemoteSourceSnapshotUnavailable {
+	ok: false;
+	code: 'SOURCE_SNAPSHOT_UNAVAILABLE';
+}
+
 export interface CampaignRecordRemoteStaleDraftRevision {
 	ok: false;
 	code: 'STALE_DRAFT_REVISION';
@@ -97,6 +115,12 @@ export interface CampaignRecordRemoteSourceDraftChanged {
 	ok: false;
 	code: 'SOURCE_DRAFT_CHANGED';
 	latestDraftRevision: RemoteCampaignLogDraftRevisionMetadata;
+}
+
+export interface CampaignRecordRemoteSourcePublishedRecordChanged {
+	ok: false;
+	code: 'SOURCE_PUBLISHED_RECORD_CHANGED';
+	latestOfficialRecord: RemoteOfficialPublishedSessionRecordSummary;
 }
 
 export type CampaignRecordRemoteFailure =
@@ -135,6 +159,24 @@ export interface RemoteSessionPublicationReadiness {
 	latestOfficialRecord: RemoteOfficialPublishedSessionRecordSummary | null;
 	nextVersionNumber: number;
 	supportingTranscriptSnapshotReferenceId: string;
+}
+
+export interface RemoteSessionCorrectionDraft {
+	status: 'started' | 'active';
+	campaignId: string;
+	sessionId: string;
+	sourceOfficialRecord: RemotePublishedSessionRecordVersion;
+	supportingTranscriptSnapshotReferenceId: string;
+	draftRevision: RemoteCampaignLogDraftRevision;
+}
+
+export interface RemoteSessionCorrectionDraftReadiness {
+	status: 'ready_to_start' | 'active';
+	campaignId: string;
+	sessionId: string;
+	latestOfficialRecord: RemotePublishedSessionRecordVersion;
+	supportingTranscriptSnapshotReferenceId: string;
+	correctionDraft?: RemoteSessionCorrectionDraft;
 }
 
 export interface RemoteDraftTranscriptSegment {
@@ -336,6 +378,17 @@ export type ReadSessionPublicationReadinessRemoteResult =
 	| CampaignRecordRemoteCampaignLogFailure
 	| CampaignRecordRemoteSupportingTranscriptUnavailable;
 
+export type ReadSessionCorrectionDraftReadinessRemoteResult =
+	| {
+			ok: true;
+			readiness: RemoteSessionCorrectionDraftReadiness;
+	  }
+	| CampaignRecordRemoteAccessDenied
+	| CampaignRecordRemoteInvalidInput
+	| CampaignRecordRemoteSessionNotFound
+	| CampaignRecordRemoteNoPublishedSessionRecord
+	| CampaignRecordRemoteSourceSnapshotUnavailable;
+
 export type SaveCampaignLogDraftRevisionRemoteResult =
 	| {
 			ok: true;
@@ -353,6 +406,19 @@ export type PublishSessionRecordRemoteResult =
 	| CampaignRecordRemoteCampaignLogFailure
 	| CampaignRecordRemoteSupportingTranscriptUnavailable
 	| CampaignRecordRemoteSourceDraftChanged;
+
+export type StartSessionCorrectionDraftRemoteResult =
+	| {
+			ok: true;
+			status: 'started' | 'active';
+			correctionDraft: RemoteSessionCorrectionDraft;
+	  }
+	| CampaignRecordRemoteAccessDenied
+	| CampaignRecordRemoteInvalidInput
+	| CampaignRecordRemoteSessionNotFound
+	| CampaignRecordRemoteNoPublishedSessionRecord
+	| CampaignRecordRemoteSourceSnapshotUnavailable
+	| CampaignRecordRemoteSourcePublishedRecordChanged;
 
 export type CorrectDraftTranscriptTextRemoteResult =
 	| {
@@ -381,8 +447,12 @@ export interface CampaignRecordRemoteHandlers {
 	readSessionPublicationReadiness(
 		input: unknown
 	): Promise<ReadSessionPublicationReadinessRemoteResult>;
+	readSessionCorrectionDraftReadiness(
+		input: unknown
+	): Promise<ReadSessionCorrectionDraftReadinessRemoteResult>;
 	saveCampaignLogDraftRevision(input: unknown): Promise<SaveCampaignLogDraftRevisionRemoteResult>;
 	publishSessionRecord(input: unknown): Promise<PublishSessionRecordRemoteResult>;
+	startSessionCorrectionDraft(input: unknown): Promise<StartSessionCorrectionDraftRemoteResult>;
 	correctDraftTranscriptText(input: unknown): Promise<CorrectDraftTranscriptTextRemoteResult>;
 	mapDraftTranscriptSpeakerLabels(
 		input: unknown
@@ -498,6 +568,21 @@ export function createCampaignRecordRemoteHandlers(
 
 			return mapReadSessionPublicationReadinessResult(result);
 		},
+		readSessionCorrectionDraftReadiness: async (input) => {
+			const parsed = parseSessionInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.readSessionCorrectionDraftReadiness({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId)
+			});
+
+			return mapReadSessionCorrectionDraftReadinessResult(result);
+		},
 		saveCampaignLogDraftRevision: async (input) => {
 			const parsed = parseCampaignLogDraftRevisionSaveInput(input);
 			if (parsed === null) {
@@ -530,6 +615,22 @@ export function createCampaignRecordRemoteHandlers(
 			});
 
 			return mapPublishSessionRecordResult(result);
+		},
+		startSessionCorrectionDraft: async (input) => {
+			const parsed = parseStartSessionCorrectionDraftInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.startSessionCorrectionDraft({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				sessionId: campaignSessionId(parsed.sessionId),
+				sourcePublishedRecordId: publishedSessionRecordId(parsed.sourcePublishedRecordId)
+			});
+
+			return mapStartSessionCorrectionDraftResult(result);
 		},
 		correctDraftTranscriptText: async (input) => {
 			const parsed = parseTranscriptCorrectionInput(input);
@@ -578,6 +679,20 @@ function parsePublishSessionRecordInput(input: unknown): {
 
 	const sourceDraftRevisionId = nonEmptyString(input.sourceDraftRevisionId);
 	return sourceDraftRevisionId === null ? null : { ...session, sourceDraftRevisionId };
+}
+
+function parseStartSessionCorrectionDraftInput(input: unknown): {
+	campaignId: string;
+	sessionId: string;
+	sourcePublishedRecordId: string;
+} | null {
+	const session = parseSessionInput(input);
+	if (session === null || !isPlainRecord(input)) {
+		return null;
+	}
+
+	const sourcePublishedRecordId = nonEmptyString(input.sourcePublishedRecordId);
+	return sourcePublishedRecordId === null ? null : { ...session, sourcePublishedRecordId };
 }
 
 function parseCampaignInput(input: unknown): { campaignId: string } | null {
@@ -1115,6 +1230,37 @@ function mapReadSessionPublicationReadinessResult(
 	}
 }
 
+function mapReadSessionCorrectionDraftReadinessResult(
+	result: ReadSessionCorrectionDraftReadinessResult
+): ReadSessionCorrectionDraftReadinessRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			readiness: mapSessionCorrectionDraftReadiness(result.readiness)
+		};
+	}
+
+	switch (result.reason) {
+		case 'access_denied':
+			return accessDenied(result);
+		case 'not_found':
+			return {
+				ok: false,
+				code: 'SESSION_NOT_FOUND'
+			};
+		case 'no_published_session_record':
+			return {
+				ok: false,
+				code: 'NO_PUBLISHED_SESSION_RECORD'
+			};
+		case 'source_snapshot_unavailable':
+			return {
+				ok: false,
+				code: 'SOURCE_SNAPSHOT_UNAVAILABLE'
+			};
+	}
+}
+
 function mapSaveCampaignLogDraftRevisionResult(
 	result: SaveCampaignLogDraftRevisionResult
 ): SaveCampaignLogDraftRevisionRemoteResult {
@@ -1189,6 +1335,46 @@ function mapPublishSessionRecordResult(
 	}
 }
 
+function mapStartSessionCorrectionDraftResult(
+	result: StartSessionCorrectionDraftResult
+): StartSessionCorrectionDraftRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			status: result.status,
+			correctionDraft: mapSessionCorrectionDraft(result.correctionDraft)
+		};
+	}
+
+	switch (result.reason) {
+		case 'access_denied':
+			return accessDenied(result);
+		case 'not_found':
+			return {
+				ok: false,
+				code: 'SESSION_NOT_FOUND'
+			};
+		case 'invalid_correction_source':
+			return invalidInput();
+		case 'no_published_session_record':
+			return {
+				ok: false,
+				code: 'NO_PUBLISHED_SESSION_RECORD'
+			};
+		case 'source_snapshot_unavailable':
+			return {
+				ok: false,
+				code: 'SOURCE_SNAPSHOT_UNAVAILABLE'
+			};
+		case 'source_published_record_changed':
+			return {
+				ok: false,
+				code: 'SOURCE_PUBLISHED_RECORD_CHANGED',
+				latestOfficialRecord: mapOfficialPublishedRecord(result.latestOfficialRecord)
+			};
+	}
+}
+
 function mapCorrectDraftTranscriptTextResult(
 	result: CorrectDraftTranscriptTextResult
 ): CorrectDraftTranscriptTextRemoteResult {
@@ -1258,6 +1444,35 @@ function mapSessionPublicationReadiness(
 				: mapOfficialPublishedRecord(readiness.latestOfficialRecord),
 		nextVersionNumber: Number(readiness.nextVersionNumber),
 		supportingTranscriptSnapshotReferenceId: readiness.supportingTranscriptSnapshotReferenceId
+	};
+}
+
+function mapSessionCorrectionDraftReadiness(
+	readiness: SessionCorrectionDraftReadinessView
+): RemoteSessionCorrectionDraftReadiness {
+	return {
+		status: readiness.status,
+		campaignId: String(readiness.campaignId),
+		sessionId: String(readiness.sessionId),
+		latestOfficialRecord: mapPublishedSessionRecordVersion(readiness.latestOfficialRecord),
+		supportingTranscriptSnapshotReferenceId: readiness.supportingTranscriptSnapshotReferenceId,
+		...(readiness.correctionDraft === undefined
+			? {}
+			: { correctionDraft: mapSessionCorrectionDraft(readiness.correctionDraft) })
+	};
+}
+
+function mapSessionCorrectionDraft(
+	correctionDraft: SessionCorrectionDraftView
+): RemoteSessionCorrectionDraft {
+	return {
+		status: correctionDraft.status,
+		campaignId: String(correctionDraft.campaignId),
+		sessionId: String(correctionDraft.sessionId),
+		sourceOfficialRecord: mapPublishedSessionRecordVersion(correctionDraft.sourceOfficialRecord),
+		supportingTranscriptSnapshotReferenceId:
+			correctionDraft.supportingTranscriptSnapshotReferenceId,
+		draftRevision: mapCampaignLogDraftRevision(correctionDraft.draftRevision)
 	};
 }
 

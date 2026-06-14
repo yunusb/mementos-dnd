@@ -42,6 +42,7 @@ import type {
 	StartSessionCorrectionDraftResultRecord
 } from '$lib/modules/campaign-record/core/spi';
 import {
+	authenticatedPersonId,
 	campaignId,
 	campaignLogDraftRevisionId,
 	campaignRecordVersionNumber,
@@ -88,14 +89,20 @@ export class FakeCampaignSessionMaterialRepository
 			campaignId: campaignId(input.campaignId),
 			sessionId: campaignSessionId(input.sessionId)
 		};
-		const latestPublishedRecord: PublishedSessionRecord = {
+		const latestPublishedRecord: PublishedSessionRecordVersion = {
 			recordId: publishedSessionRecordId('published-session-record-002'),
 			campaignId: ids.campaignId,
 			sessionId: ids.sessionId,
 			versionNumber: campaignRecordVersionNumber(2),
 			title: 'The ambush at dawn',
 			body: 'Latest official account.',
-			publishedAt: '2026-06-06T19:30:00.000Z'
+			publishedAt: '2026-06-06T19:30:00.000Z',
+			publishedBy: authenticatedPersonId('person-member'),
+			sourceDraftRevisionId: campaignLogDraftRevisionId(
+				`draft-campaign-log-revision-generated-${ids.campaignId}-${ids.sessionId}`
+			),
+			supportingTranscriptSnapshotReferenceId:
+				'draft-transcript-snapshot-campaign-m001-session-001-2026-06-06T18:30:00.000Z'
 		};
 
 		return new FakeCampaignSessionMaterialRepository(
