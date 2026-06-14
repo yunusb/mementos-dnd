@@ -305,6 +305,160 @@ describe('SessionMaterials retry UI', () => {
 		await expect.element(screen.getByText('Delete published version')).not.toBeInTheDocument();
 	});
 
+	it.each([
+		{
+			activeStep: 'transcription' as const,
+			activeStepLabel: 'Transcribing',
+			session: processingMaterialsSession()
+		},
+		{
+			activeStep: 'campaign_log_generation' as const,
+			activeStepLabel: 'Generating campaign log',
+			session: campaignLogGeneratingMaterialsSession()
+		}
+	])(
+		'deletes an active $activeStep draft with processing-aware confirmation and success copy',
+		async ({ activeStep, activeStepLabel, session }) => {
+			expect.hasAssertions();
+			const deletion = deletionRemotes({
+				readinessResult: {
+					ok: true,
+					readiness: deletionReadiness({
+						activeProcessing: { activeStep }
+					})
+				},
+				deleteResult: {
+					ok: true,
+					deletion: {
+						campaignId: 'campaign-m001',
+						sessionId: 'session-001',
+						deletedAt: '2026-06-14T20:00:00.000Z',
+						deletedBy: 'person-member',
+						abandonedProcessing: { activeStep }
+					}
+				}
+			});
+			const onSessionRefresh = vi.fn();
+
+			const screen = await render(SessionMaterials, {
+				session,
+				retryProcessingStep: vi.fn(),
+				onSessionRefresh,
+				...campaignLogDraftRevisionRemotes(),
+				...deletion
+			});
+
+			await expect
+				.element(screen.getByRole('heading', { name: 'Delete in-progress draft' }))
+				.toBeVisible();
+			await expect
+				.element(screen.getByText('Processing for this draft will no longer update the workspace.'))
+				.toBeVisible();
+			await expect
+				.element(screen.getByText('Late processing results will not recreate the draft.'))
+				.toBeVisible();
+			await expect.element(screen.getByText(activeStepLabel, { exact: true })).toBeVisible();
+
+			await screen.getByRole('button', { name: 'Delete in-progress draft' }).click();
+			await expect
+				.element(screen.getByRole('heading', { name: 'Delete in-progress draft?' }))
+				.toBeVisible();
+			await expect.element(screen.getByText('The old bridge is still processing.')).toBeVisible();
+			await expect.element(screen.getByText(`Active step: ${activeStepLabel}`)).toBeVisible();
+			await expect
+				.element(
+					screen.getByText('Late processing results will be ignored for this deleted draft.')
+				)
+				.toBeVisible();
+
+			await screen.getByRole('button', { name: 'Cancel deletion' }).click();
+			await expect
+				.element(screen.getByRole('heading', { name: 'Delete in-progress draft?' }))
+				.not.toBeInTheDocument();
+			expect(deletion.deleteUnpublishedSessionDraft).not.toHaveBeenCalled();
+
+			await screen.getByRole('button', { name: 'Delete in-progress draft' }).click();
+			await screen.getByRole('button', { name: 'Delete in-progress draft' }).click();
+
+			expect(deletion.deleteUnpublishedSessionDraft).toHaveBeenCalledWith({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001'
+			});
+			await expect.element(screen.getByText('In-progress draft deleted.')).toBeVisible();
+			await expect
+				.element(screen.getByText('Later processing results will not recreate this deleted draft.'))
+				.toBeVisible();
+			await expect.element(screen.getByText('session-001.webm')).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByText('The bridge warning came before dawn.'))
+				.not.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole('heading', { name: 'Draft campaign log' }))
+				.not.toBeInTheDocument();
+			expect(JSON.stringify(deletion.deleteUnpublishedSessionDraft.mock.calls[0])).not.toContain(
+				'processing-job'
+			);
+			expect(JSON.stringify(document.body.textContent)).not.toContain('provider');
+			expect(onSessionRefresh).toHaveBeenCalledOnce();
+		}
+	);
+
+	it('announces a pending active deletion without exposing provider details', async () => {
+		expect.hasAssertions();
+		let resolveDelete!: (
+			result: Extract<DeleteUnpublishedSessionDraftRemoteResult, { ok: true }>
+		) => void;
+		const pendingDelete = new Promise<
+			Extract<DeleteUnpublishedSessionDraftRemoteResult, { ok: true }>
+		>((resolve) => {
+			resolveDelete = resolve;
+		});
+		const deletion = deletionRemotes({
+			readinessResult: {
+				ok: true,
+				readiness: deletionReadiness({
+					activeProcessing: { activeStep: 'transcription' }
+				})
+			},
+			deleteUnpublishedSessionDraft: async () => pendingDelete
+		});
+
+		const screen = await render(SessionMaterials, {
+			session: processingMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...deletion
+		});
+
+		await screen.getByRole('button', { name: 'Delete in-progress draft' }).click();
+		await screen.getByRole('button', { name: 'Delete in-progress draft' }).click();
+
+		await expect
+			.element(
+				screen.getByText(
+					'Deleting in-progress draft. Late processing results will not recreate this draft.'
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Delete in-progress draft' }))
+			.toBeDisabled();
+		expect(JSON.stringify(document.body.textContent)).not.toContain('provider');
+		expect(JSON.stringify(document.body.textContent)).not.toContain('processing-job');
+
+		resolveDelete({
+			ok: true,
+			deletion: {
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				deletedAt: '2026-06-14T20:00:00.000Z',
+				deletedBy: 'person-member',
+				abandonedProcessing: { activeStep: 'transcription' }
+			}
+		});
+		await expect.element(screen.getByText('In-progress draft deleted.')).toBeVisible();
+	});
+
 	it('shows active-processing deletion unavailable without destructive controls', async () => {
 		expect.hasAssertions();
 
@@ -1199,6 +1353,20 @@ function processingMaterialsSession(): RemoteCampaignSessionView {
 	};
 }
 
+function campaignLogGeneratingMaterialsSession(): RemoteCampaignSessionView {
+	return {
+		...unpublishedMaterialsSession(),
+		processingStatus: {
+			status: 'generating_campaign_log',
+			label: 'Generating campaign log',
+			updatedAt: '2026-06-13T10:08:00.000Z'
+		},
+		materials: unpublishedMaterialsSession().materials.filter(
+			(material) => material.materialType !== 'draft_campaign_log'
+		)
+	};
+}
+
 function campaignLog() {
 	return {
 		title: 'The ambush at dawn',
@@ -1303,6 +1471,10 @@ function deletionRemotes(
 	overrides: {
 		readinessResult?: ReadUnpublishedSessionDeletionReadinessRemoteResult;
 		deleteResult?: DeleteUnpublishedSessionDraftRemoteResult;
+		deleteUnpublishedSessionDraft?: (input: {
+			campaignId: string;
+			sessionId: string;
+		}) => Promise<DeleteUnpublishedSessionDraftRemoteResult>;
 	} = {}
 ) {
 	return {
@@ -1314,16 +1486,17 @@ function deletionRemotes(
 				}
 		),
 		deleteUnpublishedSessionDraft: vi.fn(
-			async (): Promise<DeleteUnpublishedSessionDraftRemoteResult> =>
-				overrides.deleteResult ?? {
-					ok: true,
-					deletion: {
-						campaignId: 'campaign-m001',
-						sessionId: 'session-001',
-						deletedAt: '2026-06-14T20:00:00.000Z',
-						deletedBy: 'person-member'
-					}
-				}
+			overrides.deleteUnpublishedSessionDraft ??
+				(async (): Promise<DeleteUnpublishedSessionDraftRemoteResult> =>
+					overrides.deleteResult ?? {
+						ok: true,
+						deletion: {
+							campaignId: 'campaign-m001',
+							sessionId: 'session-001',
+							deletedAt: '2026-06-14T20:00:00.000Z',
+							deletedBy: 'person-member'
+						}
+					})
 		)
 	};
 }

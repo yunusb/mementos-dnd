@@ -29,7 +29,7 @@
 | US019-T002 | Persist active-processing deletion and abandoned processing state  | Database implementation focus      | Complete | US019-T001               | Drizzle/fake persistence, migration, idempotency, and late-guard tests     |
 | US019-T003 | Wire fake/local abandonment, cleanup, and late-outcome no-ops      | Backend integration focus          | Complete | US019-T001, US019-T002   | Fake/local wiring integration and processing outcome tests                 |
 | US019-T004 | Expose active-processing deletion through SvelteKit remote drivers | sveltekit                          | Complete | US019-T001, US019-T003   | Remote-driver and access-control integration tests                         |
-| US019-T005 | Build member-facing active-processing deletion UI                  | svelte-5                           | Planned | US019-T004, DESIGN       | Component and browser validation                                           |
+| US019-T005 | Build member-facing active-processing deletion UI                  | svelte-5                           | Complete | US019-T004, DESIGN       | Component and browser validation                                           |
 | US019-T006 | Add US-019 acceptance, security, and validation evidence           | Validation and security evidence   | Planned | US019-T005               | Focused acceptance, late-result, boundary, browser, build, and scan gates  |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
@@ -461,7 +461,7 @@ Expose active-processing deletion readiness and delete confirmation through UI-s
 
 ### US019-T005 - Build Member-Facing Active-Processing Deletion UI
 
-**Status:** Planned
+**Status:** Complete
 **Linked User Story:** US-019
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -532,6 +532,37 @@ Add the member-facing active-processing deletion surface that lets invited membe
 **Risks / Assumptions:**
 
 - If UI copy implies guaranteed provider cancellation, revise before implementation review; the product promise is workspace removal and late-result protection.
+
+**Implementation Evidence (2026-06-14):**
+
+- TDD/product-surface red evidence:
+  - `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` initially failed as expected because active-processing deletion readiness still rendered the old non-active "Delete unpublished draft" surface instead of the new "Delete in-progress draft" confirmation.
+  - `npm run test:e2e -- src/routes/campaign-session.e2e.ts -g "US-019"` initially passed the transcribing route case and failed the generating-campaign-log route case because the fake app did not yet seed a `generating_campaign_log` active-deletion session.
+- Green implementation:
+  - The existing unpublished-draft deletion panel now renders active-processing deletion copy, action labels, active-step confirmation, pending status text, success text, late-result protection copy, and background-cleanup caveat without exposing provider, job, storage, or prompt details.
+  - `SessionMaterials` hides removed raw audio, draft transcript, draft campaign log, and generated draft revision surfaces after active-processing deletion success.
+  - Fake/local Campaign Record seeding now includes both `session-processing-delete` (`transcribing`) and `session-processing-campaign-log-delete` (`generating_campaign_log`) for browser validation; the synthetic job IDs remain server-only and route tests assert they are not rendered.
+  - Route E2E now covers invited-member deletion for both active steps, mobile no-horizontal-overflow, campaign-list removal, direct-link deleted/unavailable state, published-record deferral, and non-member redaction of controls, active-step labels, job details, and private material.
+- Focused validation:
+  - `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts`: 1 file / 29 tests passed.
+  - `npm run test:e2e -- src/routes/campaign-session.e2e.ts -g "US-018|US-019"`: 5 tests passed.
+  - `npm run test:integration -- src/lib/server/modules/us019-active-processing-deletion-wiring.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts`: 2 files / 47 tests passed.
+  - `npm run check`: passed with 0 Svelte diagnostics.
+  - `npm run lint`: passed.
+  - `npm run check:boundaries`: passed with 179 modules / 149 dependencies and no dependency violations.
+  - `git diff --check`: passed.
+- Full validation:
+  - `npm run validate`: passed; includes check, lint, boundaries, skill validation, 20 unit files / 157 coverage tests, 25 integration files / 190 tests, and production build.
+  - Coverage from `npm run validate`: statements 86.52%, branches 77.6%, functions 85.51%, lines 86.46%.
+  - `npm run validate:browser`: passed; 5 component files / 87 tests and 31 Playwright E2E tests.
+- Privacy/no-real-provider scan:
+  - Changed production UI scan found no Mistral/Voxtral/API-key/provider/prompt/private-URL/storage-key/job-id strings.
+  - Changed server fake/wiring scan found no real-provider/API-key/prompt/provider-payload additions; fake job IDs and fake raw-audio storage keys remain server-only test fixtures.
+  - Component and route tests assert provider/job/private raw-audio/storage/download strings are not rendered.
+- Implementation/product-surface review:
+  - Review mode: implementation + validation + product surface + lifecycle gap.
+  - Verdict: pass after adding explicit pending-state copy and title-cased processing-label redaction assertions.
+  - No real Voxtral/Mistral provider calls were added or run; the M001 real-provider release-readiness gap remains open.
 
 ### US019-T006 - Add US-019 Acceptance, Security, And Validation Evidence
 

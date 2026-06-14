@@ -154,6 +154,25 @@ export function createFakeUs001CampaignRecordServiceApi(
 }
 
 class SeededActiveProcessingStatusReader implements SessionProcessingStatusReader {
+	private readonly seededStatuses = new Map([
+		[
+			'campaign-m001:session-processing-delete',
+			{
+				jobId: 'processing-job-session-processing-delete',
+				status: 'transcribing' as const,
+				updatedAt: '2026-06-09T10:00:00.000Z'
+			}
+		],
+		[
+			'campaign-m001:session-processing-campaign-log-delete',
+			{
+				jobId: 'processing-job-session-processing-campaign-log-delete',
+				status: 'generating_campaign_log' as const,
+				updatedAt: '2026-06-09T10:05:00.000Z'
+			}
+		]
+	]);
+
 	constructor(private readonly delegate?: SessionProcessingStatusReader) {}
 
 	async getLatestProcessingStatus(
@@ -164,16 +183,14 @@ class SeededActiveProcessingStatusReader implements SessionProcessingStatusReade
 			return delegated;
 		}
 
-		if (
-			String(lookup.campaignId) === 'campaign-m001' &&
-			String(lookup.sessionId) === 'session-processing-delete'
-		) {
+		const seededStatus = this.seededStatuses.get(
+			`${String(lookup.campaignId)}:${String(lookup.sessionId)}`
+		);
+		if (seededStatus !== undefined) {
 			return {
 				campaignId: lookup.campaignId,
 				sessionId: lookup.sessionId,
-				jobId: 'processing-job-session-processing-delete',
-				status: 'transcribing',
-				updatedAt: '2026-06-09T10:00:00.000Z'
+				...seededStatus
 			};
 		}
 
@@ -204,6 +221,12 @@ export function createFakeUs002CampaignRecordServiceApi(
 		unpublishedTitle: 'Unpublished draft session',
 		activeProcessingSessionId: 'session-processing-delete',
 		activeProcessingTitle: 'Processing deletion draft',
+		activeProcessingSessions: [
+			{
+				sessionId: 'session-processing-campaign-log-delete',
+				title: 'Campaign-log processing deletion draft'
+			}
+		],
 		processingStatuses: seededMaterialProcessingStatuses
 	});
 	const uploads = options.uploads ?? new FakeSessionAudioUploadRepository();

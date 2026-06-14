@@ -146,6 +146,10 @@ export class FakeCampaignSessionMaterialRepository
 		unpublishedTitle: string;
 		activeProcessingSessionId?: string;
 		activeProcessingTitle?: string;
+		activeProcessingSessions?: readonly {
+			sessionId: string;
+			title?: string;
+		}[];
 		processingStatuses?: SessionProcessingStatusReader;
 	}): FakeCampaignSessionMaterialRepository {
 		const publishedIds = {
@@ -156,13 +160,27 @@ export class FakeCampaignSessionMaterialRepository
 			campaignId: campaignId(input.campaignId),
 			sessionId: campaignSessionId(input.unpublishedSessionId)
 		};
-		const activeProcessingIds =
-			input.activeProcessingSessionId === undefined
-				? null
-				: {
-						campaignId: campaignId(input.campaignId),
-						sessionId: campaignSessionId(input.activeProcessingSessionId)
-					};
+		const activeProcessingSeeds = [
+			...(input.activeProcessingSessionId === undefined
+				? []
+				: [
+						{
+							sessionId: input.activeProcessingSessionId,
+							title: input.activeProcessingTitle
+						}
+					]),
+			...(input.activeProcessingSessions ?? [])
+		].map((session) => {
+			const ids = {
+				campaignId: campaignId(input.campaignId),
+				sessionId: campaignSessionId(session.sessionId)
+			};
+			return {
+				...ids,
+				title: session.title ?? 'Processing unpublished session',
+				materials: unpublishedDraftMaterials(String(ids.sessionId))
+			};
+		});
 		const latestPublishedRecord: PublishedSessionRecordVersion = {
 			recordId: publishedSessionRecordId('published-session-record-002'),
 			campaignId: publishedIds.campaignId,
@@ -179,10 +197,6 @@ export class FakeCampaignSessionMaterialRepository
 				'draft-transcript-snapshot-campaign-m001-session-001-2026-06-06T18:30:00.000Z'
 		};
 		const unpublishedMaterials = unpublishedDraftMaterials(input.unpublishedSessionId);
-		const activeProcessingMaterials =
-			activeProcessingIds === null
-				? []
-				: unpublishedDraftMaterials(String(activeProcessingIds.sessionId));
 		const repository = new FakeCampaignSessionMaterialRepository(
 			[
 				{
@@ -195,23 +209,15 @@ export class FakeCampaignSessionMaterialRepository
 					title: input.unpublishedTitle,
 					materials: unpublishedMaterials
 				},
-				...(activeProcessingIds === null
-					? []
-					: [
-							{
-								...activeProcessingIds,
-								title: input.activeProcessingTitle ?? 'Processing unpublished session',
-								materials: activeProcessingMaterials
-							}
-						])
+				...activeProcessingSeeds
 			],
 			[latestPublishedRecord],
 			{ processingStatuses: input.processingStatuses }
 		);
 
 		repository.seedInitialDraftRevision(unpublishedIds, unpublishedMaterials);
-		if (activeProcessingIds !== null) {
-			repository.seedInitialDraftRevision(activeProcessingIds, activeProcessingMaterials);
+		for (const activeProcessingSeed of activeProcessingSeeds) {
+			repository.seedInitialDraftRevision(activeProcessingSeed, activeProcessingSeed.materials);
 		}
 
 		return repository;

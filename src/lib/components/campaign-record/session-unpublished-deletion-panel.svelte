@@ -73,6 +73,18 @@
 
 	const loadKey = $derived(`${campaignId}:${sessionId}:${refreshKey}`);
 	const readiness = $derived(unpublishedDeletionReadiness(readinessResult));
+	const activeProcessing = $derived(readiness?.activeProcessing ?? null);
+	const activeStepDisplay = $derived(
+		activeProcessing === null ? null : activeProcessingStepLabel(activeProcessing.activeStep)
+	);
+	const actionLabel = $derived(
+		activeProcessing === null ? 'Delete unpublished draft' : 'Delete in-progress draft'
+	);
+	const submittingMessage = $derived(
+		activeProcessing === null
+			? 'Deleting unpublished draft...'
+			: 'Deleting in-progress draft. Late processing results will not recreate this draft.'
+	);
 	const displaySessionTitle = $derived(readiness?.title ?? sessionTitle);
 	const unavailableDisplay = $derived(
 		readinessResult !== null && !readinessResult.ok
@@ -140,10 +152,18 @@
 		if (result.ok) {
 			confirmationOpen = false;
 			deleteState = 'deleted';
+			const deletedActiveProcessing =
+				result.deletion.abandonedProcessing ?? readiness.activeProcessing ?? null;
 			feedback = {
 				tone: 'success',
-				title: 'Unpublished draft deleted.',
-				message: `${readiness.title} is no longer in this workspace.`
+				title:
+					deletedActiveProcessing === null
+						? 'Unpublished draft deleted.'
+						: 'In-progress draft deleted.',
+				message:
+					deletedActiveProcessing === null
+						? `${readiness.title} is no longer in this workspace.`
+						: 'Later processing results will not recreate this deleted draft.'
 			};
 			return;
 		}
@@ -240,6 +260,19 @@
 		}
 	}
 
+	function activeProcessingStepLabel(
+		activeStep: NonNullable<
+			RemoteUnpublishedSessionDeletionReadiness['activeProcessing']
+		>['activeStep']
+	) {
+		switch (activeStep) {
+			case 'transcription':
+				return 'Transcribing';
+			case 'campaign_log_generation':
+				return 'Generating campaign log';
+		}
+	}
+
 	function panelToneClass(tone: DeletionTone): string {
 		switch (tone) {
 			case 'ready':
@@ -290,6 +323,8 @@
 					{feedback.title}
 				{:else if unavailableDisplay !== null}
 					{unavailableDisplay.title}
+				{:else if activeProcessing !== null}
+					Delete in-progress draft
 				{:else}
 					Delete unpublished draft
 				{/if}
@@ -297,6 +332,8 @@
 			<CardDescription>
 				{#if deleteState === 'deleted'}
 					Removed from the campaign workspace.
+				{:else if activeProcessing !== null}
+					Delete this in-progress draft from the campaign workspace.
 				{:else if readiness !== null}
 					Available only while this session has no official published record and no active
 					processing.
@@ -339,7 +376,16 @@
 
 		{#if readiness !== null && deleteState !== 'deleted'}
 			<div class="space-y-3 text-sm leading-6">
-				<p>Deleting removes the unpublished draft from the campaign workspace for table members.</p>
+				{#if activeProcessing !== null}
+					<div class="space-y-2">
+						<p>Processing for this draft will no longer update the workspace.</p>
+						<p>Late processing results will not recreate the draft.</p>
+					</div>
+				{:else}
+					<p>
+						Deleting removes the unpublished draft from the campaign workspace for table members.
+					</p>
+				{/if}
 				<div class="flex flex-wrap gap-2" aria-label="Deletion scope">
 					{#each readiness.productAccessibleMaterials as materialClass (materialClass)}
 						<Badge variant="outline" class="border-red-200 bg-red-50 text-red-800">
@@ -353,18 +399,44 @@
 				<Alert class="border-red-200 bg-red-50 text-red-950">
 					<Trash2 class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
-						Delete {displaySessionTitle}?
+						{activeProcessing === null
+							? `Delete ${displaySessionTitle}?`
+							: 'Delete in-progress draft?'}
 					</AlertTitle>
 					<AlertDescription class="space-y-3">
-						<p>This removes the unpublished draft from the campaign workspace for table members.</p>
+						{#if activeProcessing !== null}
+							<p>{displaySessionTitle} is still processing.</p>
+							{#if activeStepDisplay !== null}
+								<p>Active step: {activeStepDisplay}</p>
+							{/if}
+							<p>This removes the unpublished draft from the campaign workspace now.</p>
+						{:else}
+							<p>
+								This removes the unpublished draft from the campaign workspace for table members.
+							</p>
+						{/if}
 						<ul class="list-disc space-y-1 pl-5">
-							<li>Product-accessible raw audio stops appearing in workspace views.</li>
+							<li>
+								{activeProcessing === null
+									? 'Product-accessible raw audio stops appearing in workspace views.'
+									: 'Raw audio references stop appearing in workspace views.'}
+							</li>
 							<li>
 								Draft transcript and generated campaign log stop appearing in workspace views.
 							</li>
 							<li>Generated draft revisions stop appearing in workspace views.</li>
 							<li>Published official records are not changed by this action.</li>
+							{#if activeProcessing !== null}
+								<li>Late processing results will be ignored for this deleted draft.</li>
+								<li>Background processing cleanup is handled separately.</li>
+							{/if}
 						</ul>
+						{#if deleteState === 'submitting'}
+							<p role="status" class="flex gap-2 text-sm leading-6">
+								<LoaderCircle class="mt-1 size-4 shrink-0 animate-spin" aria-hidden="true" />
+								<span>{submittingMessage}</span>
+							</p>
+						{/if}
 						<div class="flex flex-col gap-2 sm:flex-row">
 							<Button
 								type="button"
@@ -377,7 +449,11 @@
 								{:else}
 									<Trash2 data-icon="inline-start" class="size-4" aria-hidden="true" />
 								{/if}
-								<span>Confirm deletion</span>
+								<span
+									>{activeProcessing === null
+										? 'Confirm deletion'
+										: 'Delete in-progress draft'}</span
+								>
 							</Button>
 							<Button
 								type="button"
@@ -399,7 +475,7 @@
 						onclick={() => (confirmationOpen = true)}
 					>
 						<Trash2 data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>Delete unpublished draft</span>
+						<span>{actionLabel}</span>
 					</Button>
 					<Button
 						type="button"

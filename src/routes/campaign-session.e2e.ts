@@ -1279,7 +1279,7 @@ test.describe('US-018 member-facing unpublished draft deletion UI', () => {
 		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
 	});
 
-	test('published and active-processing sessions do not expose destructive unpublished controls', async ({
+	test('published sessions do not expose destructive unpublished controls', async ({
 		context,
 		page
 	}) => {
@@ -1302,28 +1302,9 @@ test.describe('US-018 member-facing unpublished draft deletion UI', () => {
 		).not.toBeVisible();
 		await expect(page.getByText('Stable published version')).toBeVisible();
 		await expect(page.getByText('Delete published version')).not.toBeVisible();
-
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-processing-delete`);
-		const activeDeletionPanel = page.locator(
-			'[aria-labelledby="unpublished-session-deletion-heading"]'
-		);
-		await expect(page.getByText('Transcribing', { exact: true })).toBeVisible();
-		await expect(
-			activeDeletionPanel.getByRole('heading', {
-				name: 'Deletion unavailable while processing'
-			})
-		).toBeVisible();
-		await expect(
-			activeDeletionPanel.getByText(
-				'Wait until processing finishes or fails before deleting draft work.'
-			)
-		).toBeVisible();
-		await expect(
-			activeDeletionPanel.getByRole('button', { name: 'Delete unpublished draft' })
-		).not.toBeVisible();
 	});
 
-	test('a non-member direct link does not expose deletion controls or unpublished material', async ({
+	test('a non-member direct link does not expose deletion controls, active steps, or unpublished material', async ({
 		context,
 		page
 	}) => {
@@ -1333,12 +1314,134 @@ test.describe('US-018 member-facing unpublished draft deletion UI', () => {
 
 		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Delete unpublished draft' })).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Delete in-progress draft' })).not.toBeVisible();
+		await expect(page.getByText('Transcribing', { exact: true })).not.toBeVisible();
+		await expect(page.getByText('Generating campaign log', { exact: true })).not.toBeVisible();
+		await expect(page.getByText('Generating Campaign Log', { exact: true })).not.toBeVisible();
 		await expect(page.getByText('session-unpublished.webm')).not.toBeVisible();
 		await expect(
 			page.getByText('Unpublished deletion transcript for the table.')
 		).not.toBeVisible();
 		await expect(page.getByText('Unpublished draft clue')).not.toBeVisible();
+		await expect(page.locator('body')).not.toContainText('processing-job');
+		await expect(page.locator('body')).not.toContainText('provider');
 	});
+});
+
+test.describe('US-019 member-facing active-processing deletion UI', () => {
+	for (const scenario of [
+		{
+			sessionId: 'session-processing-delete',
+			title: 'Processing deletion draft',
+			statusLabel: 'Transcribing',
+			activeStepLabel: 'Transcribing'
+		},
+		{
+			sessionId: 'session-processing-campaign-log-delete',
+			title: 'Campaign-log processing deletion draft',
+			statusLabel: 'Generating Campaign Log',
+			activeStepLabel: 'Generating campaign log'
+		}
+	]) {
+		test(`an invited member deletes an active ${scenario.activeStepLabel.toLowerCase()} draft and removed artifacts stay out of routes`, async ({
+			context,
+			page
+		}) => {
+			await authenticateAs(context, 'person-member');
+
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/${scenario.sessionId}`);
+
+			await expect(page.getByRole('heading', { name: scenario.title })).toBeVisible();
+			await expect(
+				page
+					.getByRole('region', { name: 'Processing status' })
+					.getByText(scenario.statusLabel, { exact: true })
+			).toBeVisible();
+			const deletionPanel = page.locator(
+				'[aria-labelledby="unpublished-session-deletion-heading"]'
+			);
+			await expect(
+				deletionPanel.getByRole('heading', { name: 'Delete in-progress draft' })
+			).toBeVisible();
+			await expect(
+				deletionPanel.getByText('Processing for this draft will no longer update the workspace.')
+			).toBeVisible();
+			await expect(
+				deletionPanel.getByText('Late processing results will not recreate the draft.')
+			).toBeVisible();
+			await expect(deletionPanel.getByText('Product-accessible raw audio')).toBeVisible();
+			await expect(deletionPanel.getByText('Draft transcript')).toBeVisible();
+			await expect(deletionPanel.getByText('Generated campaign log')).toBeVisible();
+			await expect(deletionPanel.getByText('Generated draft revisions')).toBeVisible();
+			await expect(page.getByText('session-unpublished.webm')).toBeVisible();
+			await expect(page.getByText('Unpublished deletion transcript for the table.')).toBeVisible();
+			await expectNoPrivateUploadLeak(page);
+			await expect(page.locator('body')).not.toContainText('processing-job');
+			await expect(page.locator('body')).not.toContainText('provider');
+
+			await deletionPanel.getByRole('button', { name: 'Delete in-progress draft' }).click();
+			await expect(
+				deletionPanel.getByRole('heading', { name: 'Delete in-progress draft?' })
+			).toBeVisible();
+			await expect(deletionPanel.getByText(`${scenario.title} is still processing.`)).toBeVisible();
+			await expect(
+				deletionPanel.getByText(`Active step: ${scenario.activeStepLabel}`)
+			).toBeVisible();
+			await expect(
+				deletionPanel.getByText('Late processing results will be ignored for this deleted draft.')
+			).toBeVisible();
+			await expect(
+				deletionPanel.getByText('Background processing cleanup is handled separately.')
+			).toBeVisible();
+
+			await deletionPanel.getByRole('button', { name: 'Cancel deletion' }).click();
+			await expect(
+				deletionPanel.getByRole('heading', { name: 'Delete in-progress draft?' })
+			).not.toBeVisible();
+			await expect(page.getByText('session-unpublished.webm')).toBeVisible();
+
+			await deletionPanel.getByRole('button', { name: 'Delete in-progress draft' }).click();
+			await deletionPanel.getByRole('button', { name: 'Delete in-progress draft' }).click();
+
+			await expect(page.getByText(/In-progress draft deleted\.|Session unavailable/)).toBeVisible();
+			await expect(page.getByText('session-unpublished.webm')).not.toBeVisible();
+			await expect(
+				page.getByText('Unpublished deletion transcript for the table.')
+			).not.toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
+			await expectNoPrivateUploadLeak(page);
+			let hasNoHorizontalOverflow = await page.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+			);
+			expect(hasNoHorizontalOverflow).toBe(true);
+
+			await page.goto(`${appUrl}/campaigns/campaign-m001`);
+			await expect(page.getByRole('link', { name: scenario.title })).not.toBeVisible();
+			await expect(
+				page.getByText('Unpublished deletion transcript for the table.')
+			).not.toBeVisible();
+
+			await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/${scenario.sessionId}`);
+			await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
+			await expect(
+				page.getByRole('button', { name: 'Delete in-progress draft' })
+			).not.toBeVisible();
+			await expect(page.getByText(scenario.activeStepLabel, { exact: true })).not.toBeVisible();
+			await expect(page.getByText(scenario.statusLabel, { exact: true })).not.toBeVisible();
+			await expect(page.getByText('session-unpublished.webm')).not.toBeVisible();
+			await expect(
+				page.getByText('Unpublished deletion transcript for the table.')
+			).not.toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
+			await expect(page.locator('body')).not.toContainText('processing-job');
+			await expect(page.locator('body')).not.toContainText('provider');
+			hasNoHorizontalOverflow = await page.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+			);
+			expect(hasNoHorizontalOverflow).toBe(true);
+		});
+	}
 });
 
 async function completeFakeUpload(page: Page, fileName: string) {

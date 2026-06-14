@@ -47,7 +47,8 @@ As an `Invited Table Member`, I want deletion during active processing to preven
 - `US019-T002` is complete.
 - `US019-T003` is complete.
 - `US019-T004` is complete.
-- `US019-T005` is the next implementation task.
+- `US019-T005` is complete.
+- `US019-T006` is the next implementation task.
 
 ## Source
 
