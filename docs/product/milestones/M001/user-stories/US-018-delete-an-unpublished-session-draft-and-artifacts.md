@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+implemented
 
 ## Story
 
@@ -44,7 +44,7 @@ As an `Invited Table Member`, I want to delete an unpublished mistaken or privat
 
 - Drafted on 2026-06-14 in [US-018 Tasks](../../../../work/M001-US-018/TASKS.md).
 - Reviewed on 2026-06-14 with a pass verdict in [US-018 Tasks](../../../../work/M001-US-018/TASKS.md).
-- `US018-T001` is the next implementation task.
+- `US018-T001` through `US018-T005` are complete with final acceptance, security/privacy, validation, product-surface, review, and lifecycle evidence recorded in [US-018 Tasks](../../../../work/M001-US-018/TASKS.md).
 
 ## Source
 

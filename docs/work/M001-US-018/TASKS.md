@@ -19,7 +19,8 @@
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
 - Task breakdown verdict: pass after tightening deletion scope away from correction-draft rows.
-- Recommended next step: commit `US018-T004`, then start `US018-T005`.
+- US-018 is implemented.
+- Recommended next step: create `US-019` story-level product/UX design before task breakdown or implementation.
 
 ## Task Overview
 
@@ -29,7 +30,7 @@
 | US018-T002 | Persist product-accessible deletion and raw-audio cleanup intent   | Database implementation focus    | Completed | US018-T001               | Drizzle/fake repository, migration, and idempotency integration tests               |
 | US018-T003 | Expose unpublished-draft deletion through SvelteKit remote drivers | sveltekit                        | Completed | US018-T001, US018-T002   | Remote-driver and access-control integration tests                                  |
 | US018-T004 | Build member-facing unpublished-draft deletion UI                  | svelte-5                         | Completed | US018-T003, DESIGN       | Component and browser validation                                                    |
-| US018-T005 | Add US-018 acceptance, security, and validation evidence           | Validation and security evidence | Planned   | US018-T004               | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
+| US018-T005 | Add US-018 acceptance, security, and validation evidence           | Validation and security evidence | Completed | US018-T004               | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -535,7 +536,7 @@ Add the member-facing unpublished-draft deletion surface that lets invited membe
 
 ### US018-T005 - Add US-018 Acceptance, Security, And Validation Evidence
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-018
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** Validation and security evidence
@@ -607,3 +608,60 @@ Record final US-018 acceptance, security/privacy, validation, product-surface, a
 **Risks / Assumptions:**
 
 - Passing US-018 validates Campaign Record product-accessible deletion behavior only. It does not prove real Session Processing provider cleanup, physical raw-audio erasure, or real provider readiness.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-unpublished-deletion.service.spec.ts` passed 1 file / 8 tests.
+- Passed: `npm run test:integration -- src/lib/server/modules/us018-unpublished-deletion-persistence.integration.spec.ts` passed 1 file / 7 tests and revalidated the US-018 migration/persistence path.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` passed 1 file / 42 tests.
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` passed 1 file / 26 tests.
+- Passed: `npm run test:e2e -- --grep "US-018"` passed 3 Playwright tests.
+- Passed: `npm run validate` passed typecheck, lint, import boundaries, skill validation, unit coverage, full integration, and build.
+- Passed through `npm run validate`: `npm run check` reported 0 Svelte diagnostics.
+- Passed through `npm run validate`: `npm run lint` reported all matched files use Prettier style and no ESLint errors.
+- Passed through `npm run validate`: `npm run check:boundaries` reported no dependency violations across 177 modules / 148 dependencies.
+- Passed through `npm run validate`: `npm run validate:skills` validated 12 skills and 33 referenced resources.
+- Passed through `npm run validate`: `npm run test:coverage` passed 20 files / 153 tests with 86.48% statements, 77.62% branches, 85.59% functions, and 86.41% lines.
+- Passed through `npm run validate`: `npm run test:integration` passed 24 files / 179 tests.
+- Passed through `npm run validate`: `npm run build` completed the SvelteKit/Cloudflare build.
+- Passed: `npm run validate:browser` passed 5 component files / 84 tests and 29 Playwright tests.
+- Passed: `git diff --check`.
+- Passed: US-018 production diff provider/private-material scan over `git diff -U0 8aee60b..HEAD -- src ":(exclude)*.spec.ts" ":(exclude)*.e2e.ts"` found expected `storageKey` additions only in server-only cleanup-intent, persistence/fake repository, and schema/migration code. It found no Voxtral/Mistral provider calls, `MISTRAL_API_KEY`, API-key handling, prompts, provider payloads, private URLs, download URLs, or client logging additions.
+- Passed: US-018 client/UI diff scan over `git diff -U0 8aee60b..HEAD -- src/lib/components src/routes ":(exclude)*.spec.ts" ":(exclude)*.e2e.ts"` had no matches for provider/API-key/storage-key/private-URL/prompt/logging markers.
+- Passed: focused touched client/E2E scan found only negative route assertions for `private/raw-audio`, `storageKey`, and `downloadUrl`; no client/UI code exposed those values.
+- Not applicable: real Voxtral/Mistral provider validation for this story, because US-018 deletes already-owned Campaign Record materials. The broader M001 real-provider release-readiness gap remains open.
+
+**Acceptance Traceability:**
+
+- `AC1` passed through core service tests, persistence integration, remote integration, component validation, and focused Playwright evidence that an invited member deletes an unpublished non-active draft after explicit confirmation and product-accessible raw audio, transcript, generated campaign log, and generated draft revisions stop rendering in the campaign workspace.
+- `AC2` passed through tombstone-aware persistence and remote behavior, component deleted-state material hiding, and focused Playwright evidence that campaign list and direct session routes no longer expose deleted unpublished draft artifacts after deletion.
+- `AC3` passed through core/persistence/remote published-record guards, component published-deferral states, and focused Playwright evidence that published official records remain visible and destructive unpublished-draft controls are not shown for published sessions.
+
+**Security / Privacy Evidence:**
+
+- Campaign Record core authorizes deletion readiness and delete commands before loading private deletion eligibility or mutating material state.
+- Remote driver results are UI-safe and do not include raw-audio storage keys, private URLs, transcript text, campaign-log content, provider payloads, prompts, or cleanup internals.
+- Delete confirmation commands carry only `campaignId` and `sessionId` from the client. Actor, authorization, timestamps, stale-state checks, and persistence decisions remain server/core owned.
+- Denied and unauthenticated paths are covered by remote integration tests, component denied/unavailable states, focused non-member route E2E, and the full Playwright route suite.
+- Published records remain stable by contract and route evidence; published-record deletion remains deferred.
+- Active-processing deletion remains unavailable in US-018 and is not silently handled by this flow. US-019/ADR-005 owns processing-job abandonment, local work stop, best-effort provider cancellation, and late-callback idempotency.
+- Physical erasure, provider cancellation, audit-retention removal, legal-hold behavior, admin cleanup, public sharing, and provider diagnostics were not added as US-018 product claims.
+
+**Review Report (2026-06-14):**
+
+- Review target: US-018 completed Task set and T005 acceptance/security/validation evidence.
+- Review mode: mixed validation, implementation, product surface, security/privacy, and lifecycle drift.
+- Source intent: US-018 story, reviewed `DESIGN.md`, reviewed task breakdown, ADR-005, ADR-007, ADR-010, ADR-011, ADR-014, ADR-017, `AGENTS.md`, and `docs/STATE.md`.
+- Verdict: pass.
+- Findings: no blocking findings.
+- Traceability: AC1, AC2, and AC3 are fully evidenced by focused core, persistence, remote, component, E2E, full validation, browser validation, and scan results listed above.
+- Missing evidence: none for US-018 final acceptance. Real Voxtral/Mistral provider validation is not applicable to US-018 and remains a separate M001 release-readiness gate.
+- Risks / assumptions: US-018 proves non-active Campaign Record unpublished-draft deletion only. Active-processing deletion remains US-019/ADR-005, and real Session Processing provider readiness remains a broader M001 release-readiness gap.
+- Recommended next skill: `product-direction` for `US-019` story design.
+
+**Handoff / Lifecycle Evidence (2026-06-14):**
+
+- US-018 story and milestone status are updated to implemented.
+- `docs/STATE.md` advances from US-018 final evidence to US-019 story-level product direction.
+- No runtime/watch processes remain required; Playwright-managed web servers exited after validation.
+- M001 real Voxtral/Mistral provider-readiness gap remains visible in `docs/STATE.md`.
