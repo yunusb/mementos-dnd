@@ -19,8 +19,10 @@
 	import SessionPublicationPanel from '$lib/components/campaign-record/session-publication-panel.svelte';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import SessionRecordVersionHistory from '$lib/components/campaign-record/session-record-version-history.svelte';
+	import SessionUnpublishedDeletionPanel from '$lib/components/campaign-record/session-unpublished-deletion-panel.svelte';
 	import type {
 		CorrectDraftTranscriptTextRemoteResult,
+		DeleteUnpublishedSessionDraftRemoteResult,
 		MapDraftTranscriptSpeakerLabelsRemoteResult,
 		PublishCorrectedSessionRecordRemoteResult,
 		PublishSessionRecordRemoteResult,
@@ -36,6 +38,7 @@
 		ReadSessionCorrectionDraftReadinessRemoteResult,
 		ReadSessionRecordVersionHistoryRemoteResult,
 		ReadSessionPublicationReadinessRemoteResult,
+		ReadUnpublishedSessionDeletionReadinessRemoteResult,
 		SaveCampaignLogDraftRevisionRemoteResult,
 		SearchDraftTranscriptRemoteResult,
 		StartSessionCorrectionDraftRemoteResult
@@ -55,8 +58,10 @@
 		readSessionCorrectionDraftReadiness as readSessionCorrectionDraftReadinessRemote,
 		readSessionRecordVersionHistory as readSessionRecordVersionHistoryRemote,
 		readSessionPublicationReadiness as readSessionPublicationReadinessRemote,
+		readUnpublishedSessionDeletionReadiness as readUnpublishedSessionDeletionReadinessRemote,
 		saveCampaignLogDraftRevision as saveCampaignLogDraftRevisionRemote,
 		searchDraftTranscript,
+		deleteUnpublishedSessionDraft as deleteUnpublishedSessionDraftRemote,
 		startSessionCorrectionDraft as startSessionCorrectionDraftRemote
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
 
@@ -148,6 +153,14 @@
 		sessionId: string;
 		requestKey?: string;
 	}) => Promise<ReadSessionRecordVersionHistoryRemoteResult>;
+	type ReadUnpublishedSessionDeletionReadiness = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<ReadUnpublishedSessionDeletionReadinessRemoteResult>;
+	type DeleteUnpublishedSessionDraft = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<DeleteUnpublishedSessionDraftRemoteResult>;
 
 	interface Props {
 		session: RemoteCampaignSessionView;
@@ -164,6 +177,8 @@
 		readSessionCorrectedPublicationReadiness?: ReadSessionCorrectedPublicationReadiness;
 		publishCorrectedSessionRecord?: PublishCorrectedSessionRecord;
 		readSessionRecordVersionHistory?: ReadSessionRecordVersionHistory;
+		readUnpublishedSessionDeletionReadiness?: ReadUnpublishedSessionDeletionReadiness;
+		deleteUnpublishedSessionDraft?: DeleteUnpublishedSessionDraft;
 		onSessionRefresh?: () => void | Promise<void>;
 	}
 
@@ -182,6 +197,8 @@
 		readSessionCorrectedPublicationReadiness = readSessionCorrectedPublicationReadinessRemote,
 		publishCorrectedSessionRecord = publishCorrectedSessionRecordRemote,
 		readSessionRecordVersionHistory = readSessionRecordVersionHistoryRemote,
+		readUnpublishedSessionDeletionReadiness = readUnpublishedSessionDeletionReadinessRemote,
+		deleteUnpublishedSessionDraft = deleteUnpublishedSessionDraftRemote,
 		onSessionRefresh = undefined
 	}: Props = $props();
 
@@ -198,6 +215,7 @@
 	let activeCorrectionDraft: RemoteSessionCorrectionDraft | null = $state(null);
 	let correctedPublicationRecentlyPublished = $state(false);
 	let optimisticVersionHistory = $state<OptimisticVersionHistoryEntry[] | null>(null);
+	let unpublishedSessionDeleted = $state(false);
 
 	const materials = $derived({
 		rawAudio: session.materials.find((material) => material.materialType === 'raw_audio'),
@@ -234,6 +252,7 @@
 		activeCorrectionDraft = null;
 		correctedPublicationRecentlyPublished = false;
 		optimisticVersionHistory = null;
+		unpublishedSessionDeleted = false;
 	});
 
 	$effect(() => {
@@ -352,6 +371,11 @@
 		correctedPublicationRecentlyPublished = true;
 	}
 
+	async function handleUnpublishedSessionDeleted() {
+		unpublishedSessionDeleted = true;
+		await onSessionRefresh?.();
+	}
+
 	function handleCorrectionDraftStateChange(draft: RemoteSessionCorrectionDraft | null) {
 		activeCorrectionDraft = draft;
 		if (draft !== null) {
@@ -464,101 +488,113 @@
 		retryUnavailableMessage={retryFeedback?.tone === 'error' ? retryFeedback.message : null}
 	/>
 
-	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)]">
-		<div class="space-y-4">
-			{#if activeCorrectionDraft === null}
-				<SessionDraftCampaignLog
-					campaignId={session.campaignId}
-					sessionId={session.sessionId}
-					campaignLog={materials.campaignLog?.materialType === 'draft_campaign_log'
-						? materials.campaignLog.campaignLog
-						: null}
-					processingStatus={session.processingStatus}
-					hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
-					{readCampaignLogDraftRevision}
-					{saveCampaignLogDraftRevision}
-					onCampaignLogDraftRevisionSaved={handleCampaignLogDraftRevisionSaved}
-				/>
+	<SessionUnpublishedDeletionPanel
+		campaignId={session.campaignId}
+		sessionId={session.sessionId}
+		sessionTitle={session.title}
+		{readUnpublishedSessionDeletionReadiness}
+		{deleteUnpublishedSessionDraft}
+		refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
+		onDeleted={handleUnpublishedSessionDeleted}
+	/>
 
-				<SessionPublicationPanel
-					campaignId={session.campaignId}
-					sessionId={session.sessionId}
-					{readSessionPublicationReadiness}
-					{publishSessionRecord}
-					refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
-					onPublished={handleSessionPublished}
-				/>
-			{/if}
-
-			{#if materials.publishedRecord?.materialType === 'published_session_record'}
-				{@render MaterialSection({
-					title: 'Official session record',
-					tone: 'official',
-					icon: BadgeCheck,
-					material: materials.publishedRecord
-				})}
-
-				{#key `${sessionKey}:${historyRefreshVersion}:${optimisticVersionHistory?.length ?? 0}`}
-					<SessionRecordVersionHistory
+	{#if !unpublishedSessionDeleted}
+		<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)]">
+			<div class="space-y-4">
+				{#if activeCorrectionDraft === null}
+					<SessionDraftCampaignLog
 						campaignId={session.campaignId}
 						sessionId={session.sessionId}
-						{readSessionRecordVersionHistory}
-						optimisticVersions={optimisticVersionHistory}
-						refreshKey={`${sessionKey}:${historyRefreshVersion}`}
+						campaignLog={materials.campaignLog?.materialType === 'draft_campaign_log'
+							? materials.campaignLog.campaignLog
+							: null}
+						processingStatus={session.processingStatus}
+						hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
+						{readCampaignLogDraftRevision}
+						{saveCampaignLogDraftRevision}
+						onCampaignLogDraftRevisionSaved={handleCampaignLogDraftRevisionSaved}
 					/>
-				{/key}
-			{/if}
 
-			<SessionCorrectionDraftPanel
-				campaignId={session.campaignId}
-				sessionId={session.sessionId}
-				{readSessionCorrectionDraftReadiness}
-				{startSessionCorrectionDraft}
-				{readCampaignLogDraftRevision}
-				{saveCampaignLogDraftRevision}
-				refreshKey={`${sessionKey}:${publicationRefreshVersion}:${correctionRefreshVersion}`}
-				onCorrectionDraftStateChange={handleCorrectionDraftStateChange}
-				onCorrectionDraftSaved={handleCorrectionDraftSaved}
-			/>
+					<SessionPublicationPanel
+						campaignId={session.campaignId}
+						sessionId={session.sessionId}
+						{readSessionPublicationReadiness}
+						{publishSessionRecord}
+						refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
+						onPublished={handleSessionPublished}
+					/>
+				{/if}
 
-			{#if activeCorrectionDraft !== null || correctedPublicationRecentlyPublished}
-				<SessionCorrectedPublicationPanel
+				{#if materials.publishedRecord?.materialType === 'published_session_record'}
+					{@render MaterialSection({
+						title: 'Official session record',
+						tone: 'official',
+						icon: BadgeCheck,
+						material: materials.publishedRecord
+					})}
+
+					{#key `${sessionKey}:${historyRefreshVersion}:${optimisticVersionHistory?.length ?? 0}`}
+						<SessionRecordVersionHistory
+							campaignId={session.campaignId}
+							sessionId={session.sessionId}
+							{readSessionRecordVersionHistory}
+							optimisticVersions={optimisticVersionHistory}
+							refreshKey={`${sessionKey}:${historyRefreshVersion}`}
+						/>
+					{/key}
+				{/if}
+
+				<SessionCorrectionDraftPanel
 					campaignId={session.campaignId}
 					sessionId={session.sessionId}
-					{readSessionCorrectedPublicationReadiness}
-					{publishCorrectedSessionRecord}
-					sourceCorrectionDraftRevisionId={activeCorrectionDraft?.draftRevision.revisionId}
-					refreshKey={`${sessionKey}:${correctedPublicationRefreshVersion}`}
-					onCorrectedPublished={handleCorrectedSessionPublished}
+					{readSessionCorrectionDraftReadiness}
+					{startSessionCorrectionDraft}
+					{readCampaignLogDraftRevision}
+					{saveCampaignLogDraftRevision}
+					refreshKey={`${sessionKey}:${publicationRefreshVersion}:${correctionRefreshVersion}`}
+					onCorrectionDraftStateChange={handleCorrectionDraftStateChange}
+					onCorrectionDraftSaved={handleCorrectionDraftSaved}
 				/>
-			{/if}
 
-			<SessionDraftTranscript
-				campaignId={session.campaignId}
-				sessionId={session.sessionId}
-				transcript={materials.transcript?.materialType === 'draft_transcript'
-					? materials.transcript.transcript
-					: null}
-				processingStatus={session.processingStatus}
-				{searchTranscript}
-				{correctTranscript}
-				{mapSpeakerLabels}
-			/>
+				{#if activeCorrectionDraft !== null || correctedPublicationRecentlyPublished}
+					<SessionCorrectedPublicationPanel
+						campaignId={session.campaignId}
+						sessionId={session.sessionId}
+						{readSessionCorrectedPublicationReadiness}
+						{publishCorrectedSessionRecord}
+						sourceCorrectionDraftRevisionId={activeCorrectionDraft?.draftRevision.revisionId}
+						refreshKey={`${sessionKey}:${correctedPublicationRefreshVersion}`}
+						onCorrectedPublished={handleCorrectedSessionPublished}
+					/>
+				{/if}
+
+				<SessionDraftTranscript
+					campaignId={session.campaignId}
+					sessionId={session.sessionId}
+					transcript={materials.transcript?.materialType === 'draft_transcript'
+						? materials.transcript.transcript
+						: null}
+					processingStatus={session.processingStatus}
+					{searchTranscript}
+					{correctTranscript}
+					{mapSpeakerLabels}
+				/>
+			</div>
+
+			<div class="space-y-4">
+				<SessionAudioUpload campaignId={session.campaignId} sessionId={session.sessionId} />
+
+				{#if materials.rawAudio?.materialType === 'raw_audio'}
+					{@render MaterialSection({
+						title: 'Raw audio',
+						tone: 'audio',
+						icon: Mic,
+						material: materials.rawAudio
+					})}
+				{/if}
+			</div>
 		</div>
-
-		<div class="space-y-4">
-			<SessionAudioUpload campaignId={session.campaignId} sessionId={session.sessionId} />
-
-			{#if materials.rawAudio?.materialType === 'raw_audio'}
-				{@render MaterialSection({
-					title: 'Raw audio',
-					tone: 'audio',
-					icon: Mic,
-					material: materials.rawAudio
-				})}
-			{/if}
-		</div>
-	</div>
+	{/if}
 </section>
 
 {#snippet MaterialSection({

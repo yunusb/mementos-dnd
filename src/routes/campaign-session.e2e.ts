@@ -16,9 +16,12 @@ test.describe('US-001 member-facing campaign/session views', () => {
 		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Session 1/ })).toBeVisible();
 		await expect(page.getByText('Official v2')).toBeVisible();
-		await expect(page.getByText('No processing yet')).not.toBeVisible();
+		const sessionOneListItem = page
+			.locator('li')
+			.filter({ has: page.getByRole('link', { name: /Session 1/ }) });
+		await expect(sessionOneListItem.getByText('No processing yet')).not.toBeVisible();
 
-		await page.getByRole('link', { name: /Open session/ }).click();
+		await sessionOneListItem.getByRole('link', { name: /Open session/ }).click();
 
 		await expect(page.getByRole('heading', { name: 'Session 1' })).toBeVisible();
 		const processingStatus = page.getByRole('region', { name: 'Processing status' });
@@ -1201,6 +1204,140 @@ test.describe('US-017 member-facing corrected publication UI', () => {
 			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 		);
 		expect(hasNoHorizontalOverflow).toBe(true);
+	});
+});
+
+test.describe('US-018 member-facing unpublished draft deletion UI', () => {
+	test('an invited member deletes an unpublished draft and removed artifacts stay out of routes', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001`);
+		await expect(page.getByRole('link', { name: 'Unpublished draft session' })).toBeVisible();
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
+
+		const deletionPanel = page.locator('[aria-labelledby="unpublished-session-deletion-heading"]');
+		await expect(page.getByRole('heading', { name: 'Unpublished draft session' })).toBeVisible();
+		await expect(
+			deletionPanel.getByRole('heading', { name: 'Delete unpublished draft' })
+		).toBeVisible();
+		await expect(deletionPanel.getByText('Product-accessible raw audio')).toBeVisible();
+		await expect(deletionPanel.getByText('Draft transcript')).toBeVisible();
+		await expect(deletionPanel.getByText('Generated campaign log')).toBeVisible();
+		await expect(deletionPanel.getByText('Generated draft revisions')).toBeVisible();
+		await expect(page.getByText('session-unpublished.webm')).toBeVisible();
+		await expect(page.getByText('Unpublished deletion transcript for the table.')).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
+		await expectNoPrivateUploadLeak(page);
+
+		await deletionPanel.getByRole('button', { name: 'Delete unpublished draft' }).click();
+		await expect(
+			deletionPanel.getByRole('heading', { name: 'Delete Unpublished draft session?' })
+		).toBeVisible();
+		await expect(
+			deletionPanel.getByText(
+				'This removes the unpublished draft from the campaign workspace for table members.'
+			)
+		).toBeVisible();
+		await deletionPanel.getByRole('button', { name: 'Cancel deletion' }).click();
+		await expect(
+			deletionPanel.getByRole('heading', { name: 'Delete Unpublished draft session?' })
+		).not.toBeVisible();
+		await expect(page.getByText('session-unpublished.webm')).toBeVisible();
+
+		await deletionPanel.getByRole('button', { name: 'Delete unpublished draft' }).click();
+		await deletionPanel.getByRole('button', { name: 'Confirm deletion' }).click();
+
+		await expect(page.getByText(/Unpublished draft deleted\.|Session unavailable/)).toBeVisible();
+		await expect(page.getByText('session-unpublished.webm')).not.toBeVisible();
+		await expect(
+			page.getByText('Unpublished deletion transcript for the table.')
+		).not.toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
+		await expectNoPrivateUploadLeak(page);
+		const hasNoHorizontalOverflow = await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+		);
+		expect(hasNoHorizontalOverflow).toBe(true);
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001`);
+		await expect(page.getByRole('link', { name: 'Unpublished draft session' })).not.toBeVisible();
+		await expect(
+			page.getByText('Unpublished deletion transcript for the table.')
+		).not.toBeVisible();
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
+		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
+		await expect(page.getByText('session-unpublished.webm')).not.toBeVisible();
+		await expect(
+			page.getByText('Unpublished deletion transcript for the table.')
+		).not.toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
+	});
+
+	test('published and active-processing sessions do not expose destructive unpublished controls', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		const publishedDeletionPanel = page.locator(
+			'[aria-labelledby="unpublished-session-deletion-heading"]'
+		);
+		await expect(
+			publishedDeletionPanel.getByRole('heading', {
+				name: 'Published record deletion deferred'
+			})
+		).toBeVisible();
+		await expect(
+			publishedDeletionPanel.getByText('Official records stay available in this MVP.')
+		).toBeVisible();
+		await expect(
+			publishedDeletionPanel.getByRole('button', { name: 'Delete unpublished draft' })
+		).not.toBeVisible();
+		await expect(page.getByText('Stable published version')).toBeVisible();
+		await expect(page.getByText('Delete published version')).not.toBeVisible();
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-processing-delete`);
+		const activeDeletionPanel = page.locator(
+			'[aria-labelledby="unpublished-session-deletion-heading"]'
+		);
+		await expect(page.getByText('Transcribing', { exact: true })).toBeVisible();
+		await expect(
+			activeDeletionPanel.getByRole('heading', {
+				name: 'Deletion unavailable while processing'
+			})
+		).toBeVisible();
+		await expect(
+			activeDeletionPanel.getByText(
+				'Wait until processing finishes or fails before deleting draft work.'
+			)
+		).toBeVisible();
+		await expect(
+			activeDeletionPanel.getByRole('button', { name: 'Delete unpublished draft' })
+		).not.toBeVisible();
+	});
+
+	test('a non-member direct link does not expose deletion controls or unpublished material', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-non-member');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-processing-delete`);
+
+		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Delete unpublished draft' })).not.toBeVisible();
+		await expect(page.getByText('session-unpublished.webm')).not.toBeVisible();
+		await expect(
+			page.getByText('Unpublished deletion transcript for the table.')
+		).not.toBeVisible();
+		await expect(page.getByText('Unpublished draft clue')).not.toBeVisible();
 	});
 });
 

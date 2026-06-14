@@ -137,6 +137,85 @@ export class FakeCampaignSessionMaterialRepository
 		);
 	}
 
+	static withSeededSessionAndUnpublishedDraft(input: {
+		campaignId: string;
+		sessionId: string;
+		title: string;
+		unpublishedSessionId: string;
+		unpublishedTitle: string;
+		activeProcessingSessionId?: string;
+		activeProcessingTitle?: string;
+		processingStatuses?: SessionProcessingStatusReader;
+	}): FakeCampaignSessionMaterialRepository {
+		const publishedIds = {
+			campaignId: campaignId(input.campaignId),
+			sessionId: campaignSessionId(input.sessionId)
+		};
+		const unpublishedIds = {
+			campaignId: campaignId(input.campaignId),
+			sessionId: campaignSessionId(input.unpublishedSessionId)
+		};
+		const activeProcessingIds =
+			input.activeProcessingSessionId === undefined
+				? null
+				: {
+						campaignId: campaignId(input.campaignId),
+						sessionId: campaignSessionId(input.activeProcessingSessionId)
+					};
+		const latestPublishedRecord: PublishedSessionRecordVersion = {
+			recordId: publishedSessionRecordId('published-session-record-002'),
+			campaignId: publishedIds.campaignId,
+			sessionId: publishedIds.sessionId,
+			versionNumber: campaignRecordVersionNumber(2),
+			title: 'The ambush at dawn',
+			body: 'Latest official account.',
+			publishedAt: '2026-06-06T19:30:00.000Z',
+			publishedBy: authenticatedPersonId('person-member'),
+			sourceDraftRevisionId: campaignLogDraftRevisionId(
+				`draft-campaign-log-revision-generated-${publishedIds.campaignId}-${publishedIds.sessionId}`
+			),
+			supportingTranscriptSnapshotReferenceId:
+				'draft-transcript-snapshot-campaign-m001-session-001-2026-06-06T18:30:00.000Z'
+		};
+		const unpublishedMaterials = unpublishedDraftMaterials(input.unpublishedSessionId);
+		const activeProcessingMaterials =
+			activeProcessingIds === null
+				? []
+				: unpublishedDraftMaterials(String(activeProcessingIds.sessionId));
+		const repository = new FakeCampaignSessionMaterialRepository(
+			[
+				{
+					...publishedIds,
+					title: input.title,
+					materials: defaultMaterials(latestPublishedRecord)
+				},
+				{
+					...unpublishedIds,
+					title: input.unpublishedTitle,
+					materials: unpublishedMaterials
+				},
+				...(activeProcessingIds === null
+					? []
+					: [
+							{
+								...activeProcessingIds,
+								title: input.activeProcessingTitle ?? 'Processing unpublished session',
+								materials: activeProcessingMaterials
+							}
+						])
+			],
+			[latestPublishedRecord],
+			{ processingStatuses: input.processingStatuses }
+		);
+
+		repository.seedInitialDraftRevision(unpublishedIds, unpublishedMaterials);
+		if (activeProcessingIds !== null) {
+			repository.seedInitialDraftRevision(activeProcessingIds, activeProcessingMaterials);
+		}
+
+		return repository;
+	}
+
 	async getSessionMaterials(
 		lookup: SessionMaterialsLookup
 	): Promise<CampaignSessionMaterials | null> {
@@ -1059,6 +1138,44 @@ export class FakeCampaignSessionMaterialRepository
 			}).campaignLog
 		};
 	}
+
+	private seedInitialDraftRevision(
+		ids: SessionMaterialsLookup,
+		materials: readonly CampaignRecordMaterial[]
+	): void {
+		const campaignLogMaterial = materials.find(
+			(material) => material.materialType === 'draft_campaign_log'
+		);
+		if (campaignLogMaterial?.materialType !== 'draft_campaign_log') {
+			return;
+		}
+		const campaignLog = campaignLogMaterial.campaignLog;
+		if (
+			campaignLog.schemaVersion !== 'campaign_log.v1' ||
+			campaignLog.language === undefined ||
+			campaignLog.sections === undefined ||
+			campaignLog.uncertainties === undefined
+		) {
+			return;
+		}
+
+		this.draftCampaignLogRevisions.push({
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId,
+			revisionId: initialDraftCampaignLogRevisionId(ids),
+			origin: 'generated',
+			createdAt: campaignLog.updatedAt ?? '1970-01-01T00:00:00.000Z',
+			campaignLog: draftCampaignLogMaterial({
+				schemaVersion: campaignLog.schemaVersion,
+				title: campaignLog.title,
+				language: campaignLog.language,
+				updatedAt: campaignLog.updatedAt,
+				sourceTranscriptReferenceId: campaignLog.sourceTranscriptReferenceId,
+				sections: campaignLog.sections,
+				uncertainties: campaignLog.uncertainties
+			}).campaignLog
+		});
+	}
 }
 
 function initialDraftCampaignLogRevisionId(
@@ -1230,6 +1347,51 @@ function defaultMaterials(latestPublishedRecord: PublishedSessionRecord): Campai
 	];
 }
 
+function unpublishedDraftMaterials(sessionId: string): CampaignRecordMaterial[] {
+	return [
+		{
+			materialType: 'raw_audio',
+			rawAudio: {
+				referenceId: `raw-audio-${sessionId}`,
+				fileName: 'session-unpublished.webm',
+				contentType: 'audio/webm',
+				durationSeconds: 5400,
+				storageKey: `private/raw-audio/campaign-m001/${sessionId}.webm`
+			}
+		},
+		{
+			materialType: 'draft_transcript',
+			transcript: {
+				content: 'Unpublished deletion transcript for the table.',
+				language: 'fr',
+				updatedAt: '2026-06-08T18:30:00.000Z',
+				sourceRawAudioReferenceId: `raw-audio-${sessionId}`,
+				speakerLabelState: 'best_effort',
+				segments: [
+					{
+						startOffsetSeconds: 0,
+						endOffsetSeconds: 5,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
+						text: 'Unpublished deletion transcript for the table.'
+					}
+				]
+			}
+		},
+		{
+			materialType: 'draft_campaign_log',
+			campaignLog: draftCampaignLogMaterial({
+				schemaVersion: 'campaign_log.v1',
+				title: 'Unpublished deletion draft',
+				language: 'fr',
+				updatedAt: '2026-06-08T19:00:00.000Z',
+				sourceTranscriptReferenceId: `transcript-draft-${sessionId}`,
+				sections: unpublishedDraftCampaignLogSections(),
+				uncertainties: []
+			}).campaignLog
+		}
+	];
+}
+
 function defaultCampaignLogSections(): DraftCampaignLogSections {
 	return {
 		recap: {
@@ -1279,5 +1441,26 @@ function defaultCampaignLogSections(): DraftCampaignLogSections {
 				description: 'Follow the rune clue before nightfall.'
 			}
 		]
+	};
+}
+
+function unpublishedDraftCampaignLogSections(): DraftCampaignLogSections {
+	return {
+		recap: {
+			description: 'Unpublished draft recap for deletion.'
+		},
+		keyEvents: [
+			{
+				title: 'Unpublished draft clue',
+				description: 'The table found a clue that has not been published.'
+			}
+		],
+		npcsEncountered: [],
+		locationsVisited: [],
+		questUpdates: [],
+		lootRewards: [],
+		characterMoments: [],
+		unresolvedQuestions: [],
+		nextSessionHooks: []
 	};
 }

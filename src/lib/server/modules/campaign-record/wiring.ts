@@ -149,6 +149,28 @@ export function createFakeUs001CampaignRecordServiceApi(
 	});
 }
 
+class SeededActiveProcessingStatusReader implements SessionProcessingStatusReader {
+	constructor(private readonly delegate?: SessionProcessingStatusReader) {}
+
+	async getLatestProcessingStatus(
+		lookup: Parameters<SessionProcessingStatusReader['getLatestProcessingStatus']>[0]
+	): ReturnType<SessionProcessingStatusReader['getLatestProcessingStatus']> {
+		if (
+			String(lookup.campaignId) === 'campaign-m001' &&
+			String(lookup.sessionId) === 'session-processing-delete'
+		) {
+			return {
+				campaignId: lookup.campaignId,
+				sessionId: lookup.sessionId,
+				status: 'transcribing',
+				updatedAt: '2026-06-09T10:00:00.000Z'
+			};
+		}
+
+		return this.delegate?.getLatestProcessingStatus(lookup) ?? null;
+	}
+}
+
 export class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
 	readonly starts: SessionProcessingStartRequest[] = [];
 
@@ -162,11 +184,17 @@ export function createFakeUs002CampaignRecordServiceApi(
 ): CampaignRecordServiceApi {
 	const membershipAndAccess =
 		options.membershipAndAccess ?? createFakeUs001MembershipAndAccessServiceApi();
-	const materials = FakeCampaignSessionMaterialRepository.withSeededSession({
+	const seededMaterialProcessingStatuses =
+		options.processingStatuses ?? new SeededActiveProcessingStatusReader();
+	const materials = FakeCampaignSessionMaterialRepository.withSeededSessionAndUnpublishedDraft({
 		campaignId: 'campaign-m001',
 		sessionId: 'session-001',
 		title: 'Session 1',
-		processingStatuses: options.processingStatuses
+		unpublishedSessionId: 'session-unpublished',
+		unpublishedTitle: 'Unpublished draft session',
+		activeProcessingSessionId: 'session-processing-delete',
+		activeProcessingTitle: 'Processing deletion draft',
+		processingStatuses: seededMaterialProcessingStatuses
 	});
 	const uploads = options.uploads ?? new FakeSessionAudioUploadRepository();
 	const vocabularyHints = options.vocabularyHints ?? new FakeCampaignVocabularyHintRepository();
@@ -181,6 +209,13 @@ export function createFakeUs002CampaignRecordServiceApi(
 					draftCampaignLogs: materials
 				})
 			: null;
+	const defaultProcessingStatusReader =
+		defaultSessionProcessing === null
+			? undefined
+			: new SessionProcessingServiceStatusReader(defaultSessionProcessing.service);
+	const processingStatuses =
+		options.processingStatuses ??
+		new SeededActiveProcessingStatusReader(defaultProcessingStatusReader);
 
 	return createCampaignRecordServiceApi({
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
@@ -194,11 +229,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 		sessionCorrectionDrafts: options.sessionCorrectionDrafts ?? materials,
 		sessionCorrectedPublications: options.sessionCorrectedPublications ?? materials,
 		sessionUnpublishedDraftDeletions: materials,
-		processingStatuses:
-			options.processingStatuses ??
-			(defaultSessionProcessing === null
-				? undefined
-				: new SessionProcessingServiceStatusReader(defaultSessionProcessing.service)),
+		processingStatuses,
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,
 		uploads,

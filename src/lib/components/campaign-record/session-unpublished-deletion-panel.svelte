@@ -1,0 +1,433 @@
+<script lang="ts">
+	import { AlertTriangle, CheckCircle2, LoaderCircle, RotateCcw, Trash2 } from '@lucide/svelte';
+
+	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
+	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
+	import {
+		Card,
+		CardContent,
+		CardDescription,
+		CardHeader,
+		CardTitle
+	} from '$lib/components/ui/card';
+	import type {
+		DeleteUnpublishedSessionDraftRemoteResult,
+		ReadUnpublishedSessionDeletionReadinessRemoteResult,
+		RemoteUnpublishedSessionDeletionReadiness
+	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+
+	type ReadUnpublishedSessionDeletionReadiness = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<ReadUnpublishedSessionDeletionReadinessRemoteResult>;
+	type DeleteUnpublishedSessionDraft = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<DeleteUnpublishedSessionDraftRemoteResult>;
+	type DeletionLoadState = 'idle' | 'loading' | 'ready';
+	type DeleteState = 'idle' | 'submitting' | 'deleted';
+	type DeletionTone = 'ready' | 'success' | 'unavailable' | 'danger';
+
+	interface DeletionFeedback {
+		tone: 'success' | 'error';
+		title: string;
+		message: string;
+	}
+
+	interface DeletionDisplay {
+		title: string;
+		message: string;
+		tone: DeletionTone;
+	}
+
+	interface Props {
+		campaignId: string;
+		sessionId: string;
+		sessionTitle: string;
+		readUnpublishedSessionDeletionReadiness: ReadUnpublishedSessionDeletionReadiness;
+		deleteUnpublishedSessionDraft: DeleteUnpublishedSessionDraft;
+		refreshKey?: string;
+		onDeleted?: () => void | Promise<void>;
+		headingLevel?: 2 | 3 | 4;
+	}
+
+	let {
+		campaignId,
+		sessionId,
+		sessionTitle,
+		readUnpublishedSessionDeletionReadiness,
+		deleteUnpublishedSessionDraft,
+		refreshKey = '',
+		onDeleted = undefined,
+		headingLevel = 2
+	}: Props = $props();
+
+	let currentLoadKey = $state('');
+	let loadState = $state<DeletionLoadState>('idle');
+	let readinessResult = $state<ReadUnpublishedSessionDeletionReadinessRemoteResult | null>(null);
+	let confirmationOpen = $state(false);
+	let deleteState = $state<DeleteState>('idle');
+	let feedback = $state<DeletionFeedback | null>(null);
+	let deletedNotified = $state(false);
+
+	const loadKey = $derived(`${campaignId}:${sessionId}:${refreshKey}`);
+	const readiness = $derived(unpublishedDeletionReadiness(readinessResult));
+	const displaySessionTitle = $derived(readiness?.title ?? sessionTitle);
+	const unavailableDisplay = $derived(
+		readinessResult !== null && !readinessResult.ok
+			? deletionUnavailableDisplay(readinessResult)
+			: null
+	);
+	const isGone = $derived(
+		deleteState === 'deleted' ||
+			(readinessResult !== null &&
+				!readinessResult.ok &&
+				(readinessResult.code === 'SESSION_ALREADY_DELETED' ||
+					readinessResult.code === 'SESSION_NOT_FOUND'))
+	);
+
+	$effect(() => {
+		if (currentLoadKey === loadKey) {
+			return;
+		}
+
+		currentLoadKey = loadKey;
+		void loadDeletionReadiness(loadKey);
+	});
+
+	$effect(() => {
+		if (!isGone || deletedNotified) {
+			return;
+		}
+
+		deletedNotified = true;
+		void onDeleted?.();
+	});
+
+	async function loadDeletionReadiness(expectedLoadKey = loadKey) {
+		loadState = 'loading';
+		confirmationOpen = false;
+		deleteState = deleteState === 'deleted' ? 'deleted' : 'idle';
+		feedback = feedback?.tone === 'success' ? feedback : null;
+
+		const result = await readUnpublishedSessionDeletionReadiness({ campaignId, sessionId });
+		if (currentLoadKey !== expectedLoadKey) {
+			return;
+		}
+
+		readinessResult = result;
+		loadState = 'ready';
+	}
+
+	function unpublishedDeletionReadiness(
+		result: ReadUnpublishedSessionDeletionReadinessRemoteResult | null
+	): RemoteUnpublishedSessionDeletionReadiness | null {
+		return result !== null && result.ok ? result.readiness : null;
+	}
+
+	async function confirmDeletion() {
+		if (readiness === null || deleteState === 'submitting') {
+			return;
+		}
+
+		deleteState = 'submitting';
+		feedback = null;
+
+		const result = await deleteUnpublishedSessionDraft({ campaignId, sessionId });
+		deleteState = 'idle';
+
+		if (result.ok) {
+			confirmationOpen = false;
+			deleteState = 'deleted';
+			feedback = {
+				tone: 'success',
+				title: 'Unpublished draft deleted.',
+				message: `${readiness.title} is no longer in this workspace.`
+			};
+			return;
+		}
+
+		if (result.code === 'SESSION_ALREADY_DELETED' || result.code === 'SESSION_NOT_FOUND') {
+			confirmationOpen = false;
+			deleteState = 'deleted';
+			feedback = {
+				tone: 'success',
+				title:
+					result.code === 'SESSION_ALREADY_DELETED'
+						? 'Unpublished draft already deleted'
+						: 'Session no longer available',
+				message:
+					result.code === 'SESSION_ALREADY_DELETED'
+						? 'This unpublished draft is no longer in the campaign workspace.'
+						: 'This session is no longer available to this workspace.'
+			};
+			return;
+		}
+
+		feedback = {
+			tone: 'error',
+			title: deletionUnavailableDisplay(result).title,
+			message: deletionUnavailableDisplay(result).message
+		};
+	}
+
+	function deletionUnavailableDisplay(
+		result: Exclude<
+			| ReadUnpublishedSessionDeletionReadinessRemoteResult
+			| DeleteUnpublishedSessionDraftRemoteResult,
+			{ ok: true }
+		>
+	): DeletionDisplay {
+		switch (result.code) {
+			case 'ACCESS_DENIED':
+				return {
+					title: 'Deletion unavailable',
+					message: 'Deletion is only available to campaign members.',
+					tone: 'unavailable'
+				};
+			case 'INVALID_INPUT':
+				return {
+					title: 'Deletion unavailable',
+					message: 'Deletion context could not be loaded for this session.',
+					tone: 'unavailable'
+				};
+			case 'SESSION_NOT_FOUND':
+				return {
+					title: 'Session no longer available',
+					message: 'This session is no longer available to this workspace.',
+					tone: 'success'
+				};
+			case 'PUBLISHED_RECORD_DELETION_DEFERRED':
+				return {
+					title: 'Published record deletion deferred',
+					message: 'Official records stay available in this MVP.',
+					tone: 'unavailable'
+				};
+			case 'ACTIVE_PROCESSING_DELETION_UNAVAILABLE':
+				return {
+					title: 'Deletion unavailable while processing',
+					message: 'Wait until processing finishes or fails before deleting draft work.',
+					tone: 'unavailable'
+				};
+			case 'SESSION_ALREADY_DELETED':
+				return {
+					title: 'Unpublished draft already deleted',
+					message: 'This unpublished draft is no longer in the campaign workspace.',
+					tone: 'success'
+				};
+			case 'UNPUBLISHED_SESSION_DELETION_UNAVAILABLE':
+				return {
+					title: 'Unpublished deletion unavailable',
+					message: 'This unpublished draft cannot be deleted right now.',
+					tone: 'unavailable'
+				};
+		}
+	}
+
+	function materialLabel(
+		materialClass: RemoteUnpublishedSessionDeletionReadiness['productAccessibleMaterials'][number]
+	) {
+		switch (materialClass) {
+			case 'raw_audio':
+				return 'Product-accessible raw audio';
+			case 'draft_transcript':
+				return 'Draft transcript';
+			case 'draft_campaign_log':
+				return 'Generated campaign log';
+			case 'draft_revision':
+				return 'Generated draft revisions';
+		}
+	}
+
+	function panelToneClass(tone: DeletionTone): string {
+		switch (tone) {
+			case 'ready':
+				return 'border-red-200/80';
+			case 'danger':
+				return 'border-red-300 bg-red-50/70';
+			case 'success':
+				return 'border-emerald-200 bg-emerald-50/70';
+			case 'unavailable':
+				return 'border-amber-200 bg-amber-50/60';
+		}
+	}
+</script>
+
+<Card
+	aria-labelledby="unpublished-session-deletion-heading"
+	role="region"
+	class={panelToneClass(
+		deleteState === 'deleted'
+			? 'success'
+			: feedback?.tone === 'error'
+				? 'danger'
+				: (unavailableDisplay?.tone ?? 'ready')
+	)}
+>
+	<CardHeader class="flex flex-row items-start gap-3">
+		<span
+			class={[
+				'inline-flex size-8 shrink-0 items-center justify-center rounded-md border',
+				deleteState === 'deleted' || unavailableDisplay?.tone === 'success'
+					? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+					: unavailableDisplay !== null
+						? 'border-amber-200 bg-amber-50 text-amber-800'
+						: 'border-red-200 bg-red-50 text-red-700'
+			]}
+		>
+			{#if deleteState === 'deleted' || unavailableDisplay?.tone === 'success'}
+				<CheckCircle2 class="size-4" aria-hidden="true" />
+			{:else if unavailableDisplay !== null}
+				<AlertTriangle class="size-4" aria-hidden="true" />
+			{:else}
+				<Trash2 class="size-4" aria-hidden="true" />
+			{/if}
+		</span>
+		<div class="min-w-0 space-y-2">
+			<CardTitle id="unpublished-session-deletion-heading" role="heading" aria-level={headingLevel}>
+				{#if feedback?.tone === 'success'}
+					{feedback.title}
+				{:else if unavailableDisplay !== null}
+					{unavailableDisplay.title}
+				{:else}
+					Delete unpublished draft
+				{/if}
+			</CardTitle>
+			<CardDescription>
+				{#if deleteState === 'deleted'}
+					Removed from the campaign workspace.
+				{:else if readiness !== null}
+					Available only while this session has no official published record and no active
+					processing.
+				{:else if loadState === 'loading'}
+					Loading deletion context.
+				{:else}
+					Deletion is not available for this session state.
+				{/if}
+			</CardDescription>
+		</div>
+	</CardHeader>
+
+	<CardContent class="space-y-4">
+		{#if loadState === 'loading'}
+			<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
+				<LoaderCircle class="mt-1 size-4 shrink-0 animate-spin" aria-hidden="true" />
+				<span>Loading deletion context...</span>
+			</p>
+		{:else if feedback !== null}
+			<Alert
+				role={feedback.tone === 'success' ? 'status' : 'alert'}
+				class={[
+					feedback.tone === 'success' && 'border-emerald-200 bg-emerald-50 text-emerald-950',
+					feedback.tone === 'error' && 'border-red-200 bg-red-50 text-red-950'
+				]}
+			>
+				{#if feedback.tone === 'success'}
+					<CheckCircle2 class="size-4" aria-hidden="true" />
+				{:else}
+					<AlertTriangle class="size-4" aria-hidden="true" />
+				{/if}
+				{#if feedback.tone === 'error'}
+					<AlertTitle role="heading" aria-level={headingLevel + 1}>
+						{feedback.title}
+					</AlertTitle>
+				{/if}
+				<AlertDescription>{feedback.message}</AlertDescription>
+			</Alert>
+		{/if}
+
+		{#if readiness !== null && deleteState !== 'deleted'}
+			<div class="space-y-3 text-sm leading-6">
+				<p>Deleting removes the unpublished draft from the campaign workspace for table members.</p>
+				<div class="flex flex-wrap gap-2" aria-label="Deletion scope">
+					{#each readiness.productAccessibleMaterials as materialClass (materialClass)}
+						<Badge variant="outline" class="border-red-200 bg-red-50 text-red-800">
+							{materialLabel(materialClass)}
+						</Badge>
+					{/each}
+				</div>
+			</div>
+
+			{#if confirmationOpen}
+				<Alert class="border-red-200 bg-red-50 text-red-950">
+					<Trash2 class="size-4" aria-hidden="true" />
+					<AlertTitle role="heading" aria-level={headingLevel + 1}>
+						Delete {displaySessionTitle}?
+					</AlertTitle>
+					<AlertDescription class="space-y-3">
+						<p>This removes the unpublished draft from the campaign workspace for table members.</p>
+						<ul class="list-disc space-y-1 pl-5">
+							<li>Product-accessible raw audio stops appearing in workspace views.</li>
+							<li>
+								Draft transcript and generated campaign log stop appearing in workspace views.
+							</li>
+							<li>Generated draft revisions stop appearing in workspace views.</li>
+							<li>Published official records are not changed by this action.</li>
+						</ul>
+						<div class="flex flex-col gap-2 sm:flex-row">
+							<Button
+								type="button"
+								variant="destructive"
+								disabled={deleteState === 'submitting'}
+								onclick={() => void confirmDeletion()}
+							>
+								{#if deleteState === 'submitting'}
+									<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+								{:else}
+									<Trash2 data-icon="inline-start" class="size-4" aria-hidden="true" />
+								{/if}
+								<span>Confirm deletion</span>
+							</Button>
+							<Button
+								type="button"
+								variant="outline"
+								disabled={deleteState === 'submitting'}
+								onclick={() => (confirmationOpen = false)}
+							>
+								Cancel deletion
+							</Button>
+						</div>
+					</AlertDescription>
+				</Alert>
+			{:else}
+				<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+					<Button
+						type="button"
+						variant="destructive"
+						disabled={deleteState === 'submitting'}
+						onclick={() => (confirmationOpen = true)}
+					>
+						<Trash2 data-icon="inline-start" class="size-4" aria-hidden="true" />
+						<span>Delete unpublished draft</span>
+					</Button>
+					<Button
+						type="button"
+						variant="outline"
+						disabled={deleteState === 'submitting'}
+						onclick={() => void loadDeletionReadiness()}
+					>
+						<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+						<span>Refresh deletion context</span>
+					</Button>
+				</div>
+			{/if}
+		{:else if unavailableDisplay !== null && feedback === null}
+			<Alert
+				role="status"
+				class={[
+					unavailableDisplay.tone === 'success' &&
+						'border-emerald-200 bg-emerald-50 text-emerald-950',
+					unavailableDisplay.tone !== 'success' && 'border-amber-300 bg-amber-50 text-amber-950'
+				]}
+			>
+				{#if unavailableDisplay.tone === 'success'}
+					<CheckCircle2 class="size-4" aria-hidden="true" />
+				{:else}
+					<AlertTriangle class="size-4" aria-hidden="true" />
+				{/if}
+				<AlertDescription>{unavailableDisplay.message}</AlertDescription>
+			</Alert>
+		{/if}
+	</CardContent>
+</Card>

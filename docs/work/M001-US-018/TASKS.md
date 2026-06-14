@@ -19,7 +19,7 @@
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
 - Task breakdown verdict: pass after tightening deletion scope away from correction-draft rows.
-- Recommended next step: start `US018-T004`.
+- Recommended next step: commit `US018-T004`, then start `US018-T005`.
 
 ## Task Overview
 
@@ -28,7 +28,7 @@
 | US018-T001 | Define Campaign Record unpublished-draft deletion contracts        | tdd                              | Completed | DESIGN, ADR-010, ADR-014 | Campaign Record core tests                                                          |
 | US018-T002 | Persist product-accessible deletion and raw-audio cleanup intent   | Database implementation focus    | Completed | US018-T001               | Drizzle/fake repository, migration, and idempotency integration tests               |
 | US018-T003 | Expose unpublished-draft deletion through SvelteKit remote drivers | sveltekit                        | Completed | US018-T001, US018-T002   | Remote-driver and access-control integration tests                                  |
-| US018-T004 | Build member-facing unpublished-draft deletion UI                  | svelte-5                         | Planned   | US018-T003, DESIGN       | Component and browser validation                                                    |
+| US018-T004 | Build member-facing unpublished-draft deletion UI                  | svelte-5                         | Completed | US018-T003, DESIGN       | Component and browser validation                                                    |
 | US018-T005 | Add US-018 acceptance, security, and validation evidence           | Validation and security evidence | Planned   | US018-T004               | Focused acceptance, boundary, coverage, integration, browser, build, and scan gates |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
@@ -418,7 +418,7 @@ Expose unpublished-draft deletion readiness and delete command through SvelteKit
 
 ### US018-T004 - Build Member-Facing Unpublished-Draft Deletion UI
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-018
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** svelte-5
@@ -488,6 +488,50 @@ Add the member-facing unpublished-draft deletion surface that lets invited membe
 **Risks / Assumptions:**
 
 - If the existing session route cannot safely remain on a deleted session after success, prefer redirecting or clearly navigating to campaign context rather than rendering stale private material.
+
+**Implementation Notes (2026-06-14):**
+
+- Added app-owned `SessionUnpublishedDeletionPanel` consuming the T003 deletion readiness query and delete command.
+- Integrated the panel into `SessionMaterials` near processing state, before raw audio, draft transcript, draft campaign-log, publication, correction, and version-history surfaces.
+- The panel covers eligible readiness, loading, refresh, confirmation/cancel, delete-pending, success, already-deleted, not-found, published-record deletion deferred, active-processing unavailable, generic unavailable, denied, and invalid-input states.
+- Successful deletion or already-deleted/not-found outcomes hide the local session material/editor surfaces so removed raw audio, transcript, campaign log, draft revisions, upload controls, publication controls, and correction controls are not rendered from stale client state.
+- The delete command sends only `campaignId` and `sessionId`; no transcript text, campaign-log content, raw-audio reference, storage key, provider payload, prompt, or private URL is submitted from the client.
+- Added fake/local route fixtures for an unpublished non-active session with product-accessible raw audio, draft transcript, draft campaign log, and generated draft revision, plus an active-processing session for US-018 unavailable-state coverage.
+- Existing US-001 route checks were scoped to the original published session after the fake/local campaign list gained additional seeded member-visible sessions.
+- The UI does not claim physical erasure, provider cancellation, audit-retention removal, legal-hold behavior, admin cleanup, or real-provider readiness.
+
+**TDD / Test-First Evidence (2026-06-14):**
+
+- Red: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` failed the new deletion UI scenarios because the member-facing panel, injected deletion remotes, and deleted-state material hiding did not exist.
+- Green: the same focused component command passed after implementing the panel, session-material integration, deletion-result handling, and feature-complete remote test doubles.
+- Regression follow-up: the active-processing fixture used a valid `transcribing` processing status after an initial test-fixture mismatch.
+
+**Validation Evidence (2026-06-14):**
+
+- Passed: `npm run test:component -- src/lib/components/campaign-record/session-materials.svelte.spec.ts` (26 tests).
+- Passed: `npm run test:component` (5 files, 84 tests).
+- Passed: `npm run test:e2e -- --grep "US-018"` (3 tests).
+- Passed: `npm run test:e2e -- --grep "US-001"` (3 tests) after scoping the existing Session 1 assertion to avoid the new seeded sessions.
+- Passed: `npm run test:e2e` (29 tests).
+- Passed: `npm run check`.
+- Passed: `npm run build`.
+- Passed: `npm run validate` (typecheck, lint, import boundaries, skill validation, coverage, full integration, build).
+- Passed through `npm run validate`: `npm run test:coverage` (20 files, 153 tests; statements 86.48%, branches 77.62%, functions 85.59%, lines 86.41%).
+- Passed through `npm run validate`: `npm run test:integration` (24 files, 179 tests).
+- Passed: `git diff --check`.
+- Passed: changed-code provider/private-material scan over the deletion panel, session materials component, route E2E, fake repository, and wiring. Matches were expected server/test-only fixture paths and negative assertions; no client/UI leaks, provider calls, prompts, API keys, private URLs, or raw material content logging were introduced.
+
+**Implementation / Product-Surface Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matches `US018-T004`: component/UI integration, fake/local browser fixtures, and component/route validation only.
+- The UI delegates deletion policy to Campaign Record remotes and does not duplicate core business rules.
+- Published sessions show published-record deletion deferral without destructive published-record controls; active-processing sessions show deletion unavailable and leave US-019 behavior out of scope.
+- Deleted unpublished artifacts are hidden after success and are absent from the route-level member list/direct-link paths covered by Playwright.
+- Denied and unavailable states remain redacted and do not expose deletion eligibility details, raw-audio references, storage keys, transcript content, campaign-log content, provider payloads, prompts, private URLs, or cleanup internals.
+- Product surface uses accessible headings, status/alert roles, explicit destructive confirmation, cancel, success feedback, and mobile no-horizontal-overflow route coverage.
+- Browser plugin-specific Node REPL control was unavailable in this environment; rendered browser evidence was collected through Playwright component and E2E validation instead.
+- Release-readiness gap remains open: this Task uses fake/local and seeded data only, does not call real Voxtral/Mistral providers, and does not close M001 provider readiness.
 
 ### US018-T005 - Add US-018 Acceptance, Security, And Validation Evidence
 

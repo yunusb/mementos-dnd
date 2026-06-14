@@ -4,11 +4,13 @@ import { render } from 'vitest-browser-svelte';
 import type { RetryFailedProcessingStepRemoteResult } from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
 import type {
 	CorrectDraftTranscriptTextRemoteResult,
+	DeleteUnpublishedSessionDraftRemoteResult,
 	MapDraftTranscriptSpeakerLabelsRemoteResult,
 	PublishCorrectedSessionRecordRemoteResult,
 	RemoteCampaignLogDraftRevision,
 	RemoteCampaignLogDraftRevisionMetadata,
 	RemoteCorrectedPublishedSessionRecordVersion,
+	RemoteUnpublishedSessionDeletionReadiness,
 	RemoteSessionCorrectionDraft,
 	RemoteCampaignSessionView,
 	PublishSessionRecordRemoteResult,
@@ -17,6 +19,7 @@ import type {
 	ReadSessionCorrectionDraftReadinessRemoteResult,
 	ReadSessionRecordVersionHistoryRemoteResult,
 	ReadSessionPublicationReadinessRemoteResult,
+	ReadUnpublishedSessionDeletionReadinessRemoteResult,
 	SaveCampaignLogDraftRevisionRemoteResult,
 	StartSessionCorrectionDraftRemoteResult
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
@@ -194,6 +197,201 @@ describe('SessionMaterials retry UI', () => {
 		await expect.element(screen.getByText('Restore')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Delete published version')).not.toBeInTheDocument();
 	});
+
+	it('deletes an unpublished draft only after explicit confirmation and hides removed artifacts', async () => {
+		expect.hasAssertions();
+		const deletion = deletionRemotes();
+		const onSessionRefresh = vi.fn();
+
+		const screen = await render(SessionMaterials, {
+			session: unpublishedMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			onSessionRefresh,
+			...campaignLogDraftRevisionRemotes(),
+			...deletion
+		});
+
+		await expect
+			.element(screen.getByRole('heading', { name: 'Delete unpublished draft' }))
+			.toBeVisible();
+		const deletionPanel = screen.getByRole('region', { name: 'Delete unpublished draft' });
+		await expect.element(deletionPanel.getByText('Product-accessible raw audio')).toBeVisible();
+		await expect.element(deletionPanel.getByText('Draft transcript')).toBeVisible();
+		await expect.element(deletionPanel.getByText('Generated campaign log')).toBeVisible();
+		await expect.element(deletionPanel.getByText('Generated draft revisions')).toBeVisible();
+		await expect.element(screen.getByText('session-001.webm')).toBeVisible();
+		await expect.element(screen.getByText('The bridge warning came before dawn.')).toBeVisible();
+		await expect.element(screen.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
+
+		await screen.getByRole('button', { name: 'Delete unpublished draft' }).click();
+		await expect
+			.element(screen.getByRole('heading', { name: 'Delete The old bridge?' }))
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'This removes the unpublished draft from the campaign workspace for table members.'
+				)
+			)
+			.toBeVisible();
+		await screen.getByRole('button', { name: 'Cancel deletion' }).click();
+		await expect
+			.element(screen.getByRole('heading', { name: 'Delete The old bridge?' }))
+			.not.toBeInTheDocument();
+		expect(deletion.deleteUnpublishedSessionDraft).not.toHaveBeenCalled();
+
+		await screen.getByRole('button', { name: 'Delete unpublished draft' }).click();
+		await screen.getByRole('button', { name: 'Confirm deletion' }).click();
+
+		expect(deletion.deleteUnpublishedSessionDraft).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+		expect(JSON.stringify(deletion.deleteUnpublishedSessionDraft.mock.calls[0])).not.toContain(
+			'The bridge warning came before dawn.'
+		);
+		expect(JSON.stringify(deletion.deleteUnpublishedSessionDraft.mock.calls[0])).not.toContain(
+			'Generated draft material.'
+		);
+		expect(JSON.stringify(deletion.deleteUnpublishedSessionDraft.mock.calls[0])).not.toContain(
+			'The party crossed the old bridge before dawn.'
+		);
+		await expect.element(screen.getByText('Unpublished draft deleted.')).toBeVisible();
+		await expect
+			.element(screen.getByText('The old bridge is no longer in this workspace.'))
+			.toBeVisible();
+		await expect.element(screen.getByText('session-001.webm')).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByText('The bridge warning came before dawn.'))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('heading', { name: 'Draft campaign log' }))
+			.not.toBeInTheDocument();
+		expect(onSessionRefresh).toHaveBeenCalledOnce();
+	});
+
+	it('shows published deletion deferral without destructive controls', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...deletionRemotes({
+				readinessResult: {
+					ok: false,
+					code: 'PUBLISHED_RECORD_DELETION_DEFERRED'
+				}
+			})
+		});
+
+		await expect
+			.element(screen.getByRole('heading', { name: 'Published record deletion deferred' }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByText('Official records stay available in this MVP.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Delete unpublished draft' }))
+			.not.toBeInTheDocument();
+		await expect.element(screen.getByText('Stable published version')).toBeVisible();
+		await expect
+			.element(
+				screen
+					.getByRole('region', { name: 'Official session record' })
+					.getByText('Latest official account.')
+			)
+			.toBeVisible();
+		await expect.element(screen.getByText('Delete published version')).not.toBeInTheDocument();
+	});
+
+	it('shows active-processing deletion unavailable without destructive controls', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: processingMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...deletionRemotes({
+				readinessResult: {
+					ok: false,
+					code: 'ACTIVE_PROCESSING_DELETION_UNAVAILABLE'
+				}
+			})
+		});
+
+		await expect
+			.element(screen.getByRole('heading', { name: 'Deletion unavailable while processing' }))
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByText('Wait until processing finishes or fails before deleting draft work.')
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Delete unpublished draft' }))
+			.not.toBeInTheDocument();
+		await expect.element(screen.getByText('Transcribing', { exact: true })).toBeVisible();
+	});
+
+	it.each([
+		{
+			code: 'SESSION_ALREADY_DELETED' as const,
+			heading: 'Unpublished draft already deleted',
+			message: 'This unpublished draft is no longer in the campaign workspace.'
+		},
+		{
+			code: 'SESSION_NOT_FOUND' as const,
+			heading: 'Session no longer available',
+			message: 'This session is no longer available to this workspace.'
+		},
+		{
+			code: 'UNPUBLISHED_SESSION_DELETION_UNAVAILABLE' as const,
+			heading: 'Unpublished deletion unavailable',
+			message: 'This unpublished draft cannot be deleted right now.'
+		},
+		{
+			code: 'ACCESS_DENIED' as const,
+			heading: 'Deletion unavailable',
+			message: 'Deletion is only available to campaign members.'
+		},
+		{
+			code: 'INVALID_INPUT' as const,
+			heading: 'Deletion unavailable',
+			message: 'Deletion context could not be loaded for this session.'
+		}
+	])(
+		'shows $code readiness state without private deletion controls',
+		async ({ code, heading, message }) => {
+			expect.hasAssertions();
+
+			const screen = await render(SessionMaterials, {
+				session: unpublishedMaterialsSession(),
+				retryProcessingStep: vi.fn(),
+				...campaignLogDraftRevisionRemotes(),
+				...deletionRemotes({
+					readinessResult:
+						code === 'ACCESS_DENIED'
+							? {
+									ok: false,
+									code,
+									accessReason: 'not_campaign_member',
+									denialBehavior: 'conceal_resource'
+								}
+							: {
+									ok: false,
+									code
+								}
+				})
+			});
+
+			await expect.element(screen.getByRole('heading', { name: heading })).toBeVisible();
+			await expect.element(screen.getByText(message)).toBeVisible();
+			await expect
+				.element(screen.getByRole('button', { name: 'Delete unpublished draft' }))
+				.not.toBeInTheDocument();
+		}
+	);
 
 	it('starts a correction draft from the latest official version after explicit confirmation', async () => {
 		expect.hasAssertions();
@@ -981,6 +1179,26 @@ function readyMaterialsSession(): RemoteCampaignSessionView {
 	};
 }
 
+function unpublishedMaterialsSession(): RemoteCampaignSessionView {
+	return {
+		...readyMaterialsSession(),
+		materials: readyMaterialsSession().materials.filter(
+			(material) => material.materialType !== 'published_session_record'
+		)
+	};
+}
+
+function processingMaterialsSession(): RemoteCampaignSessionView {
+	return {
+		...unpublishedMaterialsSession(),
+		processingStatus: {
+			status: 'transcribing',
+			label: 'Transcribing',
+			updatedAt: '2026-06-13T10:01:00.000Z'
+		}
+	};
+}
+
 function campaignLog() {
 	return {
 		title: 'The ambush at dawn',
@@ -1035,6 +1253,12 @@ function campaignLogDraftRevisionRemotes(
 		...publicationRemotes(),
 		...correctionRemotes(),
 		...correctedPublicationRemotes(),
+		...deletionRemotes({
+			readinessResult: {
+				ok: false,
+				code: 'PUBLISHED_RECORD_DELETION_DEFERRED'
+			}
+		}),
 		readCampaignLogDraftRevision: vi.fn(
 			async (): Promise<ReadLatestCampaignLogDraftRevisionRemoteResult> => ({
 				ok: true,
@@ -1055,6 +1279,52 @@ function campaignLogDraftRevisionRemotes(
 		...(overrides.saveCampaignLogDraftRevision === undefined
 			? {}
 			: { saveCampaignLogDraftRevision: vi.fn(overrides.saveCampaignLogDraftRevision) })
+	};
+}
+
+function deletionReadiness(
+	overrides: Partial<RemoteUnpublishedSessionDeletionReadiness> = {}
+): RemoteUnpublishedSessionDeletionReadiness {
+	return {
+		campaignId: 'campaign-m001',
+		sessionId: 'session-001',
+		title: 'The old bridge',
+		productAccessibleMaterials: [
+			'raw_audio',
+			'draft_transcript',
+			'draft_campaign_log',
+			'draft_revision'
+		],
+		...overrides
+	};
+}
+
+function deletionRemotes(
+	overrides: {
+		readinessResult?: ReadUnpublishedSessionDeletionReadinessRemoteResult;
+		deleteResult?: DeleteUnpublishedSessionDraftRemoteResult;
+	} = {}
+) {
+	return {
+		readUnpublishedSessionDeletionReadiness: vi.fn(
+			async (): Promise<ReadUnpublishedSessionDeletionReadinessRemoteResult> =>
+				overrides.readinessResult ?? {
+					ok: true,
+					readiness: deletionReadiness()
+				}
+		),
+		deleteUnpublishedSessionDraft: vi.fn(
+			async (): Promise<DeleteUnpublishedSessionDraftRemoteResult> =>
+				overrides.deleteResult ?? {
+					ok: true,
+					deletion: {
+						campaignId: 'campaign-m001',
+						sessionId: 'session-001',
+						deletedAt: '2026-06-14T20:00:00.000Z',
+						deletedBy: 'person-member'
+					}
+				}
+		)
 	};
 }
 
