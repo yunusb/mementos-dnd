@@ -19,13 +19,15 @@
 - Task breakdown drafted on 2026-06-14.
 - Task breakdown reviewed on 2026-06-14.
 - Task breakdown verdict: pass after tightening version-history availability to include authorized older snapshot readability.
-- Recommended next step: start `US017-T001`.
+- `US017-T001` implementation reviewed on 2026-06-14.
+- `US017-T001` implementation verdict: pass.
+- Recommended next step: start `US017-T002`.
 
 ## Task Overview
 
 | ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
 |---|---|---|---|---|---|
-| US017-T001 | Define Campaign Record corrected-publication contracts | tdd | Planned | US-015, US-016, DESIGN | Campaign Record core tests |
+| US017-T001 | Define Campaign Record corrected-publication contracts | tdd | Completed | US-015, US-016, DESIGN | Campaign Record core tests |
 | US017-T002 | Persist corrected-publication source metadata and history behavior | Database implementation focus | Planned | US017-T001 | Drizzle/fake repository, migration, and history immutability integration tests |
 | US017-T003 | Expose corrected publication and version history through SvelteKit remote drivers | sveltekit | Planned | US017-T001, US017-T002 | Remote-driver and access-control integration tests |
 | US017-T004 | Build member-facing corrected-publication and version-history UI | svelte-5 | Planned | US017-T003, DESIGN | Component and browser validation |
@@ -87,7 +89,7 @@ Each implementation Task should finish with implementation review, task/state do
 
 ### US017-T001 - Define Campaign Record Corrected-Publication Contracts
 
-**Status:** Planned
+**Status:** Completed
 **Linked User Story:** US-017
 **Acceptance Criteria Covered:** AC1, AC2, AC3
 **Primary Skill / Focus:** tdd
@@ -164,6 +166,42 @@ Add framework-free Campaign Record service contracts for reading corrected-publi
 
 - Reusing ordinary publication internals is acceptable only if corrected-publication mode cannot accidentally publish ordinary draft work or hide correction-source metadata.
 - If version-history behavior requires compare/restore, branch/merge, or start-from-old-version decisions, pause and route to `product-direction` or `architecture-direction`.
+
+**Implementation Notes (2026-06-14):**
+
+- Added Campaign Record core corrected-publication readiness, corrected publish, and version-history operations to the service API.
+- Added core-owned corrected-publication command, query, result, view, domain, and repository SPI contracts.
+- Modeled corrected published versions as official published snapshots with explicit correction-source metadata: source correction draft revision and source official record summary.
+- Corrected-publication readiness exposes the active correction draft, latest official record, next version number, and supporting transcript snapshot/reference ID.
+- Corrected publish accepts only confirmation identifiers, not campaign-log content: source correction draft revision ID and source published record ID.
+- Version history exposes current and older official snapshots with readable official content for authorized members, current/older distinction, and correction-source relationship when applicable.
+- Corrected-publication readiness, publish, and version-history reads authorize `published_session_record` access before loading private material or source metadata.
+- Denied paths do not call the corrected-publication repository and do not expose official content, correction draft content, source metadata, transcript content, raw-audio references, provider payloads, prompts, storage keys, or private URLs.
+- Existing remote integration test service doubles now include throwing corrected-publication method stubs so unrelated remote tests stay scoped after the service API expanded.
+
+**TDD / Validation Evidence (2026-06-14):**
+
+- Red: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-corrected-publication.service.spec.ts` failed 5 tests because `readSessionCorrectedPublicationReadiness`, `publishCorrectedSessionRecord`, and `readSessionRecordVersionHistory` did not exist on the service API.
+- Green: `npm run test:unit -- src/lib/modules/campaign-record/core/session-record-corrected-publication.service.spec.ts` passed 1 file / 5 tests after adding core contracts and service orchestration.
+- Passed: `npm run test:unit -- src/lib/modules/campaign-record/core` passed 13 files / 109 tests.
+- Passed: `npm run check` reported 0 Svelte diagnostics.
+- Passed: `npm run lint` after formatting touched core/test files.
+- Passed: `npm run check:boundaries` reported no dependency violations across 171 modules / 145 dependencies.
+- Passed: `npm run test:coverage` passed 19 files / 145 tests with 86.65% statements, 77.79% branches, 85.63% functions, and 86.59% lines.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts` passed 2 files / 45 tests.
+- Passed: `npm run validate` passed check, lint, import boundaries, skill validation, unit coverage, 22 integration files / 160 tests, and build.
+- Passed: `git diff --check`.
+- Passed: changed-code provider/privacy scan over `git diff -- src` found no `voxtral`, `mistral`, API key/secret, private URL, storage-key, provider-payload, or prompt markers.
+
+**Implementation Review (2026-06-14):**
+
+- Verdict: pass.
+- Scope matched `US017-T001`: framework-free Campaign Record corrected-publication contracts and service orchestration were added; no Drizzle schema, persistence implementation, remote function behavior, member-facing UI, compare/restore, branch/merge, deletion, public sharing, provider diagnostics, queue, or real provider behavior was added.
+- Hexagonal boundary passed: Campaign Record core remains free of SvelteKit, Cloudflare bindings, Drizzle, provider SDKs, `$lib/server/**`, UI imports, route code, and browser APIs.
+- Authorization posture passed: corrected-publication readiness, publish, and version-history reads authorize `published_session_record` access before repository calls.
+- Privacy posture passed: denied paths do not call repositories, stale-source results expose only UI-safe summary/revision metadata, and changed-code provider/privacy scans found no sensitive logging or provider usage.
+- T001 does not close corrected-publication persistence, active correction draft closure, remote exposure, or UI; `US017-T002` through `US017-T004` remain responsible for those.
+- T001 does not close the M001 real Voxtral/Mistral release-readiness gap.
 
 ### US017-T002 - Persist Corrected-Publication Source Metadata And History Behavior
 

@@ -13,9 +13,12 @@ import type {
 	DraftTranscriptMaterialView,
 	MultipartUploadInstructionsView,
 	OfficialPublishedSessionRecordSummaryView,
+	CorrectedPublishedSessionRecordVersionView,
 	PublishedSessionRecordVersionView,
+	SessionCorrectedPublicationReadinessView,
 	SessionCorrectionDraftReadinessView,
 	SessionCorrectionDraftView,
+	SessionRecordVersionHistoryView,
 	SessionPublicationReadinessView,
 	VisibleCampaignSessionView
 } from './views';
@@ -330,6 +333,65 @@ export type PublishSessionRecordResult =
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
+export interface ReadSessionCorrectedPublicationReadinessSuccessResult {
+	ok: true;
+	readiness: SessionCorrectedPublicationReadinessView;
+}
+
+export interface NoActiveCorrectionDraftResult {
+	ok: false;
+	reason: 'no_active_correction_draft';
+}
+
+export type ReadSessionCorrectedPublicationReadinessResult =
+	| ReadSessionCorrectedPublicationReadinessSuccessResult
+	| NoActiveCorrectionDraftResult
+	| SourceSnapshotUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
+export interface PublishCorrectedSessionRecordSuccessResult {
+	ok: true;
+	record: CorrectedPublishedSessionRecordVersionView;
+}
+
+export interface PublishCorrectedSessionRecordInvalidInputResult {
+	ok: false;
+	reason: 'invalid_corrected_publication_source';
+}
+
+export interface PublishCorrectedSessionRecordCorrectionDraftChangedResult {
+	ok: false;
+	reason: 'source_correction_draft_changed';
+	latestCorrectionDraftRevision: CampaignLogDraftRevisionMetadataView;
+}
+
+export interface PublishCorrectedSessionRecordSourcePublishedChangedResult {
+	ok: false;
+	reason: 'source_published_record_changed';
+	latestOfficialRecord: OfficialPublishedSessionRecordSummaryView;
+}
+
+export type PublishCorrectedSessionRecordResult =
+	| PublishCorrectedSessionRecordSuccessResult
+	| PublishCorrectedSessionRecordInvalidInputResult
+	| PublishCorrectedSessionRecordCorrectionDraftChangedResult
+	| PublishCorrectedSessionRecordSourcePublishedChangedResult
+	| NoActiveCorrectionDraftResult
+	| SourceSnapshotUnavailableResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
+export interface ReadSessionRecordVersionHistorySuccessResult {
+	ok: true;
+	history: SessionRecordVersionHistoryView;
+}
+
+export type ReadSessionRecordVersionHistoryResult =
+	| ReadSessionRecordVersionHistorySuccessResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
 export interface ReadSessionCorrectionDraftReadinessSuccessResult {
 	ok: true;
 	readiness: SessionCorrectionDraftReadinessView;
@@ -400,5 +462,8 @@ export type CampaignRecordResult =
 	| SaveCampaignLogDraftRevisionResult
 	| ReadSessionPublicationReadinessResult
 	| PublishSessionRecordResult
+	| ReadSessionCorrectedPublicationReadinessResult
+	| PublishCorrectedSessionRecordResult
+	| ReadSessionRecordVersionHistoryResult
 	| ReadSessionCorrectionDraftReadinessResult
 	| StartSessionCorrectionDraftResult;

@@ -1784,10 +1784,32 @@ class FakeSessionProcessingStatusReader implements SessionProcessingStatusReader
 	}
 }
 
+function unimplementedCorrectedPublicationMethods(
+	scope: string
+): Pick<
+	CampaignRecordServiceApi,
+	| 'readSessionCorrectedPublicationReadiness'
+	| 'publishCorrectedSessionRecord'
+	| 'readSessionRecordVersionHistory'
+> {
+	return {
+		readSessionCorrectedPublicationReadiness: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		publishCorrectedSessionRecord: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		readSessionRecordVersionHistory: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		}
+	};
+}
+
 function createSearchOnlyCampaignRecordServiceApi(
 	result: SearchDraftTranscriptResult
 ): CampaignRecordServiceApi {
 	return {
+		...unimplementedCorrectedPublicationMethods('transcript search remote tests'),
 		searchDraftTranscript: async () => result,
 		openCampaignSession: async () => {
 			throw new Error('Not implemented for transcript search remote tests');
@@ -1864,6 +1886,7 @@ function createCorrectionOnlyCampaignRecordServiceApi(
 	const commands: CorrectDraftTranscriptTextCommand[] = [];
 
 	return {
+		...unimplementedCorrectedPublicationMethods('transcript correction remote tests'),
 		commands,
 		correctDraftTranscriptText: async (command) => {
 			commands.push(command);
@@ -1944,6 +1967,7 @@ function createSpeakerLabelMappingOnlyCampaignRecordServiceApi(
 	const commands: MapDraftTranscriptSpeakerLabelsCommand[] = [];
 
 	return {
+		...unimplementedCorrectedPublicationMethods('speaker-label mapping remote tests'),
 		commands,
 		mapDraftTranscriptSpeakerLabels: async (command) => {
 			commands.push(command);
@@ -2024,6 +2048,7 @@ function createCampaignLogDraftRevisionOnlyServiceApi(input: {
 	const commands: SaveCampaignLogDraftRevisionCommand[] = [];
 
 	return {
+		...unimplementedCorrectedPublicationMethods('campaign-log draft revision remote tests'),
 		commands,
 		saveCampaignLogDraftRevision: async (command) => {
 			commands.push(command);
@@ -2109,6 +2134,7 @@ function createPublicationOnlyCampaignRecordServiceApi(input: {
 	const publishCommands: PublishSessionRecordCommand[] = [];
 
 	return {
+		...unimplementedCorrectedPublicationMethods('publication remote tests'),
 		readinessQueries,
 		publishCommands,
 		readSessionPublicationReadiness: async (query) => {
@@ -2206,6 +2232,7 @@ function createCorrectionDraftOnlyCampaignRecordServiceApi(input: {
 	const startCommands: StartSessionCorrectionDraftCommand[] = [];
 
 	return {
+		...unimplementedCorrectedPublicationMethods('correction draft remote tests'),
 		readinessQueries,
 		startCommands,
 		readSessionCorrectionDraftReadiness: async (query) => {

@@ -124,6 +124,14 @@ export interface PublishSessionRecordCommand {
 	sourceDraftRevisionId: CampaignLogDraftRevisionId;
 }
 
+export interface PublishCorrectedSessionRecordCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	sourceCorrectionDraftRevisionId: CampaignLogDraftRevisionId;
+	sourcePublishedRecordId: PublishedSessionRecordId;
+}
+
 export interface StartSessionCorrectionDraftCommand {
 	person: AuthenticatedPerson | null;
 	campaignId: CampaignId;
@@ -145,4 +153,5 @@ export type CampaignRecordCommand =
 	| StoreDraftCampaignLogCommand
 	| SaveCampaignLogDraftRevisionCommand
 	| PublishSessionRecordCommand
+	| PublishCorrectedSessionRecordCommand
 	| StartSessionCorrectionDraftCommand;

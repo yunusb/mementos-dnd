@@ -5,6 +5,7 @@ import type {
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
 	MapDraftTranscriptSpeakerLabelsCommand,
+	PublishCorrectedSessionRecordCommand,
 	RemoveCampaignVocabularyHintCommand,
 	RetryFailedProcessingStepCommand,
 	SaveCampaignLogDraftRevisionCommand,
@@ -20,7 +21,9 @@ import type {
 	OpenCampaignSessionQuery,
 	ReadLatestCampaignLogDraftRevisionQuery,
 	ReadLatestPublishedSessionRecordQuery,
+	ReadSessionCorrectedPublicationReadinessQuery,
 	ReadSessionCorrectionDraftReadinessQuery,
+	ReadSessionRecordVersionHistoryQuery,
 	ReadSessionPublicationReadinessQuery,
 	ReadSessionAudioUploadStateQuery,
 	SearchDraftTranscriptQuery
@@ -35,11 +38,14 @@ import type {
 	ListVisibleCampaignSessionsResult,
 	MapDraftTranscriptSpeakerLabelsResult,
 	OpenCampaignSessionResult,
+	PublishCorrectedSessionRecordResult,
 	PublishSessionRecordResult,
 	RemoveCampaignVocabularyHintResult,
 	ReadLatestCampaignLogDraftRevisionResult,
 	ReadLatestPublishedSessionRecordResult,
+	ReadSessionCorrectedPublicationReadinessResult,
 	ReadSessionCorrectionDraftReadinessResult,
+	ReadSessionRecordVersionHistoryResult,
 	ReadSessionPublicationReadinessResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
@@ -65,6 +71,15 @@ export interface CampaignRecordServiceApi {
 		query: ReadSessionPublicationReadinessQuery
 	): Promise<ReadSessionPublicationReadinessResult>;
 	publishSessionRecord(command: PublishSessionRecordCommand): Promise<PublishSessionRecordResult>;
+	readSessionCorrectedPublicationReadiness(
+		query: ReadSessionCorrectedPublicationReadinessQuery
+	): Promise<ReadSessionCorrectedPublicationReadinessResult>;
+	publishCorrectedSessionRecord(
+		command: PublishCorrectedSessionRecordCommand
+	): Promise<PublishCorrectedSessionRecordResult>;
+	readSessionRecordVersionHistory(
+		query: ReadSessionRecordVersionHistoryQuery
+	): Promise<ReadSessionRecordVersionHistoryResult>;
 	readSessionCorrectionDraftReadiness(
 		query: ReadSessionCorrectionDraftReadinessQuery
 	): Promise<ReadSessionCorrectionDraftReadinessResult>;
@@ -129,6 +144,7 @@ export type {
 	CampaignLogDraftRevision,
 	CampaignLogDraftRevisionMetadata,
 	CampaignLogDraftRevisionOrigin,
+	CorrectedPublishedSessionRecordVersion,
 	DraftCampaignLog,
 	DraftCampaignLogMaterialWrite,
 	DraftCampaignLogSectionItem,
@@ -150,6 +166,7 @@ export type {
 	StructuredDraftCampaignLog,
 	PublishedSessionRecord,
 	PublishedSessionRecordVersion,
+	PublishedSessionRecordCorrectionSource,
 	SessionCorrectionDraft
 } from './domain/entities';
 export {

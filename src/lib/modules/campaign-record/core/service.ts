@@ -8,6 +8,7 @@ import type {
 	CampaignSessionMaterials,
 	CampaignRecordUploadActor,
 	CampaignVocabularyHint,
+	CorrectedPublishedSessionRecordVersion,
 	DraftTranscript,
 	DraftTranscriptSpeakerLabel,
 	DraftTranscriptSegment,
@@ -32,6 +33,7 @@ import type {
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
 	MapDraftTranscriptSpeakerLabelsCommand,
+	PublishCorrectedSessionRecordCommand,
 	PublishSessionRecordCommand,
 	RemoveCampaignVocabularyHintCommand,
 	RetryFailedProcessingStepCommand,
@@ -46,7 +48,9 @@ import type {
 	OpenCampaignSessionQuery,
 	ReadLatestCampaignLogDraftRevisionQuery,
 	ReadLatestPublishedSessionRecordQuery,
+	ReadSessionCorrectedPublicationReadinessQuery,
 	ReadSessionCorrectionDraftReadinessQuery,
+	ReadSessionRecordVersionHistoryQuery,
 	ReadSessionPublicationReadinessQuery,
 	ReadSessionAudioUploadStateQuery,
 	SearchDraftTranscriptQuery
@@ -63,11 +67,14 @@ import type {
 	ListVisibleCampaignSessionsResult,
 	MapDraftTranscriptSpeakerLabelsResult,
 	OpenCampaignSessionResult,
+	PublishCorrectedSessionRecordResult,
 	PublishSessionRecordResult,
 	RemoveCampaignVocabularyHintResult,
 	ReadSessionCorrectionDraftReadinessResult,
 	ReadLatestCampaignLogDraftRevisionResult,
 	ReadLatestPublishedSessionRecordResult,
+	ReadSessionCorrectedPublicationReadinessResult,
+	ReadSessionRecordVersionHistoryResult,
 	ReadSessionPublicationReadinessResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
@@ -99,8 +106,12 @@ import type {
 	SessionPublicationReadinessRecord,
 	SessionPublicationRepository,
 	PublishSessionRecordResultRecord,
+	PublishCorrectedSessionRecordResultRecord,
+	SessionCorrectedPublicationReadinessRecord,
+	SessionCorrectedPublicationRepository,
 	SessionCorrectionDraftReadinessRecord,
 	SessionCorrectionDraftRepository,
+	SessionRecordVersionHistoryRecord,
 	StartSessionCorrectionDraftResultRecord,
 	SessionProcessingRetryPort,
 	SessionProcessingStatusLookup,
@@ -118,6 +129,7 @@ import {
 	emptyRetainedRawAudioReader,
 	emptySessionAudioUploadRepository,
 	emptySessionPublicationRepository,
+	emptySessionCorrectedPublicationRepository,
 	emptySessionCorrectionDraftRepository,
 	emptySessionProcessingStatusReader,
 	noopDraftTranscriptMaterialWriter,
@@ -137,12 +149,15 @@ import type {
 	CampaignVocabularyHintView,
 	CampaignSessionProcessingStatusView,
 	CampaignSessionMaterialView,
+	CorrectedPublishedSessionRecordVersionView,
 	DraftTranscriptSearchView,
 	DraftTranscriptMaterialView,
 	OfficialPublishedSessionRecordSummaryView,
 	PublishedSessionRecordVersionView,
+	SessionCorrectedPublicationReadinessView,
 	SessionCorrectionDraftReadinessView,
 	SessionCorrectionDraftView,
+	SessionRecordVersionHistoryView,
 	SessionPublicationReadinessView
 } from './views';
 
@@ -160,6 +175,10 @@ export function createCampaignRecordServiceApi(
 		readLatestPublishedSessionRecord: async (query) => readLatestPublishedSessionRecord(spi, query),
 		readSessionPublicationReadiness: async (query) => readSessionPublicationReadiness(spi, query),
 		publishSessionRecord: async (command) => publishSessionRecord(spi, command),
+		readSessionCorrectedPublicationReadiness: async (query) =>
+			readSessionCorrectedPublicationReadiness(spi, query),
+		publishCorrectedSessionRecord: async (command) => publishCorrectedSessionRecord(spi, command),
+		readSessionRecordVersionHistory: async (query) => readSessionRecordVersionHistory(spi, query),
 		readSessionCorrectionDraftReadiness: async (query) =>
 			readSessionCorrectionDraftReadiness(spi, query),
 		startSessionCorrectionDraft: async (command) => startSessionCorrectionDraft(spi, command),
@@ -480,6 +499,111 @@ async function publishSessionRecord(
 			sourceDraftRevisionId: command.sourceDraftRevisionId,
 			publishedBy: actorPersonId,
 			publishedAt: (spi.clock ?? systemClock).now()
+		})
+	);
+}
+
+async function readSessionCorrectedPublicationReadiness(
+	spi: CampaignRecordSpi,
+	query: ReadSessionCorrectedPublicationReadinessQuery
+): Promise<ReadSessionCorrectedPublicationReadinessResult> {
+	const decision = await spi.access.authorizeMaterialRead({
+		person: query.person,
+		material: campaignMaterial({
+			campaignId: query.campaignId,
+			sessionId: query.sessionId,
+			materialType: 'published_session_record'
+		}),
+		action: 'read'
+	});
+
+	if (!decision.allowed) {
+		await recordMaterialAccessDenied(spi, query, 'published_session_record', decision);
+		return accessDeniedResult(decision);
+	}
+
+	return sessionCorrectedPublicationReadinessResult(
+		await sessionCorrectedPublicationRepository(spi).getSessionCorrectedPublicationReadiness({
+			campaignId: query.campaignId,
+			sessionId: query.sessionId
+		})
+	);
+}
+
+async function publishCorrectedSessionRecord(
+	spi: CampaignRecordSpi,
+	command: PublishCorrectedSessionRecordCommand
+): Promise<PublishCorrectedSessionRecordResult> {
+	if (
+		!isNonEmptyString(command.sourceCorrectionDraftRevisionId) ||
+		!isNonEmptyString(command.sourcePublishedRecordId)
+	) {
+		return invalidCorrectedPublicationSourceResult();
+	}
+
+	const decision = await spi.access.authorizeMaterialRead({
+		person: command.person,
+		material: campaignMaterial({
+			campaignId: command.campaignId,
+			sessionId: command.sessionId,
+			materialType: 'published_session_record'
+		}),
+		action: 'read'
+	});
+
+	if (!decision.allowed) {
+		await recordMaterialAccessDenied(spi, command, 'published_session_record', decision);
+		return accessDeniedResult(decision);
+	}
+
+	const actorPersonId = authenticatedPersonIdOrDenied(command.person);
+	if (actorPersonId === null) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+
+	return publishCorrectedSessionRecordResult(
+		await sessionCorrectedPublicationRepository(spi).publishCorrectedSessionRecord({
+			campaignId: command.campaignId,
+			sessionId: command.sessionId,
+			recordId: (
+				spi.ids?.nextPublishedSessionRecordId ??
+				deterministicCampaignRecordIdPort.nextPublishedSessionRecordId!
+			)(),
+			sourceCorrectionDraftRevisionId: command.sourceCorrectionDraftRevisionId,
+			sourcePublishedRecordId: command.sourcePublishedRecordId,
+			publishedBy: actorPersonId,
+			publishedAt: (spi.clock ?? systemClock).now()
+		})
+	);
+}
+
+async function readSessionRecordVersionHistory(
+	spi: CampaignRecordSpi,
+	query: ReadSessionRecordVersionHistoryQuery
+): Promise<ReadSessionRecordVersionHistoryResult> {
+	const decision = await spi.access.authorizeMaterialRead({
+		person: query.person,
+		material: campaignMaterial({
+			campaignId: query.campaignId,
+			sessionId: query.sessionId,
+			materialType: 'published_session_record'
+		}),
+		action: 'read'
+	});
+
+	if (!decision.allowed) {
+		await recordMaterialAccessDenied(spi, query, 'published_session_record', decision);
+		return accessDeniedResult(decision);
+	}
+
+	return sessionRecordVersionHistoryResult(
+		await sessionCorrectedPublicationRepository(spi).getSessionRecordVersionHistory({
+			campaignId: query.campaignId,
+			sessionId: query.sessionId
 		})
 	);
 }
@@ -1312,8 +1436,11 @@ async function recordMaterialAccessDenied(
 		| SearchDraftTranscriptQuery
 		| ReadLatestCampaignLogDraftRevisionQuery
 		| ReadSessionPublicationReadinessQuery
+		| ReadSessionCorrectedPublicationReadinessQuery
+		| ReadSessionRecordVersionHistoryQuery
 		| SaveCampaignLogDraftRevisionCommand
 		| PublishSessionRecordCommand
+		| PublishCorrectedSessionRecordCommand
 		| CorrectDraftTranscriptTextCommand
 		| MapDraftTranscriptSpeakerLabelsCommand,
 	materialType: CampaignRecordMaterial['materialType'],
@@ -1544,6 +1671,79 @@ function publishSessionRecordResult(
 	};
 }
 
+function sessionCorrectedPublicationReadinessResult(
+	record: SessionCorrectedPublicationReadinessRecord
+): ReadSessionCorrectedPublicationReadinessResult {
+	if (record.status === 'session_not_found') {
+		return notFoundResult();
+	}
+
+	if (record.status === 'no_active_correction_draft') {
+		return noActiveCorrectionDraftResult();
+	}
+
+	if (record.status === 'source_snapshot_unavailable') {
+		return sourceSnapshotUnavailableResult();
+	}
+
+	return {
+		ok: true,
+		readiness: toSessionCorrectedPublicationReadinessView(record)
+	};
+}
+
+function publishCorrectedSessionRecordResult(
+	result: PublishCorrectedSessionRecordResultRecord
+): PublishCorrectedSessionRecordResult {
+	if (result.status === 'session_not_found') {
+		return notFoundResult();
+	}
+
+	if (result.status === 'no_active_correction_draft') {
+		return noActiveCorrectionDraftResult();
+	}
+
+	if (result.status === 'source_snapshot_unavailable') {
+		return sourceSnapshotUnavailableResult();
+	}
+
+	if (result.status === 'source_correction_draft_changed') {
+		return {
+			ok: false,
+			reason: 'source_correction_draft_changed',
+			latestCorrectionDraftRevision: toCampaignLogDraftRevisionMetadataView(
+				result.latestCorrectionDraftRevision
+			)
+		};
+	}
+
+	if (result.status === 'source_published_record_changed') {
+		return {
+			ok: false,
+			reason: 'source_published_record_changed',
+			latestOfficialRecord: toRequiredOfficialPublishedRecordSummary(result.latestPublishedRecord)
+		};
+	}
+
+	return {
+		ok: true,
+		record: toCorrectedPublishedSessionRecordVersionView(result.record)
+	};
+}
+
+function sessionRecordVersionHistoryResult(
+	record: SessionRecordVersionHistoryRecord
+): ReadSessionRecordVersionHistoryResult {
+	if (record.status === 'session_not_found') {
+		return notFoundResult();
+	}
+
+	return {
+		ok: true,
+		history: toSessionRecordVersionHistoryView(record)
+	};
+}
+
 function sessionCorrectionDraftReadinessResult(
 	record: SessionCorrectionDraftReadinessRecord
 ): ReadSessionCorrectionDraftReadinessResult {
@@ -1609,10 +1809,24 @@ function invalidCorrectionSourceResult(): StartSessionCorrectionDraftResult {
 	};
 }
 
+function invalidCorrectedPublicationSourceResult(): PublishCorrectedSessionRecordResult {
+	return {
+		ok: false,
+		reason: 'invalid_corrected_publication_source'
+	};
+}
+
 function noPublishedSessionRecordResult() {
 	return {
 		ok: false as const,
 		reason: 'no_published_session_record' as const
+	};
+}
+
+function noActiveCorrectionDraftResult() {
+	return {
+		ok: false as const,
+		reason: 'no_active_correction_draft' as const
 	};
 }
 
@@ -1968,6 +2182,12 @@ function draftCampaignLogRevisionRepository(
 
 function sessionPublicationRepository(spi: CampaignRecordSpi): SessionPublicationRepository {
 	return spi.sessionPublications ?? emptySessionPublicationRepository;
+}
+
+function sessionCorrectedPublicationRepository(
+	spi: CampaignRecordSpi
+): SessionCorrectedPublicationRepository {
+	return spi.sessionCorrectedPublications ?? emptySessionCorrectedPublicationRepository;
 }
 
 function sessionCorrectionDraftRepository(
@@ -2329,6 +2549,58 @@ function toPublishedSessionRecordVersionView(
 		sourceDraftRevisionId: record.sourceDraftRevisionId,
 		supportingTranscriptSnapshotReferenceId: record.supportingTranscriptSnapshotReferenceId
 	};
+}
+
+function toCorrectedPublishedSessionRecordVersionView(
+	record: CorrectedPublishedSessionRecordVersion
+): CorrectedPublishedSessionRecordVersionView {
+	return {
+		...toPublishedSessionRecordVersionView(record),
+		correctionSource: {
+			correctionDraftRevisionId: record.correctionSource.correctionDraftRevisionId,
+			sourceOfficialRecord: toRequiredOfficialPublishedRecordSummary(
+				record.correctionSource.sourcePublishedRecord
+			)
+		}
+	};
+}
+
+function toSessionCorrectedPublicationReadinessView(
+	record: SessionCorrectedPublicationReadinessRecord & { status: 'found' }
+): SessionCorrectedPublicationReadinessView {
+	return {
+		campaignId: record.correctionDraft.campaignId,
+		sessionId: record.correctionDraft.sessionId,
+		correctionDraft: toSessionCorrectionDraftView(record.correctionDraft),
+		latestOfficialRecord: toPublishedSessionRecordVersionView(record.latestPublishedRecord),
+		nextVersionNumber: record.nextVersionNumber,
+		supportingTranscriptSnapshotReferenceId: record.supportingTranscriptSnapshotReferenceId
+	};
+}
+
+function toSessionRecordVersionHistoryView(
+	record: SessionRecordVersionHistoryRecord & { status: 'found' }
+): SessionRecordVersionHistoryView {
+	const latestVersionNumber = record.versions.reduce(
+		(latest, version) => Math.max(latest, Number(version.versionNumber)),
+		0
+	);
+	return {
+		campaignId: record.campaignId,
+		sessionId: record.sessionId,
+		versions: record.versions.map((version) => ({
+			...(isCorrectedPublishedSessionRecordVersion(version)
+				? toCorrectedPublishedSessionRecordVersionView(version)
+				: toPublishedSessionRecordVersionView(version)),
+			current: Number(version.versionNumber) === latestVersionNumber
+		}))
+	};
+}
+
+function isCorrectedPublishedSessionRecordVersion(
+	record: PublishedSessionRecordVersion | CorrectedPublishedSessionRecordVersion
+): record is CorrectedPublishedSessionRecordVersion {
+	return 'correctionSource' in record;
 }
 
 function toSessionCorrectionDraftReadinessView(

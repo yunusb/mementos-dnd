@@ -200,6 +200,7 @@ function recordingRetryService(
 	const retryCommands: RetryFailedProcessingStepCommand[] = [];
 
 	return {
+		...unimplementedCorrectedPublicationMethods('processing remote tests'),
 		retryCommands,
 		retryFailedProcessingStep: async (command) => {
 			retryCommands.push(command);
@@ -270,6 +271,27 @@ function recordingRetryService(
 		},
 		storeDraftCampaignLog: async () => {
 			throw new Error('Not implemented for processing remote tests');
+		}
+	};
+}
+
+function unimplementedCorrectedPublicationMethods(
+	scope: string
+): Pick<
+	CampaignRecordServiceApi,
+	| 'readSessionCorrectedPublicationReadiness'
+	| 'publishCorrectedSessionRecord'
+	| 'readSessionRecordVersionHistory'
+> {
+	return {
+		readSessionCorrectedPublicationReadiness: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		publishCorrectedSessionRecord: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		readSessionRecordVersionHistory: async () => {
+			throw new Error(`Not implemented for ${scope}`);
 		}
 	};
 }

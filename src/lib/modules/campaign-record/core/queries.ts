@@ -48,6 +48,18 @@ export interface ReadSessionPublicationReadinessQuery {
 	sessionId: CampaignSessionId;
 }
 
+export interface ReadSessionCorrectedPublicationReadinessQuery {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+}
+
+export interface ReadSessionRecordVersionHistoryQuery {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+}
+
 export interface ReadSessionCorrectionDraftReadinessQuery {
 	person: AuthenticatedPerson | null;
 	campaignId: CampaignId;
@@ -67,5 +79,7 @@ export type CampaignRecordQuery =
 	| SearchDraftTranscriptQuery
 	| ReadLatestCampaignLogDraftRevisionQuery
 	| ReadSessionPublicationReadinessQuery
+	| ReadSessionCorrectedPublicationReadinessQuery
+	| ReadSessionRecordVersionHistoryQuery
 	| ReadSessionCorrectionDraftReadinessQuery
 	| ListCampaignVocabularyHintsQuery;

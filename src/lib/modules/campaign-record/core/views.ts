@@ -109,6 +109,15 @@ export interface PublishedSessionRecordVersionView extends OfficialPublishedSess
 	supportingTranscriptSnapshotReferenceId: string;
 }
 
+export interface PublishedSessionRecordCorrectionSourceView {
+	correctionDraftRevisionId: CampaignLogDraftRevisionId;
+	sourceOfficialRecord: OfficialPublishedSessionRecordSummaryView;
+}
+
+export interface CorrectedPublishedSessionRecordVersionView extends PublishedSessionRecordVersionView {
+	correctionSource: PublishedSessionRecordCorrectionSourceView;
+}
+
 export interface SessionCorrectionDraftView {
 	status: 'started' | 'active';
 	campaignId: CampaignId;
@@ -125,6 +134,25 @@ export interface SessionCorrectionDraftReadinessView {
 	latestOfficialRecord: PublishedSessionRecordVersionView;
 	supportingTranscriptSnapshotReferenceId: string;
 	correctionDraft?: SessionCorrectionDraftView;
+}
+
+export interface SessionCorrectedPublicationReadinessView {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	correctionDraft: SessionCorrectionDraftView;
+	latestOfficialRecord: PublishedSessionRecordVersionView;
+	nextVersionNumber: CampaignRecordVersionNumber;
+	supportingTranscriptSnapshotReferenceId: string;
+}
+
+export type SessionRecordVersionHistoryEntryView =
+	| (PublishedSessionRecordVersionView & { current: boolean })
+	| (CorrectedPublishedSessionRecordVersionView & { current: boolean });
+
+export interface SessionRecordVersionHistoryView {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	versions: readonly SessionRecordVersionHistoryEntryView[];
 }
 
 export type CampaignSessionMaterialView =
@@ -197,8 +225,11 @@ export type CampaignRecordView =
 	| CampaignLogDraftRevisionMetadataView
 	| SessionPublicationReadinessView
 	| PublishedSessionRecordVersionView
+	| CorrectedPublishedSessionRecordVersionView
 	| SessionCorrectionDraftView
 	| SessionCorrectionDraftReadinessView
+	| SessionCorrectedPublicationReadinessView
+	| SessionRecordVersionHistoryView
 	| CampaignVocabularyHintView
 	| OfficialPublishedSessionRecordSummaryView
 	| MultipartUploadInstructionsView;

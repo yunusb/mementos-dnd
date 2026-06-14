@@ -22,6 +22,7 @@ import type {
 	UploadedSessionAudioUpload,
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
+	CorrectedPublishedSessionRecordVersion,
 	PublishedSessionRecord,
 	PublishedSessionRecordVersion
 } from './domain/entities';
@@ -289,6 +290,78 @@ export interface SessionPublicationRepository {
 	publishSessionRecord(
 		request: PublishSessionRecordRequest
 	): Promise<PublishSessionRecordResultRecord>;
+}
+
+export type SessionCorrectedPublicationReadinessRecord =
+	| {
+			status: 'found';
+			correctionDraft: SessionCorrectionDraftRecord;
+			latestPublishedRecord: PublishedSessionRecordVersion;
+			nextVersionNumber: CampaignRecordVersionNumber;
+			supportingTranscriptSnapshotReferenceId: string;
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'no_active_correction_draft';
+	  }
+	| {
+			status: 'source_snapshot_unavailable';
+	  };
+
+export interface PublishCorrectedSessionRecordRequest extends SessionMaterialsLookup {
+	recordId: PublishedSessionRecordId;
+	sourceCorrectionDraftRevisionId: CampaignLogDraftRevisionId;
+	sourcePublishedRecordId: PublishedSessionRecordId;
+	publishedBy: AuthenticatedPersonId;
+	publishedAt: string;
+}
+
+export type PublishCorrectedSessionRecordResultRecord =
+	| {
+			status: 'published';
+			record: CorrectedPublishedSessionRecordVersion;
+	  }
+	| {
+			status: 'source_correction_draft_changed';
+			latestCorrectionDraftRevision: CampaignLogDraftRevisionMetadata;
+	  }
+	| {
+			status: 'source_published_record_changed';
+			latestPublishedRecord: PublishedSessionRecordVersion;
+	  }
+	| {
+			status: 'session_not_found';
+	  }
+	| {
+			status: 'no_active_correction_draft';
+	  }
+	| {
+			status: 'source_snapshot_unavailable';
+	  };
+
+export type SessionRecordVersionHistoryRecord =
+	| {
+			status: 'found';
+			campaignId: CampaignId;
+			sessionId: CampaignSessionId;
+			versions: readonly (PublishedSessionRecordVersion | CorrectedPublishedSessionRecordVersion)[];
+	  }
+	| {
+			status: 'session_not_found';
+	  };
+
+export interface SessionCorrectedPublicationRepository {
+	getSessionCorrectedPublicationReadiness(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionCorrectedPublicationReadinessRecord>;
+	publishCorrectedSessionRecord(
+		request: PublishCorrectedSessionRecordRequest
+	): Promise<PublishCorrectedSessionRecordResultRecord>;
+	getSessionRecordVersionHistory(
+		lookup: SessionMaterialsLookup
+	): Promise<SessionRecordVersionHistoryRecord>;
 }
 
 export type SessionCorrectionDraftRecord = SessionCorrectionDraft & {
@@ -603,6 +676,7 @@ export interface CampaignRecordSpi {
 	draftCampaignLogs?: DraftCampaignLogMaterialWriter;
 	draftCampaignLogRevisions?: DraftCampaignLogRevisionRepository;
 	sessionPublications?: SessionPublicationRepository;
+	sessionCorrectedPublications?: SessionCorrectedPublicationRepository;
 	sessionCorrectionDrafts?: SessionCorrectionDraftRepository;
 	vocabularyHints?: CampaignVocabularyHintRepository;
 	observability?: CampaignRecordObservabilityPort;
@@ -698,6 +772,12 @@ export const emptySessionCorrectionDraftRepository: SessionCorrectionDraftReposi
 	startSessionCorrectionDraft: async () => ({ status: 'session_not_found' })
 };
 
+export const emptySessionCorrectedPublicationRepository: SessionCorrectedPublicationRepository = {
+	getSessionCorrectedPublicationReadiness: async () => ({ status: 'session_not_found' }),
+	publishCorrectedSessionRecord: async () => ({ status: 'session_not_found' }),
+	getSessionRecordVersionHistory: async () => ({ status: 'session_not_found' })
+};
+
 export const emptyCampaignVocabularyHintRepository: CampaignVocabularyHintRepository = {
 	listCampaignVocabularyHints: async () => [],
 	getCampaignVocabularyHint: async () => null,
@@ -773,6 +853,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	draftCampaignLogs: noopDraftCampaignLogMaterialWriter,
 	draftCampaignLogRevisions: emptyDraftCampaignLogRevisionRepository,
 	sessionPublications: emptySessionPublicationRepository,
+	sessionCorrectedPublications: emptySessionCorrectedPublicationRepository,
 	sessionCorrectionDrafts: emptySessionCorrectionDraftRepository,
 	vocabularyHints: emptyCampaignVocabularyHintRepository,
 	observability: noopCampaignRecordObservabilityPort,

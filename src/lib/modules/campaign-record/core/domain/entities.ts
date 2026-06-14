@@ -205,6 +205,15 @@ export interface PublishedSessionRecordVersion extends PublishedSessionRecord {
 	supportingTranscriptSnapshotReferenceId: string;
 }
 
+export interface PublishedSessionRecordCorrectionSource {
+	correctionDraftRevisionId: CampaignLogDraftRevisionId;
+	sourcePublishedRecord: PublishedSessionRecordVersion;
+}
+
+export interface CorrectedPublishedSessionRecordVersion extends PublishedSessionRecordVersion {
+	correctionSource: PublishedSessionRecordCorrectionSource;
+}
+
 export interface SessionCorrectionDraft extends CampaignSessionReference {
 	sourcePublishedRecord: PublishedSessionRecordVersion;
 	supportingTranscriptSnapshotReferenceId: string;
@@ -363,6 +372,7 @@ export type CampaignRecordEntity =
 	| CampaignLogDraftRevision
 	| PublishedSessionRecord
 	| PublishedSessionRecordVersion
+	| CorrectedPublishedSessionRecordVersion
 	| SessionAudioUploadState;
 
 export function draftTranscriptMaterial(input: {
