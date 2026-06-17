@@ -47,6 +47,8 @@ Unless explicitly marked not applicable, behavior implementation should follow T
 
 Each implementation Task should finish with implementation review, task/state documentation updates, a commit, and cleanup of any required local runtime before advancing `docs/STATE.md` to the next Task.
 
+For US-020, a port/SPI, fake adapter, PGlite-only test, mocked provider, or idle container entrypoint is not enough to close a real-path claim. Each Task must state whether it proves the executable local-container path, proves only a lower-level contract/foundation, or leaves a named release-readiness gap for a later Task.
+
 ## Release-Readiness Review
 
 - US-020 is the first M001 story whose acceptance cannot be satisfied by fake/local providers, seeded drafts, mocked provider payloads, or no-real-provider scans.
@@ -499,12 +501,12 @@ Create the local Docker/OCI runtime shape required by ADR-018.
 **Primary Skill / Focus:** tdd
 **Additional Concerns:** durable queue, concurrency, retry, idempotency, abandoned jobs, operational records
 **Context / Area:** `src/lib/modules/session-processing/core/**`, `src/lib/server/modules/session-processing/**`, `src/lib/server/db/migrations/**`, worker entrypoint
-**Release-readiness Impact:** Proves real path as queue foundation
-**Real-path Evidence:** Local worker consumes real durable Postgres queue rows instead of synchronous fake/local processing.
-**Fake/local-only Remainder:** Real provider adapters and end-to-end fixture processing remain unproven.
+**Release-readiness Impact:** Proves durable queue foundation, not full end-to-end local worker runtime readiness
+**Real-path Evidence:** Session Processing server modules can enqueue and consume durable Drizzle/Postgres queue rows through the queue start port, queue repository, and worker orchestration; current automated proof uses PGlite integration rather than the standalone container worker process.
+**Fake/local-only Remainder:** Standalone container worker polling against the real database/provider runtime, real provider adapters, and end-to-end fixture processing remain unproven.
 
 **Goal:**
-Replace the fake synchronous processing path for local real-provider mode with a durable Postgres-backed queue and worker loop.
+Replace the fake synchronous processing foundation for local real-provider mode with durable Postgres-backed queue contracts and worker orchestration, while keeping standalone container-worker polling as a named release-readiness gap until real provider/runtime wiring exists.
 
 **Scope:**
 
@@ -542,9 +544,10 @@ Replace the fake synchronous processing path for local real-provider mode with a
 
 **Definition of Done:**
 
-- Local real-provider mode can enqueue and consume processing work through Postgres.
+- Session Processing server modules can enqueue and consume processing work through the Drizzle/Postgres queue contract; PGlite integration proves migration, repository, and worker orchestration behavior.
 - Default fake/local validation still passes without queue workers or real providers.
 - Operational records are redacted and contain queue/attempt metadata needed for diagnostics.
+- Standalone container-worker polling against a real Postgres runtime is either validated or explicitly recorded as a later US-020 release-readiness gate before this Task is treated as supporting US-020 acceptance evidence.
 
 **Risks / Assumptions:**
 
@@ -579,6 +582,12 @@ Replace the fake synchronous processing path for local real-provider mode with a
   - `npm run test:integration`: passed, 27 integration files / 197 tests.
   - `npm run build`: passed with the Node adapter.
 - Not run by scope: real provider calls, fixture download/transcription/summarization, Better Auth connector execution, real local Postgres container worker consumption, Hetzner deployment, and Cloudflare deployment.
+
+**Documentation Correction (2026-06-18):**
+
+- Lifecycle check found the original `Real-path Evidence` and Definition of Done wording could be read as full standalone worker-container Postgres consumption.
+- Corrected this Task to distinguish implemented server-module queue foundation from the remaining standalone container-worker runtime gap.
+- The gap remains owned by later US-020 real-runtime evidence, especially `US020-T009`, after chunking, provider adapters, and auth/runtime gates exist.
 
 **Implementation Review (2026-06-17):**
 
@@ -871,6 +880,7 @@ Run and record the first privacy-safe local real-provider end-to-end acceptance 
 
 - Use only the approved fixture/sample set from US020-T001.
 - Start local Docker/OCI app, worker, Postgres, private storage, and real-provider mode with explicit gates and cost caps.
+- Wire or verify the standalone worker container process polls the durable Postgres queue through the real database runtime, not only through in-process/PGlite integration.
 - Process an accepted session recording through Postgres queue, `ffmpeg` chunking/remuxing where required, Voxtral transcription/diarization, transcript reconstruction, Mistral Small 4 campaign-log generation, Campaign Record draft material storage, and existing member-gated reads.
 - Verify generated campaign log has all accepted MVP sections and appropriate uncertainties/low-confidence notes where evidence is weak.
 - Verify operational records include provider/model/processed minutes/tokens/cost/retry/status/failure/correlation/timestamp metadata without private content.
