@@ -1,0 +1,567 @@
+export type RuntimeTargetMode = 'fake_local' | 'local_real_provider' | 'hetzner' | 'cloudflare';
+export type RuntimeExecutionMode =
+	| 'fake_local'
+	| 'local_real_provider'
+	| 'cloud_target_placeholder';
+export type RuntimeEnvironment = Record<string, string | undefined>;
+
+export interface RuntimeTargetConfig {
+	mode: RuntimeTargetMode;
+	execution: RuntimeExecutionMode;
+	auth:
+		| { provider: 'fake_local' }
+		| {
+				provider: 'workos_authkit';
+				clientIdPresent: true;
+				apiKeyPresent: true;
+				cookiePasswordPresent: true;
+		  };
+	transcription:
+		| { provider: 'fake_local' }
+		| {
+				provider: 'mistral_voxtral';
+				model: string;
+				audioMinuteCap: number;
+				spendCapEur: number;
+				apiKeyPresent: true;
+		  };
+	summary:
+		| { provider: 'fake_local' }
+		| {
+				provider: 'mistral';
+				model: 'mistral-small-2603';
+				outputTokenCap: number;
+				spendCapEur: number;
+				apiKeyPresent: true;
+		  };
+	fixture:
+		| { enabled: false }
+		| {
+				enabled: true;
+				fixtureId: string;
+				localPath: string;
+				maxAudioMinutes: number;
+				maxSpendEur: number;
+				consentConfirmed: true;
+				handlingAcknowledged: true;
+		  };
+	worker: { enabled: boolean };
+	queue: { adapter: 'fake_local' | 'postgres' };
+	storage: { adapter: 'fake_local' | 'private_local' | 's3_compatible' | 'r2' };
+	redaction: { contentLoggingDisabled: boolean };
+	ignoredSecretsPresent: string[];
+}
+
+export interface RuntimeTargetConfigError {
+	code:
+		| 'invalid_target_mode'
+		| 'invalid_boolean_value'
+		| 'missing_required_secret'
+		| 'missing_required_value'
+		| 'invalid_numeric_value'
+		| 'numeric_value_exceeds_cap'
+		| 'real_gate_requires_local_real_provider_mode'
+		| 'cloud_target_execution_not_implemented'
+		| 'invalid_summary_model'
+		| 'invalid_queue_adapter'
+		| 'invalid_storage_adapter'
+		| 'real_fixture_requires_true_gate'
+		| 'real_fixture_requires_postgres_queue'
+		| 'real_fixture_requires_private_storage'
+		| 'real_fixture_requires_real_provider_gate'
+		| 'invalid_fixture_local_path';
+	variable: string;
+	message: string;
+}
+
+export type RuntimeTargetConfigResult =
+	| { ok: true; config: RuntimeTargetConfig }
+	| { ok: false; errors: RuntimeTargetConfigError[] };
+
+const TARGET_MODES = ['fake_local', 'local_real_provider', 'hetzner', 'cloudflare'] as const;
+const SECRET_VARIABLES = [
+	'MISTRAL_API_KEY',
+	'WORKOS_CLIENT_ID',
+	'WORKOS_API_KEY',
+	'WORKOS_COOKIE_PASSWORD'
+] as const;
+const SUMMARY_MODEL = 'mistral-small-2603';
+const MAX_US020_AUDIO_MINUTES = 360;
+const MAX_US020_SPEND_EUR = 12;
+const MAX_US020_SUMMARY_OUTPUT_TOKENS = 12000;
+
+type RealGateVariable =
+	| 'ENABLE_REAL_WORKOS_AUTHKIT'
+	| 'ENABLE_REAL_MISTRAL_VOXTRAL'
+	| 'ENABLE_REAL_MISTRAL_SUMMARY'
+	| 'ENABLE_REAL_SESSION_FIXTURE';
+
+interface ParsedBooleanGate {
+	variable: RealGateVariable | 'SESSION_PROCESSING_WORKER_ENABLED';
+	enabled: boolean;
+}
+
+export function parseRuntimeTargetConfig(env: RuntimeEnvironment): RuntimeTargetConfigResult {
+	const errors: RuntimeTargetConfigError[] = [];
+	const mode = parseTargetMode(env, errors);
+	const execution = getExecutionMode(mode);
+	const workos = parseBooleanGate(env, 'ENABLE_REAL_WORKOS_AUTHKIT', errors);
+	const voxtral = parseBooleanGate(env, 'ENABLE_REAL_MISTRAL_VOXTRAL', errors);
+	const summary = parseBooleanGate(env, 'ENABLE_REAL_MISTRAL_SUMMARY', errors);
+	const fixture = parseBooleanGate(env, 'ENABLE_REAL_SESSION_FIXTURE', errors);
+	const worker = parseBooleanGate(env, 'SESSION_PROCESSING_WORKER_ENABLED', errors);
+	const queueAdapter = parseQueueAdapter(env, errors);
+	const storageAdapter = parseStorageAdapter(env, errors);
+	const contentLoggingDisabled = readBoolean(env, 'US020_CONTENT_LOGGING_DISABLED', errors, true);
+	const gates = [workos, voxtral, summary, fixture];
+
+	validateModeForRealGates(mode, gates, errors);
+
+	const auth = buildAuthConfig(env, mode, workos.enabled, errors);
+	const transcription = buildTranscriptionConfig(env, mode, voxtral.enabled, errors);
+	const summaryConfig = buildSummaryConfig(env, mode, summary.enabled, errors);
+	const fixtureConfig = buildFixtureConfig(env, mode, fixture.enabled, {
+		voxtralEnabled: voxtral.enabled,
+		summaryEnabled: summary.enabled,
+		workerEnabled: worker.enabled,
+		queueAdapter,
+		storageAdapter,
+		contentLoggingDisabled,
+		errors
+	});
+
+	if (errors.length > 0) {
+		return { ok: false, errors };
+	}
+
+	return {
+		ok: true,
+		config: {
+			mode,
+			execution,
+			auth,
+			transcription,
+			summary: summaryConfig,
+			fixture: fixtureConfig,
+			worker: { enabled: worker.enabled },
+			queue: { adapter: queueAdapter },
+			storage: { adapter: storageAdapter },
+			redaction: { contentLoggingDisabled },
+			ignoredSecretsPresent: getIgnoredSecretsPresent(env, mode)
+		}
+	};
+}
+
+function parseTargetMode(
+	env: RuntimeEnvironment,
+	errors: RuntimeTargetConfigError[]
+): RuntimeTargetMode {
+	const raw = readTrimmed(env, 'APP_TARGET_MODE') ?? 'fake_local';
+	if (isRuntimeTargetMode(raw)) {
+		return raw;
+	}
+
+	errors.push({
+		code: 'invalid_target_mode',
+		variable: 'APP_TARGET_MODE',
+		message: `Unsupported runtime target mode "${raw}".`
+	});
+	return 'fake_local';
+}
+
+function getExecutionMode(mode: RuntimeTargetMode): RuntimeExecutionMode {
+	if (mode === 'fake_local') {
+		return 'fake_local';
+	}
+	if (mode === 'local_real_provider') {
+		return 'local_real_provider';
+	}
+	return 'cloud_target_placeholder';
+}
+
+function isRuntimeTargetMode(value: string): value is RuntimeTargetMode {
+	return TARGET_MODES.includes(value as RuntimeTargetMode);
+}
+
+function parseBooleanGate(
+	env: RuntimeEnvironment,
+	variable: ParsedBooleanGate['variable'],
+	errors: RuntimeTargetConfigError[]
+): ParsedBooleanGate {
+	return {
+		variable,
+		enabled: readBoolean(env, variable, errors, false)
+	};
+}
+
+function readBoolean(
+	env: RuntimeEnvironment,
+	variable: string,
+	errors: RuntimeTargetConfigError[],
+	defaultValue: boolean
+): boolean {
+	const raw = readTrimmed(env, variable);
+	if (raw === undefined) {
+		return defaultValue;
+	}
+	if (raw === 'true') {
+		return true;
+	}
+	if (raw === 'false') {
+		return false;
+	}
+
+	errors.push({
+		code: 'invalid_boolean_value',
+		variable,
+		message: `${variable} must be "true" or "false".`
+	});
+	return defaultValue;
+}
+
+function validateModeForRealGates(
+	mode: RuntimeTargetMode,
+	gates: ParsedBooleanGate[],
+	errors: RuntimeTargetConfigError[]
+): void {
+	for (const gate of gates) {
+		if (!gate.enabled) {
+			continue;
+		}
+		if (mode === 'local_real_provider') {
+			continue;
+		}
+
+		errors.push({
+			code:
+				mode === 'fake_local'
+					? 'real_gate_requires_local_real_provider_mode'
+					: 'cloud_target_execution_not_implemented',
+			variable: gate.variable,
+			message:
+				mode === 'fake_local'
+					? `${gate.variable} requires APP_TARGET_MODE=local_real_provider.`
+					: `${gate.variable} is not implemented for ${mode} target mode yet.`
+		});
+	}
+}
+
+function buildAuthConfig(
+	env: RuntimeEnvironment,
+	mode: RuntimeTargetMode,
+	enabled: boolean,
+	errors: RuntimeTargetConfigError[]
+): RuntimeTargetConfig['auth'] {
+	if (mode !== 'local_real_provider' || !enabled) {
+		return { provider: 'fake_local' };
+	}
+
+	requireSecret(env, 'WORKOS_CLIENT_ID', errors);
+	requireSecret(env, 'WORKOS_API_KEY', errors);
+	requireSecret(env, 'WORKOS_COOKIE_PASSWORD', errors);
+
+	return {
+		provider: 'workos_authkit',
+		clientIdPresent: true,
+		apiKeyPresent: true,
+		cookiePasswordPresent: true
+	};
+}
+
+function buildTranscriptionConfig(
+	env: RuntimeEnvironment,
+	mode: RuntimeTargetMode,
+	enabled: boolean,
+	errors: RuntimeTargetConfigError[]
+): RuntimeTargetConfig['transcription'] {
+	if (mode !== 'local_real_provider' || !enabled) {
+		return { provider: 'fake_local' };
+	}
+
+	requireSecret(env, 'MISTRAL_API_KEY', errors);
+	const model = requireNonEmpty(env, 'MISTRAL_VOXTRAL_MODEL', errors);
+	const audioMinuteCap = requirePositiveNumber(
+		env,
+		'MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP',
+		MAX_US020_AUDIO_MINUTES,
+		errors
+	);
+	const spendCapEur = requirePositiveNumber(
+		env,
+		'MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR',
+		MAX_US020_SPEND_EUR,
+		errors
+	);
+
+	return {
+		provider: 'mistral_voxtral',
+		model,
+		audioMinuteCap,
+		spendCapEur,
+		apiKeyPresent: true
+	};
+}
+
+function buildSummaryConfig(
+	env: RuntimeEnvironment,
+	mode: RuntimeTargetMode,
+	enabled: boolean,
+	errors: RuntimeTargetConfigError[]
+): RuntimeTargetConfig['summary'] {
+	if (mode !== 'local_real_provider' || !enabled) {
+		return { provider: 'fake_local' };
+	}
+
+	requireSecret(env, 'MISTRAL_API_KEY', errors);
+	const model = requireNonEmpty(env, 'MISTRAL_SUMMARY_MODEL', errors);
+	if (model !== SUMMARY_MODEL) {
+		errors.push({
+			code: 'invalid_summary_model',
+			variable: 'MISTRAL_SUMMARY_MODEL',
+			message: `MISTRAL_SUMMARY_MODEL must be ${SUMMARY_MODEL} for US-020.`
+		});
+	}
+	const outputTokenCap = requirePositiveNumber(
+		env,
+		'MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP',
+		MAX_US020_SUMMARY_OUTPUT_TOKENS,
+		errors
+	);
+	const spendCapEur = requirePositiveNumber(
+		env,
+		'MISTRAL_SUMMARY_SPEND_CAP_EUR',
+		MAX_US020_SPEND_EUR,
+		errors
+	);
+
+	return {
+		provider: 'mistral',
+		model: SUMMARY_MODEL,
+		outputTokenCap,
+		spendCapEur,
+		apiKeyPresent: true
+	};
+}
+
+interface FixtureBuildContext {
+	voxtralEnabled: boolean;
+	summaryEnabled: boolean;
+	workerEnabled: boolean;
+	queueAdapter: RuntimeTargetConfig['queue']['adapter'];
+	storageAdapter: RuntimeTargetConfig['storage']['adapter'];
+	contentLoggingDisabled: boolean;
+	errors: RuntimeTargetConfigError[];
+}
+
+function buildFixtureConfig(
+	env: RuntimeEnvironment,
+	mode: RuntimeTargetMode,
+	enabled: boolean,
+	context: FixtureBuildContext
+): RuntimeTargetConfig['fixture'] {
+	if (mode !== 'local_real_provider' || !enabled) {
+		return { enabled: false };
+	}
+
+	requireTrueGate(env, 'US020_FIXTURE_CONSENT_CONFIRMED', context.errors);
+	requireTrueGate(env, 'US020_FIXTURE_HANDLING_ACKNOWLEDGED', context.errors);
+	const fixtureId = requireNonEmpty(env, 'US020_FIXTURE_ID', context.errors);
+	const localPath = requireNonEmpty(env, 'US020_FIXTURE_LOCAL_PATH', context.errors);
+	if (/^https?:\/\//i.test(localPath)) {
+		context.errors.push({
+			code: 'invalid_fixture_local_path',
+			variable: 'US020_FIXTURE_LOCAL_PATH',
+			message: 'US020_FIXTURE_LOCAL_PATH must be a private local path, not a URL.'
+		});
+	}
+	const maxAudioMinutes = requirePositiveNumber(
+		env,
+		'US020_FIXTURE_MAX_AUDIO_MINUTES',
+		MAX_US020_AUDIO_MINUTES,
+		context.errors
+	);
+	const maxSpendEur = requirePositiveNumber(
+		env,
+		'US020_FIXTURE_MAX_SPEND_EUR',
+		MAX_US020_SPEND_EUR,
+		context.errors
+	);
+
+	if (!context.voxtralEnabled) {
+		context.errors.push({
+			code: 'real_fixture_requires_real_provider_gate',
+			variable: 'ENABLE_REAL_MISTRAL_VOXTRAL',
+			message: 'Real fixture execution requires ENABLE_REAL_MISTRAL_VOXTRAL=true.'
+		});
+	}
+	if (!context.summaryEnabled) {
+		context.errors.push({
+			code: 'real_fixture_requires_real_provider_gate',
+			variable: 'ENABLE_REAL_MISTRAL_SUMMARY',
+			message: 'Real fixture execution requires ENABLE_REAL_MISTRAL_SUMMARY=true.'
+		});
+	}
+	if (!context.workerEnabled) {
+		context.errors.push({
+			code: 'real_fixture_requires_true_gate',
+			variable: 'SESSION_PROCESSING_WORKER_ENABLED',
+			message: 'Real fixture execution requires SESSION_PROCESSING_WORKER_ENABLED=true.'
+		});
+	}
+	if (context.queueAdapter !== 'postgres') {
+		context.errors.push({
+			code: 'real_fixture_requires_postgres_queue',
+			variable: 'SESSION_PROCESSING_QUEUE_ADAPTER',
+			message: 'Real fixture execution requires the Postgres queue adapter.'
+		});
+	}
+	if (context.storageAdapter !== 'private_local' && context.storageAdapter !== 's3_compatible') {
+		context.errors.push({
+			code: 'real_fixture_requires_private_storage',
+			variable: 'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER',
+			message: 'Real fixture execution requires private local or S3-compatible storage.'
+		});
+	}
+	if (!context.contentLoggingDisabled) {
+		context.errors.push({
+			code: 'real_fixture_requires_true_gate',
+			variable: 'US020_CONTENT_LOGGING_DISABLED',
+			message: 'Real fixture execution requires content logging to be disabled.'
+		});
+	}
+
+	return {
+		enabled: true,
+		fixtureId,
+		localPath,
+		maxAudioMinutes,
+		maxSpendEur,
+		consentConfirmed: true,
+		handlingAcknowledged: true
+	};
+}
+
+function parseQueueAdapter(
+	env: RuntimeEnvironment,
+	errors: RuntimeTargetConfigError[]
+): RuntimeTargetConfig['queue']['adapter'] {
+	const raw = readTrimmed(env, 'SESSION_PROCESSING_QUEUE_ADAPTER') ?? 'fake_local';
+	if (raw === 'fake_local' || raw === 'postgres') {
+		return raw;
+	}
+
+	errors.push({
+		code: 'invalid_queue_adapter',
+		variable: 'SESSION_PROCESSING_QUEUE_ADAPTER',
+		message: 'SESSION_PROCESSING_QUEUE_ADAPTER must be fake_local or postgres.'
+	});
+	return 'fake_local';
+}
+
+function parseStorageAdapter(
+	env: RuntimeEnvironment,
+	errors: RuntimeTargetConfigError[]
+): RuntimeTargetConfig['storage']['adapter'] {
+	const raw = readTrimmed(env, 'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER') ?? 'fake_local';
+	if (raw === 'fake_local' || raw === 'private_local' || raw === 's3_compatible' || raw === 'r2') {
+		return raw;
+	}
+
+	errors.push({
+		code: 'invalid_storage_adapter',
+		variable: 'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER',
+		message:
+			'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER must be fake_local, private_local, s3_compatible, or r2.'
+	});
+	return 'fake_local';
+}
+
+function requireSecret(
+	env: RuntimeEnvironment,
+	variable: (typeof SECRET_VARIABLES)[number],
+	errors: RuntimeTargetConfigError[]
+): void {
+	if (readTrimmed(env, variable) === undefined) {
+		errors.push({
+			code: 'missing_required_secret',
+			variable,
+			message: `${variable} is required, but its value must not be logged or returned.`
+		});
+	}
+}
+
+function requireNonEmpty(
+	env: RuntimeEnvironment,
+	variable: string,
+	errors: RuntimeTargetConfigError[]
+): string {
+	const value = readTrimmed(env, variable);
+	if (value === undefined) {
+		errors.push({
+			code: 'missing_required_value',
+			variable,
+			message: `${variable} is required.`
+		});
+		return '';
+	}
+	return value;
+}
+
+function requirePositiveNumber(
+	env: RuntimeEnvironment,
+	variable: string,
+	maximum: number,
+	errors: RuntimeTargetConfigError[]
+): number {
+	const value = requireNonEmpty(env, variable, errors);
+	if (value === '') {
+		return 0;
+	}
+
+	const parsed = Number(value);
+	if (!Number.isFinite(parsed) || parsed <= 0) {
+		errors.push({
+			code: 'invalid_numeric_value',
+			variable,
+			message: `${variable} must be a positive number.`
+		});
+		return 0;
+	}
+	if (parsed > maximum) {
+		errors.push({
+			code: 'numeric_value_exceeds_cap',
+			variable,
+			message: `${variable} must be less than or equal to ${maximum}.`
+		});
+	}
+	return parsed;
+}
+
+function requireTrueGate(
+	env: RuntimeEnvironment,
+	variable: string,
+	errors: RuntimeTargetConfigError[]
+): void {
+	if (!readBoolean(env, variable, errors, false)) {
+		errors.push({
+			code: 'real_fixture_requires_true_gate',
+			variable,
+			message: `${variable} must be true before real fixture execution.`
+		});
+	}
+}
+
+function readTrimmed(env: RuntimeEnvironment, variable: string): string | undefined {
+	const value = env[variable]?.trim();
+	return value === '' ? undefined : value;
+}
+
+function getIgnoredSecretsPresent(
+	env: RuntimeEnvironment,
+	mode: RuntimeTargetMode
+): RuntimeTargetConfig['ignoredSecretsPresent'] {
+	if (mode === 'local_real_provider') {
+		return [];
+	}
+	return SECRET_VARIABLES.filter((variable) => readTrimmed(env, variable) !== undefined);
+}

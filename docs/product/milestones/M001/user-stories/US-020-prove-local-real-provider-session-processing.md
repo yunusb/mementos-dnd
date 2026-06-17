@@ -63,7 +63,8 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 
 - Drafted on 2026-06-17 in [US-020 Tasks](../../../../work/M001-US-020/TASKS.md).
 - Reviewed on 2026-06-17 with verdict pass.
-- `US020-T001` completed and reviewed on 2026-06-17 with fixture, benchmark, privacy, provider-gate, and cost-cap contract evidence. Route next to implementation of `US020-T002`.
+- `US020-T001` completed and reviewed on 2026-06-17 with fixture, benchmark, privacy, provider-gate, and cost-cap contract evidence.
+- `US020-T002` completed and reviewed on 2026-06-17 with fail-closed runtime target configuration evidence. Route next to implementation of `US020-T003`.
 
 ## Source
 

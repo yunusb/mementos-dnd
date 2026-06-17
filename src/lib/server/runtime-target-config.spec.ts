@@ -1,0 +1,266 @@
+import { describe, expect, it } from 'vitest';
+
+import { parseRuntimeTargetConfig } from './runtime-target-config';
+
+describe('US-020 runtime target configuration gates', () => {
+	it('uses fake/local defaults and does not enable real providers from secret presence alone', () => {
+		const result = parseRuntimeTargetConfig({
+			MISTRAL_API_KEY: 'placeholder-mistral-key'
+		});
+
+		expect(result.ok).toBe(true);
+		if (!result.ok) {
+			throw new Error('expected fake/local config to parse');
+		}
+
+		expect(result.config.mode).toBe('fake_local');
+		expect(result.config.auth.provider).toBe('fake_local');
+		expect(result.config.transcription.provider).toBe('fake_local');
+		expect(result.config.summary.provider).toBe('fake_local');
+		expect(result.config.queue.adapter).toBe('fake_local');
+		expect(result.config.storage.adapter).toBe('fake_local');
+		expect(result.config.ignoredSecretsPresent).toEqual(['MISTRAL_API_KEY']);
+		expect(JSON.stringify(result.config)).not.toContain('placeholder-mistral-key');
+	});
+
+	it('rejects real provider flags unless local real-provider mode is explicit', () => {
+		const result = parseRuntimeTargetConfig({
+			ENABLE_REAL_MISTRAL_VOXTRAL: 'true'
+		});
+
+		expect(result.ok).toBe(false);
+		if (result.ok) {
+			throw new Error('expected config to fail closed');
+		}
+
+		expect(result.errors).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					code: 'real_gate_requires_local_real_provider_mode',
+					variable: 'ENABLE_REAL_MISTRAL_VOXTRAL'
+				})
+			])
+		);
+	});
+
+	it('rejects local real-provider Mistral gates when required secrets or caps are missing', () => {
+		const result = parseRuntimeTargetConfig({
+			APP_TARGET_MODE: 'local_real_provider',
+			ENABLE_REAL_MISTRAL_VOXTRAL: 'true',
+			ENABLE_REAL_MISTRAL_SUMMARY: 'true',
+			MISTRAL_SUMMARY_MODEL: 'mistral-small-2603'
+		});
+
+		expect(result.ok).toBe(false);
+		if (result.ok) {
+			throw new Error('expected config to fail closed');
+		}
+
+		expect(result.errors).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ code: 'missing_required_secret', variable: 'MISTRAL_API_KEY' }),
+				expect.objectContaining({
+					code: 'missing_required_value',
+					variable: 'MISTRAL_VOXTRAL_MODEL'
+				}),
+				expect.objectContaining({
+					code: 'missing_required_value',
+					variable: 'MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP'
+				}),
+				expect.objectContaining({
+					code: 'missing_required_value',
+					variable: 'MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR'
+				}),
+				expect.objectContaining({
+					code: 'missing_required_value',
+					variable: 'MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP'
+				}),
+				expect.objectContaining({
+					code: 'missing_required_value',
+					variable: 'MISTRAL_SUMMARY_SPEND_CAP_EUR'
+				})
+			])
+		);
+	});
+
+	it('accepts explicit cost-capped Mistral gates without returning secret values', () => {
+		const result = parseRuntimeTargetConfig({
+			APP_TARGET_MODE: 'local_real_provider',
+			ENABLE_REAL_MISTRAL_VOXTRAL: 'true',
+			ENABLE_REAL_MISTRAL_SUMMARY: 'true',
+			MISTRAL_API_KEY: 'placeholder-mistral-key',
+			MISTRAL_VOXTRAL_MODEL: 'voxtral-mini-latest',
+			MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP: '30',
+			MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR: '2',
+			MISTRAL_SUMMARY_MODEL: 'mistral-small-2603',
+			MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP: '12000',
+			MISTRAL_SUMMARY_SPEND_CAP_EUR: '2'
+		});
+
+		expect(result.ok).toBe(true);
+		if (!result.ok) {
+			throw new Error('expected config to parse');
+		}
+
+		expect(result.config.mode).toBe('local_real_provider');
+		expect(result.config.transcription).toMatchObject({
+			provider: 'mistral_voxtral',
+			model: 'voxtral-mini-latest',
+			audioMinuteCap: 30,
+			spendCapEur: 2,
+			apiKeyPresent: true
+		});
+		expect(result.config.summary).toMatchObject({
+			provider: 'mistral',
+			model: 'mistral-small-2603',
+			outputTokenCap: 12000,
+			spendCapEur: 2,
+			apiKeyPresent: true
+		});
+		expect(JSON.stringify(result.config)).not.toContain('placeholder-mistral-key');
+	});
+
+	it('requires explicit WorkOS/AuthKit gate secrets without returning secret values', () => {
+		const missingSecrets = parseRuntimeTargetConfig({
+			APP_TARGET_MODE: 'local_real_provider',
+			ENABLE_REAL_WORKOS_AUTHKIT: 'true'
+		});
+
+		expect(missingSecrets.ok).toBe(false);
+		if (missingSecrets.ok) {
+			throw new Error('expected WorkOS/AuthKit config to fail closed');
+		}
+		expect(missingSecrets.errors).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ code: 'missing_required_secret', variable: 'WORKOS_CLIENT_ID' }),
+				expect.objectContaining({ code: 'missing_required_secret', variable: 'WORKOS_API_KEY' }),
+				expect.objectContaining({
+					code: 'missing_required_secret',
+					variable: 'WORKOS_COOKIE_PASSWORD'
+				})
+			])
+		);
+
+		const result = parseRuntimeTargetConfig({
+			APP_TARGET_MODE: 'local_real_provider',
+			ENABLE_REAL_WORKOS_AUTHKIT: 'true',
+			WORKOS_CLIENT_ID: 'placeholder-workos-client',
+			WORKOS_API_KEY: 'placeholder-workos-key',
+			WORKOS_COOKIE_PASSWORD: 'placeholder-cookie-value'
+		});
+
+		expect(result.ok).toBe(true);
+		if (!result.ok) {
+			throw new Error('expected WorkOS/AuthKit config to parse');
+		}
+
+		expect(result.config.auth).toEqual({
+			provider: 'workos_authkit',
+			clientIdPresent: true,
+			apiKeyPresent: true,
+			cookiePasswordPresent: true
+		});
+		expect(JSON.stringify(result.config)).not.toContain('placeholder-workos-key');
+		expect(JSON.stringify(result.config)).not.toContain('placeholder-workos-client');
+		expect(JSON.stringify(result.config)).not.toContain('placeholder-cookie-value');
+	});
+
+	it('rejects real fixture execution until consent, private storage, worker, queue, and caps are explicit', () => {
+		const result = parseRuntimeTargetConfig({
+			APP_TARGET_MODE: 'local_real_provider',
+			ENABLE_REAL_SESSION_FIXTURE: 'true',
+			SESSION_PROCESSING_QUEUE_ADAPTER: 'fake_local',
+			CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER: 'fake_local'
+		});
+
+		expect(result.ok).toBe(false);
+		if (result.ok) {
+			throw new Error('expected config to fail closed');
+		}
+
+		expect(result.errors).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ variable: 'US020_FIXTURE_CONSENT_CONFIRMED' }),
+				expect.objectContaining({ variable: 'US020_FIXTURE_HANDLING_ACKNOWLEDGED' }),
+				expect.objectContaining({ variable: 'US020_FIXTURE_ID' }),
+				expect.objectContaining({ variable: 'US020_FIXTURE_LOCAL_PATH' }),
+				expect.objectContaining({ variable: 'US020_FIXTURE_MAX_AUDIO_MINUTES' }),
+				expect.objectContaining({ variable: 'US020_FIXTURE_MAX_SPEND_EUR' }),
+				expect.objectContaining({ variable: 'SESSION_PROCESSING_WORKER_ENABLED' }),
+				expect.objectContaining({ variable: 'SESSION_PROCESSING_QUEUE_ADAPTER' }),
+				expect.objectContaining({ variable: 'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER' })
+			])
+		);
+	});
+
+	it('accepts a real fixture gate only with consent, caps, worker, postgres queue, and private storage', () => {
+		const result = parseRuntimeTargetConfig({
+			APP_TARGET_MODE: 'local_real_provider',
+			ENABLE_REAL_MISTRAL_VOXTRAL: 'true',
+			ENABLE_REAL_MISTRAL_SUMMARY: 'true',
+			MISTRAL_API_KEY: 'placeholder-mistral-key',
+			MISTRAL_VOXTRAL_MODEL: 'voxtral-mini-latest',
+			MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP: '30',
+			MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR: '2',
+			MISTRAL_SUMMARY_MODEL: 'mistral-small-2603',
+			MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP: '12000',
+			MISTRAL_SUMMARY_SPEND_CAP_EUR: '2',
+			ENABLE_REAL_SESSION_FIXTURE: 'true',
+			US020_FIXTURE_CONSENT_CONFIRMED: 'true',
+			US020_FIXTURE_HANDLING_ACKNOWLEDGED: 'true',
+			US020_FIXTURE_ID: 'us020-real-excerpt-001',
+			US020_FIXTURE_LOCAL_PATH: 'test-results/us020-private/excerpt.m4a',
+			US020_FIXTURE_MAX_AUDIO_MINUTES: '20',
+			US020_FIXTURE_MAX_SPEND_EUR: '2',
+			SESSION_PROCESSING_WORKER_ENABLED: 'true',
+			SESSION_PROCESSING_QUEUE_ADAPTER: 'postgres',
+			CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER: 'private_local',
+			US020_CONTENT_LOGGING_DISABLED: 'true'
+		});
+
+		expect(result.ok).toBe(true);
+		if (!result.ok) {
+			throw new Error('expected config to parse');
+		}
+
+		expect(result.config.fixture).toMatchObject({
+			enabled: true,
+			fixtureId: 'us020-real-excerpt-001',
+			localPath: 'test-results/us020-private/excerpt.m4a',
+			maxAudioMinutes: 20,
+			maxSpendEur: 2
+		});
+		expect(result.config.worker.enabled).toBe(true);
+		expect(result.config.queue.adapter).toBe('postgres');
+		expect(result.config.storage.adapter).toBe('private_local');
+		expect(JSON.stringify(result.config)).not.toContain('placeholder-mistral-key');
+	});
+
+	it('keeps Hetzner and Cloudflare as explicit non-executable target placeholders for now', () => {
+		expect(parseRuntimeTargetConfig({ APP_TARGET_MODE: 'hetzner' })).toEqual({
+			ok: true,
+			config: expect.objectContaining({
+				mode: 'hetzner',
+				execution: 'cloud_target_placeholder'
+			})
+		});
+
+		const cloudflareResult = parseRuntimeTargetConfig({
+			APP_TARGET_MODE: 'cloudflare',
+			ENABLE_REAL_MISTRAL_SUMMARY: 'true'
+		});
+
+		expect(cloudflareResult.ok).toBe(false);
+		if (cloudflareResult.ok) {
+			throw new Error('expected cloud target real execution to fail closed');
+		}
+		expect(cloudflareResult.errors).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					code: 'cloud_target_execution_not_implemented',
+					variable: 'ENABLE_REAL_MISTRAL_SUMMARY'
+				})
+			])
+		);
+	});
+});

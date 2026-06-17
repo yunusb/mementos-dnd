@@ -32,7 +32,7 @@
 | ID         | Task                                                            | Primary Skill / Focus              | Status  | Depends On           | Validation                                                               |
 | ---------- | --------------------------------------------------------------- | ---------------------------------- | ------- | -------------------- | ------------------------------------------------------------------------ |
 | US020-T001 | Establish fixture, benchmark, privacy, and cost gates           | Validation and privacy focus       | Complete | -                    | Fixture handling record, benchmark threshold, cost caps, no-content scan |
-| US020-T002 | Add target-mode configuration and real-provider safety gates     | Backend/operations focus           | Planned | US020-T001           | Config tests, fail-closed checks, no-default-provider validation         |
+| US020-T002 | Add target-mode configuration and real-provider safety gates     | Backend/operations focus           | Complete | US020-T001           | Config tests, fail-closed checks, no-default-provider validation         |
 | US020-T003 | Package local Docker/OCI runtime and private storage adapter     | Operations/DevOps focus            | Planned | US020-T002           | Container build/config checks, `ffmpeg` smoke, fake-mode smoke           |
 | US020-T004 | Add Postgres-backed processing queue and worker orchestration    | tdd                                | Planned | US020-T002           | Queue claim/retry/idempotency integration tests                          |
 | US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction     | tdd                                | Planned | US020-T003, US020-T004 | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
@@ -208,7 +208,7 @@ Create the privacy-safe validation contract for US-020 before any real-session f
 
 ### US020-T002 - Add Target-Mode Configuration And Real-Provider Safety Gates
 
-**Status:** Planned
+**Status:** Complete
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC1, AC5, AC6
 **Primary Skill / Focus:** Backend/operations focus
@@ -261,6 +261,68 @@ Make fake/default, local real-provider, Hetzner target, and Cloudflare target co
 **Risks / Assumptions:**
 
 - Environment-mode drift can create expensive accidental calls. Fail-closed tests are required before adapter work starts.
+
+**Implementation Evidence (2026-06-17):**
+
+- TDD red evidence:
+  - Added `src/lib/server/runtime-target-config.spec.ts` first.
+  - `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts` failed as expected because `./runtime-target-config` did not exist.
+- Green implementation:
+  - Added `src/lib/server/runtime-target-config.ts` as a server-owned runtime target configuration boundary.
+  - Supported explicit target modes: `fake_local`, `local_real_provider`, `hetzner`, and `cloudflare`.
+  - Default `fake_local` mode keeps fake/local auth, transcription, summary generation, queue, and storage. Presence of `MISTRAL_API_KEY` or WorkOS secret names is reported only as ignored secret presence and does not enable real providers.
+  - Real Mistral Voxtral and Mistral summary gates require `APP_TARGET_MODE=local_real_provider`, explicit provider flags, required secret presence, model selection, audio/token caps, and spend caps. The parser returns `apiKeyPresent: true`, never the secret value.
+  - Real fixture execution requires explicit consent and handling acknowledgement, fixture id, private local fixture path, audio-minute cap, spend cap, worker enabled, Postgres queue, private local or S3-compatible storage, Mistral Voxtral and summary gates, and disabled content logging.
+  - Real WorkOS/AuthKit execution requires `APP_TARGET_MODE=local_real_provider`, `ENABLE_REAL_WORKOS_AUTHKIT` set to `true`, and required secret presence; returned config contains presence booleans only.
+  - `hetzner` and `cloudflare` are recognized as cloud-target placeholders, but real execution flags fail closed there until later deployment-readiness work implements those targets.
+  - Updated [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md) with the concrete runtime variables defined by this Task.
+- Focused validation:
+  - `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts`: 1 file / 8 tests passed.
+  - `npx prettier --check src/lib/server/runtime-target-config.ts src/lib/server/runtime-target-config.spec.ts`: passed.
+  - `npm run check`: passed with 0 Svelte diagnostics.
+  - `npm run lint`: passed.
+  - `npm run check:boundaries`: passed with 181 modules / 150 dependencies and no dependency violations.
+  - No-real-provider scan over `src/lib/server/runtime-target-config.ts` and its focused spec found no provider SDK imports, WorkOS/Mistral clients, `fetch`, Mistral API URLs, direct `process.env`, or SvelteKit `$env` imports.
+  - `git diff --check`: passed.
+- Full default validation:
+  - `npm run validate`: passed; includes `check`, `lint`, `check:boundaries`, `validate:skills`, unit coverage, integration tests, and production build.
+  - Coverage from `npm run validate`: statements 86.52%, branches 77.6%, functions 85.51%, lines 86.46%.
+  - Unit coverage portion passed 21 files / 165 tests. Integration validation passed 25 files / 190 tests.
+- No Google Drive access, fixture download, real-provider call, transcription, diarization, summarization, WorkOS/AuthKit call, worker start, queue execution, storage adapter execution, or cloud deployment action was run.
+
+**Implementation Review (2026-06-17):**
+
+- Review target: `US020-T002` implementation and validation evidence.
+- Review mode: mixed implementation, validation, security/privacy, and lifecycle drift.
+- Source intent: US-020 AC1, AC5, and AC6; ADR-012 fake/local default posture; ADR-014 default validation gates; ADR-018 local real-provider gating; and the US-020 real-provider validation contract.
+- Verdict: pass.
+- Findings: no blocking findings.
+- Traceability:
+  - Runtime target modes are explicit through `fake_local`, `local_real_provider`, `hetzner`, and `cloudflare`.
+  - Default fake/local mode does not instantiate or select real providers when secrets are present.
+  - Real Mistral, WorkOS/AuthKit, real fixture, worker, queue, storage, and redaction gates fail closed unless explicit mode, flags, required secret presence, and caps are provided.
+  - Returned config records only secret presence booleans and sanitized runtime selections, not secret values.
+  - Cloud deployment target modes remain non-executable placeholders, so this Task does not claim Hetzner or Cloudflare deployment readiness.
+- Validation review:
+  - Passed: TDD red/green evidence for the focused config boundary.
+  - Passed: focused unit/config tests covering fake defaults, secret-presence safety, local-real-provider Mistral gates, WorkOS/AuthKit gates, real fixture gates, worker/queue/storage gates, and cloud target placeholders.
+  - Passed: `npm run validate`, including typecheck, lint, import boundaries, skill validation, unit coverage, integration tests, and build.
+  - Passed: no-real-provider scan over changed production config and focused spec.
+  - Not run: real provider, real fixture, WorkOS/AuthKit connector, worker, queue, storage, or cloud deployment execution. These remain later US-020 Tasks.
+- Residual risks / assumptions:
+  - Later adapter/runtime wiring must call this boundary before constructing real WorkOS/AuthKit or Mistral clients.
+  - Local container runtime, private storage, worker, Postgres queue, `ffmpeg`, provider adapters, and end-to-end fixture proof remain planned in later Tasks.
+- Recommended next step: start `US020-T003 - Package Local Docker/OCI Runtime And Private Storage Adapter`.
+
+**Handoff / Lifecycle Evidence (2026-06-17):**
+
+- Source event: implementation and review of `US020-T002`.
+- Docs updated: this task file, [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md), M001 task index, US-020 story status, and [STATE.md](../../STATE.md).
+- Current state: `US020-T002` is complete and reviewed; `US020-T003` is the active Task.
+- Validation status: passed focused TDD/unit config tests, no-real-provider scan, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate`, and `git diff --check`.
+- Open risk: later adapter/runtime wiring must use `parseRuntimeTargetConfig` before constructing real WorkOS/AuthKit or Mistral clients.
+- Runtime cleanup: no dev server, watcher, fixture download, provider call, worker, queue consumer, storage adapter, or temporary media artifact was started by this Task.
+- Recommended next skill: `workflow-router`, then implementation for `US020-T003`.
 
 ### US020-T003 - Package Local Docker/OCI Runtime And Private Storage Adapter
 

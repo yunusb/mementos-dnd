@@ -97,6 +97,23 @@ Before execution, the operator must verify current official provider pricing and
 
 The executable implementation must reject mixed states, such as fake target mode with real provider flags, real provider mode without cost caps, real fixture mode without consent, or secrets present without explicit provider enablement.
 
+### Concrete Runtime Variables
+
+`US020-T002` defines the first executable server-side configuration boundary with these variables. The parser returns only booleans, selected modes, model names, caps, and sanitized metadata; it must not return secret values.
+
+| Area | Variables |
+|---|---|
+| Target mode | `APP_TARGET_MODE=fake_local | local_real_provider | hetzner | cloudflare` |
+| Mistral Voxtral gate | `ENABLE_REAL_MISTRAL_VOXTRAL`, `MISTRAL_API_KEY`, `MISTRAL_VOXTRAL_MODEL`, `MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP`, `MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR` |
+| Mistral campaign-log gate | `ENABLE_REAL_MISTRAL_SUMMARY`, `MISTRAL_API_KEY`, `MISTRAL_SUMMARY_MODEL=mistral-small-2603`, `MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP`, `MISTRAL_SUMMARY_SPEND_CAP_EUR` |
+| WorkOS/AuthKit gate | `ENABLE_REAL_WORKOS_AUTHKIT`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_COOKIE_PASSWORD` |
+| Real fixture gate | `ENABLE_REAL_SESSION_FIXTURE`, `US020_FIXTURE_CONSENT_CONFIRMED`, `US020_FIXTURE_HANDLING_ACKNOWLEDGED`, `US020_FIXTURE_ID`, `US020_FIXTURE_LOCAL_PATH`, `US020_FIXTURE_MAX_AUDIO_MINUTES`, `US020_FIXTURE_MAX_SPEND_EUR` |
+| Worker and queue gate | `SESSION_PROCESSING_WORKER_ENABLED`, `SESSION_PROCESSING_QUEUE_ADAPTER=fake_local | postgres` |
+| Storage gate | `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=fake_local | private_local | s3_compatible | r2` |
+| Redaction gate | `US020_CONTENT_LOGGING_DISABLED` |
+
+`fake_local` is the default when `APP_TARGET_MODE` is absent. Secret presence alone is ignored in `fake_local`; it does not enable real providers. `hetzner` and `cloudflare` are explicit placeholder target modes until later deployment-readiness work implements them.
+
 ## Benchmark Thresholds
 
 Later real-provider Tasks must record pass/fail evidence against these thresholds without committing private content.
