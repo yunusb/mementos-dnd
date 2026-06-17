@@ -34,8 +34,8 @@
 | US020-T001 | Establish fixture, benchmark, privacy, and cost gates           | Validation and privacy focus        | Complete | -                             | Fixture handling record, benchmark threshold, cost caps, no-content scan |
 | US020-T002 | Add target-mode configuration and real-provider safety gates    | Backend/operations focus            | Complete | US020-T001                    | Config tests, fail-closed checks, no-default-provider validation         |
 | US020-T003 | Package local Docker/OCI runtime and private storage adapter    | Operations/DevOps focus             | Complete | US020-T002                    | Container build/config checks, `ffmpeg` smoke, fake-mode smoke           |
-| US020-T004 | Add Postgres-backed processing queue and worker orchestration   | tdd                                 | Planned  | US020-T002                    | Queue claim/retry/idempotency integration tests                          |
-| US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction    | tdd                                 | Planned  | US020-T003, US020-T004        | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
+| US020-T004 | Add Postgres-backed processing queue and worker orchestration   | tdd                                 | Complete | US020-T002                    | Queue claim/retry/idempotency integration tests                          |
+| US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction    | tdd                                 | Active   | US020-T003, US020-T004        | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
 | US020-T006 | Add real Voxtral transcription and diarization adapter          | Backend integration focus           | Planned  | US020-T002, US020-T005        | Adapter contract tests and gated real-provider benchmark                 |
 | US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Planned  | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
 | US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Planned  | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
@@ -493,7 +493,7 @@ Create the local Docker/OCI runtime shape required by ADR-018.
 
 ### US020-T004 - Add Postgres-Backed Processing Queue And Worker Orchestration
 
-**Status:** Planned
+**Status:** Implemented
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC1, AC5, AC6
 **Primary Skill / Focus:** tdd
@@ -549,6 +549,68 @@ Replace the fake synchronous processing path for local real-provider mode with a
 **Risks / Assumptions:**
 
 - Postgres queue behavior must be simple enough for M001. If throughput or locking needs exceed this design, pause and route to `architecture-direction` before adding Redis or another queue.
+- The standalone container worker script still idles in fake/default mode; this Task proves the Session Processing queue contracts, Drizzle/PGlite persistence, enqueue start port, and worker orchestration in server modules. Later real-provider/runtime Tasks must connect the container worker entrypoint to the real provider adapters before claiming end-to-end real-session release readiness.
+
+**Implementation Evidence (2026-06-17):**
+
+- TDD red evidence:
+  - Added `src/lib/modules/session-processing/core/queue.service.spec.ts` before the queue worker implementation. `npm run test:unit -- src/lib/modules/session-processing/core/queue.service.spec.ts` failed because `./queue` did not exist.
+  - Added `src/lib/server/modules/us020-processing-queue.integration.spec.ts` before the Drizzle queue repository. `npm run test:integration -- src/lib/server/modules/us020-processing-queue.integration.spec.ts` failed because `repo-processing-queue-drizzle` did not exist.
+  - Added an accepted-upload queue start-port integration case before implementation. The focused integration command failed because `session-processing-queue-start-port` did not exist.
+  - Added a stale expired-claim integration case before the conditional lease fix. The focused integration command failed because a stale claim could complete a reclaimed job.
+  - Added a campaign-log thrown-provider-failure core case before the worker fix. The focused unit command failed because the failure was classified as `transcription` instead of `campaign_log_generation`.
+- Green implementation:
+  - Added Session Processing core queue SPI contracts for enqueue, claim, retry, failure, completion, abandonment, leases, and attempts.
+  - Added `createSessionProcessingQueueWorker` to claim durable work, run transcription and campaign-log generation through existing Session Processing service APIs, preserve stored transcript references for campaign-log retries, schedule retries, fail closed at max attempts, and abandon terminal jobs without provider execution.
+  - Added Drizzle schema and migration `0015_us020_processing_queue.sql` for `session_processing_queue_jobs` and `session_processing_queue_attempts`.
+  - Added `DrizzleProcessingQueueRepository` with queued/leased/completed/failed/abandoned states, attempt metadata, lease expiry reclaiming, retry scheduling, conditional active-lease updates, stale-outcome no-ops, idempotent enqueue, and redacted attempt rows.
+  - Added `SessionProcessingQueueStartPort` to translate Campaign Record accepted-upload processing starts into `startProcessingJob` plus durable queue enqueue.
+  - Updated the fake/default worker entrypoint message so it no longer points to US020-T004 as future work.
+- Focused validation:
+  - `npm run test:unit -- src/lib/modules/session-processing/core/queue.service.spec.ts`: passed, 1 file / 5 tests.
+  - `npm run test:integration -- src/lib/server/modules/us020-processing-queue.integration.spec.ts`: passed, 1 file / 5 tests.
+  - `npm run check`: passed with 0 Svelte diagnostics.
+  - `npm run lint`: passed.
+  - `npm run check:boundaries`: passed with 187 modules / 156 dependencies and no dependency violations.
+  - `npm run worker:local:smoke`: passed; worker reported `ffmpeg` availability and sanitized fake/default runtime config only.
+  - `git diff --check`: passed.
+- Broader validation:
+  - `npm run test:coverage`: passed, 22 unit files / 171 tests; coverage statements 86.71%, branches 77.88%, functions 85.55%, lines 86.65%.
+  - `npm run test:integration`: passed, 27 integration files / 197 tests.
+  - `npm run build`: passed with the Node adapter.
+- Not run by scope: real provider calls, fixture download/transcription/summarization, Better Auth connector execution, real local Postgres container worker consumption, Hetzner deployment, and Cloudflare deployment.
+
+**Implementation Review (2026-06-17):**
+
+- Review target: `US020-T004` implementation diff and validation evidence.
+- Review mode: mixed implementation, validation, privacy/security, and lifecycle continuity.
+- Source intent: US-020 AC1, AC5, AC6; ADR-018 local Docker/OCI target; ADR-019 Better Auth direction; and the `US020-T004` task definition.
+- Verdict: pass with follow-ups.
+- Findings: no blocking code, boundary, or privacy findings.
+- Traceability:
+  - Queue contracts live in Session Processing core SPI and remain framework-free.
+  - Drizzle/PGlite queue persistence is Session Processing-owned server infrastructure.
+  - Campaign Record starts processing through an explicit start port; queue mechanics do not enter Campaign Record core.
+  - Attempt records and diagnostics store identifiers, states, attempts, timings, and failure classes/reasons, not raw audio bytes, transcript text, generated campaign-log content, provider payloads, prompts, or private URLs.
+- Validation review:
+  - Passed: TDD red/green evidence, focused core and PGlite integration tests, typecheck, lint, import-boundary checks, unit coverage, full integration, production build, worker smoke, and diff whitespace.
+  - Not applicable: product-surface/browser screenshots because this Task made no UI changes.
+  - Not run by scope: real provider calls, real fixture processing, cloud deployment, and full container worker polling against real Postgres.
+- Residual risks / assumptions:
+  - PGlite integration remains the current repository proof for Drizzle/Postgres queue behavior.
+  - The standalone worker container entrypoint is still fake/default idle. Later US-020 provider/runtime Tasks must wire the container process to the real provider adapters and database runtime before end-to-end real-session release-readiness can be claimed.
+- Recommended next step: start `US020-T005 - Implement ffmpeg Chunking And Deterministic Reconstruction`.
+
+**Handoff / Lifecycle Evidence (2026-06-17):**
+
+- Source event: implementation and review of `US020-T004`.
+- Docs updated: this task file, [LOCAL_CONTAINER_RUNTIME.md](LOCAL_CONTAINER_RUNTIME.md), and [STATE.md](../../STATE.md).
+- Current state: `US020-T004` is implemented and reviewed with follow-up risk recorded; `US020-T005` is the active Task.
+- Validation status: passed focused queue unit/integration, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run worker:local:smoke`, `npm run test:coverage`, `npm run test:integration`, `npm run build`, and `git diff --check`.
+- Open risk: local real-provider release readiness still requires `ffmpeg` chunking/reconstruction, real Voxtral/Mistral adapters, Better Auth connector validation, real-session fixture proof, audit remediation, and container worker runtime wiring to the real providers/database.
+- Runtime cleanup: no dev server, watcher, compose container, real fixture file, provider call, or temporary media artifact remains running or committed from this Task.
+- Commit status: include this handoff in the `US020-T004` implementation commit before starting `US020-T005`.
+- Recommended next skill: `workflow-router`, then `tdd` for `US020-T005`.
 
 ### US020-T005 - Implement `ffmpeg` Chunking And Deterministic Reconstruction
 

@@ -14,6 +14,19 @@ export const sessionProcessingStep = pgEnum('session_processing_step', [
 	'campaign_log_generation'
 ]);
 
+export const sessionProcessingQueueState = pgEnum('session_processing_queue_state', [
+	'queued',
+	'leased',
+	'completed',
+	'failed',
+	'abandoned'
+]);
+
+export const sessionProcessingQueueAttemptOutcome = pgEnum(
+	'session_processing_queue_attempt_outcome',
+	['claimed', 'lease_expired', 'completed', 'retry_scheduled', 'failed', 'abandoned']
+);
+
 export const sessionProcessingJobs = pgTable(
 	'session_processing_jobs',
 	{
@@ -120,9 +133,76 @@ export const sessionProcessingOperationalRecords = pgTable(
 	]
 );
 
+export const sessionProcessingQueueJobs = pgTable(
+	'session_processing_queue_jobs',
+	{
+		jobId: text('job_id').primaryKey(),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		state: sessionProcessingQueueState('state').notNull(),
+		rawAudioJson: text('raw_audio_json').notNull(),
+		vocabularyContextJson: text('vocabulary_context_json').notNull(),
+		transcriptJson: text('transcript_json'),
+		attemptCount: integer('attempt_count').notNull().default(0),
+		maxAttempts: integer('max_attempts').notNull(),
+		availableAt: text('available_at').notNull(),
+		leaseOwner: text('lease_owner'),
+		leaseExpiresAt: text('lease_expires_at'),
+		lastFailureClass: text('last_failure_class'),
+		lastFailureReason: text('last_failure_reason'),
+		createdAt: text('created_at').notNull(),
+		updatedAt: text('updated_at').notNull(),
+		completedAt: text('completed_at')
+	},
+	(table) => [
+		check('session_processing_queue_jobs_attempt_count_check', sql`${table.attemptCount} >= 0`),
+		check('session_processing_queue_jobs_max_attempts_check', sql`${table.maxAttempts} >= 1`),
+		index('session_processing_queue_jobs_claim_idx').on(
+			table.state,
+			table.availableAt,
+			table.leaseExpiresAt,
+			table.createdAt
+		),
+		index('session_processing_queue_jobs_by_campaign_session_idx').on(
+			table.campaignId,
+			table.sessionId
+		)
+	]
+);
+
+export const sessionProcessingQueueAttempts = pgTable(
+	'session_processing_queue_attempts',
+	{
+		attemptId: text('attempt_id').primaryKey(),
+		jobId: text('job_id').notNull(),
+		attemptNumber: integer('attempt_number').notNull(),
+		workerId: text('worker_id').notNull(),
+		claimedAt: text('claimed_at').notNull(),
+		leaseExpiresAt: text('lease_expires_at').notNull(),
+		finishedAt: text('finished_at'),
+		outcome: sessionProcessingQueueAttemptOutcome('outcome').notNull(),
+		failureClass: text('failure_class'),
+		failureReason: text('failure_reason'),
+		createdAt: text('created_at').notNull()
+	},
+	(table) => [
+		check(
+			'session_processing_queue_attempts_attempt_number_check',
+			sql`${table.attemptNumber} >= 1`
+		),
+		index('session_processing_queue_attempts_by_job_idx').on(table.jobId, table.attemptNumber)
+	]
+);
+
 export type SessionProcessingJobRecord = typeof sessionProcessingJobs.$inferSelect;
 export type SessionProcessingJobInsert = typeof sessionProcessingJobs.$inferInsert;
 export type SessionProcessingOperationalRecord =
 	typeof sessionProcessingOperationalRecords.$inferSelect;
 export type SessionProcessingOperationalRecordInsert =
 	typeof sessionProcessingOperationalRecords.$inferInsert;
+export type SessionProcessingQueueJobRecord = typeof sessionProcessingQueueJobs.$inferSelect;
+export type SessionProcessingQueueJobInsert = typeof sessionProcessingQueueJobs.$inferInsert;
+export type SessionProcessingQueueAttemptRecord =
+	typeof sessionProcessingQueueAttempts.$inferSelect;
+export type SessionProcessingQueueAttemptInsert =
+	typeof sessionProcessingQueueAttempts.$inferInsert;

@@ -7,7 +7,7 @@ This is the first local Docker/OCI runtime target for US-020. It is fake/default
 ## Runtime Shape
 
 - `app`: SvelteKit Node adapter build from the existing app code. Cloudflare/Wrangler adapter plumbing is intentionally absent from the current executable repo and will be added only by a later deployment-target task if Cloudflare is selected.
-- `worker`: same image family as the app plus `ffmpeg` and `tini`. For `US020-T003`, it validates `ffmpeg`, logs sanitized runtime selections, and idles. Durable Postgres queue polling is intentionally deferred to `US020-T004`.
+- `worker`: same image family as the app plus `ffmpeg` and `tini`. In fake/default mode, it validates `ffmpeg`, logs sanitized runtime selections, and idles. Session Processing queue contracts, Drizzle/PGlite persistence, enqueue start port, and worker orchestration now live in server modules; later real-provider/runtime Tasks must connect the standalone worker process to the real provider adapters and database runtime before real-session release-readiness is claimed.
 - `postgres`: local `postgres:17-alpine` container with a durable named volume.
 - `private-storage`: Docker named volume mounted at `/var/lib/mementos/private-storage`, used by `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=private_local`.
 
@@ -64,6 +64,6 @@ The private local storage adapter implements the Campaign Record multipart objec
 
 ## Current Limits
 
-- The worker proves process ownership and `ffmpeg` availability only. Queue claim/retry/idempotency behavior is `US020-T004`.
+- The worker container process still idles in fake/default mode. Queue claim/retry/idempotency behavior is implemented and validated in server modules, but standalone container polling against the real database/provider runtime remains later US-020 work.
 - Real Mistral/Voxtral processing, Better Auth connector validation, chunking, and the real-session fixture run remain later gated tasks.
 - The Postgres container uses trusted local-network authentication because this compose target is a developer-only fake/default runtime, not a production deployment.

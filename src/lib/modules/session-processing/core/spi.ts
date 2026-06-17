@@ -2,9 +2,13 @@ import type { RunCampaignLogGenerationStepCommand, RunTranscriptionStepCommand }
 import type {
 	DraftCampaignLogOutcome,
 	DraftTranscriptOutcome,
-	ProcessingJobStatus
+	ProcessingJobReference,
+	ProcessingJobStatus,
+	ProcessingRawAudioReference,
+	TranscriptProcessingReference,
+	VocabularyContext
 } from './domain/entities';
-import type { CampaignId, CampaignSessionId } from './domain/value-objects';
+import type { CampaignId, CampaignSessionId, ProcessingAttemptId } from './domain/value-objects';
 
 export type ProcessingAttemptKind = 'initial' | 'retry';
 
@@ -34,6 +38,52 @@ export interface ProcessingStatusLookup {
 export interface ProcessingStatusRepository {
 	getLatestProcessingStatus(lookup: ProcessingStatusLookup): Promise<ProcessingJobStatus | null>;
 	saveProcessingStatus(status: ProcessingJobStatus): Promise<void>;
+}
+
+export interface EnqueueProcessingJobRequest extends ProcessingJobReference {
+	rawAudio: ProcessingRawAudioReference;
+	vocabularyContext: VocabularyContext;
+	queuedAt: string;
+	maxAttempts: number;
+}
+
+export interface ProcessingQueueClaim extends EnqueueProcessingJobRequest {
+	attemptId: ProcessingAttemptId;
+	attemptNumber: number;
+	workerId: string;
+	claimedAt: string;
+	leaseExpiresAt: string;
+	transcript?: TranscriptProcessingReference;
+}
+
+export interface ProcessingQueueClaimRequest {
+	workerId: string;
+	claimedAt: string;
+	leaseExpiresAt: string;
+}
+
+export interface ProcessingQueueFailure {
+	failureClass: string;
+	failureReason?: string;
+	transcript?: TranscriptProcessingReference;
+}
+
+export interface ProcessingQueueRetry extends ProcessingQueueFailure {
+	availableAt: string;
+}
+
+export interface ProcessingQueueRepository {
+	enqueueProcessingJob(job: EnqueueProcessingJobRequest): Promise<void>;
+	claimNextProcessingJob(
+		request: ProcessingQueueClaimRequest
+	): Promise<ProcessingQueueClaim | null>;
+	completeProcessingJob(claim: ProcessingQueueClaim): Promise<void>;
+	scheduleProcessingJobRetry(
+		claim: ProcessingQueueClaim,
+		input: ProcessingQueueRetry
+	): Promise<void>;
+	failProcessingJob(claim: ProcessingQueueClaim, input: ProcessingQueueFailure): Promise<void>;
+	abandonProcessingJob(claim: ProcessingQueueClaim): Promise<void>;
 }
 
 export interface ClockPort {

@@ -23,7 +23,7 @@ if (smokeOnly) {
 }
 
 console.log(
-	'[session-processing-worker] idle: Postgres queue polling is scheduled for US020-T004.'
+	'[session-processing-worker] idle: fake/default worker has no queue to poll; Postgres queue orchestration is available through server wiring.'
 );
 
 const interval = setInterval(() => undefined, 60_000);

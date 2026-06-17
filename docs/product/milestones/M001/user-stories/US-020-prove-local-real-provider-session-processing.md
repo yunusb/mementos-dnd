@@ -65,7 +65,10 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 - Drafted on 2026-06-17 in [US-020 Tasks](../../../../work/M001-US-020/TASKS.md).
 - Reviewed on 2026-06-17 with verdict pass.
 - `US020-T001` completed and reviewed on 2026-06-17 with fixture, benchmark, privacy, provider-gate, and cost-cap contract evidence.
-- `US020-T002` completed and reviewed on 2026-06-17 with fail-closed runtime target configuration evidence. Route next to implementation of `US020-T003`.
+- `US020-T002` completed and reviewed on 2026-06-17 with fail-closed runtime target configuration evidence.
+- `US020-T003` completed and reviewed on 2026-06-17 with local Docker/OCI app, worker, Postgres, private storage, and `ffmpeg` smoke evidence.
+- `US020-T004` implemented and reviewed on 2026-06-17 with Postgres-backed queue contracts, Drizzle/PGlite persistence, queue start port, worker orchestration, retry/idempotency/stale-claim validation, and an explicit follow-up risk that the standalone worker container still idles until later real-provider/runtime wiring.
+- Route next to implementation of `US020-T005`.
 
 ## Source
 
