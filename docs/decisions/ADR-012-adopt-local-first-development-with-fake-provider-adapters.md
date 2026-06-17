@@ -5,11 +5,11 @@
 **Related Milestone/User Stories:** M001
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing
 
-**Amended by:** [ADR-018: Adopt Container-First Local Real-Provider Path](ADR-018-adopt-container-first-local-real-provider-path.md). ADR-012 remains accepted for default development and CI. ADR-018 adds a separate opt-in local container environment for real WorkOS/AuthKit and Mistral provider validation.
+**Amended by:** [ADR-018: Adopt Container-First Local Real-Provider Path](ADR-018-adopt-container-first-local-real-provider-path.md) and [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md). ADR-012 remains accepted for default development and CI. ADR-018 adds a separate opt-in local container environment for real connectors, and ADR-019 replaces WorkOS/AuthKit with Better Auth.
 
 ## Context
 
-M001 depends on private object storage, asynchronous processing queues, WorkOS AuthKit, Mistral Voxtral transcription/diarization, Mistral summary generation, and Postgres. Cloudflare R2 and Cloudflare Queues remain Cloudflare target adapters, while ADR-018 adds local/Hetzner-compatible storage and Postgres-backed queue targets. Real provider calls are costly, slower, harder to reproduce, and unsafe as the default for local development or regular CI.
+M001 depends on private object storage, asynchronous processing queues, Better Auth, Mistral Voxtral transcription/diarization, Mistral summary generation, and Postgres. Cloudflare R2 and Cloudflare Queues remain Cloudflare target adapters, while ADR-018 adds local/Hetzner-compatible storage and Postgres-backed queue targets. Real provider calls are costly, slower, harder to reproduce, and unsafe as the default for local development or regular CI.
 
 The accepted architecture is hexagonal, so provider and platform dependencies should sit behind driven adapter SPIs. That makes it possible to run most development and validation against deterministic fake adapters while keeping production wiring pointed at real providers.
 
@@ -18,12 +18,12 @@ The accepted architecture is hexagonal, so provider and platform dependencies sh
 M001 will use a local-first development baseline:
 
 - The default local app must be runnable without paid or external provider calls.
-- A separate local real-provider mode may run in Docker/OCI containers with WorkOS/AuthKit and Mistral connectors enabled through explicit environment gates and cost caps; this mode is not the default local app or default CI path.
+- A separate local real-provider mode may run in Docker/OCI containers with Better Auth and Mistral connectors enabled through explicit environment gates and cost caps where applicable; this mode is not the default local app or default CI path.
 - Local development uses local Postgres as the required persistent service.
-- WorkOS/AuthKit, object storage, queues, Voxtral transcription/diarization, Mistral summary generation, clocks, IDs, and observability sinks must have fake or local adapters suitable for deterministic development and tests.
+- Better Auth, object storage, queues, Voxtral transcription/diarization, Mistral summary generation, clocks, IDs, and observability sinks must have fake or local adapters suitable for deterministic development and tests.
 - Real provider adapters are opt-in through explicit environment variables and integration-test flags. They must not run during ordinary local tests, default CI, or app startup by accident.
 - Drizzle migrations must be runnable against local Postgres and validated in CI. Preview/production migrations target managed Postgres, preferably Neon.
-- Fake adapters must implement the same core-owned SPIs as real adapters. They must not introduce provider payloads, Cloudflare binding types, WorkOS types, or test-only DTOs into context core APIs.
+- Fake adapters must implement the same core-owned SPIs as real adapters. They must not introduce provider payloads, Cloudflare binding types, Better Auth types, or test-only DTOs into context core APIs.
 - Fake storage and queue adapters must cover the M001 behaviors that task breakdown needs to validate: multipart completion/abort, private object access, processing enqueue/dequeue, retries, idempotency, and cleanup signals.
 - Fake AI adapters must support deterministic success, partial failure, retry, diarization, chunk-like transcript output, structured campaign-log output, usage metadata, and estimated-cost metadata.
 
@@ -36,7 +36,7 @@ M001 will use a local-first development baseline:
 
 ## Rationale
 
-This keeps fixed and variable costs low while preserving useful local fidelity. Local Postgres exercises the persistence model, migrations, transactions, and concurrency rules. Fake adapters keep WorkOS, storage, queue, and AI behavior deterministic and cheap.
+This keeps fixed and variable costs low while preserving useful local fidelity. Local Postgres exercises the persistence model, migrations, transactions, concurrency rules, and Better Auth persistence shape. Fake adapters keep auth, storage, queue, and AI behavior deterministic and cheap.
 
 The decision also reinforces ADR-010 and ADR-011: if fake and real providers share the same SPIs, provider details stay outside core policy and import-boundary checks can enforce that separation.
 
@@ -44,7 +44,7 @@ The decision also reinforces ADR-010 and ADR-011: if fake and real providers sha
 
 ### Positive
 
-- Developers can run the app and tests without Cloudflare, WorkOS, or Mistral accounts.
+- Developers can run the app and tests without Cloudflare, external auth-provider, or Mistral accounts.
 - CI can validate most behavior without secrets or provider spend.
 - Provider behavior can be simulated deterministically for retries, failures, cost guardrails, and idempotency.
 - Real-provider checks remain available as explicit integration tests or benchmarks.
@@ -65,7 +65,7 @@ The exact fake adapter implementations are replaceable. If real-provider behavio
 Task breakdown and implementation must include:
 
 - Local setup that starts with local Postgres and fake providers by default.
-- Explicit environment gates for real WorkOS/AuthKit, object-storage, queue, Voxtral, and Mistral summary adapters, including target-specific Cloudflare or Hetzner/S3-compatible adapters when enabled.
+- Explicit environment gates for real Better Auth, object-storage, queue, Voxtral, and Mistral summary adapters, including target-specific Cloudflare or Hetzner/S3-compatible adapters when enabled.
 - CI checks that run without provider secrets.
 - Migration validation against Postgres.
 - Tests proving fake adapters exercise authorization, multipart completion/abort, processing retries, idempotent outcomes, cost metadata, and redaction rules.

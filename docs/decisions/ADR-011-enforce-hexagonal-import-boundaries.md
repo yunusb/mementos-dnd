@@ -5,6 +5,8 @@
 **Related Milestone/User Stories:** M001
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing
 
+**Amended by:** [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md). ADR-011 remains accepted; Better Auth is now the auth-library example that must stay out of core.
+
 ## Context
 
 ADR-010 accepts hexagonal modules for M001: each context core exposes a service API for driver adapters and defines SPIs for driven adapters. The implementation must prevent framework, persistence, provider, and server-only code from leaking into core domain/application code.
@@ -32,7 +34,7 @@ Baseline forbidden imports from context core:
 
 - SvelteKit and transport/runtime imports: `$app/*`, `@sveltejs/kit`, `RequestEvent`, `redirect`, `fail`, `error`, `json`.
 - Server-only imports: `$env/static/private`, `$env/dynamic/private`, `$lib/server/**`.
-- Persistence and provider SDKs: Drizzle query/runtime modules, database clients, WorkOS SDK/client, Cloudflare binding clients, R2 adapters, Queues adapters, Mistral SDK/client, future provider SDKs.
+- Persistence and provider SDKs: Drizzle query/runtime modules, database clients, Better Auth packages/clients, Cloudflare binding clients, R2 adapters, Queues adapters, Mistral SDK/client, future provider SDKs.
 - Concrete adapters from `src/lib/modules/**/adapters/**` and `src/lib/server/**`.
 
 Baseline path rules:
@@ -66,7 +68,7 @@ This creates an enforceable version of the hexagonal rule: framework and infrast
 
 ### Positive
 
-- Prevents route, remote-function, Drizzle, WorkOS, R2, Queue, and Mistral leakage into core modules.
+- Prevents route, remote-function, Drizzle, Better Auth, R2, Queue, and Mistral leakage into core modules.
 - Makes architecture violations visible in local checks and CI.
 - Gives task breakdown a concrete validation target.
 - Protects context boundaries despite a single deployable and shared Postgres database.
@@ -90,4 +92,4 @@ Task breakdown and implementation must include:
 - A dependency-cruiser configuration that enforces the accepted module graph.
 - CI commands that fail on import-boundary violations.
 - At least one intentional boundary-violation test or fixture, if practical, proving the checks fail when core imports infrastructure.
-- Review evidence that remote functions act only as driver adapters and that core tests run without SvelteKit, Drizzle, WorkOS, R2, Queues, or Mistral.
+- Review evidence that remote functions act only as driver adapters and that core tests run without SvelteKit, Drizzle, Better Auth, R2, Queues, or Mistral.

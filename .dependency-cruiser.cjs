@@ -20,7 +20,7 @@ module.exports = {
 					'^@sveltejs/kit$',
 					'^svelte(?:/|$)',
 					'^drizzle-orm(?:/|$)',
-					'^@workos-inc/',
+					'^better-auth(?:/|$)',
 					'^@mistralai/',
 					'^wrangler$',
 					'^cloudflare:'

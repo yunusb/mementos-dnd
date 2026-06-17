@@ -59,7 +59,8 @@ export default defineConfig(
 								'svelte/*',
 								'drizzle-orm',
 								'drizzle-orm/*',
-								'@workos-inc/*',
+								'better-auth',
+								'better-auth/*',
 								'@mistralai/*',
 								'wrangler',
 								'cloudflare:*'

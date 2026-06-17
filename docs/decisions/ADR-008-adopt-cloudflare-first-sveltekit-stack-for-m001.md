@@ -5,23 +5,23 @@
 **Related Milestone/User Stories:** M001, especially US-001, US-002, US-005, US-006, US-007, US-008
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing, Transcription System, Summary System
 
-**Amended by:** [ADR-018: Adopt Container-First Local Real-Provider Path](ADR-018-adopt-container-first-local-real-provider-path.md). ADR-008 remains accepted for the Cloudflare cloud target rationale, but Cloudflare is no longer the first release-readiness target.
+**Amended by:** [ADR-018: Adopt Container-First Local Real-Provider Path](ADR-018-adopt-container-first-local-real-provider-path.md) and [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md). ADR-008 remains accepted for the Cloudflare cloud target rationale, but Cloudflare is no longer the first release-readiness target and Better Auth replaces the original WorkOS/AuthKit identity-provider choice.
 
 ## Context
 
 M001 needs a low-cost SaaS deployment path for long DnD session audio upload, transcription, draft campaign-log generation, review, and publication. The accepted product/domain architecture is a modular monolith with separated bounded-context modules, multipart upload to private object storage, asynchronous processing, and strong access checks for sensitive campaign materials.
 
-The stack must keep fixed hosting costs low while preserving a path to production-quality uploads, background processing, Postgres persistence, managed authentication, and future Stripe-backed billing enablement.
+The stack must keep fixed hosting costs low while preserving a path to production-quality uploads, background processing, Postgres persistence, authenticated identity, and future billing enablement.
 
 Current pricing-sensitive assumptions were checked on 2026-06-02:
 
 - Cloudflare Workers paid plan has a low monthly baseline and includes Worker, Pages Function, KV, Hyperdrive, and Durable Objects usage allowances.
 - Cloudflare R2 standard storage has a free tier, low per-GB storage pricing, and no R2 egress bandwidth charge.
 - Cloudflare Queues has a free operation allowance on Workers paid.
-- WorkOS AuthKit is free up to the documented active-user threshold.
+- ADR-019 replaces the original managed-auth assumption with Better Auth backed by the app's Postgres/Drizzle path.
 - Mistral lists Voxtral Mini Transcribe at a low per-minute transcription price.
 
-Reference pricing sources: [Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing/), [Cloudflare Queues pricing](https://developers.cloudflare.com/queues/platform/pricing/), [WorkOS pricing](https://workos.com/pricing), and [Mistral pricing](https://mistral.ai/pricing/).
+Reference pricing sources: [Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing/), [Cloudflare Queues pricing](https://developers.cloudflare.com/queues/platform/pricing/), and [Mistral pricing](https://mistral.ai/pricing/).
 
 ## Decision
 
@@ -31,7 +31,7 @@ M001 will use a Cloudflare-first SvelteKit stack as a cloud target option:
 - Cloudflare R2 for private raw-audio object storage and multipart upload completion.
 - Cloudflare Queues for asynchronous Session Processing orchestration.
 - External managed Postgres, preferably Neon, for durable application data.
-- WorkOS AuthKit for authentication identity consumed by Membership and Access.
+- Better Auth for authentication identity consumed by Membership and Access, backed by the app's Postgres/Drizzle path.
 - Mistral Voxtral Mini Transcribe as the transcription and diarization baseline candidate to benchmark.
 - Mistral as the Summary System provider family for structured campaign-log generation.
 - Google Speech-to-Text is not part of the M001 baseline; it remains a future fallback only if Mistral cannot satisfy long-audio, accuracy, reliability, or operational requirements after validation.
@@ -52,7 +52,7 @@ This was originally accepted as Cloudflare-first, not Cloudflare-only. ADR-018 n
 
 The selected stack minimizes M001 deployment complexity while preserving the accepted modular-monolith architecture. SvelteKit is sufficient for the frontend, server routes, upload orchestration, auth integration, and provider-facing application services. Cloudflare R2 and Queues match the upload and async-processing shape. External managed Postgres avoids self-hosting database operations and avoids committing the product to SQLite semantics.
 
-WorkOS fits the future organization and Stripe enablement direction without putting billing into M001. Voxtral is attractive enough on price and feature claims to test first, especially for French transcription and diarization, but provider lock-in is intentionally avoided.
+Better Auth now fits the local-container and Drizzle/Postgres direction better than the originally selected managed-auth provider. Voxtral is attractive enough on price and feature claims to test first, especially for French transcription and diarization, but provider lock-in is intentionally avoided.
 
 ## Consequences
 
@@ -62,7 +62,7 @@ WorkOS fits the future organization and Stripe enablement direction without putt
 - One primary language and app codebase for M001.
 - Private object storage and async queues are first-class from the start.
 - Postgres remains available for transactions, revision history, jobs, idempotency, and audit records.
-- Future billing can be added as a separate context without replacing authentication.
+- Future billing can be added as a separate context without moving campaign authorization out of Membership and Access.
 - Provider adapters allow switching transcription and summary providers after benchmarking.
 
 ### Negative / Risks

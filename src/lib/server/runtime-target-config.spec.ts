@@ -5,7 +5,8 @@ import { parseRuntimeTargetConfig } from './runtime-target-config';
 describe('US-020 runtime target configuration gates', () => {
 	it('uses fake/local defaults and does not enable real providers from secret presence alone', () => {
 		const result = parseRuntimeTargetConfig({
-			MISTRAL_API_KEY: 'placeholder-mistral-key'
+			MISTRAL_API_KEY: 'placeholder-mistral-key',
+			BETTER_AUTH_SECRET: 'placeholder-better-auth-secret'
 		});
 
 		expect(result.ok).toBe(true);
@@ -19,8 +20,9 @@ describe('US-020 runtime target configuration gates', () => {
 		expect(result.config.summary.provider).toBe('fake_local');
 		expect(result.config.queue.adapter).toBe('fake_local');
 		expect(result.config.storage.adapter).toBe('fake_local');
-		expect(result.config.ignoredSecretsPresent).toEqual(['MISTRAL_API_KEY']);
+		expect(result.config.ignoredSecretsPresent).toEqual(['MISTRAL_API_KEY', 'BETTER_AUTH_SECRET']);
 		expect(JSON.stringify(result.config)).not.toContain('placeholder-mistral-key');
+		expect(JSON.stringify(result.config)).not.toContain('placeholder-better-auth-secret');
 	});
 
 	it('rejects real provider flags unless local real-provider mode is explicit', () => {
@@ -120,49 +122,72 @@ describe('US-020 runtime target configuration gates', () => {
 		expect(JSON.stringify(result.config)).not.toContain('placeholder-mistral-key');
 	});
 
-	it('requires explicit WorkOS/AuthKit gate secrets without returning secret values', () => {
-		const missingSecrets = parseRuntimeTargetConfig({
+	it('requires explicit Better Auth gate values without returning secret values', () => {
+		const missingValues = parseRuntimeTargetConfig({
 			APP_TARGET_MODE: 'local_real_provider',
-			ENABLE_REAL_WORKOS_AUTHKIT: 'true'
+			ENABLE_REAL_BETTER_AUTH: 'true'
 		});
 
-		expect(missingSecrets.ok).toBe(false);
-		if (missingSecrets.ok) {
-			throw new Error('expected WorkOS/AuthKit config to fail closed');
+		expect(missingValues.ok).toBe(false);
+		if (missingValues.ok) {
+			throw new Error('expected Better Auth config to fail closed');
 		}
-		expect(missingSecrets.errors).toEqual(
+		expect(missingValues.errors).toEqual(
 			expect.arrayContaining([
-				expect.objectContaining({ code: 'missing_required_secret', variable: 'WORKOS_CLIENT_ID' }),
-				expect.objectContaining({ code: 'missing_required_secret', variable: 'WORKOS_API_KEY' }),
 				expect.objectContaining({
 					code: 'missing_required_secret',
-					variable: 'WORKOS_COOKIE_PASSWORD'
+					variable: 'BETTER_AUTH_SECRET'
+				}),
+				expect.objectContaining({ code: 'missing_required_value', variable: 'BETTER_AUTH_URL' }),
+				expect.objectContaining({
+					code: 'missing_required_value',
+					variable: 'BETTER_AUTH_DATABASE_ADAPTER'
+				})
+			])
+		);
+
+		const invalidValues = parseRuntimeTargetConfig({
+			APP_TARGET_MODE: 'local_real_provider',
+			ENABLE_REAL_BETTER_AUTH: 'true',
+			BETTER_AUTH_SECRET: 'placeholder-better-auth-secret',
+			BETTER_AUTH_URL: 'not-a-url',
+			BETTER_AUTH_DATABASE_ADAPTER: 'sqlite'
+		});
+
+		expect(invalidValues.ok).toBe(false);
+		if (invalidValues.ok) {
+			throw new Error('expected Better Auth invalid config to fail closed');
+		}
+		expect(invalidValues.errors).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ code: 'invalid_better_auth_url', variable: 'BETTER_AUTH_URL' }),
+				expect.objectContaining({
+					code: 'invalid_auth_database_adapter',
+					variable: 'BETTER_AUTH_DATABASE_ADAPTER'
 				})
 			])
 		);
 
 		const result = parseRuntimeTargetConfig({
 			APP_TARGET_MODE: 'local_real_provider',
-			ENABLE_REAL_WORKOS_AUTHKIT: 'true',
-			WORKOS_CLIENT_ID: 'placeholder-workos-client',
-			WORKOS_API_KEY: 'placeholder-workos-key',
-			WORKOS_COOKIE_PASSWORD: 'placeholder-cookie-value'
+			ENABLE_REAL_BETTER_AUTH: 'true',
+			BETTER_AUTH_SECRET: 'placeholder-better-auth-secret',
+			BETTER_AUTH_URL: 'http://localhost:56000',
+			BETTER_AUTH_DATABASE_ADAPTER: 'drizzle_postgres'
 		});
 
 		expect(result.ok).toBe(true);
 		if (!result.ok) {
-			throw new Error('expected WorkOS/AuthKit config to parse');
+			throw new Error('expected Better Auth config to parse');
 		}
 
 		expect(result.config.auth).toEqual({
-			provider: 'workos_authkit',
-			clientIdPresent: true,
-			apiKeyPresent: true,
-			cookiePasswordPresent: true
+			provider: 'better_auth',
+			secretPresent: true,
+			urlPresent: true,
+			databaseAdapter: 'drizzle_postgres'
 		});
-		expect(JSON.stringify(result.config)).not.toContain('placeholder-workos-key');
-		expect(JSON.stringify(result.config)).not.toContain('placeholder-workos-client');
-		expect(JSON.stringify(result.config)).not.toContain('placeholder-cookie-value');
+		expect(JSON.stringify(result.config)).not.toContain('placeholder-better-auth-secret');
 	});
 
 	it('rejects real fixture execution until consent, private storage, worker, queue, and caps are explicit', () => {

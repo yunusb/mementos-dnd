@@ -11,10 +11,10 @@ export interface RuntimeTargetConfig {
 	auth:
 		| { provider: 'fake_local' }
 		| {
-				provider: 'workos_authkit';
-				clientIdPresent: true;
-				apiKeyPresent: true;
-				cookiePasswordPresent: true;
+				provider: 'better_auth';
+				secretPresent: true;
+				urlPresent: true;
+				databaseAdapter: 'drizzle_postgres';
 		  };
 	transcription:
 		| { provider: 'fake_local' }
@@ -63,6 +63,8 @@ export interface RuntimeTargetConfigError {
 		| 'real_gate_requires_local_real_provider_mode'
 		| 'cloud_target_execution_not_implemented'
 		| 'invalid_summary_model'
+		| 'invalid_better_auth_url'
+		| 'invalid_auth_database_adapter'
 		| 'invalid_queue_adapter'
 		| 'invalid_storage_adapter'
 		| 'real_fixture_requires_true_gate'
@@ -79,19 +81,14 @@ export type RuntimeTargetConfigResult =
 	| { ok: false; errors: RuntimeTargetConfigError[] };
 
 const TARGET_MODES = ['fake_local', 'local_real_provider', 'hetzner', 'cloudflare'] as const;
-const SECRET_VARIABLES = [
-	'MISTRAL_API_KEY',
-	'WORKOS_CLIENT_ID',
-	'WORKOS_API_KEY',
-	'WORKOS_COOKIE_PASSWORD'
-] as const;
+const SECRET_VARIABLES = ['MISTRAL_API_KEY', 'BETTER_AUTH_SECRET'] as const;
 const SUMMARY_MODEL = 'mistral-small-2603';
 const MAX_US020_AUDIO_MINUTES = 360;
 const MAX_US020_SPEND_EUR = 12;
 const MAX_US020_SUMMARY_OUTPUT_TOKENS = 12000;
 
 type RealGateVariable =
-	| 'ENABLE_REAL_WORKOS_AUTHKIT'
+	| 'ENABLE_REAL_BETTER_AUTH'
 	| 'ENABLE_REAL_MISTRAL_VOXTRAL'
 	| 'ENABLE_REAL_MISTRAL_SUMMARY'
 	| 'ENABLE_REAL_SESSION_FIXTURE';
@@ -105,7 +102,7 @@ export function parseRuntimeTargetConfig(env: RuntimeEnvironment): RuntimeTarget
 	const errors: RuntimeTargetConfigError[] = [];
 	const mode = parseTargetMode(env, errors);
 	const execution = getExecutionMode(mode);
-	const workos = parseBooleanGate(env, 'ENABLE_REAL_WORKOS_AUTHKIT', errors);
+	const betterAuth = parseBooleanGate(env, 'ENABLE_REAL_BETTER_AUTH', errors);
 	const voxtral = parseBooleanGate(env, 'ENABLE_REAL_MISTRAL_VOXTRAL', errors);
 	const summary = parseBooleanGate(env, 'ENABLE_REAL_MISTRAL_SUMMARY', errors);
 	const fixture = parseBooleanGate(env, 'ENABLE_REAL_SESSION_FIXTURE', errors);
@@ -113,11 +110,11 @@ export function parseRuntimeTargetConfig(env: RuntimeEnvironment): RuntimeTarget
 	const queueAdapter = parseQueueAdapter(env, errors);
 	const storageAdapter = parseStorageAdapter(env, errors);
 	const contentLoggingDisabled = readBoolean(env, 'US020_CONTENT_LOGGING_DISABLED', errors, true);
-	const gates = [workos, voxtral, summary, fixture];
+	const gates = [betterAuth, voxtral, summary, fixture];
 
 	validateModeForRealGates(mode, gates, errors);
 
-	const auth = buildAuthConfig(env, mode, workos.enabled, errors);
+	const auth = buildAuthConfig(env, mode, betterAuth.enabled, errors);
 	const transcription = buildTranscriptionConfig(env, mode, voxtral.enabled, errors);
 	const summaryConfig = buildSummaryConfig(env, mode, summary.enabled, errors);
 	const fixtureConfig = buildFixtureConfig(env, mode, fixture.enabled, {
@@ -256,15 +253,29 @@ function buildAuthConfig(
 		return { provider: 'fake_local' };
 	}
 
-	requireSecret(env, 'WORKOS_CLIENT_ID', errors);
-	requireSecret(env, 'WORKOS_API_KEY', errors);
-	requireSecret(env, 'WORKOS_COOKIE_PASSWORD', errors);
+	requireSecret(env, 'BETTER_AUTH_SECRET', errors);
+	const url = requireNonEmpty(env, 'BETTER_AUTH_URL', errors);
+	if (url !== '' && !isHttpUrl(url)) {
+		errors.push({
+			code: 'invalid_better_auth_url',
+			variable: 'BETTER_AUTH_URL',
+			message: 'BETTER_AUTH_URL must be an absolute http(s) URL.'
+		});
+	}
+	const databaseAdapter = requireNonEmpty(env, 'BETTER_AUTH_DATABASE_ADAPTER', errors);
+	if (databaseAdapter !== '' && databaseAdapter !== 'drizzle_postgres') {
+		errors.push({
+			code: 'invalid_auth_database_adapter',
+			variable: 'BETTER_AUTH_DATABASE_ADAPTER',
+			message: 'BETTER_AUTH_DATABASE_ADAPTER must be drizzle_postgres for US-020.'
+		});
+	}
 
 	return {
-		provider: 'workos_authkit',
-		clientIdPresent: true,
-		apiKeyPresent: true,
-		cookiePasswordPresent: true
+		provider: 'better_auth',
+		secretPresent: true,
+		urlPresent: true,
+		databaseAdapter: 'drizzle_postgres'
 	};
 }
 
@@ -554,6 +565,15 @@ function requireTrueGate(
 function readTrimmed(env: RuntimeEnvironment, variable: string): string | undefined {
 	const value = env[variable]?.trim();
 	return value === '' ? undefined : value;
+}
+
+function isHttpUrl(value: string): boolean {
+	try {
+		const url = new URL(value);
+		return url.protocol === 'http:' || url.protocol === 'https:';
+	} catch {
+		return false;
+	}
 }
 
 function getIgnoredSecretsPresent(

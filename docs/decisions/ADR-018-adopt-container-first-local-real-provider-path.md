@@ -5,6 +5,8 @@
 **Related Milestone/User Stories:** M001, post-US-019 real-provider release-readiness gate
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing, Transcription System, Summary System
 
+**Amended by:** [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md). ADR-018 remains accepted for container-first sequencing; ADR-019 replaces the WorkOS/AuthKit identity provider with Better Auth.
+
 ## Context
 
 M001's planned User Stories are implemented with fake/local default validation, but the milestone is not deployable-release-ready because real Voxtral/Mistral processing remains unproven. The next risk is not the member-facing review workflow; it is whether a real long session recording can move through real transcription, diarization, provider-limit-aware chunking/reconstruction, structured campaign-log generation, usage/cost recording, and redacted operational records.
@@ -19,7 +21,7 @@ M001 will use a container-first local real-provider path as the first release-re
 - The composition runs at minimum an app container, a Session Processing worker container with `ffmpeg`, a Postgres container, and a private local storage adapter or S3-compatible storage adapter.
 - Local Postgres is the durable source of truth for application data and may also back the M001 durable queue through an owned processing-job table using row locking, scheduled attempts, idempotency keys, retry state, and redacted operational records.
 - Redis is not part of the baseline. It may be added later only for a concrete throughput, cache, pub/sub, or rate-limit need that Postgres cannot satisfy cleanly.
-- WorkOS AuthKit remains the managed authentication provider for deployable MVP identity. Local fake auth remains valid for default development and CI, but the real-provider environment must support a real WorkOS/AuthKit path behind explicit environment gates.
+- Better Auth is the authentication library for deployable MVP identity. Local fake auth remains valid for default development and CI, but the real-provider environment must support a real Better Auth path backed by the app's Postgres/Drizzle persistence path behind explicit environment gates.
 - Mistral remains the managed AI provider family: Voxtral transcription/diarization and Mistral Small 4 structured campaign-log generation through the core-owned `campaign_log.v1` contract.
 - Real provider and connector execution must be opt-in, environment-gated, and cost-capped. Default local validation and CI must continue to avoid paid providers and external secrets.
 - Raw-audio storage must stay behind a Campaign Record object-storage SPI. Local development may use a private local filesystem or local object-storage adapter; deployable targets should use private object storage rather than stable unauthenticated URLs.
@@ -27,8 +29,8 @@ M001 will use a container-first local real-provider path as the first release-re
 
 Two cloud targets remain valid after the local real-provider path is proven:
 
-- **Hetzner target:** a low-cost Docker Compose deployment on a Hetzner VPS, using Caddy or Nginx for TLS/reverse proxy, app and worker containers, Postgres with persistent volume and backups, Postgres-backed durable queue for M001, Hetzner Object Storage or another S3-compatible private object store for retained raw audio, WorkOS AuthKit, Mistral APIs, and deployment secrets outside the repository.
-- **Cloudflare target:** SvelteKit on Workers/Pages, Cloudflare R2 for private raw-audio storage, Cloudflare Queues for orchestration, external managed Postgres such as Neon reached through Hyperdrive when useful, Cloudflare Containers for `ffmpeg`/audio chunking if native processing is required, WorkOS AuthKit, Mistral APIs, and Cloudflare-managed secrets.
+- **Hetzner target:** a low-cost Docker Compose deployment on a Hetzner VPS, using Caddy or Nginx for TLS/reverse proxy, app and worker containers, Postgres with persistent volume and backups, Postgres-backed durable queue for M001, Hetzner Object Storage or another S3-compatible private object store for retained raw audio, Better Auth on the app Postgres/Drizzle path, Mistral APIs, and deployment secrets outside the repository.
+- **Cloudflare target:** SvelteKit on Workers/Pages, Cloudflare R2 for private raw-audio storage, Cloudflare Queues for orchestration, external managed Postgres such as Neon reached through Hyperdrive when useful, Cloudflare Containers for `ffmpeg`/audio chunking if native processing is required, Better Auth on external Postgres, Mistral APIs, and Cloudflare-managed secrets.
 
 ADR-008 is superseded only for first-target sequencing. Its Cloudflare-first rationale remains relevant when evaluating the Cloudflare cloud target.
 
@@ -64,7 +66,7 @@ This keeps the architecture portable. Session Processing still owns provider orc
 - A Postgres-backed queue is sufficient for M001 but may need replacement or supplementation if processing throughput grows.
 - Running Postgres on a single VPS is operationally simple but not highly available; backups and restore drills become required before production claims.
 - Cloudflare deployment will still require separate adapter and runtime validation because Workers, Queues, R2, Hyperdrive, and Containers differ from local Docker Compose.
-- Real WorkOS/Mistral validation can incur cost or expose secrets if environment gates are weak.
+- Real Better Auth/Mistral validation can expose secrets or, for Mistral, incur cost if environment gates are weak.
 
 ## Reversibility
 
@@ -76,7 +78,7 @@ Task breakdown and implementation must include:
 
 - a local container composition for app, worker, Postgres, private storage, and optional reverse proxy;
 - explicit configuration modes for fake/default, local real-provider, Hetzner, and Cloudflare targets;
-- real-provider gates for WorkOS/AuthKit and Mistral with secrets outside the repository and cost caps for audio minutes and summary tokens;
+- real-provider gates for Better Auth and Mistral with secrets outside the repository and cost caps for audio minutes and summary tokens where paid providers are involved;
 - Postgres-backed durable queue behavior covering enqueue, claim/lock, retry, scheduled attempts, idempotency, abandoned jobs, and late outcomes;
 - `ffmpeg` execution inside the worker container for provider-limit-aware chunking or remuxing, preferring segment/remux without re-encoding when possible;
 - storage adapter evidence for private raw-audio retention without stable unauthenticated URLs;

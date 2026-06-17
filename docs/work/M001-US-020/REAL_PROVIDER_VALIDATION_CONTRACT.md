@@ -3,7 +3,7 @@
 Status: accepted for `US020-T001`
 Last updated: 2026-06-17
 
-This contract defines the privacy, fixture, benchmark, budget, and redaction gates that must exist before any US-020 real-session download, WorkOS/AuthKit connector validation, Mistral/Voxtral call, campaign-log generation call, or real-provider fixture execution.
+This contract defines the privacy, fixture, benchmark, budget, and redaction gates that must exist before any US-020 real-session download, Better Auth connector validation, Mistral/Voxtral call, campaign-log generation call, or real-provider fixture execution.
 
 `US020-T001` does not download, inspect, transcribe, summarize, or call providers for the candidate recording. Later Tasks may execute only if they satisfy this contract and the executable gates implemented in `US020-T002`.
 
@@ -82,7 +82,7 @@ Before execution, the operator must verify current official provider pricing and
 
 ## Required Execution Gates
 
-`US020-T002` may adjust exact variable names during implementation, but the runtime must preserve these semantics.
+`US020-T002` defines the first executable variable names, and later runtime work must preserve these semantics.
 
 | Gate | Required condition before real execution |
 |---|---|
@@ -90,7 +90,7 @@ Before execution, the operator must verify current official provider pricing and
 | Real fixture | Explicit fixture flag, consent confirmation, handling acknowledgement, fixture id, and ignored local fixture path. |
 | Mistral/Voxtral | Explicit Mistral provider flag, required secret, transcription audio-minute cap, provider spend cap, and no inferred execution from secret presence. |
 | Mistral campaign-log generation | Explicit summary provider flag, model id, input/output token caps, spend cap, and structured-output schema validation enabled. |
-| WorkOS/AuthKit | Explicit real WorkOS/AuthKit flag and required local callback/session secrets when connector validation is in scope. Fake/local auth remains the default. |
+| Better Auth | Explicit real Better Auth flag, required local session secret, base URL, and `drizzle_postgres` database adapter when connector validation is in scope. Fake/local auth remains the default. |
 | Queue and worker | Explicit local worker execution mode and Postgres-backed queue mode before any real asynchronous processing acceptance run. |
 | Storage | Private local or S3-compatible storage selected through the object-storage SPI. Stable unauthenticated URLs are forbidden. |
 | Redaction | Content logging disabled or proven absent before provider calls. |
@@ -106,7 +106,7 @@ The executable implementation must reject mixed states, such as fake target mode
 | Target mode | `APP_TARGET_MODE=fake_local | local_real_provider | hetzner | cloudflare` |
 | Mistral Voxtral gate | `ENABLE_REAL_MISTRAL_VOXTRAL`, `MISTRAL_API_KEY`, `MISTRAL_VOXTRAL_MODEL`, `MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP`, `MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR` |
 | Mistral campaign-log gate | `ENABLE_REAL_MISTRAL_SUMMARY`, `MISTRAL_API_KEY`, `MISTRAL_SUMMARY_MODEL=mistral-small-2603`, `MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP`, `MISTRAL_SUMMARY_SPEND_CAP_EUR` |
-| WorkOS/AuthKit gate | `ENABLE_REAL_WORKOS_AUTHKIT`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_COOKIE_PASSWORD` |
+| Better Auth gate | `ENABLE_REAL_BETTER_AUTH`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_DATABASE_ADAPTER=drizzle_postgres` |
 | Real fixture gate | `ENABLE_REAL_SESSION_FIXTURE`, `US020_FIXTURE_CONSENT_CONFIRMED`, `US020_FIXTURE_HANDLING_ACKNOWLEDGED`, `US020_FIXTURE_ID`, `US020_FIXTURE_LOCAL_PATH`, `US020_FIXTURE_MAX_AUDIO_MINUTES`, `US020_FIXTURE_MAX_SPEND_EUR` |
 | Worker and queue gate | `SESSION_PROCESSING_WORKER_ENABLED`, `SESSION_PROCESSING_QUEUE_ADAPTER=fake_local | postgres` |
 | Storage gate | `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=fake_local | private_local | s3_compatible | r2` |
@@ -152,7 +152,7 @@ Forbidden in committed task evidence, logs, test output, client responses, and p
 - prompts and system instructions used for generation;
 - provider request or response bodies;
 - private URLs, access tokens, storage keys, signed URLs, or Drive tokens;
-- secrets, API keys, auth cookies, session tokens, or WorkOS identifiers beyond redacted ids;
+- secrets, API keys, auth cookies, session tokens, or Better Auth identifiers beyond redacted ids;
 - content-derived summaries of the private recording.
 
 Provider correlation ids may be stored in server-side operational records for diagnostics because US-020 AC6 requires them. Public task evidence should record their presence or a redacted suffix only.
@@ -194,7 +194,7 @@ Stop before provider or fixture execution when any of these is true:
 - estimated cost exceeds the accepted cap;
 - target mode or provider gates are inconsistent;
 - redaction controls are missing or unproven;
-- WorkOS/AuthKit callback requirements cannot be satisfied locally when that connector path is in scope;
+- Better Auth cookie, origin URL, reverse-proxy, or optional social-provider callback requirements cannot be satisfied locally when that connector path is in scope;
 - a validation run would require committing private content, private URLs, provider payloads, prompts, or secrets.
 
 ## T001 Verification
@@ -204,4 +204,4 @@ For `US020-T001`, validation is limited to document and privacy-gate evidence:
 - this contract exists before any real fixture download or provider call;
 - local sensitive artifacts use an ignored path, currently `test-results/us020-private/`, until a dedicated ignore rule is accepted;
 - `git diff --check` passes;
-- no real-provider code, fixture download, transcription, summarization, or WorkOS/AuthKit call is introduced.
+- no real-provider code, fixture download, transcription, summarization, or Better Auth call is introduced.

@@ -5,11 +5,13 @@
 **Related Milestone/User Stories:** M001
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing
 
+**Amended by:** [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md). ADR-014 remains accepted; Better Auth replaces WorkOS in validation examples.
+
 ## Context
 
 M001 has sensitive campaign materials, multipart upload flows, asynchronous processing, provider integrations, migration-sensitive persistence, and strict hexagonal import boundaries. Before implementation tasks are created, the project needs a shared validation baseline so every task can preserve a clear path to completion evidence.
 
-The project also uses fake/local adapters by default and real providers only through explicit gates, so CI must validate core behavior without requiring WorkOS, Cloudflare, Mistral, PostHog, or other paid/external provider secrets.
+The project also uses fake/local adapters by default and real providers only through explicit gates, so CI must validate core behavior without requiring Better Auth real-session secrets, Cloudflare, Mistral, PostHog, or other paid/external provider secrets.
 
 ## Decision
 
@@ -28,7 +30,7 @@ M001 uses the following default validation gates for local checks and CI:
 The accepted test layers are:
 
 - unit tests for framework-free domain objects, policies, value objects, and application services;
-- application tests for use-case orchestration with fake SPIs and no SvelteKit, Drizzle, WorkOS, Cloudflare, Mistral, or browser runtime;
+- application tests for use-case orchestration with fake SPIs and no SvelteKit, Drizzle, Better Auth, Cloudflare, Mistral, or browser runtime;
 - integration tests for driven adapters, repository contracts, migrations, remote-function adapters, and local Postgres behavior;
 - component tests for app-owned Svelte 5 presentation components and shadcn-svelte wrappers when component behavior is non-trivial;
 - Playwright E2E tests for critical browser journeys, acceptance criteria, and security-sensitive paths such as direct-link denial and discovery/listing filtering;

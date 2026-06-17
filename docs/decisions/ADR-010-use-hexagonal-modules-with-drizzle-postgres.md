@@ -5,9 +5,11 @@
 **Related Milestone/User Stories:** M001
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing
 
+**Amended by:** [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md). ADR-010 remains accepted; provider examples now use Better Auth instead of WorkOS/AuthKit.
+
 ## Context
 
-M001 uses a modular monolith with separate bounded-context modules in one SvelteKit deployable. The accepted runtime is Cloudflare-first SvelteKit with external managed Postgres. The implementation needs to keep product/domain policy independent from SvelteKit routes, Cloudflare bindings, Drizzle queries, WorkOS, R2, Queues, and Mistral clients.
+M001 uses a modular monolith with separate bounded-context modules in one SvelteKit deployable. The accepted runtime is container-first local real-provider validation with Cloudflare and Hetzner as later target options. The implementation needs to keep product/domain policy independent from SvelteKit routes, Cloudflare bindings, Drizzle queries, Better Auth, R2, Queues, and Mistral clients.
 
 The user explicitly requested hexagonal architecture in the API/SPI sense described by BeyondXScratch's practical guide: the core domain/application exposes a service API for drivers and defines SPIs for driven infrastructure. In this ADR, `API` does not mean HTTP API.
 
@@ -24,7 +26,7 @@ Each current context module will follow a hexagonal architecture:
 - The context core exposes a service API for use cases and queries.
 - SvelteKit remote functions, queue consumers, cron handlers, and admin surfaces are driver adapters that call the core service API.
 - The context core defines SPIs for persistence, authorization lookups, object storage, queueing, provider calls, clocks, IDs, and observability.
-- Infrastructure adapters implement those SPIs for Drizzle/Postgres, WorkOS, R2, Cloudflare Queues, Mistral, and other platform services.
+- Infrastructure adapters implement those SPIs for Drizzle/Postgres, Better Auth, R2, Cloudflare Queues, Mistral, and other platform services.
 - Domain/application code must not import SvelteKit, Cloudflare bindings, Drizzle query builders, provider SDK clients, or concrete infrastructure adapters.
 - Cross-context collaboration uses explicit in-process ports/interfaces, not ad hoc imports into another context's repositories or tables.
 - API and SPI interfaces must use core-owned request/result types or domain types, not SvelteKit events, HTTP request/response objects, database rows, or provider payloads.
@@ -94,7 +96,7 @@ For persistence:
 
 ## Rationale
 
-Hexagonal modules let M001 keep a low-cost single deployable while preserving clean domain boundaries. The core can be tested with fake adapters, and infrastructure decisions remain replaceable if Cloudflare, Neon, WorkOS, R2, Queues, or Mistral need to change.
+Hexagonal modules let M001 keep a low-cost single deployable while preserving clean domain boundaries. The core can be tested with fake adapters, and infrastructure decisions remain replaceable if Cloudflare, Neon, Better Auth, R2, Queues, or Mistral need to change.
 
 Drizzle-style migrations fit the TypeScript-first stack and Postgres baseline while keeping persistence explicit. Local Postgres keeps development close to production database semantics.
 
@@ -102,7 +104,7 @@ Drizzle-style migrations fit the TypeScript-first stack and Postgres baseline wh
 
 ### Positive
 
-- Domain/application behavior is testable without SvelteKit, Cloudflare, Postgres, R2, Queues, WorkOS, or Mistral.
+- Domain/application behavior is testable without SvelteKit, Cloudflare, Postgres, R2, Queues, Better Auth, or Mistral.
 - Provider and platform choices remain isolated behind adapters.
 - Context ownership is enforceable despite a shared database and one deployable application.
 - Task breakdown can create implementation tasks around ports, adapters, and tests without starting from framework routes.
@@ -126,7 +128,7 @@ Task breakdown and implementation review must confirm:
 
 - Each bounded context has an explicit core service API/use-case interface for drivers.
 - Each bounded context defines outbound SPIs for persistence and external services it needs.
-- SvelteKit remote functions, Cloudflare, Drizzle, WorkOS, R2, Queues, and Mistral appear in adapters, not core domain/application policy.
+- SvelteKit remote functions, Cloudflare, Drizzle, Better Auth, R2, Queues, and Mistral appear in adapters, not core domain/application policy.
 - Tests can exercise core use cases with fake driven adapters.
 - Cross-context access goes through explicit interfaces owned by the target context.
 - Remote functions live outside `$lib/server`, import server-only wiring only as an adapter concern, and do not expose that wiring to core or UI code.

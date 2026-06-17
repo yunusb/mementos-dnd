@@ -14,7 +14,7 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 - Given the recording must be split for provider limits, when the worker processes the recording, then `ffmpeg` chunking or remuxing and transcript reconstruction produce globally ordered transcript segments with deterministic non-overlap behavior.
 - Given real provider processing succeeds, when an invited table member opens the session, then the draft transcript and structured `campaign_log.v1` campaign log are available as reviewable draft materials through the existing member-gated campaign workspace.
 - Given campaign-log generation succeeds, when the generated draft is inspected, then it contains the accepted MVP sections from [M001](../M001.md): recap, key events, NPCs encountered, locations visited, quest updates, loot/rewards, character moments, unresolved questions, and next-session hooks.
-- Given real-provider mode is enabled, when WorkOS/AuthKit and Mistral connector gates are inspected, then real connector execution is explicit, secrets are not committed, cost caps are enforced, and default local/CI validation still runs without paid providers or external secrets.
+- Given real-provider mode is enabled, when Better Auth and Mistral connector gates are inspected, then real connector execution is explicit, secrets are not committed, Mistral cost caps are enforced, and default local/CI validation still runs without paid providers or external secrets.
 - Given processing completes, retries, or fails, when operational records are inspected, then they include provider, model, processed audio minutes, token counts where available, estimated cost, retry count, status, failure class, provider correlation ID, and timestamps without raw audio, transcript content, prompts, provider responses, campaign-log content, private URLs, or secrets.
 - Given a non-member or unauthenticated caller attempts to access materials produced by the real-provider run, when they use normal navigation, direct links, or listing paths, then raw audio, transcript, campaign log, and processing details remain denied or absent.
 - Given the local real-provider path is accepted, when M001 release-readiness evidence is recorded, then it clearly states the validated local container target and does not claim Hetzner or Cloudflare deployment readiness.
@@ -23,7 +23,7 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 
 - US-020 is a release-readiness story, not a new member-facing workflow.
 - Fake processors, seeded drafts, mocked provider payloads, or no-real-provider scans remain required for default validation but do not satisfy this story's release-readiness evidence.
-- The local real-provider path follows ADR-018: app container, Session Processing worker container with `ffmpeg`, Postgres-backed durable queue, private storage adapter, WorkOS/AuthKit connector where applicable, Mistral connector, explicit gates, and cost caps.
+- The local real-provider path follows ADR-018 and ADR-019: app container, Session Processing worker container with `ffmpeg`, Postgres-backed durable queue, private storage adapter, Better Auth connector where applicable, Mistral connector, explicit gates, and cost caps where paid providers are involved.
 - Redis is not part of the baseline unless a later architecture decision justifies it.
 - Google Speech-to-Text is not part of the M001 baseline.
 - If provider quality or limits fail the accepted benchmark threshold, M001 release readiness remains blocked and the fallback or deferral must be recorded before task completion.
@@ -36,6 +36,7 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 - US-005 through US-008 provide processing status, transcript/campaign-log draft outcomes, and retry behavior.
 - US-013 through US-015 provide saved draft and publication behavior if the real-generated campaign log is taken through final M001 acceptance.
 - ADR-018 defines the local container real-provider target and cloud-target deferrals.
+- ADR-019 replaces WorkOS/AuthKit with Better Auth for authenticated identity.
 - Candidate user-provided real-session fixture: https://drive.google.com/file/d/1U6KfnKRl810ymtxlGsGeIZegxcCF5hpz/view?usp=drivesdk. Treat it as sensitive campaign material; do not download, transcribe, summarize, commit, or log its contents outside explicit US-020 gated validation.
 - For validation setup, seeded campaign membership and representative audio fixtures are acceptable. Fake transcription, fake campaign-log generation, fake queue execution, and fake connector calls are not acceptable as US-020 acceptance evidence.
 
@@ -73,3 +74,4 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 - Decisions: [DECISIONS.md](../discovery/DECISIONS.md)
 - Architecture: [Architecture Direction](../../../../ARCHITECTURE_DIRECTION.md)
 - ADR: [ADR-018 - Adopt Container-First Local Real-Provider Path](../../../../decisions/ADR-018-adopt-container-first-local-real-provider-path.md)
+- ADR: [ADR-019 - Adopt Better Auth for M001 Identity](../../../../decisions/ADR-019-adopt-better-auth-for-m001-identity.md)
