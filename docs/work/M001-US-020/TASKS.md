@@ -40,7 +40,8 @@
 | US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Planned  | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
 | US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Planned  | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
 | US020-T009 | Prove local real-provider end-to-end processing path            | Backend integration focus           | Planned  | US020-T003 through US020-T008 | Gated real-session run, member-gated reads, no fake provider evidence    |
-| US020-T010 | Add US-020 acceptance, security, and release-readiness evidence | Validation and security evidence    | Planned  | US020-T009                    | Focused validation, full default validation, release-readiness record    |
+| US020-T010 | Remediate npm audit findings without breaking the app           | Dependency/security maintenance     | Planned  | US020-T003                    | Audit triage, safe upgrades, full validation, residual-risk record       |
+| US020-T011 | Add US-020 acceptance, security, and release-readiness evidence | Validation and security evidence    | Planned  | US020-T009, US020-T010        | Focused validation, full default validation, release-readiness record    |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -68,11 +69,11 @@ Each implementation Task should finish with implementation review, task/state do
 - `AC1` is covered by target-mode gates in `US020-T002`, local app/worker/container runtime in `US020-T003`, Postgres queue orchestration in `US020-T004`, real Voxtral and Mistral adapters in `US020-T006` and `US020-T007`, and the end-to-end proof in `US020-T009`.
 - `AC2` is covered by `ffmpeg` chunking/reconstruction in `US020-T005`, real Voxtral normalization in `US020-T006`, and end-to-end validation in `US020-T009`.
 - `AC3` is covered by provider adapters and Campaign Record draft material storage through `US020-T006`, `US020-T007`, and `US020-T009`.
-- `AC4` is covered by structured `campaign_log.v1` validation in `US020-T007` and final evidence in `US020-T009` and `US020-T010`.
-- `AC5` is covered by fixture/cost gates in `US020-T001`, target-mode gates in `US020-T002`, local runtime in `US020-T003`, Better Auth connector validation in `US020-T008`, and final default no-provider validation in `US020-T010`.
-- `AC6` is covered by operational records in `US020-T004`, chunk/usage metadata in `US020-T005`, provider usage/cost records in `US020-T006` and `US020-T007`, and final redaction evidence in `US020-T010`.
-- `AC7` is covered by Better Auth and access-control validation in `US020-T008`, end-to-end member/non-member checks in `US020-T009`, and final acceptance evidence in `US020-T010`.
-- `AC8` is covered by release-readiness evidence and cloud-target deferral in `US020-T009` and `US020-T010`.
+- `AC4` is covered by structured `campaign_log.v1` validation in `US020-T007` and final evidence in `US020-T009` and `US020-T011`.
+- `AC5` is covered by fixture/cost gates in `US020-T001`, target-mode gates in `US020-T002`, local runtime in `US020-T003`, Better Auth connector validation in `US020-T008`, dependency audit remediation in `US020-T010`, and final default no-provider validation in `US020-T011`.
+- `AC6` is covered by operational records in `US020-T004`, chunk/usage metadata in `US020-T005`, provider usage/cost records in `US020-T006` and `US020-T007`, and final redaction evidence in `US020-T011`.
+- `AC7` is covered by Better Auth and access-control validation in `US020-T008`, end-to-end member/non-member checks in `US020-T009`, and final acceptance evidence in `US020-T011`.
+- `AC8` is covered by release-readiness evidence, dependency audit posture, and cloud-target deferral in `US020-T009`, `US020-T010`, and `US020-T011`.
 
 **Boundary review:**
 
@@ -459,6 +460,15 @@ Create the local Docker/OCI runtime shape required by ADR-018.
 - Commit status: include this handoff in the `US020-T003` implementation commit before starting `US020-T004`.
 - Recommended next skill: `workflow-router`, then `tdd` for `US020-T004`.
 
+**Local Port Follow-Up (2026-06-17):**
+
+- Local project-owned ports should stay in the `56000` range.
+- `npm run dev` explicitly uses Vite on `56000`; Wrangler preview remains on `56001`; Wrangler inspector remains on `56002`.
+- Local container app host publishing now defaults to `56003` through `MEMENTOS_APP_PORT`, while the app still listens on `56000` inside the container.
+- Local Postgres host publishing now defaults to `56032` through `MEMENTOS_POSTGRES_PORT`, while the container still listens on `5432`.
+- [LOCAL_CONTAINER_RUNTIME.md](LOCAL_CONTAINER_RUNTIME.md) records the port allocation.
+- Validation passed: `npm run container:local:config`, `npm run lint`, `npm run check`, and `git diff --check`.
+
 ### US020-T004 - Add Postgres-Backed Processing Queue And Worker Orchestration
 
 **Status:** Planned
@@ -819,7 +829,67 @@ Run and record the first privacy-safe local real-provider end-to-end acceptance 
 
 - Real provider quality may be insufficient. If so, record failure against benchmark thresholds and keep M001 release readiness blocked.
 
-### US020-T010 - Add US-020 Acceptance, Security, And Release-Readiness Evidence
+### US020-T010 - Remediate Npm Audit Findings Without Breaking The App
+
+**Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC5, AC8
+**Primary Skill / Focus:** Dependency/security maintenance
+**Additional Concerns:** npm audit, dependency upgrades, lockfile hygiene, SvelteKit adapters, Wrangler, Drizzle Kit, browser validation, container runtime validation
+**Context / Area:** `package.json`, `package-lock.json`, SvelteKit adapter dependencies, Wrangler/Miniflare dependencies, Drizzle Kit, validation docs
+**Release-readiness Impact:** Reduces known dependency security risk before final US-020 readiness evidence.
+**Real-path Evidence:** Dependency audit posture is triaged and remediated where safe without breaking local/default validation or local container runtime.
+**Fake/local-only Remainder:** This Task does not prove provider behavior or real-session processing.
+
+**Goal:**
+Remediate current `npm audit` findings when the fix is compatible with the app and local runtime; record justified residual findings when remediation would require unsafe downgrades, breaking changes, or upstream fixes.
+
+**Scope:**
+
+- Run and record `npm audit --audit-level=low --json` as the baseline.
+- Triage findings by direct/transitive dependency, advisory, severity, fix availability, and runtime impact.
+- Prefer non-breaking dependency updates and lockfile refreshes.
+- Avoid `npm audit fix --force` or major downgrades unless review explicitly accepts the compatibility risk.
+- Validate SvelteKit, Cloudflare adapter, Node adapter, Wrangler, Drizzle Kit, and shadcn/bits-ui compatibility after any dependency change.
+- Record residual risk when an audit finding cannot be remediated without breaking the app or accepted runtime direction.
+
+**Non-goals:**
+
+- Changing application architecture or providers.
+- Downgrading core framework packages purely to satisfy npm's suggested fix when that would break the current app.
+- Claiming production security sign-off beyond the audited npm dependency posture.
+
+**Dependencies:**
+
+- US020-T003 local Node adapter and container runtime dependencies.
+
+**Implementation Notes:**
+
+- The post-US020-T003 baseline audit reported 14 findings: 7 low, 4 moderate, and 3 high.
+- Reported areas included SvelteKit/adapters through `cookie`, Wrangler/Miniflare through `ws` and `esbuild`, Drizzle Kit through `@esbuild-kit/*`, and bits-ui/runed/svelte-toolbelt.
+- If npm suggests a downgrade or unrelated semver-major package change, treat that as a finding to triage, not an automatic fix.
+
+**Validation:**
+
+- `npm audit --audit-level=low --json`.
+- Focused package-manager validation after changes.
+- `npm run validate`.
+- `npm run validate:browser` if SvelteKit, shadcn/bits-ui, browser, or Playwright-relevant dependencies change.
+- `npm run build:local-container` and container config/build smoke if adapter, Node runtime, Wrangler, or container-affecting dependencies change.
+- `git diff --check`.
+
+**Definition of Done:**
+
+- Audit findings are remediated where non-breaking fixes are available.
+- Any remaining findings are documented with severity, package/advisory, why the safe fix is not currently acceptable, and the next review trigger.
+- Default validation and local container validation still pass.
+- No app downgrade or framework breakage is introduced only to satisfy an audit suggestion.
+
+**Risks / Assumptions:**
+
+- Some findings may require upstream package updates or npm audit database corrections. Do not destabilize the app for a forced fix without review.
+
+### US020-T011 - Add US-020 Acceptance, Security, And Release-Readiness Evidence
 
 **Status:** Planned
 **Linked User Story:** US-020
@@ -836,7 +906,7 @@ Collect final US-020 acceptance evidence, run required default validation, compl
 
 **Scope:**
 
-- Record AC-by-AC evidence from US020-T001 through US020-T009.
+- Record AC-by-AC evidence from US020-T001 through US020-T010.
 - Run default validation without real providers.
 - Run focused real-provider validation only through explicit gates and cost caps.
 - Run no-real-provider scans for default local/CI paths.
@@ -854,10 +924,11 @@ Collect final US-020 acceptance evidence, run required default validation, compl
 **Dependencies:**
 
 - US020-T009.
+- US020-T010.
 
 **Implementation Notes:**
 
-- If US020-T009 fails quality/cost/provider-limit thresholds, mark US-020 blocked or failed with evidence and route to `architecture-direction` or `milestone-planner` only if scope or architecture must change.
+- If US020-T009 fails quality/cost/provider-limit thresholds, or US020-T010 leaves unacceptable dependency risk, mark US-020 blocked or failed with evidence and route to `architecture-direction` or `milestone-planner` only if scope or architecture must change.
 - Do not call post-hoc tests TDD.
 
 **Validation:**

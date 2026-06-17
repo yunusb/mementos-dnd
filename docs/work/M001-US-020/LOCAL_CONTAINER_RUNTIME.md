@@ -21,6 +21,8 @@ npm run container:local:ffmpeg
 docker compose -f compose.local.yml up app worker postgres
 ```
 
+The default container app URL is `http://localhost:56003`.
+
 Stop the runtime with:
 
 ```sh
@@ -32,6 +34,18 @@ Remove local Postgres and private-storage volumes only when their contents are d
 ```sh
 docker compose -f compose.local.yml down -v
 ```
+
+## Local Port Allocation
+
+Use the `56000` localhost range for project-owned local processes:
+
+- `56000`: Vite dev server (`npm run dev`) and the app's internal container port.
+- `56001`: Cloudflare/Wrangler preview used by `npm run preview` and Playwright.
+- `56002`: Wrangler inspector port.
+- `56003`: local container app host port (`MEMENTOS_APP_PORT` override).
+- `56032`: local Postgres host port (`MEMENTOS_POSTGRES_PORT` override); the container still listens on Postgres' internal `5432`.
+
+If a port must be overridden locally, prefer another unused port in the `56000` range to avoid clashing with common service defaults.
 
 ## Secret And Fixture Handling
 
