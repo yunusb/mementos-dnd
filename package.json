@@ -6,13 +6,15 @@
 	"scripts": {
 		"dev": "vite dev --host 0.0.0.0 --port 56000 --strictPort",
 		"build": "vite build",
-		"preview": "XDG_CONFIG_HOME=.wrangler WRANGLER_SEND_METRICS=false wrangler dev .svelte-kit/cloudflare/_worker.js --ip 0.0.0.0 --port 56001 --inspector-port 56002",
+		"preview": "HOST=0.0.0.0 PORT=56001 ORIGIN=http://127.0.0.1:56001 BODY_SIZE_LIMIT=Infinity node build",
 		"prepare": "svelte-kit sync || echo ''",
 		"typecheck": "npm run check",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"check:boundaries": "depcruise --config .dependency-cruiser.cjs src",
 		"build:local-container": "SVELTEKIT_ADAPTER=node vite build",
+		"build:cloudflare": "SVELTEKIT_ADAPTER=cloudflare vite build",
+		"preview:cloudflare": "npm run build:cloudflare && XDG_CONFIG_HOME=.wrangler WRANGLER_SEND_METRICS=false wrangler dev .svelte-kit/cloudflare/_worker.js --ip 0.0.0.0 --port 56010 --inspector-port 56011",
 		"worker:local": "node scripts/local-session-processing-worker.mjs",
 		"worker:local:smoke": "node scripts/local-session-processing-worker.mjs --smoke",
 		"container:local:config": "docker compose -f compose.local.yml config",
@@ -32,7 +34,7 @@
 		"validate": "npm run check && npm run lint && npm run check:boundaries && npm run validate:skills && npm run test:coverage && npm run test:integration && npm run build",
 		"validate:browser": "npm run test:component && npm run test:e2e",
 		"playwright:install": "playwright install",
-		"gen": "XDG_CONFIG_HOME=.wrangler WRANGLER_SEND_METRICS=false wrangler types"
+		"gen:cloudflare": "XDG_CONFIG_HOME=.wrangler WRANGLER_SEND_METRICS=false wrangler types"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

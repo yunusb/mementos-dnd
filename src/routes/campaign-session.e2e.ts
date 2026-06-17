@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
-const appUrl = 'http://127.0.0.1:56001';
+const appUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:56001';
 
 test.describe('US-001 member-facing campaign/session views', () => {
 	test('an invited table member can navigate from campaign sessions to all session materials', async ({
@@ -1417,7 +1417,7 @@ test.describe('US-019 member-facing active-processing deletion UI', () => {
 			expect(hasNoHorizontalOverflow).toBe(true);
 
 			await page.goto(`${appUrl}/campaigns/campaign-m001`);
-			await expect(page.getByRole('link', { name: scenario.title })).not.toBeVisible();
+			await expect(page.getByRole('link', { name: scenario.title, exact: true })).not.toBeVisible();
 			await expect(
 				page.getByText('Unpublished deletion transcript for the table.')
 			).not.toBeVisible();

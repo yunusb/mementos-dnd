@@ -6,7 +6,7 @@ This is the first local Docker/OCI runtime target for US-020. It is fake/default
 
 ## Runtime Shape
 
-- `app`: SvelteKit Node adapter build from the existing app code. Cloudflare remains the default build adapter unless `SVELTEKIT_ADAPTER=node` is set by the local container build.
+- `app`: SvelteKit Node adapter build from the existing app code. The default build adapter is `node`; `SVELTEKIT_ADAPTER=cloudflare` is reserved for explicit future-target Cloudflare checks.
 - `worker`: same image family as the app plus `ffmpeg` and `tini`. For `US020-T003`, it validates `ffmpeg`, logs sanitized runtime selections, and idles. Durable Postgres queue polling is intentionally deferred to `US020-T004`.
 - `postgres`: local `postgres:17-alpine` container with a durable named volume.
 - `private-storage`: Docker named volume mounted at `/var/lib/mementos/private-storage`, used by `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=private_local`.
@@ -40,9 +40,10 @@ docker compose -f compose.local.yml down -v
 Use the `56000` localhost range for project-owned local processes:
 
 - `56000`: Vite dev server (`npm run dev`) and the app's internal container port.
-- `56001`: Cloudflare/Wrangler preview used by `npm run preview` and Playwright.
-- `56002`: Wrangler inspector port.
+- `56001`: SvelteKit Node preview used by `npm run preview` and Playwright.
 - `56003`: local container app host port (`MEMENTOS_APP_PORT` override).
+- `56010`: explicit Cloudflare/Wrangler preview used only by `npm run preview:cloudflare`.
+- `56011`: explicit Wrangler inspector port used only by `npm run preview:cloudflare`.
 - `56032`: local Postgres host port (`MEMENTOS_POSTGRES_PORT` override); the container still listens on Postgres' internal `5432`.
 
 If a port must be overridden locally, prefer another unused port in the `56000` range to avoid clashing with common service defaults.
@@ -54,6 +55,7 @@ The compose file does not require Better Auth, Mistral, Voxtral, Cloudflare, Het
 - `APP_TARGET_MODE=fake_local`
 - `SESSION_PROCESSING_QUEUE_ADAPTER=fake_local`
 - `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=private_local`
+- `BODY_SIZE_LIMIT=Infinity`
 - `US020_CONTENT_LOGGING_DISABLED=true`
 
 Real-provider execution remains blocked until later US-020 tasks enable the real gates, provider adapters, cost caps, and explicit fixture handling. Do not put real secrets, raw audio, transcripts, generated campaign logs, or downloaded fixture files in this repository. Local runtime state and sensitive fixture material belong under ignored local paths or Docker volumes, never in committed files.

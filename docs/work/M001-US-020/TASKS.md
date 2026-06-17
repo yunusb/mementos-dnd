@@ -404,7 +404,7 @@ Create the local Docker/OCI runtime shape required by ADR-018.
   - Added `src/lib/server/modules/campaign-record/infra/object-storage-private-local.ts` as a private filesystem-backed multipart object-storage adapter behind the Campaign Record object-storage SPI.
   - Added runtime selection for `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=private_local` plus required `CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT` in Campaign Record server wiring, while keeping `fake_local` as the default.
   - Updated the session-upload remote wiring to depend on a local multipart part uploader instead of the fake object-storage concrete adapter.
-  - Added `@sveltejs/adapter-node` and `SVELTEKIT_ADAPTER=node` support for local container builds while preserving Cloudflare as the default build adapter.
+  - Added `@sveltejs/adapter-node` and `SVELTEKIT_ADAPTER=node` support for local container builds. A later cleanup made `node` the default build adapter and kept Cloudflare behind explicit `SVELTEKIT_ADAPTER=cloudflare` scripts.
   - Added `Dockerfile` targets for `app` and `worker`; the worker target installs `ffmpeg` and runs `scripts/local-session-processing-worker.mjs`.
   - Added `compose.local.yml` with app, worker, `postgres:17-alpine`, durable named volumes, private-storage volume mounting, and fake/default environment values.
   - Added `.dockerignore`, `.gitignore` coverage for local runtime state, package scripts for local container build/config/ffmpeg smoke, and [LOCAL_CONTAINER_RUNTIME.md](LOCAL_CONTAINER_RUNTIME.md) documenting runtime shape, commands, secret handling, cleanup, and current limits.
@@ -463,11 +463,14 @@ Create the local Docker/OCI runtime shape required by ADR-018.
 **Local Port Follow-Up (2026-06-17):**
 
 - Local project-owned ports should stay in the `56000` range.
-- `npm run dev` explicitly uses Vite on `56000`; Wrangler preview remains on `56001`; Wrangler inspector remains on `56002`.
+- `npm run dev` explicitly uses Vite on `56000`; `npm run preview` uses the SvelteKit Node adapter build on `56001`; Playwright uses that Node preview by default.
 - Local container app host publishing now defaults to `56003` through `MEMENTOS_APP_PORT`, while the app still listens on `56000` inside the container.
+- Cloudflare/Wrangler preview is explicit future-target tooling through `npm run preview:cloudflare`, with preview on `56010` and inspector on `56011`.
 - Local Postgres host publishing now defaults to `56032` through `MEMENTOS_POSTGRES_PORT`, while the container still listens on `5432`.
 - [LOCAL_CONTAINER_RUNTIME.md](LOCAL_CONTAINER_RUNTIME.md) records the port allocation.
-- Validation passed: `npm run container:local:config`, `npm run lint`, `npm run check`, and `git diff --check`.
+- Review finding: executable defaults still reflected the older Cloudflare-first posture after ADR-018 moved the first target to local Docker/OCI. The accepted fix is Node/local by default, Cloudflare explicit by script name.
+- Node adapter cleanup: `BODY_SIZE_LIMIT` now uses `Infinity` in local Node preview and container runtime paths. A validation run against `BODY_SIZE_LIMIT=0` failed under current adapter-node because it now means a zero-byte request body limit.
+- Validation passed: `npm run check`, `npm run lint`, `npm run build`, `npm run build:local-container`, `npm run build:cloudflare`, `npm run container:local:config`, `npm run validate:browser`, `npm run validate`, `npm run container:local:build`, and `git diff --check`.
 
 ### US020-T004 - Add Postgres-Backed Processing Queue And Worker Orchestration
 

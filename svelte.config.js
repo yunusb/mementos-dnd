@@ -1,8 +1,20 @@
 import adapterCloudflare from '@sveltejs/adapter-cloudflare';
 import adapterNode from '@sveltejs/adapter-node';
 
-const adapter =
-	process.env.SVELTEKIT_ADAPTER === 'node' ? adapterNode({ out: 'build' }) : adapterCloudflare();
+const adapterTarget = process.env.SVELTEKIT_ADAPTER ?? 'node';
+
+function selectAdapter() {
+	switch (adapterTarget) {
+		case 'node':
+			return adapterNode({ out: 'build' });
+		case 'cloudflare':
+			return adapterCloudflare();
+		default:
+			throw new Error(
+				`Unsupported SVELTEKIT_ADAPTER "${adapterTarget}". Use "node" or "cloudflare".`
+			);
+	}
+}
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -14,7 +26,7 @@ const config = {
 		}
 	},
 	kit: {
-		adapter,
+		adapter: selectAdapter(),
 		experimental: {
 			remoteFunctions: true
 		}

@@ -27,7 +27,7 @@ services:
       HOST: 0.0.0.0
       PORT: 56000
       ORIGIN: http://localhost:${MEMENTOS_APP_PORT:-56003}
-      BODY_SIZE_LIMIT: '0'
+      BODY_SIZE_LIMIT: Infinity
       DATABASE_URL: postgres://mementos@postgres:5432/mementos
       APP_TARGET_MODE: fake_local
       SESSION_PROCESSING_WORKER_ENABLED: 'false'
