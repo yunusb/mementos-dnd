@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: mementos
+      POSTGRES_USER: mementos
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - '${MEMENTOS_POSTGRES_PORT:-55432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mementos -d mementos']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      target: app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 56000
+      ORIGIN: http://localhost:56000
+      BODY_SIZE_LIMIT: '0'
+      DATABASE_URL: postgres://mementos@postgres:5432/mementos
+      APP_TARGET_MODE: fake_local
+      SESSION_PROCESSING_WORKER_ENABLED: 'false'
+      SESSION_PROCESSING_QUEUE_ADAPTER: fake_local
+      CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER: private_local
+      CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT: /var/lib/mementos/private-storage
+      US020_CONTENT_LOGGING_DISABLED: 'true'
+    ports:
+      - '${MEMENTOS_APP_PORT:-56000}:56000'
+    volumes:
+      - private-storage:/var/lib/mementos/private-storage
+
+  worker:
+    build:
+      context: .
+      target: worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://mementos@postgres:5432/mementos
+      APP_TARGET_MODE: fake_local
+      SESSION_PROCESSING_WORKER_ENABLED: 'true'
+      SESSION_PROCESSING_QUEUE_ADAPTER: fake_local
+      CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER: private_local
+      CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT: /var/lib/mementos/private-storage
+      US020_CONTENT_LOGGING_DISABLED: 'true'
+    volumes:
+      - private-storage:/var/lib/mementos/private-storage
+
+volumes:
+  postgres-data:
+  private-storage:

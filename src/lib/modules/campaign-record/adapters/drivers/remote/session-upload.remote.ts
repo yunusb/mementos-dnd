@@ -8,7 +8,7 @@ import { createCampaignRecordUploadRemoteHandlers } from './session-upload.adapt
 const runtime = getCampaignRecordUploadRuntime();
 const defaultHandlers = createCampaignRecordUploadRemoteHandlers({
 	campaignRecord: runtime.campaignRecord,
-	localPartUploader: runtime.localObjectStorage,
+	localPartUploader: runtime.localPartUploader,
 	getCaller: () => getAuthenticatedCallerFromEvent(getRequestEvent())
 });
 

@@ -26,3 +26,6 @@ test-results
 
 # Coverage
 /coverage/
+
+# Local runtime state and sensitive fixture material
+.local/

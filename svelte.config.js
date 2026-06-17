@@ -1,4 +1,8 @@
-import adapter from '@sveltejs/adapter-cloudflare';
+import adapterCloudflare from '@sveltejs/adapter-cloudflare';
+import adapterNode from '@sveltejs/adapter-node';
+
+const adapter =
+	process.env.SVELTEKIT_ADAPTER === 'node' ? adapterNode({ out: 'build' }) : adapterCloudflare();
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -10,7 +14,7 @@ const config = {
 		}
 	},
 	kit: {
-		adapter: adapter(),
+		adapter,
 		experimental: {
 			remoteFunctions: true
 		}

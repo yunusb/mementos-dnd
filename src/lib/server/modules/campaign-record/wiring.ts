@@ -13,6 +13,7 @@ import {
 	type SessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 import type {
+	CompletedUploadPart,
 	CampaignVocabularyHintRepository,
 	CampaignRecordObservabilityPort,
 	CampaignRecordUploadObservabilityPort,
@@ -35,6 +36,7 @@ import type {
 	SessionProcessingAbandonmentPort,
 	AcceptedUploadCounter
 } from '$lib/modules/campaign-record/core/spi';
+import type { RuntimeEnvironment } from '$lib/server/runtime-target-config';
 import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
 import type { Us001DrizzleDatabase } from '$lib/server/db/types';
 import { createFakeLocalSessionProcessingRuntime } from '$lib/server/modules/session-processing/wiring';
@@ -43,6 +45,7 @@ import { FakeCampaignSessionMaterialRepository } from './infra/fake-session-mate
 import { FakeMediaValidationAdapter } from './infra/media-validation-fake';
 import { MembershipAndAccessCampaignRecordAccessPort } from './infra/membership-access-port';
 import { FakeLocalMultipartObjectStorageAdapter } from './infra/object-storage-fake';
+import { PrivateLocalMultipartObjectStorageAdapter } from './infra/object-storage-private-local';
 import { FakeSessionAudioUploadRepository } from './infra/fake-session-audio-upload-repository';
 import { FakeCampaignVocabularyHintRepository } from './infra/fake-vocabulary-hint-repository';
 import { DrizzleCampaignSessionMaterialRepository } from './infra/repo-drizzle';
@@ -112,9 +115,29 @@ export interface DrizzleCampaignRecordServiceOptions {
 export interface FakeUs002CampaignRecordRuntime {
 	campaignRecord: CampaignRecordServiceApi;
 	localObjectStorage: FakeLocalMultipartObjectStorageAdapter;
+	localPartUploader: LocalMultipartPartUploader;
 }
 
-let defaultFakeUs002Runtime: FakeUs002CampaignRecordRuntime | null = null;
+export interface CampaignRecordUploadRuntime {
+	campaignRecord: CampaignRecordServiceApi;
+	localPartUploader: LocalMultipartPartUploader;
+}
+
+export interface CampaignRecordUploadRuntimeOptions extends FakeUs002CampaignRecordServiceOptions {
+	campaignRecord?: CampaignRecordServiceApi;
+	env?: RuntimeEnvironment;
+}
+
+interface LocalMultipartPartUploader {
+	uploadPart(input: {
+		uploadAttemptId: SessionAudioUploadAttemptId;
+		partNumber: number;
+		uploadToken: string;
+		sizeBytes: number;
+	}): Promise<CompletedUploadPart>;
+}
+
+let defaultCampaignRecordUploadRuntime: CampaignRecordUploadRuntime | null = null;
 
 export function createFakeUs001CampaignRecordServiceApi(
 	options: FakeUs001CampaignRecordServiceOptions = {}
@@ -379,13 +402,33 @@ export function createFakeUs002CampaignRecordRuntime(
 			...options,
 			objectStorage: localObjectStorage
 		}),
-		localObjectStorage
+		localObjectStorage,
+		localPartUploader: localObjectStorage
 	};
 }
 
-export function getCampaignRecordUploadRuntime(): FakeUs002CampaignRecordRuntime {
-	defaultFakeUs002Runtime ??= createFakeUs002CampaignRecordRuntime();
-	return defaultFakeUs002Runtime;
+export function createCampaignRecordUploadRuntime(
+	options: CampaignRecordUploadRuntimeOptions = {}
+): CampaignRecordUploadRuntime {
+	const objectStorage =
+		options.objectStorage ??
+		createConfiguredUploadObjectStorage(options.env ?? process.env, options.clock?.now);
+	const localPartUploader = requireLocalPartUploader(objectStorage);
+
+	return {
+		campaignRecord:
+			options.campaignRecord ??
+			createFakeUs002CampaignRecordServiceApi({
+				...options,
+				objectStorage
+			}),
+		localPartUploader
+	};
+}
+
+export function getCampaignRecordUploadRuntime(): CampaignRecordUploadRuntime {
+	defaultCampaignRecordUploadRuntime ??= createCampaignRecordUploadRuntime();
+	return defaultCampaignRecordUploadRuntime;
 }
 
 export function getCampaignRecordServiceApi(): CampaignRecordServiceApi {
@@ -402,6 +445,46 @@ function createSequentialUploadId(): () => SessionAudioUploadAttemptId {
 	let nextId = 1;
 
 	return () => sessionAudioUploadAttemptId(`upload-attempt-${String(nextId++).padStart(3, '0')}`);
+}
+
+function createConfiguredUploadObjectStorage(
+	env: RuntimeEnvironment,
+	now?: () => string
+): MultipartObjectStoragePort {
+	const adapter = readTrimmed(env, 'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER') ?? 'fake_local';
+	if (adapter === 'fake_local') {
+		return new FakeLocalMultipartObjectStorageAdapter({ now });
+	}
+	if (adapter === 'private_local') {
+		const rootDirectory = readTrimmed(env, 'CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT');
+		if (rootDirectory === undefined) {
+			throw new Error(
+				'CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT is required when CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=private_local.'
+			);
+		}
+		return new PrivateLocalMultipartObjectStorageAdapter({ rootDirectory, now });
+	}
+
+	throw new Error(
+		`CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=${adapter} is not supported by the local upload runtime yet.`
+	);
+}
+
+function requireLocalPartUploader(
+	objectStorage: MultipartObjectStoragePort
+): LocalMultipartPartUploader {
+	if ('uploadPart' in objectStorage && typeof objectStorage.uploadPart === 'function') {
+		return objectStorage as MultipartObjectStoragePort & LocalMultipartPartUploader;
+	}
+
+	throw new Error(
+		'Configured object storage adapter does not support local multipart part upload.'
+	);
+}
+
+function readTrimmed(env: RuntimeEnvironment, variable: string): string | undefined {
+	const value = env[variable]?.trim();
+	return value === '' ? undefined : value;
 }
 
 function createSequentialVocabularyHintId(): () => CampaignVocabularyHintId {

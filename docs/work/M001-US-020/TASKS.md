@@ -29,18 +29,18 @@
 
 ## Task Overview
 
-| ID         | Task                                                            | Primary Skill / Focus              | Status  | Depends On           | Validation                                                               |
-| ---------- | --------------------------------------------------------------- | ---------------------------------- | ------- | -------------------- | ------------------------------------------------------------------------ |
-| US020-T001 | Establish fixture, benchmark, privacy, and cost gates           | Validation and privacy focus       | Complete | -                    | Fixture handling record, benchmark threshold, cost caps, no-content scan |
-| US020-T002 | Add target-mode configuration and real-provider safety gates     | Backend/operations focus           | Complete | US020-T001           | Config tests, fail-closed checks, no-default-provider validation         |
-| US020-T003 | Package local Docker/OCI runtime and private storage adapter     | Operations/DevOps focus            | Planned | US020-T002           | Container build/config checks, `ffmpeg` smoke, fake-mode smoke           |
-| US020-T004 | Add Postgres-backed processing queue and worker orchestration    | tdd                                | Planned | US020-T002           | Queue claim/retry/idempotency integration tests                          |
-| US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction     | tdd                                | Planned | US020-T003, US020-T004 | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
-| US020-T006 | Add real Voxtral transcription and diarization adapter           | Backend integration focus          | Planned | US020-T002, US020-T005 | Adapter contract tests and gated real-provider benchmark                 |
-| US020-T007 | Add real Mistral Small 4 campaign-log generation adapter         | Backend integration focus          | Planned | US020-T002, US020-T006 | Schema validation, retry/repair, usage/cost, gated real-provider test    |
-| US020-T008 | Validate Better Auth connector path for local real-provider      | Backend/SvelteKit integration focus | Planned | US020-T002, US020-T003 | Gated auth connector validation and fake-auth regression                 |
-| US020-T009 | Prove local real-provider end-to-end processing path             | Backend integration focus          | Planned | US020-T003 through US020-T008 | Gated real-session run, member-gated reads, no fake provider evidence    |
-| US020-T010 | Add US-020 acceptance, security, and release-readiness evidence  | Validation and security evidence   | Planned | US020-T009           | Focused validation, full default validation, release-readiness record    |
+| ID         | Task                                                            | Primary Skill / Focus               | Status   | Depends On                    | Validation                                                               |
+| ---------- | --------------------------------------------------------------- | ----------------------------------- | -------- | ----------------------------- | ------------------------------------------------------------------------ |
+| US020-T001 | Establish fixture, benchmark, privacy, and cost gates           | Validation and privacy focus        | Complete | -                             | Fixture handling record, benchmark threshold, cost caps, no-content scan |
+| US020-T002 | Add target-mode configuration and real-provider safety gates    | Backend/operations focus            | Complete | US020-T001                    | Config tests, fail-closed checks, no-default-provider validation         |
+| US020-T003 | Package local Docker/OCI runtime and private storage adapter    | Operations/DevOps focus             | Complete | US020-T002                    | Container build/config checks, `ffmpeg` smoke, fake-mode smoke           |
+| US020-T004 | Add Postgres-backed processing queue and worker orchestration   | tdd                                 | Planned  | US020-T002                    | Queue claim/retry/idempotency integration tests                          |
+| US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction    | tdd                                 | Planned  | US020-T003, US020-T004        | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
+| US020-T006 | Add real Voxtral transcription and diarization adapter          | Backend integration focus           | Planned  | US020-T002, US020-T005        | Adapter contract tests and gated real-provider benchmark                 |
+| US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Planned  | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
+| US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Planned  | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
+| US020-T009 | Prove local real-provider end-to-end processing path            | Backend integration focus           | Planned  | US020-T003 through US020-T008 | Gated real-session run, member-gated reads, no fake provider evidence    |
+| US020-T010 | Add US-020 acceptance, security, and release-readiness evidence | Validation and security evidence    | Planned  | US020-T009                    | Focused validation, full default validation, release-readiness record    |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -336,7 +336,7 @@ Make fake/default, local real-provider, Hetzner target, and Cloudflare target co
 
 ### US020-T003 - Package Local Docker/OCI Runtime And Private Storage Adapter
 
-**Status:** Planned
+**Status:** Complete
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC1, AC5
 **Primary Skill / Focus:** Operations/DevOps focus
@@ -393,6 +393,71 @@ Create the local Docker/OCI runtime shape required by ADR-018.
 **Risks / Assumptions:**
 
 - Docker runtime choices may expose platform-specific issues on developer machines. Keep the first path minimal and documented.
+
+**Implementation Evidence (2026-06-17):**
+
+- TDD red evidence:
+  - Added `src/lib/server/modules/us020-private-local-storage.integration.spec.ts` before the private local storage implementation.
+  - `npm run test:integration -- src/lib/server/modules/us020-private-local-storage.integration.spec.ts` failed as expected because `$lib/server/modules/campaign-record/infra/object-storage-private-local` did not exist.
+- Green implementation:
+  - Added `src/lib/server/modules/campaign-record/infra/object-storage-private-local.ts` as a private filesystem-backed multipart object-storage adapter behind the Campaign Record object-storage SPI.
+  - Added runtime selection for `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=private_local` plus required `CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT` in Campaign Record server wiring, while keeping `fake_local` as the default.
+  - Updated the session-upload remote wiring to depend on a local multipart part uploader instead of the fake object-storage concrete adapter.
+  - Added `@sveltejs/adapter-node` and `SVELTEKIT_ADAPTER=node` support for local container builds while preserving Cloudflare as the default build adapter.
+  - Added `Dockerfile` targets for `app` and `worker`; the worker target installs `ffmpeg` and runs `scripts/local-session-processing-worker.mjs`.
+  - Added `compose.local.yml` with app, worker, `postgres:17-alpine`, durable named volumes, private-storage volume mounting, and fake/default environment values.
+  - Added `.dockerignore`, `.gitignore` coverage for local runtime state, package scripts for local container build/config/ffmpeg smoke, and [LOCAL_CONTAINER_RUNTIME.md](LOCAL_CONTAINER_RUNTIME.md) documenting runtime shape, commands, secret handling, cleanup, and current limits.
+- Focused validation:
+  - `npm run test:integration -- src/lib/server/modules/us020-private-local-storage.integration.spec.ts`: passed, 1 file / 3 tests.
+  - `npm run check`: passed with 0 Svelte diagnostics.
+  - `npm run lint`: passed.
+  - `npm run check:boundaries`: passed with 183 modules / 152 dependencies and no dependency violations.
+  - `npm run build:local-container`: passed using `@sveltejs/adapter-node`.
+  - `npm run container:local:config`: passed and resolved app, worker, Postgres, and private-storage volume configuration without real-provider secrets.
+  - `npm run container:local:build`: passed for `app` and `worker` targets.
+  - `npm run container:local:ffmpeg`: passed; worker image reported `ffmpeg version 5.1.9-0+deb12u1`.
+  - Fake/default compose smoke passed: Postgres became healthy, app served `http://localhost:56000/`, worker started in fake/default mode, logged only sanitized runtime selections, and containers/volumes were cleaned up afterward.
+  - Targeted source/runtime changed-file scan found no real fixture id, inline provider secret assignments, private-key marker, password-bearing Postgres URL, raw audio, transcript content, generated campaign-log content, or provider payload. Lifecycle docs still retain the existing user-provided fixture pointer recorded by `US020-T001`.
+  - `git diff --check`: passed.
+- Full default validation:
+  - `npm run validate`: passed after final Dockerfile changes; includes `check`, `lint`, `check:boundaries`, `validate:skills`, unit coverage, integration tests, and default production build.
+  - Coverage from `npm run validate`: statements 86.52%, branches 77.6%, functions 85.51%, lines 86.46%.
+  - Unit coverage portion passed 21 files / 165 tests. Integration validation passed 26 files / 193 tests.
+- No Google Drive access, fixture download, real-provider call, transcription, diarization, summarization, Better Auth connector call, Postgres queue consumption, chunking, real-session execution, Hetzner deployment, or Cloudflare deployment action was run.
+
+**Implementation Review (2026-06-17):**
+
+- Review target: `US020-T003` implementation diff and validation evidence.
+- Review mode: mixed implementation, validation, privacy/security, and lifecycle drift.
+- Source intent: US-020 AC1 and AC5; ADR-012 fake/local default posture; ADR-014 validation gates; ADR-018 container-first local real-provider runtime; ADR-019 Better Auth identity direction; and the `US020-T003` task definition.
+- Verdict: pass.
+- Findings: no blocking findings.
+- Traceability:
+  - Local container runtime now has app and worker image targets plus compose wiring for app, worker, Postgres, and private storage.
+  - Worker container owns `ffmpeg` capability and has a sanitized idle entrypoint until Postgres queue polling is implemented in `US020-T004`.
+  - Private raw-audio storage is behind the Campaign Record object-storage SPI and does not expose stable unauthenticated URLs.
+  - Fake/default compose startup works without Better Auth, Mistral, Voxtral, Cloudflare, Hetzner, or S3-compatible secrets.
+  - Docker/local runtime documentation records secret handling, cleanup, and the current limits.
+- Validation review:
+  - Passed: TDD red/green evidence for the private local storage adapter and runtime selection.
+  - Passed: focused integration, typecheck, lint, import-boundary, Node build, compose config, container build, worker `ffmpeg` smoke, fake/default compose smoke, source/runtime changed-file scan, `git diff --check`, and full `npm run validate`.
+  - Not applicable: product-surface/browser screenshots because this Task made no UI changes.
+  - Not run by scope: real provider calls, Better Auth connector execution, real fixture processing, Postgres queue consumption, chunking/reconstruction, and cloud deployment.
+- Residual risks / assumptions:
+  - `US020-T004` must replace the worker's idle placeholder with durable Postgres queue claim/retry/idempotency behavior before local real-provider processing can run.
+  - `US020-T005` through `US020-T009` still own chunking, provider adapters, Better Auth connector validation, and end-to-end real-session proof.
+- Recommended next step: start `US020-T004 - Add Postgres-Backed Processing Queue And Worker Orchestration`.
+
+**Handoff / Lifecycle Evidence (2026-06-17):**
+
+- Source event: implementation and review of `US020-T003`.
+- Docs updated: this task file, [LOCAL_CONTAINER_RUNTIME.md](LOCAL_CONTAINER_RUNTIME.md), and [STATE.md](../../STATE.md).
+- Current state: `US020-T003` is complete and reviewed; `US020-T004` is the active Task.
+- Validation status: passed focused private-storage integration, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run build:local-container`, `npm run container:local:config`, `npm run container:local:build`, `npm run container:local:ffmpeg`, fake/default compose smoke, source/runtime changed-file scan, `git diff --check`, and full `npm run validate`.
+- Open risk: local real-provider processing is still not release-ready until the Postgres queue, `ffmpeg` chunking/reconstruction, Mistral/Voxtral adapters, Better Auth connector validation, and gated end-to-end fixture proof are implemented and validated in later US-020 Tasks.
+- Runtime cleanup: no dev server, watcher, compose container, compose volume, real fixture file, provider call, or temporary media artifact remains running or committed from this Task.
+- Commit status: include this handoff in the `US020-T003` implementation commit before starting `US020-T004`.
+- Recommended next skill: `workflow-router`, then `tdd` for `US020-T004`.
 
 ### US020-T004 - Add Postgres-Backed Processing Queue And Worker Orchestration
 
