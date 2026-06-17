@@ -49,12 +49,14 @@ Keep the project language from the context docs. Do not rename domain concepts c
 
 - SvelteKit full-stack TypeScript application.
 - Svelte 5, Tailwind v4, and shadcn-svelte as the UI foundation.
-- Cloudflare-first deployment on Workers/Pages.
-- Cloudflare R2 for private raw-audio storage and multipart upload completion.
-- Cloudflare Queues for asynchronous processing orchestration.
-- External managed Postgres, preferably Neon.
+- Container-first local real-provider release-readiness path is the first post-US-019 target.
+- Local real-provider target uses Docker/OCI containers for the app, Session Processing worker with `ffmpeg`, Postgres, and private raw-audio storage behind an adapter.
+- Local and Hetzner prototype targets may use Postgres as both application database and durable processing queue; Redis is not baseline unless a later architecture decision justifies it.
+- Potential cloud targets are Hetzner Docker Compose on a VPS or Cloudflare Workers/Pages plus R2, Queues, external Postgres, and Containers.
+- Cloudflare R2 and Cloudflare Queues remain the Cloudflare target adapters, not the immediate first target.
+- External managed Postgres, preferably Neon, remains the Cloudflare target and a later higher-availability option; local/Hetzner prototype paths may use containerized Postgres with explicit backups.
 - Drizzle-style TypeScript schema/migrations.
-- Local development uses local Postgres plus fake/local adapters for WorkOS/AuthKit, R2, Queues, Voxtral, Mistral summary generation, clocks, IDs, and observability sinks by default; real providers are opt-in through explicit environment gates.
+- Local development uses local Postgres plus fake/local adapters for WorkOS/AuthKit, object storage, queues, Voxtral, Mistral summary generation, clocks, IDs, and observability sinks by default; real providers/connectors are opt-in through explicit environment gates and cost caps.
 - WorkOS AuthKit for authenticated identity.
 - Mistral-only AI processing for M001: Voxtral transcription/diarization and Mistral Small 4 (`mistral-small-2603`) structured campaign-log generation through custom structured outputs and the core-owned `campaign_log.v1` contract.
 - Session Processing uses provider-limit-aware audio chunking; chunk duration, overlap, safety margin, and concurrency come from provider capability/configuration, and reconstruction uses global timestamps plus deterministic non-overlap core windows.
@@ -69,7 +71,7 @@ Follow ADR-010 and ADR-011.
 - Each context core exposes a service API/use-case interface for drivers. This is not an HTTP API.
 - Each context core defines SPI interfaces for driven adapters.
 - SvelteKit remote functions, route handlers, queue consumers, cron handlers, and admin surfaces are driver adapters.
-- Drizzle/Postgres, WorkOS, R2, Queues, Mistral, clocks, IDs, and observability sinks are driven adapters.
+- Drizzle/Postgres, WorkOS, object storage, queues, Mistral, `ffmpeg` process execution, clocks, IDs, and observability sinks are driven adapters.
 - Core domain/application code must not import SvelteKit, Cloudflare bindings, Drizzle query builders, provider SDKs, `$lib/server/**`, or concrete adapters.
 - Core domain/application code must not import shadcn-svelte components, Tailwind UI helpers, Svelte components, or browser UI code.
 - Core API/SPI types must be core-owned request/result types or domain types, not SvelteKit events, HTTP request/response objects, database rows, or provider payloads.

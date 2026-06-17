@@ -4,7 +4,7 @@
 
 M001 uses separate `Campaign Record`, `Membership and Access`, and `Session Processing` bounded contexts inside one deployable application. Campaign Record owns session memory and publication lifecycle. Membership and Access owns campaign membership and authorization decisions for campaign-scoped materials. Session Processing owns asynchronous jobs, provider orchestration, retries, progress, and failure state.
 
-The accepted technical baseline is Cloudflare-first SvelteKit: Svelte 5, SvelteKit full-stack TypeScript on Cloudflare Workers/Pages, Tailwind v4 and shadcn-svelte for UI, Cloudflare R2 for private audio storage, Cloudflare Queues for processing orchestration, external managed Postgres, WorkOS AuthKit, Mistral-only AI processing for M001 with Voxtral transcription and Mistral Small 4 campaign-log generation, provider-limit-aware audio chunking, and PostHog for redacted telemetry/product analytics when useful. Local development is local-first: local Postgres plus fake provider adapters by default, with real providers opt-in through explicit environment gates.
+The accepted technical baseline is now container-first for the next release-readiness step: Svelte 5 and SvelteKit full-stack TypeScript packaged for local Docker/OCI execution, Tailwind v4 and shadcn-svelte for UI, local Postgres for durable application data and the initial durable processing queue, a Session Processing worker container with `ffmpeg`, private raw-audio storage behind an object-storage SPI, WorkOS AuthKit for deployable identity, Mistral-only AI processing for M001 with Voxtral transcription and Mistral Small 4 campaign-log generation, provider-limit-aware audio chunking, and Postgres operational records for usage/cost visibility. Default development and CI remain fake/local and no-real-provider by default; the first real-provider target is an explicit local container environment with WorkOS/Mistral connectors enabled through environment gates and cost caps. Hetzner and Cloudflare remain cloud target options after local real-provider evidence exists.
 
 Each bounded-context module follows hexagonal architecture. Context cores expose a service API/use-case interface for driver adapters and define SPI interfaces for driven infrastructure adapters. `API` here means core service API, not HTTP API.
 
@@ -21,6 +21,8 @@ Architecture direction follows product direction. `docs/PRODUCT_DIRECTION.md` ow
 - Sequential draft editing must prevent silent overwrites without introducing real-time collaboration, locks, branches, or merge workflows in M001.
 - Future public links, guest access, private DM notes, roles, and billing could make access rules grow independently from session-record rules.
 - The current product outcome still needs a fast MVP path without prematurely splitting every candidate context.
+- The next release-readiness risk is proving real long-session processing locally before binding the project to a specific cloud runtime.
+- The target architecture should keep the local-to-cloud transition smooth while preserving a low fixed-cost path for early deployment.
 
 ## Bounded Contexts and Ownership
 
@@ -49,27 +51,32 @@ Architecture direction follows product direction. `docs/PRODUCT_DIRECTION.md` ow
 - Stale save rejection must not discard the editor's unsaved text on the client. M001 does not auto-merge, lock editing, branch drafts, or provide compare/restore UX.
 - Publishing creates an immutable published version that snapshots the latest saved campaign log draft revision and a stable supporting transcript snapshot/reference from publication time. Raw audio remains session-level retained material and is not part of the published version snapshot.
 - M001 does not include public links, guest access, private DM notes, spoiler visibility, fine-grained roles, or invitation-management workflows unless later product planning adds them.
-- Stack, runtime, UI, persistence, auth, AI, local development, observability, validation, and chunking constraints are defined below and backed by ADR-008 through ADR-017.
+- The first real-provider target must be a local container environment that can run the app, Session Processing worker, Postgres-backed queue, private storage adapter, WorkOS/AuthKit connector, Mistral connector, and `ffmpeg`-based chunking/remuxing path through explicit environment gates.
+- Redis is not part of the M001 baseline. Add Redis only if a later architecture decision identifies a concrete queue throughput, cache, pub/sub, or rate-limit need that Postgres cannot satisfy cleanly.
+- Stack, runtime, UI, persistence, auth, AI, local development, observability, validation, and chunking constraints are defined below and backed by ADR-008 through ADR-018.
 
 ## Stack and Runtime
 
-- Application and deployment: Svelte 5 and SvelteKit full-stack TypeScript application on a Cloudflare-first Workers/Pages baseline (ADR-008).
+- Application and deployment: Svelte 5 and SvelteKit full-stack TypeScript application packaged for Docker/OCI local execution first, with adapters kept portable enough for Hetzner VPS containers or Cloudflare Workers/Pages plus Containers later (ADR-018).
 - UI foundation: Tailwind v4 and shadcn-svelte are the accepted UI baseline for M001. shadcn-svelte primitives live under `$lib/components/ui/**`; product-specific presentation components may wrap them outside that folder (ADR-017).
-- Runtime boundary: Cloudflare-first, not Cloudflare-only. Add an external processing worker only if provider limits or audio processing needs force it (ADR-008).
-- Object storage: Cloudflare R2 for private raw-audio storage, multipart upload completion, and lifecycle cleanup; do not store raw audio on VPS or local runtime disk in production (ADR-003, ADR-008).
-- Queueing: Cloudflare Queues for asynchronous Session Processing orchestration, retry scheduling, cleanup jobs, and idempotent worker execution (ADR-004, ADR-008).
-- Database: external managed Postgres, preferably Neon. Cloudflare D1 and self-hosted Postgres are not the M001 persistence baseline (ADR-008, ADR-010).
-- Persistence tooling: Drizzle-style TypeScript-native schema and migrations, with local Postgres for development and managed Postgres for preview/production (ADR-010).
+- Runtime boundary: container-first and cloud-portable. The first release-readiness target is local Docker/OCI, then a later deployment decision chooses Hetzner or Cloudflare based on evidence, cost, and operational fit (ADR-018).
+- Local real-provider composition: app container, Session Processing worker container with `ffmpeg`, Postgres container, private raw-audio storage adapter, and optional reverse proxy. WorkOS/AuthKit and Mistral connectors are opt-in through explicit environment gates and cost caps (ADR-012, ADR-014, ADR-018).
+- Hetzner target: single-VPS Docker Compose is the initial low-cost cloud option. Run Caddy or Nginx for TLS/reverse proxy, app and worker containers, Postgres with persistent volume and backups, Postgres-backed processing queue for M001, Hetzner Object Storage or another S3-compatible private object store for retained raw audio, WorkOS AuthKit, Mistral APIs, and deployment secrets outside the repository (ADR-018).
+- Cloudflare target: SvelteKit on Workers/Pages, Cloudflare R2 for private raw-audio storage, Cloudflare Queues for asynchronous processing orchestration, external managed Postgres such as Neon reached through Hyperdrive when useful, and Cloudflare Containers for `ffmpeg` or audio processing that does not fit normal Workers limits (ADR-008, ADR-018).
+- Object storage: raw audio must stay behind a Campaign Record object-storage SPI. Local real-provider validation may use a private local filesystem or local S3-compatible adapter; Hetzner should prefer Hetzner Object Storage or another S3-compatible private object store; Cloudflare uses R2. Stable unauthenticated object URLs remain forbidden (ADR-003, ADR-008, ADR-018).
+- Queueing: Session Processing uses a Postgres-backed durable queue for the first local and Hetzner prototype path, using explicit job/attempt rows, row locking, retry scheduling, idempotency keys, and abandoned-job handling. Cloudflare Queues remains the Cloudflare target queue adapter. Redis is deferred until justified by a concrete non-Postgres need (ADR-004, ADR-018).
+- Database: Postgres remains the persistence baseline. Local and Hetzner prototype targets may use containerized Postgres with durable volumes and backups; Cloudflare target uses external managed Postgres, preferably Neon. Cloudflare D1 is still not the M001 persistence baseline (ADR-010, ADR-018).
+- Persistence tooling: Drizzle-style TypeScript-native schema and migrations, with local Postgres for development and validation. Managed Postgres remains preferred when the deployment target needs higher availability or lower operational burden (ADR-010, ADR-018).
 - Authentication: WorkOS AuthKit for authenticated subject identity; Membership and Access owns campaign membership and access decisions (ADR-001, ADR-008, ADR-010).
 - Transcription and diarization: Mistral Voxtral Mini Transcribe is the M001 baseline candidate to benchmark, not an irreversible provider lock (ADR-009, ADR-015).
 - Summary generation: Mistral Small 4, model ID `mistral-small-2603`, is the default Summary System model through configuration; `mistral-large-2512` is the benchmark-driven fallback if Small 4 quality is insufficient (ADR-016).
 - Structured generation: campaign-log generation uses Mistral custom structured outputs with the core-owned `campaign_log.v1` schema contract, not free-form Markdown or plain JSON mode (ADR-016).
 - Google Speech-to-Text: not part of the M001 baseline; keep only as a future fallback if Mistral validation fails (ADR-009).
 - Cost posture: optimize for low fixed cost and usage-based processing cost. Treat transcription as the dominant variable cost, use the non-admin accepted-upload guardrail, and provide admin cost visibility (ADR-009, ADR-013).
-- Local development: local Postgres plus fake/local adapters for WorkOS/AuthKit, R2, Cloudflare Queues, Voxtral, Mistral summary generation, clocks, IDs, and observability sinks by default. Real providers are opt-in through explicit environment gates (ADR-012).
+- Local development: fake/local adapters remain the default for WorkOS/AuthKit, object storage, queues, Voxtral, Mistral summary generation, clocks, IDs, and observability sinks. A separate local real-provider mode must exercise real WorkOS/AuthKit and Mistral connector paths through explicit environment gates and cost caps (ADR-012, ADR-014, ADR-018).
 - Observability and analytics: Postgres operational records are the source of truth for admin cost visibility, provider usage, and audit-relevant operational facts. PostHog may be used on a capped free-tier posture for redacted product analytics, logs, and error tracking (ADR-013).
-- Validation: default local/CI gates are typecheck, lint, layered tests with fake/local adapters, import-boundary checks, migration checks against Postgres when schema changes, and build. Real-provider tests are disabled by default and require explicit environment flags plus cost caps (ADR-014).
-- Audio chunking: Session Processing uses provider-limit-aware chunking when recordings exceed Voxtral's effective request limit. Chunk duration, overlap, safety margin, and concurrency are configuration/provider-capability driven. Reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels (ADR-015).
+- Validation: default local/CI gates are typecheck, lint, layered tests with fake/local adapters, import-boundary checks, migration checks against Postgres when schema changes, and build. Real-provider and real-connector tests are disabled by default and require explicit environment flags plus cost caps. The next release-readiness gate should prove the local container real-provider path before cloud deployment readiness is claimed (ADR-014, ADR-018).
+- Audio chunking: Session Processing uses provider-limit-aware chunking when recordings exceed Voxtral's effective request limit. Chunk duration, overlap, safety margin, and concurrency are configuration/provider-capability driven. Reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels. `ffmpeg` execution belongs in the Session Processing worker container or Cloudflare Container target, not in normal Worker request handlers (ADR-015, ADR-018).
 
 ## Integration Direction
 
@@ -77,11 +84,11 @@ The logical dependency is `Campaign Record -> Membership and Access` for authori
 
 When an unpublished active-processing session is deleted, Campaign Record removes product-accessible materials and asks Session Processing to abandon the job. Session Processing stops local work, records the abandoned state, attempts provider cancellation only if the provider supports it, and treats late provider callbacks as no-ops.
 
-The physical deployment shape for M001 is a modular monolith: separated bounded-context modules in one deployable application, using in-process calls rather than service-to-service networking.
+The physical application shape for M001 remains a modular monolith: separated bounded-context modules in one application codebase, using in-process calls rather than service-to-service networking for context collaboration. Runtime packaging may use multiple containers for operational concerns: app, worker, Postgres, private storage adapter, and reverse proxy.
 
-The runtime baseline is Cloudflare-first SvelteKit. The app coordinates request/response workflows through SvelteKit server code, stores raw audio in R2, queues processing work through Cloudflare Queues, and persists application state in external managed Postgres.
+The first runtime baseline is local container-first. The app coordinates request/response workflows through SvelteKit server code. Session Processing consumes durable processing jobs from the configured queue adapter. Local and Hetzner prototype targets use Postgres-backed queue rows; Cloudflare target uses Cloudflare Queues. Raw audio is stored through the Campaign Record object-storage SPI; local validation can use private local storage, Hetzner can use S3-compatible object storage, and Cloudflare uses R2.
 
-For raw audio, Campaign Record coordinates private object storage through an infrastructure adapter. The application should create a bounded upload attempt, issue multipart upload instructions, complete/abort the upload, validate the stored object, and only then create or transition the session to `Uploaded`.
+For raw audio, Campaign Record coordinates private object storage through an infrastructure adapter. The application should create a bounded upload attempt, issue multipart upload instructions where the target supports them, complete/abort the upload, validate the stored object, and only then create or transition the session to `Uploaded`.
 
 Session Processing should call transcription, diarization, and summary providers through explicit provider adapters. Provider callbacks, polling, retries, and duplicate responses must be idempotent.
 
@@ -89,13 +96,19 @@ For M001, the Transcription System and Summary System provider family is Mistral
 
 Campaign-log generation starts only after the reconstructed transcript is durably available. Session Processing calls Mistral Small 4 through a Summary System adapter using custom structured outputs. The adapter validates `campaign_log.v1`, records provider usage and estimated cost, and emits a draft campaign-log outcome to Campaign Record only after validation succeeds.
 
+Deployment target integration differs by runtime:
+
+- Local real-provider target: Docker/OCI composition runs app, worker, Postgres, and private storage. The worker container owns `ffmpeg` execution, provider-limit-aware chunking/remuxing, Mistral calls, usage/cost recording, and outcome emission. Postgres stores application data, durable queue state, operational records, and idempotency keys.
+- Hetzner target: deploy the same app and worker containers with Docker Compose on a VPS. Caddy or Nginx terminates TLS and proxies to the app. Postgres runs as a container with a persistent volume and scheduled backups. The M001 queue remains Postgres-backed. Retained raw audio should use Hetzner Object Storage or another S3-compatible private object store; local VPS disk is acceptable only for prototype data with explicit backup/retention limits.
+- Cloudflare target: deploy SvelteKit request handling to Workers/Pages, use R2 for private raw audio, Queues for job orchestration, external managed Postgres through normal Postgres adapters and Hyperdrive where useful, and Cloudflare Containers for `ffmpeg` processing. Normal Workers should not perform heavy `ffmpeg` work.
+
 Hexagonal dependency direction is inward. Driver adapters call the context service API. Context application/domain policy calls SPIs. Driven adapters implement those SPIs. Cross-context collaboration uses explicit interfaces owned by the target context.
 
 Default implementation layout separates framework-importable driver adapters from server-only wiring: core modules live under `$lib/modules/<module>/core`, remote functions under `$lib/modules/<module>/adapters/drivers/remote/*.remote.ts`, and concrete infrastructure plus composition roots under `$lib/server/modules/<module>/`.
 
 Import-boundary checks must enforce that core depends only inward/on framework-free contracts, remote functions are driver adapters, concrete infrastructure stays under server-only wiring, and cross-context access goes through the target context's service API or explicit interface.
 
-Local development and default CI use the same core APIs/SPIs as production, but with fake driven adapters. Fake adapters must cover successful and failing auth, storage, queue, AI processing, retry, idempotency, redaction, and usage-cost scenarios without requiring external secrets or paid provider calls.
+Local development and default CI use the same core APIs/SPIs as deployable targets, but with fake driven adapters. Fake adapters must cover successful and failing auth, storage, queue, AI processing, retry, idempotency, redaction, and usage-cost scenarios without requiring external secrets or paid provider calls. The local real-provider target is a separate opt-in validation path, not the default test path.
 
 ## Module Layout Convention
 
@@ -145,7 +158,7 @@ src/
 - Remote functions live under `$lib/modules/<module>/adapters/drivers/remote/*.remote.ts`, not under `$lib/server`.
 - Remote functions may import `$lib/server/modules/<module>/wiring.ts` as driving adapters.
 - `$lib/server/modules/<module>/wiring.ts` is the composition root for concrete driven adapters.
-- `$lib/server/modules/<module>/infra/**` contains Drizzle/Postgres, WorkOS, R2, Queues, Mistral, and external HTTP adapters.
+- `$lib/server/modules/<module>/infra/**` contains Drizzle/Postgres, WorkOS, object storage, queue, Mistral, `ffmpeg` process, Cloudflare, Hetzner/S3-compatible, and external HTTP adapters.
 - Public HTTP APIs and third-party webhooks use `+server.ts` route handlers as external driver adapters.
 - Page-local server behavior may use `+page.server.ts` when remote functions are not the right fit.
 - Transport schemas such as Zod or Valibot live in adapter code or colocated adapter schema files, not in core domain types.
@@ -160,7 +173,7 @@ Validation follows ADR-014's layered model. Core unit and application tests run 
 
 Behavior implementation should be test-driven when applicable. Framework-free core/domain/application changes default to a red-green-refactor loop with fake SPIs; adapters use contract or integration tests first when practical; UI uses test-first coverage for important state, access-control, and error behavior. Mechanical docs/config changes and purely visual layout work may mark TDD not applicable.
 
-Integration tests cover driven adapters and framework adapters at the boundary: Drizzle repositories, local Postgres migrations, remote-function adapters, server wiring with fake/local providers, and import-boundary rules. Integration tests may use local Postgres, but default local validation and CI must not call WorkOS, Cloudflare R2, Cloudflare Queues, Voxtral, Mistral summary APIs, or PostHog Cloud.
+Integration tests cover driven adapters and framework adapters at the boundary: Drizzle repositories, local Postgres migrations, remote-function adapters, server wiring with fake/local providers, container-mode wiring, queue adapters, storage adapters, and import-boundary rules. Integration tests may use local Postgres, but default local validation and CI must not call WorkOS, Cloudflare R2, Cloudflare Queues, Voxtral, Mistral summary APIs, Hetzner services, or PostHog Cloud.
 
 Component tests cover app-owned Svelte 5 presentation components and shadcn-svelte wrappers when behavior, accessibility, or state handling is non-trivial. Do not test generated shadcn-svelte primitives as if they were domain behavior; test the product components and UI states that wrap them.
 
@@ -186,7 +199,7 @@ Campaign Record owns draft revision history. Saving a campaign log draft appends
 
 Campaign Record owns published version history. A published version stores its version number, publication metadata, immutable campaign-log content, source campaign-log draft revision, and stable supporting transcript snapshot/reference. Later draft edits, transcript corrections, or speaker-label changes must not mutate older published versions.
 
-Drizzle migrations must be runnable against local Postgres and validated in CI before schema-changing work is considered complete. Preview and production use managed Postgres migrations, preferably against Neon.
+Drizzle migrations must be runnable against local Postgres and validated in CI before schema-changing work is considered complete. Local and Hetzner prototype environments may use containerized Postgres. Cloudflare target uses managed Postgres migrations, preferably against Neon. Any self-hosted production Postgres path must include backup, restore, migration, and rollback validation before release-readiness is claimed.
 
 ## Operational Direction
 
@@ -210,7 +223,7 @@ Admin cost visibility should expose enough usage metadata to inspect provider sp
 
 Minimum admin cost fields are campaign ID, session ID, processing job ID, user/actor ID, provider, model, processing step, status, processed audio minutes, token counts where available, estimated provider cost, currency, retry count, failure class, accepted-upload count, admin/billing-exempt flag, provider correlation ID, and timestamps.
 
-Real-provider benchmarks and integration tests must be disabled by default, explicitly environment-gated, and cost-limited. Ordinary local validation and CI must not call WorkOS, Cloudflare R2, Cloudflare Queues, Voxtral, or Mistral summary APIs.
+Real-provider benchmarks and integration tests must be disabled by default, explicitly environment-gated, and cost-limited. Ordinary local validation and CI must not call WorkOS, Cloudflare R2, Cloudflare Queues, Hetzner services, Voxtral, or Mistral summary APIs. The local container real-provider environment is the named opt-in path for proving real connectors before cloud deployment readiness.
 
 Postgres operational records must capture access denials, upload attempts, processing jobs/attempts, provider usage, publication records, and deletion/abandonment outcomes. PostHog telemetry may mirror redacted events for analytics and debugging, but it must not contain raw audio, transcript content, campaign-log content, prompts, provider responses, secrets, or stable unauthenticated object URLs.
 
@@ -220,21 +233,24 @@ Transcript reconstruction must be deterministic. The baseline merge rule accepts
 
 Campaign-log generation must be observable by job ID, provider, configured model ID, schema version, retry count, token counts when available, estimated cost, status, and failure class without logging prompts, raw provider responses, transcript content, or campaign-log content.
 
-Store secrets in Cloudflare or managed-provider secret stores, not repository files. Hosted PostHog Cloud should use the EU region by default unless a later deployment decision changes this.
+Store secrets in environment-specific secret stores, not repository files. Local `.env` values are developer-local only and must remain out of version control. Hetzner deployments should use host/container secret management outside the repo; Cloudflare deployments should use Cloudflare-managed secrets. Hosted PostHog Cloud should use the EU region by default unless a later deployment decision changes this.
 
 ## Task-Breakdown Constraints
 
 Task breakdown must preserve these details from the accepted architecture direction:
 
-1. Provider benchmark: representative French DnD audio samples, acceptance threshold, fallback criteria, and real-provider cost caps.
-2. Cost guardrail semantics: what counts as an accepted upload and how admin exemption is represented.
-3. Persistence details: backup/restore expectations, transactional boundaries, migration validation, and explicit table ownership per context.
-4. Object storage details: lifecycle cleanup, multipart abort policy, private signed URL policy, and raw-audio retention boundaries.
-5. Queue/worker details: retry policy, scheduling/cleanup jobs, idempotency keys, failure inspection, and abandoned-job cleanup.
-6. Search: transcript search approach for M001, likely database-backed unless a stronger need appears.
-7. Fake-provider tests: single-request transcription, multi-chunk transcription, overlap reconstruction, duplicate callbacks, out-of-order chunk completion, failed chunk retries, abandoned jobs, speaker-label ambiguity, chunk cost aggregation, `campaign_log.v1` validation, retry/repair behavior, source references, uncertainty handling, and summary cost records.
-8. Boundary enforcement: include import-boundary checks in local validation and CI; if practical, include an intentional boundary-violation fixture or rule test proving that core-to-infrastructure imports fail validation.
-9. UI foundation: initial SvelteKit scaffolding must include Tailwind v4 and shadcn-svelte, with shadcn-svelte imports limited to UI/presentation layers.
+1. First release-readiness target: local Docker/OCI composition with app, Session Processing worker, Postgres, private storage adapter, explicit fake/default and real-provider modes, `ffmpeg`, WorkOS/AuthKit connector, Mistral connector, and cost caps.
+2. Provider benchmark: representative French DnD audio samples, acceptance threshold, fallback criteria, and real-provider cost caps.
+3. Real-provider User Story/gate: prove real Voxtral/Mistral transcription, diarization, chunking/reconstruction, `campaign_log.v1` generation, usage/cost records, and redacted operational records locally before claiming M001 release readiness.
+4. Cost guardrail semantics: what counts as an accepted upload and how admin exemption is represented.
+5. Persistence details: backup/restore expectations, transactional boundaries, migration validation, explicit table ownership per context, and whether the target uses local container Postgres, self-hosted Hetzner Postgres, or managed Postgres.
+6. Object storage details: lifecycle cleanup, multipart abort policy, private signed URL policy, raw-audio retention boundaries, and target adapter choice for local filesystem/local S3-compatible storage, Hetzner Object Storage, or Cloudflare R2.
+7. Queue/worker details: Postgres-backed queue for local/Hetzner prototype, Cloudflare Queues for Cloudflare target, retry policy, scheduling/cleanup jobs, idempotency keys, failure inspection, and abandoned-job cleanup.
+8. `ffmpeg` processing details: worker-container ownership, no normal Worker `ffmpeg` path, remux/segment without re-encoding when possible, temp-file cleanup, resource limits, and privacy-safe diagnostics.
+9. Search: transcript search approach for M001, likely database-backed unless a stronger need appears.
+10. Fake-provider tests: single-request transcription, multi-chunk transcription, overlap reconstruction, duplicate callbacks, out-of-order chunk completion, failed chunk retries, abandoned jobs, speaker-label ambiguity, chunk cost aggregation, `campaign_log.v1` validation, retry/repair behavior, source references, uncertainty handling, and summary cost records.
+11. Boundary enforcement: include import-boundary checks in local validation and CI; if practical, include an intentional boundary-violation fixture or rule test proving that core-to-infrastructure imports fail validation.
+12. UI foundation: initial SvelteKit scaffolding must include Tailwind v4 and shadcn-svelte, with shadcn-svelte imports limited to UI/presentation layers.
 
 ## Related Decisions
 
@@ -255,6 +271,7 @@ Task breakdown must preserve these details from the accepted architecture direct
 - [ADR-015: Use Provider-Limit-Aware Audio Chunking](decisions/ADR-015-use-provider-limit-aware-audio-chunking.md)
 - [ADR-016: Use Mistral Small 4 for Campaign Log Generation](decisions/ADR-016-use-mistral-small-4-for-campaign-log-generation.md)
 - [ADR-017: Adopt shadcn-svelte UI Foundation](decisions/ADR-017-adopt-shadcn-svelte-ui-foundation.md)
+- [ADR-018: Adopt Container-First Local Real-Provider Path](decisions/ADR-018-adopt-container-first-local-real-provider-path.md)
 
 ## Open Questions
 

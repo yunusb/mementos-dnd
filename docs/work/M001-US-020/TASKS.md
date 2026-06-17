@@ -1,0 +1,744 @@
+# Tasks - US-020 Prove Local Real-Provider Session Processing
+
+## Source
+
+- Milestone: [M001](../../product/milestones/M001/M001.md)
+- User Story: [US-020 - Prove Local Real-Provider Session Processing](../../product/milestones/M001/user-stories/US-020-prove-local-real-provider-session-processing.md)
+- Product Direction: [Product Direction](../../PRODUCT_DIRECTION.md); [Design](../../DESIGN.md); story design is not applicable because US-020 reuses existing member-facing upload, processing status, draft transcript, draft campaign-log, retry, review, and publication surfaces.
+- Architecture Direction: [Architecture Direction](../../ARCHITECTURE_DIRECTION.md)
+- ADRs: [ADR-001](../../decisions/ADR-001-split-membership-and-access-from-campaign-record.md), [ADR-003](../../decisions/ADR-003-constrain-long-session-audio-uploads.md), [ADR-004](../../decisions/ADR-004-split-session-processing-from-campaign-record.md), [ADR-008](../../decisions/ADR-008-adopt-cloudflare-first-sveltekit-stack-for-m001.md), [ADR-009](../../decisions/ADR-009-use-mistral-processing-and-mvp-cost-guardrails.md), [ADR-010](../../decisions/ADR-010-use-hexagonal-modules-with-drizzle-postgres.md), [ADR-011](../../decisions/ADR-011-enforce-hexagonal-import-boundaries.md), [ADR-012](../../decisions/ADR-012-adopt-local-first-development-with-fake-provider-adapters.md), [ADR-014](../../decisions/ADR-014-define-default-validation-gates.md), [ADR-015](../../decisions/ADR-015-use-provider-limit-aware-audio-chunking.md), [ADR-016](../../decisions/ADR-016-use-mistral-small-4-for-campaign-log-generation.md), [ADR-018](../../decisions/ADR-018-adopt-container-first-local-real-provider-path.md)
+- US-020 real-provider validation contract: [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md)
+
+## Acceptance Criteria Map
+
+- `AC1`: Given an invited table member has an accepted M001 recording in the local Docker/OCI real-provider environment, when processing is started, then the app and Session Processing worker move the session through processing without relying on fake transcription or fake campaign-log generation.
+- `AC2`: Given the recording must be split for provider limits, when the worker processes the recording, then `ffmpeg` chunking or remuxing and transcript reconstruction produce globally ordered transcript segments with deterministic non-overlap behavior.
+- `AC3`: Given real provider processing succeeds, when an invited table member opens the session, then the draft transcript and structured `campaign_log.v1` campaign log are available as reviewable draft materials through the existing member-gated campaign workspace.
+- `AC4`: Given campaign-log generation succeeds, when the generated draft is inspected, then it contains the accepted MVP sections from M001: recap, key events, NPCs encountered, locations visited, quest updates, loot/rewards, character moments, unresolved questions, and next-session hooks.
+- `AC5`: Given real-provider mode is enabled, when WorkOS/AuthKit and Mistral connector gates are inspected, then real connector execution is explicit, secrets are not committed, cost caps are enforced, and default local/CI validation still runs without paid providers or external secrets.
+- `AC6`: Given processing completes, retries, or fails, when operational records are inspected, then they include provider, model, processed audio minutes, token counts where available, estimated cost, retry count, status, failure class, provider correlation ID, and timestamps without raw audio, transcript content, prompts, provider responses, campaign-log content, private URLs, or secrets.
+- `AC7`: Given a non-member or unauthenticated caller attempts to access materials produced by the real-provider run, when they use normal navigation, direct links, or listing paths, then raw audio, transcript, campaign log, and processing details remain denied or absent.
+- `AC8`: Given the local real-provider path is accepted, when M001 release-readiness evidence is recorded, then it clearly states the validated local container target and does not claim Hetzner or Cloudflare deployment readiness.
+
+## Review Status
+
+- Task breakdown drafted on 2026-06-17.
+- Task breakdown reviewed on 2026-06-17.
+- Task breakdown verdict: pass.
+- Initial recommended next step: start `US020-T001`; current lifecycle next action lives in [STATE.md](../../STATE.md).
+
+## Task Overview
+
+| ID         | Task                                                            | Primary Skill / Focus              | Status  | Depends On           | Validation                                                               |
+| ---------- | --------------------------------------------------------------- | ---------------------------------- | ------- | -------------------- | ------------------------------------------------------------------------ |
+| US020-T001 | Establish fixture, benchmark, privacy, and cost gates           | Validation and privacy focus       | Complete | -                    | Fixture handling record, benchmark threshold, cost caps, no-content scan |
+| US020-T002 | Add target-mode configuration and real-provider safety gates     | Backend/operations focus           | Planned | US020-T001           | Config tests, fail-closed checks, no-default-provider validation         |
+| US020-T003 | Package local Docker/OCI runtime and private storage adapter     | Operations/DevOps focus            | Planned | US020-T002           | Container build/config checks, `ffmpeg` smoke, fake-mode smoke           |
+| US020-T004 | Add Postgres-backed processing queue and worker orchestration    | tdd                                | Planned | US020-T002           | Queue claim/retry/idempotency integration tests                          |
+| US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction     | tdd                                | Planned | US020-T003, US020-T004 | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
+| US020-T006 | Add real Voxtral transcription and diarization adapter           | Backend integration focus          | Planned | US020-T002, US020-T005 | Adapter contract tests and gated real-provider benchmark                 |
+| US020-T007 | Add real Mistral Small 4 campaign-log generation adapter         | Backend integration focus          | Planned | US020-T002, US020-T006 | Schema validation, retry/repair, usage/cost, gated real-provider test    |
+| US020-T008 | Validate WorkOS/AuthKit connector path for local real-provider   | Backend/SvelteKit integration focus | Planned | US020-T002, US020-T003 | Gated auth connector validation and fake-auth regression                 |
+| US020-T009 | Prove local real-provider end-to-end processing path             | Backend integration focus          | Planned | US020-T003 through US020-T008 | Gated real-session run, member-gated reads, no fake provider evidence    |
+| US020-T010 | Add US-020 acceptance, security, and release-readiness evidence  | Validation and security evidence   | Planned | US020-T009           | Focused validation, full default validation, release-readiness record    |
+
+Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
+
+Each implementation Task should finish with implementation review, task/state documentation updates, a commit, and cleanup of any required local runtime before advancing `docs/STATE.md` to the next Task.
+
+## Release-Readiness Review
+
+- US-020 is the first M001 story whose acceptance cannot be satisfied by fake/local providers, seeded drafts, mocked provider payloads, or no-real-provider scans.
+- Default local development and CI must remain fake/local and no-real-provider. Real WorkOS/AuthKit, Mistral, and real-session fixture handling must be opt-in, environment-gated, cost-capped, and excluded from default validation.
+- The user-provided Google Drive recording is a candidate real-session fixture only. It must be treated as sensitive campaign material and must not be downloaded, transcribed, summarized, committed, or logged outside explicit US-020 gated validation.
+- Local real-provider acceptance proves local Docker/OCI release-readiness only. It must not claim Hetzner deployment readiness, Cloudflare deployment readiness, production backups, production TLS, production object storage, or final cloud target selection.
+- Redis and Google Speech-to-Text remain out of scope.
+- If real-provider quality, duration limits, diarization, cost, or schema reliability fails the accepted benchmark threshold, M001 release readiness remains blocked until a fallback or deferral is recorded.
+
+## Task Breakdown Review (2026-06-17)
+
+**Verdict:** Pass.
+
+**Scope reviewed:** US-020 acceptance-criteria traceability, ADR-018 local container real-provider architecture, fixture privacy handling, default no-provider validation preservation, cost caps, redaction posture, WorkOS/AuthKit connector validation posture, Postgres queue/worker sequencing, Mistral/Voxtral provider integration, `ffmpeg` chunking/reconstruction, and Hetzner/Cloudflare deployment deferral.
+
+**Findings:** No blocking findings.
+
+**Traceability:**
+
+- `AC1` is covered by target-mode gates in `US020-T002`, local app/worker/container runtime in `US020-T003`, Postgres queue orchestration in `US020-T004`, real Voxtral and Mistral adapters in `US020-T006` and `US020-T007`, and the end-to-end proof in `US020-T009`.
+- `AC2` is covered by `ffmpeg` chunking/reconstruction in `US020-T005`, real Voxtral normalization in `US020-T006`, and end-to-end validation in `US020-T009`.
+- `AC3` is covered by provider adapters and Campaign Record draft material storage through `US020-T006`, `US020-T007`, and `US020-T009`.
+- `AC4` is covered by structured `campaign_log.v1` validation in `US020-T007` and final evidence in `US020-T009` and `US020-T010`.
+- `AC5` is covered by fixture/cost gates in `US020-T001`, target-mode gates in `US020-T002`, local runtime in `US020-T003`, WorkOS/AuthKit connector validation in `US020-T008`, and final default no-provider validation in `US020-T010`.
+- `AC6` is covered by operational records in `US020-T004`, chunk/usage metadata in `US020-T005`, provider usage/cost records in `US020-T006` and `US020-T007`, and final redaction evidence in `US020-T010`.
+- `AC7` is covered by WorkOS/AuthKit and access-control validation in `US020-T008`, end-to-end member/non-member checks in `US020-T009`, and final acceptance evidence in `US020-T010`.
+- `AC8` is covered by release-readiness evidence and cloud-target deferral in `US020-T009` and `US020-T010`.
+
+**Boundary review:**
+
+- Campaign Record remains the owner of retained raw-audio references, draft transcript/campaign-log materials, member-gated reads, and publication surfaces.
+- Session Processing remains the owner of jobs, queueing, worker orchestration, chunking, provider calls, retries, usage/cost records, and outcome emission.
+- Membership and Access remains the authorization source for campaign-scoped material access.
+- WorkOS/AuthKit, Mistral, `ffmpeg`, object storage, queue, and Postgres adapters stay under server-only infrastructure and must not leak into context core.
+
+**Validation review:**
+
+- Default validation remains fake/local and no-real-provider.
+- Real-provider checks are explicitly gated, cost-capped, and excluded from default CI.
+- The candidate Drive recording remains sensitive and may not be downloaded, transcribed, summarized, committed, or logged outside explicit gated validation.
+- The final Task requires `npm run validate`, relevant focused tests, boundary checks, redaction/no-provider checks, and privacy-safe real-provider evidence.
+
+**Residual risks / assumptions:**
+
+- `US020-T001` must confirm fixture access/consent, handling rules, metadata collection, benchmark threshold, and cost caps before any real audio or paid provider execution.
+- If real provider behavior or quality fails thresholds, M001 release readiness remains blocked.
+- Hetzner and Cloudflare deployment readiness remain later gates.
+
+## Tasks
+
+### US020-T001 - Establish Fixture, Benchmark, Privacy, And Cost Gates
+
+**Status:** Complete
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC5, AC6, AC8
+**Primary Skill / Focus:** Validation and privacy focus
+**Additional Concerns:** consent, fixture handling, benchmark quality, cost caps, no-content logging, release-readiness evidence
+**Context / Area:** `docs/work/M001-US-020/**`, real-provider validation scripts/config docs if added
+**Release-readiness Impact:** Tracks gap for later Task
+**Real-path Evidence:** Defines the approved fixture, quality threshold, and cost cap that later real-provider Tasks must satisfy.
+**Fake/local-only Remainder:** No real provider path is proven by this Task.
+
+**Goal:**
+Create the privacy-safe validation contract for US-020 before any real-session fixture or paid provider is used.
+
+**Scope:**
+
+- Confirm access, consent, and allowed handling for the user-provided Google Drive recording.
+- Record whether the full recording, a bounded excerpt, or additional representative samples will be used.
+- Record duration, format, and size metadata only when it can be collected without exposing transcript or private campaign content.
+- Define benchmark thresholds for transcription accuracy, diarization usefulness, chunk-boundary reconstruction, campaign-log section quality, grounding, schema validity, and uncertainty handling.
+- Define maximum real-provider spend for transcription minutes and summary tokens.
+- Define environment flags that must be present before real WorkOS/AuthKit, Mistral, and real fixture execution can run.
+- Define redaction rules for local logs, operational records, test output, and task evidence.
+
+**Non-goals:**
+
+- Downloading or processing the recording before explicit gated validation.
+- Implementing provider adapters.
+- Choosing Hetzner or Cloudflare.
+- Changing US-020 acceptance criteria.
+
+**Dependencies:**
+
+- User approval/confirmation for fixture handling and cost cap if not already explicit.
+- ADR-014 validation gates and ADR-018 real-provider gating.
+
+**Implementation Notes:**
+
+- If access, consent, or cost cap cannot be confirmed, mark US-020 blocked before real-provider execution.
+- Treat the Drive URL as sensitive. Do not add transcript excerpts, campaign details, raw provider responses, or content-derived summaries to docs.
+
+**Validation:**
+
+- Manual validation that the fixture handling and benchmark contract exists before any provider call.
+- `git diff --check`.
+- If scripts/config are added, run focused unit/config tests proving real-provider execution is disabled by default and requires explicit flags.
+
+**Definition of Done:**
+
+- Fixture handling, benchmark threshold, cost cap, redaction rules, and real-provider environment flags are recorded.
+- Task evidence contains no raw audio, transcript content, generated campaign-log content, prompts, provider responses, secrets, or private URLs beyond the user-provided fixture pointer.
+- Later real-provider Tasks have clear pass/fail thresholds.
+
+**Risks / Assumptions:**
+
+- A real session recording may contain private table material. If consent or permitted use is unclear, real-provider validation must pause.
+
+**Implementation Evidence (2026-06-17):**
+
+- Added [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md) before any real fixture download, provider call, transcription, diarization, summarization, WorkOS/AuthKit connector validation, or campaign-log generation.
+- Recorded the candidate Drive recording as a pointer only. The contract requires local uncommitted preflight confirmation for access, authority/table consent, allowed handling, cost cap acknowledgement, and cleanup rules before any real fixture execution.
+- Recorded approved fixture forms: bounded real-session excerpt, full user-provided recording, additional representative owned samples, and synthetic/public-domain safe audio. The full recording is required if US-020 claims the provided long-session recording works end to end; excerpt and synthetic samples are supporting evidence only unless the lifecycle records a remaining gap.
+- Recorded non-content metadata rules for duration, byte size, container/codec, sample rate/channels, chunk counts, provider/model names, statuses, failure class, processed minutes, token counts, estimated cost, retry count, timestamps, and redacted provider-correlation-id presence.
+- Recorded real-provider budget gates: EUR 2.00 preflight excerpt cap, EUR 10.00 full acceptance cap, EUR 12.00 cumulative US-020 cap before renewed approval, 30-minute preflight cap, 360-minute full-recording cap, 12,000 summary-output-token cap, and one provider retry per failed step or chunk.
+- Recorded required execution gate semantics for local real-provider target mode, real fixture consent/handling, Mistral/Voxtral, Mistral campaign-log generation, WorkOS/AuthKit when in scope, local worker/Postgres queue, private storage, and redaction.
+- Recorded pass/fail benchmark thresholds for transcript structure, deterministic chunk reconstruction, transcription usefulness, French/English DnD vocabulary, diarization usefulness, `campaign_log.v1` schema validity, campaign-log grounding, uncertainty handling, member/non-member access, operational records, and cost.
+- Recorded redaction rules and evidence format that allow only metadata and aggregate counts in committed task evidence. Raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, Drive tokens, storage keys, secrets, and content-derived summaries remain forbidden.
+- TDD not applicable: this Task introduced a validation/privacy contract only and no behavior implementation, runtime config parser, adapter, script, provider client, schema, or executable gate.
+- Focused validation:
+  - `git check-ignore -v test-results/us020-private/example.md`: passed; `test-results/` is ignored for local-only sensitive preflight artifacts until a dedicated ignored runtime path is accepted.
+  - `git diff --name-only -- src`: no source-code changes.
+  - Private URL / credential-pattern scan against `REAL_PROVIDER_VALIDATION_CONTRACT.md`: no matches.
+  - `git diff --check`: passed.
+- No Google Drive access, fixture download, real-provider call, transcription, diarization, summarization, WorkOS/AuthKit call, or cloud deployment action was run.
+
+**Implementation Review (2026-06-17):**
+
+- Review target: `US020-T001` implementation and validation evidence.
+- Review mode: mixed implementation, validation, privacy, and lifecycle drift.
+- Source intent: US-020 acceptance criteria AC5, AC6, and AC8; ADR-014 default validation gates; ADR-018 local real-provider gating; US-020 task breakdown; and the newly added validation contract.
+- Verdict: pass.
+- Findings: no blocking findings.
+- Traceability:
+  - Fixture handling is recorded through explicit candidate-fixture pointer handling, consent/access preflight, approved fixture forms, allowed metadata, and stop conditions.
+  - Benchmark thresholds are recorded for transcription, diarization, reconstruction, campaign-log schema/grounding, uncertainty handling, member/non-member access, operational records, and cost.
+  - Cost caps are recorded for excerpt, full acceptance, cumulative spend, audio minutes, summary output, and retries.
+  - Real-provider execution gate semantics are recorded for local target mode, fixture consent, Mistral/Voxtral, Mistral campaign-log generation, WorkOS/AuthKit when in scope, local worker/Postgres queue, private storage, and redaction.
+  - Redaction rules forbid committing raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, tokens, storage keys, secrets, and content-derived summaries.
+- Validation status:
+  - Passed: ignored-path proof for `test-results/us020-private/`.
+  - Passed: no `src` file changes.
+  - Passed: private URL / credential-pattern scan against the new contract.
+  - Passed: `git diff --check`.
+  - Not applicable: TDD, coverage, browser validation, migration checks, and provider tests because this Task is a documentation/privacy contract with no executable behavior, UI, schema, or provider adapter.
+- Risks / assumptions:
+  - Real fixture execution is still blocked until a later local preflight confirms access, consent/authority, current provider pricing, cost estimate, and executable gates.
+  - A dedicated ignored runtime path for sensitive validation artifacts remains a later implementation concern; `test-results/us020-private/` is the current ignored fallback.
+- Recommended next step: start `US020-T002 - Add Target-Mode Configuration And Real-Provider Safety Gates`.
+
+**Handoff / Lifecycle Evidence (2026-06-17):**
+
+- Source event: implementation and review of `US020-T001`.
+- Docs updated: this task file, [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md), US-020 story status, M001 task index, and [STATE.md](../../STATE.md).
+- Current state: `US020-T001` is complete and reviewed; `US020-T002` is the active Task.
+- Validation status: passed focused ignored-path proof, no-source-change check, private URL / credential-pattern scan, and `git diff --check`.
+- Open risk: real fixture execution remains blocked until local preflight confirms access, consent/authority, current provider pricing, cost estimate, and executable gates.
+- Runtime cleanup: no dev server, watcher, fixture download, provider call, or temporary media artifact was started by this Task.
+- Recommended next skill: `workflow-router`, then implementation for `US020-T002`.
+
+### US020-T002 - Add Target-Mode Configuration And Real-Provider Safety Gates
+
+**Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC1, AC5, AC6
+**Primary Skill / Focus:** Backend/operations focus
+**Additional Concerns:** environment modes, secrets, cost caps, no-default-provider behavior, import boundaries
+**Context / Area:** `src/lib/server/**`, environment/config modules, validation scripts, test setup
+**Release-readiness Impact:** Proves real path only as a safety precondition
+**Real-path Evidence:** Config can enter local real-provider mode only with explicit flags, secrets, and cost caps.
+**Fake/local-only Remainder:** Provider behavior, queue execution, and end-to-end processing remain unproven.
+
+**Goal:**
+Make fake/default, local real-provider, Hetzner target, and Cloudflare target configuration explicit enough that real providers cannot run by accident.
+
+**Scope:**
+
+- Add a typed runtime target/mode configuration boundary for default fake/local and local real-provider mode.
+- Add explicit environment gates for WorkOS/AuthKit, Voxtral, Mistral Small 4, private storage adapter selection, Postgres queue execution, and real-session fixture validation.
+- Add required cost-cap configuration for real-provider transcription minutes and summary tokens.
+- Fail closed when real-provider flags, secrets, or cost caps are missing or inconsistent.
+- Preserve default local/CI behavior with fake/local adapters and no paid providers.
+- Keep provider SDK types and environment parsing out of context core.
+
+**Non-goals:**
+
+- Implementing the provider adapters themselves.
+- Running real provider calls.
+- Production secrets management for Hetzner or Cloudflare.
+
+**Dependencies:**
+
+- US020-T001 fixture/cost-cap decision.
+- ADR-012 and ADR-018.
+
+**Implementation Notes:**
+
+- Prefer an explicit mode such as `fake_local` vs `local_real_provider` rather than inferring real-provider behavior from the presence of secrets.
+- Add tests for missing cap, missing secret, wrong mode, and default fake/local startup.
+
+**Validation:**
+
+- Unit/config tests for allowed and rejected mode combinations.
+- No-real-provider startup test or scan proving default validation does not instantiate real WorkOS/AuthKit or Mistral clients.
+- `npm run check`, `npm run lint`, `npm run check:boundaries`, and `git diff --check`.
+
+**Definition of Done:**
+
+- Real-provider execution requires explicit mode, explicit provider flags, explicit cost caps, and required secrets.
+- Default `npm run validate` remains no-real-provider.
+- Core modules do not import environment readers, provider SDKs, or concrete adapters.
+
+**Risks / Assumptions:**
+
+- Environment-mode drift can create expensive accidental calls. Fail-closed tests are required before adapter work starts.
+
+### US020-T003 - Package Local Docker/OCI Runtime And Private Storage Adapter
+
+**Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC1, AC5
+**Primary Skill / Focus:** Operations/DevOps focus
+**Additional Concerns:** container runtime, worker process, `ffmpeg`, private storage, local secrets, cleanup
+**Context / Area:** Docker/OCI files, local compose files, app/worker entrypoints, `src/lib/server/modules/campaign-record/infra/**`, local runtime docs
+**Release-readiness Impact:** Proves real path as local runtime foundation
+**Real-path Evidence:** Local containers can run app, worker, Postgres, private storage, and `ffmpeg` without cloud services.
+**Fake/local-only Remainder:** Real Mistral processing and WorkOS/AuthKit connector behavior remain unproven.
+
+**Goal:**
+Create the local Docker/OCI runtime shape required by ADR-018.
+
+**Scope:**
+
+- Add app container packaging.
+- Add Session Processing worker container packaging with `ffmpeg` available.
+- Add local Postgres container wiring with durable local volume conventions.
+- Add private raw-audio storage adapter for local real-provider validation, using local filesystem or local S3-compatible storage behind the existing object-storage SPI.
+- Add optional reverse-proxy placeholder only if needed for local auth callback validation.
+- Document local secret handling without committing secrets or fixture content.
+- Ensure containers can run in fake/default mode before real-provider mode is enabled.
+
+**Non-goals:**
+
+- Deploying to Hetzner or Cloudflare.
+- Production TLS, production backups, or production object storage.
+- Running the real-session fixture.
+
+**Dependencies:**
+
+- US020-T002 target-mode gates.
+
+**Implementation Notes:**
+
+- The same app/worker image shape should remain portable to a later VPS deployment.
+- Private local storage must not expose stable unauthenticated URLs.
+- Temporary chunk files and fixture files must have documented cleanup behavior.
+
+**Validation:**
+
+- Container build/config check.
+- Smoke test that `ffmpeg` is available in the worker container.
+- Fake/local container smoke: app, worker, Postgres, and private storage start without real provider secrets.
+- `npm run build` where container packaging affects build.
+- `git diff --check`.
+
+**Definition of Done:**
+
+- Local container composition runs in fake/default mode.
+- Worker container owns `ffmpeg` execution capability.
+- Private storage remains behind Campaign Record storage SPI.
+- No secrets, raw audio, transcripts, or generated campaign logs are committed.
+
+**Risks / Assumptions:**
+
+- Docker runtime choices may expose platform-specific issues on developer machines. Keep the first path minimal and documented.
+
+### US020-T004 - Add Postgres-Backed Processing Queue And Worker Orchestration
+
+**Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC1, AC5, AC6
+**Primary Skill / Focus:** tdd
+**Additional Concerns:** durable queue, concurrency, retry, idempotency, abandoned jobs, operational records
+**Context / Area:** `src/lib/modules/session-processing/core/**`, `src/lib/server/modules/session-processing/**`, `src/lib/server/db/migrations/**`, worker entrypoint
+**Release-readiness Impact:** Proves real path as queue foundation
+**Real-path Evidence:** Local worker consumes real durable Postgres queue rows instead of synchronous fake/local processing.
+**Fake/local-only Remainder:** Real provider adapters and end-to-end fixture processing remain unproven.
+
+**Goal:**
+Replace the fake synchronous processing path for local real-provider mode with a durable Postgres-backed queue and worker loop.
+
+**Scope:**
+
+- Define queue job, attempt, lease/claim, retry scheduling, idempotency, abandoned-job, and cleanup contracts.
+- Add Drizzle/Postgres persistence for processing queue state and attempt metadata.
+- Add worker orchestration that claims jobs with row locking or equivalent safe Postgres behavior.
+- Preserve fake/local processing adapters for default tests and UI fixtures.
+- Record redacted operational facts for enqueue, claim, attempt, retry, failure, completion, abandonment, and late outcomes.
+- Ensure active-processing deletion/abandonment from US-019 remains terminal and late outcomes remain no-ops.
+
+**Non-goals:**
+
+- Redis.
+- Cloudflare Queues adapter.
+- Real provider calls.
+- Admin queue dashboard.
+
+**Dependencies:**
+
+- US020-T002 target-mode gates.
+- Existing US-005 and US-019 Session Processing persistence.
+
+**Implementation Notes:**
+
+- Do not put queue mechanics in Campaign Record core.
+- Queue rows should be Session Processing-owned operational records.
+- Idempotent outcome handling must survive worker restarts and duplicate attempts.
+
+**Validation:**
+
+- TDD/application tests for enqueue, claim, lock contention, retry schedule, max attempts, idempotent completion, abandonment, and late outcomes.
+- Drizzle/PGlite integration tests for migration, row locking behavior where practical, attempt persistence, and redacted operational records.
+- Worker integration test using fake providers to prove durable queue orchestration without real provider calls.
+- `npm run check`, `npm run lint`, `npm run check:boundaries`, focused integration, `npm run test:coverage`, and `git diff --check`.
+
+**Definition of Done:**
+
+- Local real-provider mode can enqueue and consume processing work through Postgres.
+- Default fake/local validation still passes without queue workers or real providers.
+- Operational records are redacted and contain queue/attempt metadata needed for diagnostics.
+
+**Risks / Assumptions:**
+
+- Postgres queue behavior must be simple enough for M001. If throughput or locking needs exceed this design, pause and route to `architecture-direction` before adding Redis or another queue.
+
+### US020-T005 - Implement `ffmpeg` Chunking And Deterministic Reconstruction
+
+**Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC2, AC6
+**Primary Skill / Focus:** tdd
+**Additional Concerns:** provider limits, temporary files, reconstruction, retry, redaction, cost aggregation
+**Context / Area:** `src/lib/modules/session-processing/core/**`, `src/lib/server/modules/session-processing/infra/**`, worker container/runtime
+**Release-readiness Impact:** Proves real path for long-audio handling
+**Real-path Evidence:** Worker can chunk/remux real audio with `ffmpeg` and reconstruct provider outputs with global timestamps.
+**Fake/local-only Remainder:** Real Voxtral output quality remains unproven until US020-T006/T009.
+
+**Goal:**
+Support recordings that exceed provider request limits using provider-capability-driven chunking and deterministic transcript reconstruction.
+
+**Scope:**
+
+- Add core chunk-plan and reconstruction contracts independent of provider payloads.
+- Resolve chunk duration, overlap, safety margin, and concurrency from provider capability/configuration.
+- Add `ffmpeg` process adapter for local worker chunk/remux behavior, preferring remux/segment without re-encoding when possible.
+- Store chunk metadata, attempts, global start/end offsets, overlap windows, provider correlation IDs, status, failure classes, and usage/cost metadata.
+- Implement deterministic non-overlap core-window reconstruction.
+- Handle duplicate callbacks, out-of-order chunk completion, retry of failed chunks, abandoned jobs, and ambiguous speaker-label continuity.
+- Clean up temporary files and keep chunk artifacts private processing artifacts.
+
+**Non-goals:**
+
+- User-facing partial transcript display.
+- Manual speaker mapping UI changes.
+- Real Voxtral API adapter.
+- Cloudflare Container implementation.
+
+**Dependencies:**
+
+- US020-T003 worker container with `ffmpeg`.
+- US020-T004 durable queue and chunk/attempt persistence foundation.
+
+**Implementation Notes:**
+
+- Core should know provider-independent chunk concepts, not `ffmpeg` command strings or provider payloads.
+- Transcript segments passed to Campaign Record must use global timestamps.
+- Never log chunk audio, transcript text, provider responses, or prompts.
+
+**Validation:**
+
+- TDD tests for chunk-policy resolution, single-request path, multi-chunk path, overlap core windows, duplicate/out-of-order chunks, failed chunk retry, abandoned job, speaker-label ambiguity, and cost aggregation.
+- Integration test proving `ffmpeg` adapter can segment/remux a tiny safe fixture without committing real campaign audio.
+- Redaction tests for logs/diagnostics.
+- `npm run check`, `npm run lint`, `npm run check:boundaries`, focused integration, `npm run test:coverage`, and `git diff --check`.
+
+**Definition of Done:**
+
+- Provider-limit-aware chunking is configuration-driven.
+- Reconstruction is deterministic and test-covered.
+- Temporary files and private chunk artifacts are cleaned up or tracked for cleanup.
+- No raw audio, transcript content, or provider responses are logged.
+
+**Risks / Assumptions:**
+
+- Real provider timestamp/diarization behavior may differ from fake outputs. US020-T006/T009 must validate the real output shape.
+
+### US020-T006 - Add Real Voxtral Transcription And Diarization Adapter
+
+**Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC5, AC6
+**Primary Skill / Focus:** Backend integration focus
+**Additional Concerns:** Mistral API, provider limits, diarization, usage/cost, retries, redaction
+**Context / Area:** `src/lib/server/modules/session-processing/infra/**`, Session Processing provider SPI implementations
+**Release-readiness Impact:** Proves real path for transcription
+**Real-path Evidence:** Opt-in, cost-capped Voxtral call produces normalized draft transcript segments and usage/cost records.
+**Fake/local-only Remainder:** Campaign-log generation and full end-to-end acceptance remain unproven until later Tasks.
+
+**Goal:**
+Implement the real Mistral Voxtral transcription/diarization driven adapter behind Session Processing SPIs.
+
+**Scope:**
+
+- Add Mistral/Voxtral client adapter selected only in local real-provider mode.
+- Map provider capability/limits into chunk policy configuration.
+- Normalize provider output into core-owned draft transcript segments with global timestamps and best-effort speaker labels.
+- Record provider, model, request/correlation ID, processed minutes, retry count, estimated cost, status, and failure class.
+- Enforce cost caps before submitting requests.
+- Handle provider failure, retryable failure, schema/shape mismatch, duplicate responses, and abandoned jobs.
+- Keep raw provider payloads, transcript content, audio content, and private URLs out of logs and telemetry.
+
+**Non-goals:**
+
+- Google Speech-to-Text.
+- Campaign-log generation.
+- Production provider monitoring dashboard.
+
+**Dependencies:**
+
+- US020-T002 target-mode gates.
+- US020-T005 chunking/reconstruction contracts.
+
+**Implementation Notes:**
+
+- Provider SDK or HTTP client code must stay under server-only infrastructure.
+- Core API/SPI types remain provider-independent.
+- If official provider limits or pricing differ from ADR assumptions, record the implementation note and pause for architecture direction only if the difference changes the accepted architecture.
+
+**Validation:**
+
+- Adapter contract tests with mocked provider responses that do not contain private campaign content.
+- Redaction tests proving provider payloads and transcript text are not logged.
+- Cost-cap tests for blocked over-cap requests.
+- Opt-in real-provider benchmark using the approved fixture/sample set with explicit environment flags and cost caps.
+- `npm run check`, `npm run lint`, `npm run check:boundaries`, focused integration, and `git diff --check`.
+
+**Definition of Done:**
+
+- Voxtral adapter can produce normalized draft transcript outcomes in local real-provider mode.
+- Provider usage/cost records are persisted and redacted.
+- Default local/CI validation cannot call Voxtral.
+- Real-provider benchmark evidence is recorded without private content.
+
+**Risks / Assumptions:**
+
+- Voxtral limits, pricing, diarization output, and timestamps may have changed. Verify against current provider behavior during gated validation.
+
+### US020-T007 - Add Real Mistral Small 4 Campaign-Log Generation Adapter
+
+**Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC1, AC3, AC4, AC5, AC6
+**Primary Skill / Focus:** Backend integration focus
+**Relevant Installed Skills:** tdd
+**Additional Concerns:** structured outputs, schema validation, grounding, repair/retry, usage/cost, redaction
+**Context / Area:** `src/lib/modules/session-processing/core/**`, `src/lib/server/modules/session-processing/infra/**`
+**Release-readiness Impact:** Proves real path for draft campaign-log generation
+**Real-path Evidence:** Opt-in, cost-capped Mistral Small 4 call returns valid `campaign_log.v1` and usage/cost records.
+**Fake/local-only Remainder:** Full end-to-end fixture run remains unproven until US020-T009.
+
+**Goal:**
+Implement the real Mistral Small 4 structured campaign-log generation adapter behind the Summary System boundary.
+
+**Scope:**
+
+- Add Mistral Small 4 adapter using custom structured outputs and the core-owned `campaign_log.v1` contract.
+- Validate all accepted MVP sections: recap, key events, NPCs encountered, locations visited, quest updates, loot/rewards, character moments, unresolved questions, and next-session hooks.
+- Preserve source references, confidence, and uncertainties where available.
+- Add bounded repair/regeneration behavior for invalid structured output.
+- Record model ID, token counts where available, retry count, estimated cost, status, provider correlation ID, and failure class.
+- Enforce token/cost caps before submitting requests.
+- Keep prompts, raw provider responses, transcript content, and campaign-log content out of logs and telemetry.
+
+**Non-goals:**
+
+- Switching default model to Mistral Large.
+- New editing or review UI.
+- Persisting staged summary artifacts as campaign materials.
+
+**Dependencies:**
+
+- US020-T002 target-mode gates.
+- US020-T006 normalized transcript output.
+- Existing `campaign_log.v1` outcome and Campaign Record draft material contracts.
+
+**Implementation Notes:**
+
+- Model ID remains configuration.
+- If Small 4 fails schema fidelity or quality thresholds, record the failure and leave release readiness blocked rather than silently changing models.
+
+**Validation:**
+
+- TDD/contract tests for schema validation, missing section rejection, empty section handling, uncertainty/low-confidence handling, source-reference preservation, repair/retry limit, duplicate outcome idempotency, and cost metadata.
+- Redaction tests for prompts, raw responses, transcript content, and campaign-log content.
+- Opt-in real-provider benchmark using approved transcript/fixture input and cost caps.
+- `npm run check`, `npm run lint`, `npm run check:boundaries`, focused integration, `npm run test:coverage`, and `git diff --check`.
+
+**Definition of Done:**
+
+- Real Mistral Small 4 adapter can produce a valid structured draft campaign log in local real-provider mode.
+- Invalid output fails safely or retries within bounds.
+- Usage/cost records are persisted and redacted.
+- Default local/CI validation cannot call Mistral.
+
+**Risks / Assumptions:**
+
+- A long transcript may approach context limits. If staged summarization is needed, keep staged artifacts private processing artifacts and validate final `campaign_log.v1`.
+
+### US020-T008 - Validate WorkOS/AuthKit Connector Path For Local Real-Provider
+
+**Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC5, AC7
+**Primary Skill / Focus:** Backend/SvelteKit integration focus
+**Additional Concerns:** authentication, authorization, access denial, local callback handling, fake-auth regression
+**Context / Area:** `src/lib/server/auth/**`, SvelteKit server hooks/routes if needed, Membership and Access wiring, remote-driver caller extraction
+**Release-readiness Impact:** Proves real connector path where applicable
+**Real-path Evidence:** Local real-provider mode can use or explicitly validate WorkOS/AuthKit identity without weakening Membership and Access authorization.
+**Fake/local-only Remainder:** Provider processing and end-to-end fixture run remain unproven.
+
+**Goal:**
+Validate the deployable identity connector path for local real-provider mode while preserving fake/local auth as the default validation path.
+
+**Scope:**
+
+- Add or complete WorkOS/AuthKit server-only connector wiring needed for local real-provider validation.
+- Ensure authenticated subject identity maps into existing Membership and Access decisions.
+- Preserve fake/local caller mapping for default local tests, seeded fixtures, and CI.
+- Add explicit failure/denial behavior when WorkOS is enabled but unavailable or misconfigured.
+- Ensure non-member and unauthenticated denial paths do not reveal raw audio, transcript, campaign log, processing details, provider IDs, storage keys, or private URLs.
+
+**Non-goals:**
+
+- New invitation-management workflows.
+- Fine-grained roles beyond campaign membership.
+- Production OAuth/TLS deployment hardening beyond local validation needs.
+
+**Dependencies:**
+
+- US020-T002 target-mode gates.
+- US020-T003 local container runtime if local callback validation requires it.
+
+**Implementation Notes:**
+
+- WorkOS SDK/types must stay in server-only infrastructure.
+- Membership and Access remains the owner of campaign membership decisions.
+
+**Validation:**
+
+- Integration tests for fake/default auth regression.
+- Gated WorkOS/AuthKit connector validation when environment flags and secrets are present.
+- Access-control tests for non-member and unauthenticated direct links/listing paths using real-provider-produced materials where practical.
+- `npm run check`, `npm run lint`, `npm run check:boundaries`, focused remote/auth integration, and `git diff --check`.
+
+**Definition of Done:**
+
+- Local real-provider mode has a documented and validated AuthKit path or an explicit accepted note explaining why fake auth remains the local validation adapter while deployable WorkOS wiring is separately validated.
+- Default CI remains fake/local and does not require WorkOS secrets.
+- Access denials remain private and redacted.
+
+**Risks / Assumptions:**
+
+- Local callback requirements may need a tunnel or reverse proxy. If that changes deployment architecture, pause and route to `architecture-direction`.
+
+### US020-T009 - Prove Local Real-Provider End-To-End Processing Path
+
+**Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8
+**Primary Skill / Focus:** Backend integration focus
+**Additional Concerns:** end-to-end processing, privacy, access control, cost cap, fixture handling, release-readiness evidence
+**Context / Area:** local real-provider runtime, worker, Campaign Record reads, Session Processing queue/providers, real-provider validation scripts
+**Release-readiness Impact:** Proves real path
+**Real-path Evidence:** Approved real-session fixture or approved representative sample moves through local containers, real providers, queue, chunking, draft storage, member-gated reads, and redacted cost records.
+**Fake/local-only Remainder:** Hetzner and Cloudflare deployment readiness remain deferred.
+
+**Goal:**
+Run and record the first privacy-safe local real-provider end-to-end acceptance path for US-020.
+
+**Scope:**
+
+- Use only the approved fixture/sample set from US020-T001.
+- Start local Docker/OCI app, worker, Postgres, private storage, and real-provider mode with explicit gates and cost caps.
+- Process an accepted session recording through Postgres queue, `ffmpeg` chunking/remuxing where required, Voxtral transcription/diarization, transcript reconstruction, Mistral Small 4 campaign-log generation, Campaign Record draft material storage, and existing member-gated reads.
+- Verify generated campaign log has all accepted MVP sections and appropriate uncertainties/low-confidence notes where evidence is weak.
+- Verify operational records include provider/model/processed minutes/tokens/cost/retry/status/failure/correlation/timestamp metadata without private content.
+- Verify non-member and unauthenticated access remains denied through navigation, direct links, and listing paths.
+- Record exact target as local container only; do not claim Hetzner or Cloudflare readiness.
+
+**Non-goals:**
+
+- Publishing private fixture content.
+- Running uncapped provider calls.
+- Production deployment.
+- Recording transcript excerpts or generated campaign-log content in docs.
+
+**Dependencies:**
+
+- US020-T003 through US020-T008.
+- Approved fixture handling and cost cap from US020-T001.
+
+**Implementation Notes:**
+
+- Evidence should use identifiers, timestamps, counts, statuses, durations, cost estimates, and validation outcomes, not content.
+- If the full real session is too costly or sensitive, use the approved excerpt/sample strategy and explicitly record what remains unproven.
+
+**Validation:**
+
+- Gated real-provider acceptance run with environment flags and cost caps.
+- Focused browser or route E2E validation for invited-member access and non-member denial using real-provider-produced materials, with no content leakage in test output.
+- Operational record inspection using redacted metadata only.
+- `npm run validate` in default fake/no-provider mode after real-provider validation.
+- `git diff --check`.
+
+**Definition of Done:**
+
+- US-020 AC1-AC8 have concrete evidence.
+- Evidence is privacy-safe and cost-capped.
+- Default validation still passes without real providers.
+- Hetzner and Cloudflare remain explicitly deferred.
+
+**Risks / Assumptions:**
+
+- Real provider quality may be insufficient. If so, record failure against benchmark thresholds and keep M001 release readiness blocked.
+
+### US020-T010 - Add US-020 Acceptance, Security, And Release-Readiness Evidence
+
+**Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8
+**Primary Skill / Focus:** Validation and security evidence
+**Additional Concerns:** final acceptance, no-real-provider default validation, redaction, import boundaries, review, handoff, lifecycle state
+**Context / Area:** `docs/work/M001-US-020/TASKS.md`, `docs/STATE.md`, `docs/product/milestones/M001/**`, validation commands
+**Release-readiness Impact:** Proves real path or records blocker
+**Real-path Evidence:** Final US-020 evidence summarizes the local real-provider validation outcome and remaining cloud deferrals.
+**Fake/local-only Remainder:** None for local real-provider release-readiness if US020-T009 passes; Hetzner/Cloudflare remain later gates.
+
+**Goal:**
+Collect final US-020 acceptance evidence, run required default validation, complete review/handoff, and update lifecycle state.
+
+**Scope:**
+
+- Record AC-by-AC evidence from US020-T001 through US020-T009.
+- Run default validation without real providers.
+- Run focused real-provider validation only through explicit gates and cost caps.
+- Run no-real-provider scans for default local/CI paths.
+- Run redaction scans for logs/test output/docs.
+- Run import-boundary checks and migration/build checks where touched.
+- Record any benchmark failure, fallback need, or release-readiness blocker.
+- Update US-020 story status, M001 task index, `docs/STATE.md`, and handoff after review.
+
+**Non-goals:**
+
+- Fixing failed real-provider quality by silently changing scope.
+- Choosing final cloud target.
+- Deploying to production.
+
+**Dependencies:**
+
+- US020-T009.
+
+**Implementation Notes:**
+
+- If US020-T009 fails quality/cost/provider-limit thresholds, mark US-020 blocked or failed with evidence and route to `architecture-direction` or `milestone-planner` only if scope or architecture must change.
+- Do not call post-hoc tests TDD.
+
+**Validation:**
+
+- `npm run validate`.
+- `npm run validate:browser` if browser/member-gated route checks changed or are needed for final evidence.
+- Focused unit/integration/provider-gated commands from earlier Tasks.
+- `npm run check:boundaries`.
+- `git diff --check`.
+- Review pass before marking US-020 implemented.
+
+**Definition of Done:**
+
+- US-020 acceptance criteria are fully evidenced or the release-readiness blocker is explicit.
+- Default local/CI validation remains fake/local and no-real-provider.
+- Real-provider evidence is gated, cost-capped, and privacy-safe.
+- Story, milestone, state, and handoff docs are updated.
+- Local containers, dev servers, watch processes, provider runs, temporary fixture files, and chunk artifacts are stopped/cleaned up or documented.
+
+**Risks / Assumptions:**
+
+- This Task cannot turn failed quality/provider evidence into release readiness. Failed thresholds must remain visible.

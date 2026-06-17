@@ -1,0 +1,74 @@
+# US-020 - Prove Local Real-Provider Session Processing
+
+## Status
+
+accepted
+
+## Story
+
+As an `Invited Table Member`, I want an accepted long session recording to produce reviewable materials through the real local provider path, so that M001 release readiness is based on actual transcription and campaign-log generation instead of fake processors.
+
+## Acceptance Criteria
+
+- Given an invited table member has an accepted M001 recording in the local Docker/OCI real-provider environment, when processing is started, then the app and Session Processing worker move the session through processing without relying on fake transcription or fake campaign-log generation.
+- Given the recording must be split for provider limits, when the worker processes the recording, then `ffmpeg` chunking or remuxing and transcript reconstruction produce globally ordered transcript segments with deterministic non-overlap behavior.
+- Given real provider processing succeeds, when an invited table member opens the session, then the draft transcript and structured `campaign_log.v1` campaign log are available as reviewable draft materials through the existing member-gated campaign workspace.
+- Given campaign-log generation succeeds, when the generated draft is inspected, then it contains the accepted MVP sections from [M001](../M001.md): recap, key events, NPCs encountered, locations visited, quest updates, loot/rewards, character moments, unresolved questions, and next-session hooks.
+- Given real-provider mode is enabled, when WorkOS/AuthKit and Mistral connector gates are inspected, then real connector execution is explicit, secrets are not committed, cost caps are enforced, and default local/CI validation still runs without paid providers or external secrets.
+- Given processing completes, retries, or fails, when operational records are inspected, then they include provider, model, processed audio minutes, token counts where available, estimated cost, retry count, status, failure class, provider correlation ID, and timestamps without raw audio, transcript content, prompts, provider responses, campaign-log content, private URLs, or secrets.
+- Given a non-member or unauthenticated caller attempts to access materials produced by the real-provider run, when they use normal navigation, direct links, or listing paths, then raw audio, transcript, campaign log, and processing details remain denied or absent.
+- Given the local real-provider path is accepted, when M001 release-readiness evidence is recorded, then it clearly states the validated local container target and does not claim Hetzner or Cloudflare deployment readiness.
+
+## Rules / Edge Cases
+
+- US-020 is a release-readiness story, not a new member-facing workflow.
+- Fake processors, seeded drafts, mocked provider payloads, or no-real-provider scans remain required for default validation but do not satisfy this story's release-readiness evidence.
+- The local real-provider path follows ADR-018: app container, Session Processing worker container with `ffmpeg`, Postgres-backed durable queue, private storage adapter, WorkOS/AuthKit connector where applicable, Mistral connector, explicit gates, and cost caps.
+- Redis is not part of the baseline unless a later architecture decision justifies it.
+- Google Speech-to-Text is not part of the M001 baseline.
+- If provider quality or limits fail the accepted benchmark threshold, M001 release readiness remains blocked and the fallback or deferral must be recorded before task completion.
+
+## Dependencies
+
+- US-001 provides campaign membership and access control for campaign-scoped materials.
+- US-002 provides accepted long-session upload and retained raw-audio references.
+- US-003 and US-004 provide campaign vocabulary hints and processing context.
+- US-005 through US-008 provide processing status, transcript/campaign-log draft outcomes, and retry behavior.
+- US-013 through US-015 provide saved draft and publication behavior if the real-generated campaign log is taken through final M001 acceptance.
+- ADR-018 defines the local container real-provider target and cloud-target deferrals.
+- Candidate user-provided real-session fixture: https://drive.google.com/file/d/1U6KfnKRl810ymtxlGsGeIZegxcCF5hpz/view?usp=drivesdk. Treat it as sensitive campaign material; do not download, transcribe, summarize, commit, or log its contents outside explicit US-020 gated validation.
+- For validation setup, seeded campaign membership and representative audio fixtures are acceptable. Fake transcription, fake campaign-log generation, fake queue execution, and fake connector calls are not acceptable as US-020 acceptance evidence.
+
+## Non-goals
+
+- Production deployment to Hetzner.
+- Production deployment to Cloudflare.
+- Choosing between Hetzner and Cloudflare as the final cloud target.
+- Adding Redis.
+- Adding Google Speech-to-Text.
+- New member-facing processing controls beyond existing upload, status, retry, review, and publication flows.
+- Billing, payment, or account-level plan management.
+
+## Open Questions / Preflight Blockers
+
+- Blocking before real-provider fixture execution: confirm access, consent/authority, duration/format metadata, current provider pricing, and cost estimate for the user-provided real-session fixture and any additional representative French DnD audio samples used to accept real transcription, diarization, and campaign-log quality.
+- Non-blocking for story planning: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
+- Non-blocking for story planning: Should Hetzner or Cloudflare be selected first after local real-provider evidence exists?
+
+## Design Status
+
+- Not UI-facing as a new product surface. Existing upload, processing status, draft transcript, draft campaign-log, retry, review, and publication surfaces are reused. If task breakdown introduces a new admin or operator surface, create or explicitly defer story-level design before frontend implementation.
+
+## Task Breakdown Status
+
+- Drafted on 2026-06-17 in [US-020 Tasks](../../../../work/M001-US-020/TASKS.md).
+- Reviewed on 2026-06-17 with verdict pass.
+- `US020-T001` completed and reviewed on 2026-06-17 with fixture, benchmark, privacy, provider-gate, and cost-cap contract evidence. Route next to implementation of `US020-T002`.
+
+## Source
+
+- Milestone: [M001.md](../M001.md)
+- Discovery: [CHECKPOINT.md](../discovery/CHECKPOINT.md)
+- Decisions: [DECISIONS.md](../discovery/DECISIONS.md)
+- Architecture: [Architecture Direction](../../../../ARCHITECTURE_DIRECTION.md)
+- ADR: [ADR-018 - Adopt Container-First Local Real-Provider Path](../../../../decisions/ADR-018-adopt-container-first-local-real-provider-path.md)

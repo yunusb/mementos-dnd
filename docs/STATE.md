@@ -1,27 +1,27 @@
 ---
-stage: task_breakdown
+stage: implementation
 depth: D4
-recommended_next_skill: task-breakdown
+recommended_next_skill: workflow-router
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
 active_milestone: M001
-active_user_story: none
-active_task: none
+active_user_story: US-020
+active_task: US020-T002
 active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-06-14
+last_updated: 2026-06-17
 ---
 
 # State
 
 ## Current Focus
 
-US-001 through US-019 are implemented. `US-019 - Delete an Unpublished Draft During Active Processing` has final acceptance, security/privacy, product-surface, validation, review, handoff, and lifecycle evidence recorded in `docs/work/M001-US-019/TASKS.md`, and its story status is implemented under `docs/product/milestones/M001/user-stories/US-019-delete-an-unpublished-draft-during-active-processing.md`. M001 is not deployable-release-ready yet: real Voxtral/Mistral Session Processing is still not implemented. Fake/local processors and seeded drafts were valid for independent User Story validation, but the real provider path must now be planned and implemented before M001 release-readiness/final acceptance is claimed. Continue by running `task-breakdown` for a dedicated M001 real-provider release-readiness gate covering real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, usage/cost records, queue/callback behavior, and cost-capped real-provider validation.
+US-001 through US-019 are implemented. `US-019 - Delete an Unpublished Draft During Active Processing` has final acceptance, security/privacy, product-surface, validation, review, handoff, and lifecycle evidence recorded in `docs/work/M001-US-019/TASKS.md`, and its story status is implemented under `docs/product/milestones/M001/user-stories/US-019-delete-an-unpublished-draft-during-active-processing.md`. M001 is not deployable-release-ready yet: real Voxtral/Mistral Session Processing is still not implemented. ADR-018 sets the first release-readiness target as a local Docker/OCI container environment with app, Session Processing worker, Postgres-backed queue, private storage adapter, `ffmpeg`, real WorkOS/AuthKit connector, and real Mistral connector enabled through explicit gates and cost caps. `US-020 - Prove Local Real-Provider Session Processing` is accepted to close that release-readiness gap before M001 release readiness can be claimed. `US020-T001 - Establish Fixture, Benchmark, Privacy, And Cost Gates` is complete and reviewed with verdict pass. Continue by implementing `US020-T002 - Add Target-Mode Configuration And Real-Provider Safety Gates`.
 
 ## Stable Product Direction
 
@@ -45,7 +45,7 @@ US-001 through US-019 are implemented. `US-019 - Delete an Unpublished Draft Dur
   - `discovery/CHECKPOINT.md`, `discovery/DECISIONS.md`, and `discovery/questions.jsonl` for milestone-owned discovery history.
   - context docs for domain language and rules.
 - Scenario drilling, bounded-context challenge, and publication confirmation rules are complete.
-- Milestone M001 has been drafted with 20 indexed User Stories, individual story files, and acceptance criteria, including `US-008A - Align Visual Experience With Product Direction` inserted after `US-008` without renumbering the stable `US-009` through `US-019` story IDs.
+- Milestone M001 has been drafted with 21 indexed User Stories, individual story files, and acceptance criteria, including `US-008A - Align Visual Experience With Product Direction` inserted after `US-008` without renumbering the stable `US-009` through `US-019` story IDs and `US-020 - Prove Local Real-Provider Session Processing` appended as the release-readiness story.
 - User Stories have been reviewed, split, and renumbered for INVEST-style independence, smaller validation surfaces, observable BDD criteria, and explicit dependency notes.
 - Project-level agent instructions now live in `AGENTS.md`; future Codex sessions should read it before changing docs or code.
 - Product and experience direction now live in `docs/PRODUCT_DIRECTION.md`; concrete visual design context lives in `docs/DESIGN.md`. The consolidated `product-direction` skill owns product discovery, domain discovery, UX direction, visual context, and per-story `DESIGN.md` docs.
@@ -54,7 +54,7 @@ US-001 through US-019 are implemented. `US-019 - Delete an Unpublished Draft Dur
 - The CDLC product/design workflow was consolidated on 2026-06-13. First-wave details and second-wave realignment plan live in `docs/work/CDLC-PRODUCT-DIRECTION-CONSOLIDATION.md`.
 - Architecture and technical direction are consolidated in `docs/ARCHITECTURE_DIRECTION.md`; the former separate technical direction document was removed to avoid competing architecture sources.
 - The CDLC now separates `review` and `retrospective`: `review` is the quality gate for plans, implementations, validation, lifecycle drift, and product surfaces; `retrospective` is reserved for learning after completed work, incidents, failed workflows, user-reported process failures, or significant drift.
-- Architecture direction is ready for task breakdown.
+- Architecture direction and US-020 are stable. `US020-T001` is complete and reviewed; `US020-T002` is ready for implementation.
 - US-004 task set is complete in `docs/work/M001-US-004/TASKS.md`, covering Session Processing vocabulary-context contracts, Campaign Record hint supply during processing start, fake/local processing request wiring, and acceptance/boundary/redaction validation.
 - `US004-T001` is complete. Session Processing now has a framework-free core service API for transcription, campaign-log generation, and retry-shaped processing steps, with core-owned vocabulary-context contracts and provider SPIs. TDD evidence, coverage, import-boundary checks, and full validation passed.
 - `US004-T002` is complete. Campaign Record now supplies saved campaign vocabulary hints as French-first preferred vocabulary context when accepted upload completion starts Session Processing. Accepted uploads with no hints still proceed with an empty context, and denied or invalid paths do not read private hints or start processing. TDD evidence, coverage, integration tests, import-boundary checks, and full validation passed.
@@ -123,17 +123,18 @@ US-001 through US-019 are implemented. `US-019 - Delete an Unpublished Draft Dur
 - Accepted ADR-005 defines active-processing deletion: Campaign Record removes product-accessible materials immediately, Session Processing abandons the job, local work stops, provider cancellation is best-effort when supported, and late callbacks are ignored.
 - Accepted ADR-006 defines stale-save conflict behavior: campaign log draft saves use optimistic concurrency with base draft revisions; stale saves are rejected without changing the latest saved draft.
 - Accepted ADR-007 defines publication snapshot boundaries: published versions snapshot the campaign log draft revision and a stable supporting transcript snapshot/reference, but not raw audio.
-- Accepted ADR-008 defines the Cloudflare-first SvelteKit technical baseline: SvelteKit full-stack TypeScript on Cloudflare Workers/Pages, R2, Queues, external managed Postgres, WorkOS AuthKit, and Mistral provider adapters.
+- Accepted ADR-008 defines the Cloudflare SvelteKit target rationale: SvelteKit full-stack TypeScript on Cloudflare Workers/Pages, R2, Queues, external managed Postgres, WorkOS AuthKit, and Mistral provider adapters. ADR-018 supersedes ADR-008 only for first-target sequencing; Cloudflare is now a potential cloud target, not the immediate release-readiness target.
 - Accepted ADR-009 defines Mistral-only AI processing for M001: Voxtral transcription/diarization, Mistral summary generation, chunking when necessary, no Google for now, 6-hour upload limit, admin cost visibility, and a 3 accepted-upload guardrail per non-admin user per campaign.
-- Accepted ADR-010 defines hexagonal architecture for context modules and the Drizzle/Postgres persistence baseline: context cores expose a service API/use-case interface and define SPI interfaces; `API` does not mean HTTP API; SvelteKit remote functions are driving adapters outside `$lib/server`; Cloudflare/Drizzle/WorkOS/R2/Queues/Mistral stay in driven adapters under server-only wiring; local development uses local Postgres and preview/production uses managed Postgres, preferably Neon.
+- Accepted ADR-010 defines hexagonal architecture for context modules and the Drizzle/Postgres persistence baseline: context cores expose a service API/use-case interface and define SPI interfaces; `API` does not mean HTTP API; SvelteKit remote functions are driving adapters outside `$lib/server`; Drizzle/Postgres, WorkOS, object storage, queues, Mistral, Cloudflare, Hetzner/S3-compatible, and external connectors stay in driven adapters under server-only wiring.
 - Accepted ADR-011 defines automated import-boundary enforcement: ESLint `no-restricted-imports` for package-level core bans, dependency-cruiser for path/layer rules, SvelteKit server-only conventions for infrastructure, and CI failure on boundary violations.
-- Accepted ADR-012 defines the local-first development baseline: local Postgres plus fake/local adapters for WorkOS/AuthKit, R2, Cloudflare Queues, Voxtral, Mistral summary generation, clocks, IDs, and observability sinks by default; real providers are opt-in through explicit environment gates.
+- Accepted ADR-012 defines the local-first development baseline: local Postgres plus fake/local adapters for WorkOS/AuthKit, object storage, queues, Voxtral, Mistral summary generation, clocks, IDs, and observability sinks by default; ADR-018 adds a separate local container real-provider mode through explicit environment gates and cost caps.
 - Accepted ADR-013 defines the observability and admin cost visibility baseline: Postgres operational records are the source of truth; PostHog may be used as a capped, redacted telemetry/product analytics sink, preferably in the hosted EU region if PostHog Cloud is used.
 - Accepted ADR-014 defines default validation gates: typecheck, lint, unit/application tests with fake SPIs, integration tests for adapters/local Postgres/remote-function adapters, component/UI checks where relevant, Playwright E2E for critical journeys, import-boundary checks, migration checks against Postgres when schema changes, build, and real-provider tests gated by explicit environment flags plus cost caps.
 - Accepted ADR-015 defines provider-limit-aware audio chunking: Session Processing resolves chunk duration, overlap, safety margin, and concurrency from provider capability/configuration; reconstruction uses global timestamps, non-overlap core windows, idempotent chunk outcomes, and conservative provisional speaker labels.
 - Accepted ADR-016 defines campaign-log generation: Mistral Small 4 (`mistral-small-2603`) is the default configured summary model; Mistral custom structured outputs must produce a validated core-owned `campaign_log.v1` contract; Mistral Large 3 (`mistral-large-2512`) is the benchmark-driven fallback.
 - Accepted ADR-017 defines the UI foundation: Svelte 5, SvelteKit, Tailwind v4, and shadcn-svelte; shadcn-svelte primitives stay under `$lib/components/ui/**` and must not leak into domain/application core or infrastructure.
-- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-019 story work. All planned M001 User Stories are implemented with fake/local default validation. A dedicated M001 real-provider release-readiness task breakdown is now required before claiming MVP release readiness.
+- Accepted ADR-018 defines the first post-US-019 release-readiness target: a local Docker/OCI real-provider environment with app container, Session Processing worker container with `ffmpeg`, Postgres-backed durable queue, private storage adapter, WorkOS/AuthKit connector, Mistral connector, explicit target modes, and cost caps. Hetzner Docker Compose and Cloudflare Workers/R2/Queues/Containers remain cloud target options after local evidence exists.
+- Product/domain architecture and concrete technical direction are stable for completed US-001 through US-019 story work. All earlier planned M001 User Stories are implemented with fake/local default validation. US-020 is accepted as the M001 local real-provider release-readiness story; `US020-T001` is complete and reviewed, and `US020-T002` is the active Task.
 - US-009 story design is reviewed in `docs/work/M001-US-009/DESIGN.md`. It frames transcript search as a focused supporting-material tool for detail recovery, keeps the draft campaign log primary when present, and records member access, no-match, multiple-match, blank-query, mobile, accessibility, and privacy validation expectations.
 - US-009 task breakdown is complete in `docs/work/M001-US-009/TASKS.md`, covering Campaign Record transcript search contracts, database-backed and fake/local search adapters, SvelteKit remote query exposure, member-facing transcript search UI, and final acceptance/security validation.
 - `US009-T001` is complete. Campaign Record now exposes a framework-free `searchDraftTranscript` service query with core-owned query/result/view/SPI contracts, member-authorized `draft_transcript` material access, blank-term validation, UI-safe match/no-match/unavailable/denied outcomes, and no persistence, remote, or UI implementation. TDD evidence, implementation review, import-boundary checks, coverage, integration, build, and full `npm run validate` passed.
@@ -198,8 +199,8 @@ US-001 through US-019 are implemented. `US-019 - Delete an Unpublished Draft Dur
 - Non-blocking: Should public sharing, private DM notes, and finer permissions be introduced later?
 - Non-blocking: Should saved transcript corrections trigger or inform campaign-log regeneration?
 - Non-blocking: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
-- Release-readiness gap, now blocking MVP release-readiness: M001 needs a concrete provider-readiness path for real Voxtral/Mistral transcription, diarization, chunking/reconstruction, campaign-log generation, queue/callback behavior, usage/cost records, and gated/cost-capped real-provider validation. The root `.env` now contains `MISTRAL_API_KEY`, but fake/local and seeded-draft validation remain required for default CI and do not prove deployable MVP readiness.
+- Release-readiness gap, now blocking MVP release-readiness and captured by US-020: M001 needs a concrete local container real-provider path for real Voxtral/Mistral transcription, diarization, `ffmpeg`-assisted chunking/reconstruction, campaign-log generation, Postgres-backed queue behavior for the first target, usage/cost records, real WorkOS/AuthKit connector validation where applicable, and gated/cost-capped real-provider validation. The root `.env` now contains `MISTRAL_API_KEY`, and the user provided a candidate real-session recording at https://drive.google.com/file/d/1U6KfnKRl810ymtxlGsGeIZegxcCF5hpz/view?usp=drivesdk. `US020-T001` records fixture handling, benchmark thresholds, cost caps, redaction rules, and stop conditions, but real fixture execution remains blocked until a local preflight confirms access, consent/authority, current provider pricing, cost estimate, and executable gates. Treat that recording as sensitive campaign material and do not download, transcribe, summarize, commit, or log its contents outside explicit US-020 gated validation. Fake/local and seeded-draft validation remain required for default CI and do not prove deployable MVP readiness.
 
 ## Next Action
 
-Run `task-breakdown` for a dedicated M001 real Voxtral/Mistral provider-readiness gate. Convert the accepted product/architecture direction and existing release-readiness gap into executable tasks for real transcription/diarization, provider-limit-aware chunking/reconstruction, Mistral Small 4 campaign-log generation, queue/callback execution, usage/cost records, configuration gates, redaction, and cost-capped real-provider validation before any MVP release-readiness claim.
+Start `US020-T002 - Add Target-Mode Configuration And Real-Provider Safety Gates` in `docs/work/M001-US-020/TASKS.md`. Implement fail-closed runtime target/configuration gates so default local/CI remains fake/local and no-real-provider, while local real-provider mode requires explicit mode, provider flags, required secrets, fixture consent/handling acknowledgement, and cost caps before WorkOS/AuthKit, Mistral/Voxtral, summary generation, real fixture execution, local worker, Postgres queue, or private storage paths can run.

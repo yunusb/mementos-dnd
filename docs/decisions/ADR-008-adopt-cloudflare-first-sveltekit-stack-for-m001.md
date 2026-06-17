@@ -5,6 +5,8 @@
 **Related Milestone/User Stories:** M001, especially US-001, US-002, US-005, US-006, US-007, US-008
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing, Transcription System, Summary System
 
+**Amended by:** [ADR-018: Adopt Container-First Local Real-Provider Path](ADR-018-adopt-container-first-local-real-provider-path.md). ADR-008 remains accepted for the Cloudflare cloud target rationale, but Cloudflare is no longer the first release-readiness target.
+
 ## Context
 
 M001 needs a low-cost SaaS deployment path for long DnD session audio upload, transcription, draft campaign-log generation, review, and publication. The accepted product/domain architecture is a modular monolith with separated bounded-context modules, multipart upload to private object storage, asynchronous processing, and strong access checks for sensitive campaign materials.
@@ -23,7 +25,7 @@ Reference pricing sources: [Cloudflare Workers pricing](https://developers.cloud
 
 ## Decision
 
-M001 will use a Cloudflare-first SvelteKit stack:
+M001 will use a Cloudflare-first SvelteKit stack as a cloud target option:
 
 - SvelteKit full-stack TypeScript application deployed to Cloudflare Workers/Pages.
 - Cloudflare R2 for private raw-audio object storage and multipart upload completion.
@@ -36,7 +38,7 @@ M001 will use a Cloudflare-first SvelteKit stack:
 - Keep provider adapters explicit so transcription, diarization, and summary generation can change without changing Campaign Record or Membership and Access policy.
 - Target an initial cost envelope around a low fixed monthly baseline plus roughly per-session transcription cost, with usage caps before billing/admin controls exist.
 
-This is Cloudflare-first, not Cloudflare-only. If long-audio processing requires runtime capabilities that Workers cannot safely provide, Session Processing may introduce a small external processing worker later without changing the product/domain boundaries.
+This was originally accepted as Cloudflare-first, not Cloudflare-only. ADR-018 now makes the first release-readiness target a local container real-provider path and keeps Cloudflare as a potential cloud target. If long-audio processing requires runtime capabilities that normal Workers cannot safely provide, Session Processing should use a worker/container target such as Cloudflare Containers or another external processing worker without changing the product/domain boundaries.
 
 ## Alternatives Considered
 
@@ -78,7 +80,7 @@ The easiest future split is to keep SvelteKit on Cloudflare and add an external 
 
 ## Validation
 
-Before task breakdown is considered ready:
+For Cloudflare target evaluation:
 
 - Confirm the real Voxtral API limits for file size, duration, diarization, and French accuracy using representative DnD audio.
 - Decide how M001 chunks or sequences recordings longer than Voxtral's accepted single-request limit.

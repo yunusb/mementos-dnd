@@ -12,4 +12,4 @@
 
 | ID | Current name | Status | Folder | Main contexts | Notes |
 |---|---|---|---|---|---|
-| M001 | Table publishes a session record from a long recording | proposed | [product/milestones/M001](product/milestones/M001/M001.md) | Campaign Record, Membership and Access, Session Processing | Stable folder ID; name can evolve without changing links. Architecture direction has started. |
+| M001 | Table publishes a session record from a long recording | proposed | [product/milestones/M001](product/milestones/M001/M001.md) | Campaign Record, Membership and Access, Session Processing | Stable folder ID; name can evolve without changing links. US-020 task breakdown is reviewed; current next action lives in `STATE.md`. |
