@@ -261,29 +261,47 @@ describe('US-020 runtime target configuration gates', () => {
 		expect(JSON.stringify(result.config)).not.toContain('placeholder-mistral-key');
 	});
 
-	it('keeps Hetzner and Cloudflare as explicit non-executable target placeholders for now', () => {
+	it('keeps Hetzner as an explicit non-executable deployment placeholder for now', () => {
 		expect(parseRuntimeTargetConfig({ APP_TARGET_MODE: 'hetzner' })).toEqual({
 			ok: true,
 			config: expect.objectContaining({
 				mode: 'hetzner',
-				execution: 'cloud_target_placeholder'
+				execution: 'deployment_target_placeholder'
 			})
 		});
+	});
 
+	it('rejects deferred Cloudflare target plumbing until a future deployment target task adds it', () => {
 		const cloudflareResult = parseRuntimeTargetConfig({
-			APP_TARGET_MODE: 'cloudflare',
-			ENABLE_REAL_MISTRAL_SUMMARY: 'true'
+			APP_TARGET_MODE: 'cloudflare'
 		});
 
 		expect(cloudflareResult.ok).toBe(false);
 		if (cloudflareResult.ok) {
-			throw new Error('expected cloud target real execution to fail closed');
+			throw new Error('expected deferred cloud target to fail closed');
 		}
 		expect(cloudflareResult.errors).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({
-					code: 'cloud_target_execution_not_implemented',
-					variable: 'ENABLE_REAL_MISTRAL_SUMMARY'
+					code: 'invalid_target_mode',
+					variable: 'APP_TARGET_MODE'
+				})
+			])
+		);
+
+		const r2Result = parseRuntimeTargetConfig({
+			CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER: 'r2'
+		});
+
+		expect(r2Result.ok).toBe(false);
+		if (r2Result.ok) {
+			throw new Error('expected deferred R2 adapter to fail closed');
+		}
+		expect(r2Result.errors).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					code: 'invalid_storage_adapter',
+					variable: 'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER'
 				})
 			])
 		);

@@ -220,7 +220,7 @@ Create the privacy-safe validation contract for US-020 before any real-session f
 **Fake/local-only Remainder:** Provider behavior, queue execution, and end-to-end processing remain unproven.
 
 **Goal:**
-Make fake/default, local real-provider, Hetzner target, and Cloudflare target configuration explicit enough that real providers cannot run by accident.
+Make fake/default, local real-provider, and Hetzner deployment-placeholder configuration explicit enough that real providers cannot run by accident. Cloudflare remains deferred outside the current executable configuration until a later deployment-target task.
 
 **Scope:**
 
@@ -270,12 +270,12 @@ Make fake/default, local real-provider, Hetzner target, and Cloudflare target co
   - `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts` failed as expected because `./runtime-target-config` did not exist.
 - Green implementation:
   - Added `src/lib/server/runtime-target-config.ts` as a server-owned runtime target configuration boundary.
-  - Supported explicit target modes: `fake_local`, `local_real_provider`, `hetzner`, and `cloudflare`.
+  - Supported explicit target modes are now `fake_local`, `local_real_provider`, and `hetzner`.
   - Default `fake_local` mode keeps fake/local auth, transcription, summary generation, queue, and storage. Presence of `MISTRAL_API_KEY` or Better Auth secret names is reported only as ignored secret presence and does not enable real providers.
   - Real Mistral Voxtral and Mistral summary gates require `APP_TARGET_MODE=local_real_provider`, explicit provider flags, required secret presence, model selection, audio/token caps, and spend caps. The parser returns `apiKeyPresent: true`, never the secret value.
   - Real fixture execution requires explicit consent and handling acknowledgement, fixture id, private local fixture path, audio-minute cap, spend cap, worker enabled, Postgres queue, private local or S3-compatible storage, Mistral Voxtral and summary gates, and disabled content logging.
   - Real Better Auth execution requires `APP_TARGET_MODE=local_real_provider`, `ENABLE_REAL_BETTER_AUTH=true`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `BETTER_AUTH_DATABASE_ADAPTER=drizzle_postgres`; returned config contains presence booleans and sanitized selections only.
-  - `hetzner` and `cloudflare` are recognized as cloud-target placeholders, but real execution flags fail closed there until later deployment-readiness work implements those targets.
+  - `hetzner` is recognized as a deployment-target placeholder, but real execution flags fail closed there until later deployment-readiness work implements that target. Cloudflare target-mode and R2 storage values now fail closed as unsupported current executable plumbing.
   - Updated [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md) with the concrete runtime variables defined by this Task.
 - Focused validation:
   - `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts`: 1 file / 8 tests passed.
@@ -309,11 +309,11 @@ Make fake/default, local real-provider, Hetzner target, and Cloudflare target co
 - Verdict: pass.
 - Findings: no blocking findings.
 - Traceability:
-  - Runtime target modes are explicit through `fake_local`, `local_real_provider`, `hetzner`, and `cloudflare`.
+  - Runtime target modes are explicit through `fake_local`, `local_real_provider`, and `hetzner`.
   - Default fake/local mode does not instantiate or select real providers when secrets are present.
   - Real Mistral, Better Auth, real fixture, worker, queue, storage, and redaction gates fail closed unless explicit mode, flags, required secret presence, and caps are provided.
   - Returned config records only secret presence booleans and sanitized runtime selections, not secret values.
-  - Cloud deployment target modes remain non-executable placeholders, so this Task does not claim Hetzner or Cloudflare deployment readiness.
+  - Deployment target modes remain non-executable placeholders or deferred architecture targets, so this Task does not claim Hetzner or Cloudflare deployment readiness.
 - Validation review:
   - Passed: TDD red/green evidence for the focused config boundary.
   - Passed: focused unit/config tests covering fake defaults, secret-presence safety, local-real-provider Mistral gates, Better Auth gates, real fixture gates, worker/queue/storage gates, and cloud target placeholders.
@@ -404,7 +404,7 @@ Create the local Docker/OCI runtime shape required by ADR-018.
   - Added `src/lib/server/modules/campaign-record/infra/object-storage-private-local.ts` as a private filesystem-backed multipart object-storage adapter behind the Campaign Record object-storage SPI.
   - Added runtime selection for `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=private_local` plus required `CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT` in Campaign Record server wiring, while keeping `fake_local` as the default.
   - Updated the session-upload remote wiring to depend on a local multipart part uploader instead of the fake object-storage concrete adapter.
-  - Added `@sveltejs/adapter-node` and `SVELTEKIT_ADAPTER=node` support for local container builds. A later cleanup made `node` the default build adapter and kept Cloudflare behind explicit `SVELTEKIT_ADAPTER=cloudflare` scripts.
+  - Added `@sveltejs/adapter-node` support for local container builds. A later cleanup made the Node adapter the only current executable adapter and removed Cloudflare/Wrangler build, preview, and generated-type plumbing.
   - Added `Dockerfile` targets for `app` and `worker`; the worker target installs `ffmpeg` and runs `scripts/local-session-processing-worker.mjs`.
   - Added `compose.local.yml` with app, worker, `postgres:17-alpine`, durable named volumes, private-storage volume mounting, and fake/default environment values.
   - Added `.dockerignore`, `.gitignore` coverage for local runtime state, package scripts for local container build/config/ffmpeg smoke, and [LOCAL_CONTAINER_RUNTIME.md](LOCAL_CONTAINER_RUNTIME.md) documenting runtime shape, commands, secret handling, cleanup, and current limits.
@@ -437,7 +437,7 @@ Create the local Docker/OCI runtime shape required by ADR-018.
   - Local container runtime now has app and worker image targets plus compose wiring for app, worker, Postgres, and private storage.
   - Worker container owns `ffmpeg` capability and has a sanitized idle entrypoint until Postgres queue polling is implemented in `US020-T004`.
   - Private raw-audio storage is behind the Campaign Record object-storage SPI and does not expose stable unauthenticated URLs.
-  - Fake/default compose startup works without Better Auth, Mistral, Voxtral, Cloudflare, Hetzner, or S3-compatible secrets.
+  - Fake/default compose startup works without Better Auth, Mistral, Voxtral, Hetzner, Cloudflare, or S3-compatible secrets.
   - Docker/local runtime documentation records secret handling, cleanup, and the current limits.
 - Validation review:
   - Passed: TDD red/green evidence for the private local storage adapter and runtime selection.
@@ -465,12 +465,31 @@ Create the local Docker/OCI runtime shape required by ADR-018.
 - Local project-owned ports should stay in the `56000` range.
 - `npm run dev` explicitly uses Vite on `56000`; `npm run preview` uses the SvelteKit Node adapter build on `56001`; Playwright uses that Node preview by default.
 - Local container app host publishing now defaults to `56003` through `MEMENTOS_APP_PORT`, while the app still listens on `56000` inside the container.
-- Cloudflare/Wrangler preview is explicit future-target tooling through `npm run preview:cloudflare`, with preview on `56010` and inspector on `56011`.
 - Local Postgres host publishing now defaults to `56032` through `MEMENTOS_POSTGRES_PORT`, while the container still listens on `5432`.
 - [LOCAL_CONTAINER_RUNTIME.md](LOCAL_CONTAINER_RUNTIME.md) records the port allocation.
-- Review finding: executable defaults still reflected the older Cloudflare-first posture after ADR-018 moved the first target to local Docker/OCI. The accepted fix is Node/local by default, Cloudflare explicit by script name.
+- Review finding: executable defaults still reflected the older Cloudflare-first posture after ADR-018 moved the first target to local Docker/OCI. The accepted fix is Node/local as the only current executable adapter; Cloudflare is future deployment-target architecture only.
 - Node adapter cleanup: `BODY_SIZE_LIMIT` now uses `Infinity` in local Node preview and container runtime paths. A validation run against `BODY_SIZE_LIMIT=0` failed under current adapter-node because it now means a zero-byte request body limit.
-- Validation passed: `npm run check`, `npm run lint`, `npm run build`, `npm run build:local-container`, `npm run build:cloudflare`, `npm run container:local:config`, `npm run validate:browser`, `npm run validate`, `npm run container:local:build`, and `git diff --check`.
+- Validation passed for the earlier port cleanup: `npm run check`, `npm run lint`, `npm run build`, `npm run build:local-container`, `npm run container:local:config`, `npm run validate:browser`, `npm run validate`, `npm run container:local:build`, and `git diff --check`.
+
+**Cloudflare Plumbing Cleanup (2026-06-17):**
+
+- Removed current executable Cloudflare/Wrangler/R2 plumbing: `@sveltejs/adapter-cloudflare`, `wrangler`, `wrangler.jsonc`, `worker-configuration.d.ts`, Cloudflare build/preview/type scripts, SvelteKit adapter switching through `SVELTEKIT_ADAPTER`, Cloudflare `App.Platform` ambient typing, runtime `cloudflare` target mode, runtime `r2` storage adapter selection, and the R2-shaped multipart storage adapter seam.
+- Kept Cloudflare as future deployment-target architecture in ADR/direction docs; current local-container-first implementation does not carry runnable Cloudflare tooling.
+- TDD not applicable: this was a mechanical cleanup of current deployment tooling, ambient types, provider-specific storage seam, runtime config choices, and lifecycle docs. The fail-closed runtime behavior is covered by focused unit tests.
+- Focused validation:
+  - `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts`: passed, 1 file / 9 tests.
+  - `npm run test:integration -- src/lib/server/modules/us002-storage-media.integration.spec.ts`: passed, 1 file / 5 tests.
+  - `npm audit --audit-level=low --json`: ran and exited with audit findings as expected; current baseline is 10 findings, 6 low and 4 moderate, with 0 high and 0 critical. `US020-T010` remains responsible for triage/remediation.
+  - Runnable Cloudflare plumbing scan over package/config/source/current US-020 docs: passed. Remaining relevant hits are an ESLint import-boundary ban for `wrangler`, this cleanup evidence, and Drizzle's optional `@cloudflare/workers-types` peer metadata in `package-lock.json`.
+  - `git diff --check`: passed.
+- Full/default validation:
+  - `npm run validate`: passed, including `check`, `lint`, `check:boundaries`, `validate:skills`, unit coverage, integration tests, and production build. Unit coverage passed 21 files / 166 tests; integration validation passed 26 files / 192 tests.
+  - `npm run validate:browser`: passed, including 5 component files / 87 tests and 31 Playwright tests.
+  - `npm run build:local-container`: passed with the Node adapter.
+  - `npm run container:local:config`: passed and resolved app `56003`, Postgres `56032`, worker, and private-storage configuration.
+  - `npm run container:local:build`: passed for `app` and `worker` images.
+  - `npm run container:local:ffmpeg`: passed; worker reported `ffmpeg version 5.1.9-0+deb12u1`.
+  - `docker compose -f compose.local.yml down -v`: passed after the smoke run and removed the created local compose network and volumes.
 
 ### US020-T004 - Add Postgres-Backed Processing Queue And Worker Orchestration
 
@@ -838,8 +857,8 @@ Run and record the first privacy-safe local real-provider end-to-end acceptance 
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC5, AC8
 **Primary Skill / Focus:** Dependency/security maintenance
-**Additional Concerns:** npm audit, dependency upgrades, lockfile hygiene, SvelteKit adapters, Wrangler, Drizzle Kit, browser validation, container runtime validation
-**Context / Area:** `package.json`, `package-lock.json`, SvelteKit adapter dependencies, Wrangler/Miniflare dependencies, Drizzle Kit, validation docs
+**Additional Concerns:** npm audit, dependency upgrades, lockfile hygiene, SvelteKit Node adapter, Drizzle Kit, browser validation, container runtime validation
+**Context / Area:** `package.json`, `package-lock.json`, SvelteKit Node adapter dependency, Drizzle Kit, validation docs
 **Release-readiness Impact:** Reduces known dependency security risk before final US-020 readiness evidence.
 **Real-path Evidence:** Dependency audit posture is triaged and remediated where safe without breaking local/default validation or local container runtime.
 **Fake/local-only Remainder:** This Task does not prove provider behavior or real-session processing.
@@ -853,7 +872,7 @@ Remediate current `npm audit` findings when the fix is compatible with the app a
 - Triage findings by direct/transitive dependency, advisory, severity, fix availability, and runtime impact.
 - Prefer non-breaking dependency updates and lockfile refreshes.
 - Avoid `npm audit fix --force` or major downgrades unless review explicitly accepts the compatibility risk.
-- Validate SvelteKit, Cloudflare adapter, Node adapter, Wrangler, Drizzle Kit, and shadcn/bits-ui compatibility after any dependency change.
+- Validate SvelteKit, the Node adapter, Drizzle Kit, and shadcn/bits-ui compatibility after any dependency change.
 - Record residual risk when an audit finding cannot be remediated without breaking the app or accepted runtime direction.
 
 **Non-goals:**
@@ -868,8 +887,8 @@ Remediate current `npm audit` findings when the fix is compatible with the app a
 
 **Implementation Notes:**
 
-- The post-US020-T003 baseline audit reported 14 findings: 7 low, 4 moderate, and 3 high.
-- Reported areas included SvelteKit/adapters through `cookie`, Wrangler/Miniflare through `ws` and `esbuild`, Drizzle Kit through `@esbuild-kit/*`, and bits-ui/runed/svelte-toolbelt.
+- The post-US020-T003 baseline audit reported 14 findings before the Cloudflare/Wrangler cleanup. After removing current Cloudflare plumbing, `npm uninstall` reported 10 findings: 6 low and 4 moderate.
+- Remaining reported areas should be re-baselined by this Task with `npm audit --audit-level=low --json`.
 - If npm suggests a downgrade or unrelated semver-major package change, treat that as a finding to triage, not an automatic fix.
 
 **Validation:**
@@ -878,7 +897,7 @@ Remediate current `npm audit` findings when the fix is compatible with the app a
 - Focused package-manager validation after changes.
 - `npm run validate`.
 - `npm run validate:browser` if SvelteKit, shadcn/bits-ui, browser, or Playwright-relevant dependencies change.
-- `npm run build:local-container` and container config/build smoke if adapter, Node runtime, Wrangler, or container-affecting dependencies change.
+- `npm run build:local-container` and container config/build smoke if adapter, Node runtime, or container-affecting dependencies change.
 - `git diff --check`.
 
 **Definition of Done:**

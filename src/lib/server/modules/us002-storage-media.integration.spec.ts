@@ -19,7 +19,6 @@ import {
 	emptySessionMaterialReader,
 	type CampaignRecordAccessDecision,
 	type CampaignRecordAccessPort,
-	type CompletedUploadPart,
 	type SessionProcessingStartRequest,
 	type SessionProcessingStartPort,
 	type UploadAttemptLookup,
@@ -34,12 +33,6 @@ import {
 	maxLocalSessionAudioDurationSeconds,
 	maxLocalSessionAudioSizeBytes
 } from '$lib/server/modules/campaign-record/infra/media-validation-fake';
-import {
-	InMemoryR2MultipartUploadStateStore,
-	R2MultipartObjectStorageAdapter,
-	type R2BucketLike,
-	type R2MultipartUploadLike
-} from '$lib/server/modules/campaign-record/infra/object-storage-r2';
 
 describe('US-002 storage and media adapters', () => {
 	it('initiates bounded local multipart instructions and completes to a private retained object', async () => {
@@ -271,47 +264,6 @@ describe('US-002 storage and media adapters', () => {
 		});
 		expect(processing.starts).toHaveLength(1);
 	});
-
-	it('provides an R2-shaped multipart adapter seam without real provider calls', async () => {
-		expect.hasAssertions();
-
-		const ids = testIds();
-		const bucket = new FakeR2Bucket();
-		const storage = new R2MultipartObjectStorageAdapter({
-			bucket,
-			stateStore: new InMemoryR2MultipartUploadStateStore(),
-			uploadTtlSeconds: 900
-		});
-
-		const instructions = await storage.initiateMultipartUpload(uploadInitiation(ids));
-		const completedParts = await Promise.all(
-			instructions.parts.map((part) =>
-				storage.uploadPart({
-					uploadToken: part.uploadToken,
-					value: new Uint8Array([part.partNumber])
-				})
-			)
-		);
-		const completed = await storage.completeMultipartUpload({
-			campaignId: ids.campaignId,
-			sessionId: ids.sessionId,
-			uploadAttemptId: ids.uploadAttemptId,
-			completedParts
-		});
-
-		expect(bucket.createdKeys).toStrictEqual([
-			'private/raw-audio/campaign-m001/session-001/upload-attempt-001/session-001.webm'
-		]);
-		expect(completed).toMatchObject({
-			ok: true,
-			retainedObject: {
-				referenceId: 'raw-audio-upload-attempt-001',
-				storageKey:
-					'private/raw-audio/campaign-m001/session-001/upload-attempt-001/session-001.webm'
-			}
-		});
-		expect(JSON.stringify(instructions)).not.toMatch(/https?:\/\//);
-	});
 });
 
 class InMemorySessionAudioUploadRepository {
@@ -368,56 +320,6 @@ class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
 	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
 		this.starts.push(request);
 	}
-}
-
-class FakeR2Bucket implements R2BucketLike {
-	readonly createdKeys: string[] = [];
-	private readonly uploads = new Map<string, FakeR2MultipartUpload>();
-
-	async createMultipartUpload(key: string): Promise<R2MultipartUploadLike> {
-		this.createdKeys.push(key);
-		const upload = new FakeR2MultipartUpload(key, `r2-upload-${this.createdKeys.length}`);
-		this.uploads.set(`${key}:${upload.uploadId}`, upload);
-		return upload;
-	}
-
-	resumeMultipartUpload(key: string, uploadId: string): R2MultipartUploadLike {
-		const upload = this.uploads.get(`${key}:${uploadId}`);
-		if (upload === undefined) {
-			throw new Error(`Missing fake R2 multipart upload ${key}:${uploadId}`);
-		}
-
-		return upload;
-	}
-}
-
-class FakeR2MultipartUpload implements R2MultipartUploadLike {
-	readonly uploadedParts = new Map<number, CompletedUploadPart>();
-
-	constructor(
-		readonly key: string,
-		readonly uploadId: string
-	) {}
-
-	async uploadPart(partNumber: number, value: Uint8Array): Promise<{ etag: string }> {
-		const part = {
-			partNumber,
-			etag: `r2-etag-${partNumber}-${value.byteLength}`,
-			sizeBytes: value.byteLength
-		};
-		this.uploadedParts.set(partNumber, part);
-		return { etag: part.etag };
-	}
-
-	async complete(parts: CompletedUploadPart[]): Promise<void> {
-		for (const part of parts) {
-			if (this.uploadedParts.get(part.partNumber)?.etag !== part.etag) {
-				throw new Error(`Missing fake R2 part ${part.partNumber}`);
-			}
-		}
-	}
-
-	async abort(): Promise<void> {}
 }
 
 function createUploadService(input: {

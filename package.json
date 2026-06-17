@@ -12,9 +12,7 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"check:boundaries": "depcruise --config .dependency-cruiser.cjs src",
-		"build:local-container": "SVELTEKIT_ADAPTER=node vite build",
-		"build:cloudflare": "SVELTEKIT_ADAPTER=cloudflare vite build",
-		"preview:cloudflare": "npm run build:cloudflare && XDG_CONFIG_HOME=.wrangler WRANGLER_SEND_METRICS=false wrangler dev .svelte-kit/cloudflare/_worker.js --ip 0.0.0.0 --port 56010 --inspector-port 56011",
+		"build:local-container": "vite build",
 		"worker:local": "node scripts/local-session-processing-worker.mjs",
 		"worker:local:smoke": "node scripts/local-session-processing-worker.mjs --smoke",
 		"container:local:config": "docker compose -f compose.local.yml config",
@@ -22,7 +20,7 @@
 		"container:local:ffmpeg": "docker compose -f compose.local.yml run --rm --no-deps worker ffmpeg -version",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate:check": "vitest --project integration --run src/lib/server/modules/us001-persistence.integration.spec.ts",
-		"lint": "prettier --check .dependency-cruiser.cjs components.json drizzle.config.ts eslint.config.js package.json playwright.config.ts scripts/local-session-processing-worker.mjs scripts/validate-skills.mjs svelte.config.js tsconfig.json vite.config.ts wrangler.jsonc src && eslint .",
+		"lint": "prettier --check .dependency-cruiser.cjs components.json drizzle.config.ts eslint.config.js package.json playwright.config.ts scripts/local-session-processing-worker.mjs scripts/validate-skills.mjs svelte.config.js tsconfig.json vite.config.ts src && eslint .",
 		"format": "prettier --write .",
 		"test:unit": "vitest --project unit --run",
 		"test:coverage": "vitest --project unit --run --coverage",
@@ -33,8 +31,7 @@
 		"validate:skills": "node scripts/validate-skills.mjs",
 		"validate": "npm run check && npm run lint && npm run check:boundaries && npm run validate:skills && npm run test:coverage && npm run test:integration && npm run build",
 		"validate:browser": "npm run test:component && npm run test:e2e",
-		"playwright:install": "playwright install",
-		"gen:cloudflare": "XDG_CONFIG_HOME=.wrangler WRANGLER_SEND_METRICS=false wrangler types"
+		"playwright:install": "playwright install"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
@@ -42,7 +39,6 @@
 		"@internationalized/date": "^3.12.2",
 		"@lucide/svelte": "^1.17.0",
 		"@playwright/test": "^1.60.0",
-		"@sveltejs/adapter-cloudflare": "^7.2.8",
 		"@sveltejs/adapter-node": "^5.5.4",
 		"@sveltejs/kit": "^2.57.0",
 		"@sveltejs/vite-plugin-svelte": "^7.0.0",
@@ -73,8 +69,7 @@
 		"typescript-eslint": "^8.58.1",
 		"vite": "^8.0.7",
 		"vitest": "^4.1.3",
-		"vitest-browser-svelte": "^2.1.0",
-		"wrangler": "^4.81.0"
+		"vitest-browser-svelte": "^2.1.0"
 	},
 	"dependencies": {
 		"@electric-sql/pglite": "^0.5.1",

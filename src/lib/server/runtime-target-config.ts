@@ -1,8 +1,8 @@
-export type RuntimeTargetMode = 'fake_local' | 'local_real_provider' | 'hetzner' | 'cloudflare';
+export type RuntimeTargetMode = 'fake_local' | 'local_real_provider' | 'hetzner';
 export type RuntimeExecutionMode =
 	| 'fake_local'
 	| 'local_real_provider'
-	| 'cloud_target_placeholder';
+	| 'deployment_target_placeholder';
 export type RuntimeEnvironment = Record<string, string | undefined>;
 
 export interface RuntimeTargetConfig {
@@ -47,7 +47,7 @@ export interface RuntimeTargetConfig {
 		  };
 	worker: { enabled: boolean };
 	queue: { adapter: 'fake_local' | 'postgres' };
-	storage: { adapter: 'fake_local' | 'private_local' | 's3_compatible' | 'r2' };
+	storage: { adapter: 'fake_local' | 'private_local' | 's3_compatible' };
 	redaction: { contentLoggingDisabled: boolean };
 	ignoredSecretsPresent: string[];
 }
@@ -61,7 +61,7 @@ export interface RuntimeTargetConfigError {
 		| 'invalid_numeric_value'
 		| 'numeric_value_exceeds_cap'
 		| 'real_gate_requires_local_real_provider_mode'
-		| 'cloud_target_execution_not_implemented'
+		| 'deployment_target_execution_not_implemented'
 		| 'invalid_summary_model'
 		| 'invalid_better_auth_url'
 		| 'invalid_auth_database_adapter'
@@ -80,7 +80,7 @@ export type RuntimeTargetConfigResult =
 	| { ok: true; config: RuntimeTargetConfig }
 	| { ok: false; errors: RuntimeTargetConfigError[] };
 
-const TARGET_MODES = ['fake_local', 'local_real_provider', 'hetzner', 'cloudflare'] as const;
+const TARGET_MODES = ['fake_local', 'local_real_provider', 'hetzner'] as const;
 const SECRET_VARIABLES = ['MISTRAL_API_KEY', 'BETTER_AUTH_SECRET'] as const;
 const SUMMARY_MODEL = 'mistral-small-2603';
 const MAX_US020_AUDIO_MINUTES = 360;
@@ -173,7 +173,7 @@ function getExecutionMode(mode: RuntimeTargetMode): RuntimeExecutionMode {
 	if (mode === 'local_real_provider') {
 		return 'local_real_provider';
 	}
-	return 'cloud_target_placeholder';
+	return 'deployment_target_placeholder';
 }
 
 function isRuntimeTargetMode(value: string): value is RuntimeTargetMode {
@@ -233,7 +233,7 @@ function validateModeForRealGates(
 			code:
 				mode === 'fake_local'
 					? 'real_gate_requires_local_real_provider_mode'
-					: 'cloud_target_execution_not_implemented',
+					: 'deployment_target_execution_not_implemented',
 			variable: gate.variable,
 			message:
 				mode === 'fake_local'
@@ -474,7 +474,7 @@ function parseStorageAdapter(
 	errors: RuntimeTargetConfigError[]
 ): RuntimeTargetConfig['storage']['adapter'] {
 	const raw = readTrimmed(env, 'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER') ?? 'fake_local';
-	if (raw === 'fake_local' || raw === 'private_local' || raw === 's3_compatible' || raw === 'r2') {
+	if (raw === 'fake_local' || raw === 'private_local' || raw === 's3_compatible') {
 		return raw;
 	}
 
@@ -482,7 +482,7 @@ function parseStorageAdapter(
 		code: 'invalid_storage_adapter',
 		variable: 'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER',
 		message:
-			'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER must be fake_local, private_local, s3_compatible, or r2.'
+			'CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER must be fake_local, private_local, or s3_compatible.'
 	});
 	return 'fake_local';
 }

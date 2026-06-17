@@ -33,12 +33,12 @@ If this confirmation is missing or ambiguous, real-provider fixture execution re
 
 ### Approved Fixture Forms
 
-| Fixture form | Allowed use | Acceptance impact |
-|---|---|---|
-| Bounded real-session excerpt | First provider sanity check, quality benchmark, and budget calibration. Preferred length: 10 to 20 minutes. | Useful evidence, but not enough by itself to claim full long-session release readiness unless the story explicitly records the remaining gap. |
-| Full user-provided recording | Final local real-provider acceptance run when consent, access, duration, format, budget, and gates pass. | Required if US-020 claims the provided long-session recording works end to end. |
-| Additional representative owned samples | Extra French/English DnD vocabulary and diarization checks when consent or budget blocks the full recording. | Supporting evidence only unless the accepted story scope is updated. |
-| Synthetic or public-domain safe audio | `ffmpeg`, chunking, reconstruction, queue, and redaction tests without private table content. | Does not satisfy real-session provider quality acceptance. |
+| Fixture form                            | Allowed use                                                                                                  | Acceptance impact                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bounded real-session excerpt            | First provider sanity check, quality benchmark, and budget calibration. Preferred length: 10 to 20 minutes.  | Useful evidence, but not enough by itself to claim full long-session release readiness unless the story explicitly records the remaining gap. |
+| Full user-provided recording            | Final local real-provider acceptance run when consent, access, duration, format, budget, and gates pass.     | Required if US-020 claims the provided long-session recording works end to end.                                                               |
+| Additional representative owned samples | Extra French/English DnD vocabulary and diarization checks when consent or budget blocks the full recording. | Supporting evidence only unless the accepted story scope is updated.                                                                          |
+| Synthetic or public-domain safe audio   | `ffmpeg`, chunking, reconstruction, queue, and redaction tests without private table content.                | Does not satisfy real-session provider quality acceptance.                                                                                    |
 
 ### Metadata That May Be Recorded
 
@@ -68,15 +68,15 @@ Committed docs must not record:
 
 The first accepted US-020 real-provider validation budget is intentionally small. If the estimate exceeds these caps, stop before provider execution and ask for an explicit cap change.
 
-| Cap | Accepted value | Rule |
-|---|---:|---|
-| Preflight excerpt provider spend | EUR 2.00 maximum | Applies to the first bounded excerpt run, including transcription, diarization, summary generation, and one retry only if required. |
-| Full acceptance provider spend | EUR 10.00 maximum | Applies to the final full-recording run, including transcription, diarization, chunk retries, summary input/output, and provider fees known before execution. |
-| Cumulative US-020 provider spend before new approval | EUR 12.00 maximum | Includes all real-provider preflight and final acceptance attempts. |
-| Preflight audio minutes | 30 minutes maximum | Keeps the first run cheap and easy to abort. |
-| Full-recording audio minutes | 360 minutes maximum | Matches the M001 six-hour upload limit; if the recording exceeds this, US-020 must pause for scope or cap review. |
-| Summary output | 12,000 tokens maximum | Prevents runaway generation. Lower model-specific caps may apply. |
-| Provider retries | 1 retry per failed provider step or chunk | Further retries require a new local approval note. |
+| Cap                                                  |                            Accepted value | Rule                                                                                                                                                          |
+| ---------------------------------------------------- | ----------------------------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preflight excerpt provider spend                     |                          EUR 2.00 maximum | Applies to the first bounded excerpt run, including transcription, diarization, summary generation, and one retry only if required.                           |
+| Full acceptance provider spend                       |                         EUR 10.00 maximum | Applies to the final full-recording run, including transcription, diarization, chunk retries, summary input/output, and provider fees known before execution. |
+| Cumulative US-020 provider spend before new approval |                         EUR 12.00 maximum | Includes all real-provider preflight and final acceptance attempts.                                                                                           |
+| Preflight audio minutes                              |                        30 minutes maximum | Keeps the first run cheap and easy to abort.                                                                                                                  |
+| Full-recording audio minutes                         |                       360 minutes maximum | Matches the M001 six-hour upload limit; if the recording exceeds this, US-020 must pause for scope or cap review.                                             |
+| Summary output                                       |                     12,000 tokens maximum | Prevents runaway generation. Lower model-specific caps may apply.                                                                                             |
+| Provider retries                                     | 1 retry per failed provider step or chunk | Further retries require a new local approval note.                                                                                                            |
 
 Before execution, the operator must verify current official provider pricing and model limits, estimate the worst-case cost for the selected fixture, and store only the redacted estimate in task evidence. If pricing cannot be verified or the model limit is unclear, the run is blocked.
 
@@ -84,16 +84,16 @@ Before execution, the operator must verify current official provider pricing and
 
 `US020-T002` defines the first executable variable names, and later runtime work must preserve these semantics.
 
-| Gate | Required condition before real execution |
-|---|---|
-| Target mode | Explicit local real-provider mode, such as `APP_TARGET_MODE=local_real_provider`. |
-| Real fixture | Explicit fixture flag, consent confirmation, handling acknowledgement, fixture id, and ignored local fixture path. |
-| Mistral/Voxtral | Explicit Mistral provider flag, required secret, transcription audio-minute cap, provider spend cap, and no inferred execution from secret presence. |
-| Mistral campaign-log generation | Explicit summary provider flag, model id, input/output token caps, spend cap, and structured-output schema validation enabled. |
-| Better Auth | Explicit real Better Auth flag, required local session secret, base URL, and `drizzle_postgres` database adapter when connector validation is in scope. Fake/local auth remains the default. |
-| Queue and worker | Explicit local worker execution mode and Postgres-backed queue mode before any real asynchronous processing acceptance run. |
-| Storage | Private local or S3-compatible storage selected through the object-storage SPI. Stable unauthenticated URLs are forbidden. |
-| Redaction | Content logging disabled or proven absent before provider calls. |
+| Gate                            | Required condition before real execution                                                                                                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Target mode                     | Explicit local real-provider mode, such as `APP_TARGET_MODE=local_real_provider`.                                                                                                            |
+| Real fixture                    | Explicit fixture flag, consent confirmation, handling acknowledgement, fixture id, and ignored local fixture path.                                                                           |
+| Mistral/Voxtral                 | Explicit Mistral provider flag, required secret, transcription audio-minute cap, provider spend cap, and no inferred execution from secret presence.                                         |
+| Mistral campaign-log generation | Explicit summary provider flag, model id, input/output token caps, spend cap, and structured-output schema validation enabled.                                                               |
+| Better Auth                     | Explicit real Better Auth flag, required local session secret, base URL, and `drizzle_postgres` database adapter when connector validation is in scope. Fake/local auth remains the default. |
+| Queue and worker                | Explicit local worker execution mode and Postgres-backed queue mode before any real asynchronous processing acceptance run.                                                                  |
+| Storage                         | Private local or S3-compatible storage selected through the object-storage SPI. Stable unauthenticated URLs are forbidden.                                                                   |
+| Redaction                       | Content logging disabled or proven absent before provider calls.                                                                                                                             |
 
 The executable implementation must reject mixed states, such as fake target mode with real provider flags, real provider mode without cost caps, real fixture mode without consent, or secrets present without explicit provider enablement.
 
@@ -101,36 +101,36 @@ The executable implementation must reject mixed states, such as fake target mode
 
 `US020-T002` defines the first executable server-side configuration boundary with these variables. The parser returns only booleans, selected modes, model names, caps, and sanitized metadata; it must not return secret values.
 
-| Area | Variables |
-|---|---|
-| Target mode | `APP_TARGET_MODE=fake_local | local_real_provider | hetzner | cloudflare` |
-| Mistral Voxtral gate | `ENABLE_REAL_MISTRAL_VOXTRAL`, `MISTRAL_API_KEY`, `MISTRAL_VOXTRAL_MODEL`, `MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP`, `MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR` |
-| Mistral campaign-log gate | `ENABLE_REAL_MISTRAL_SUMMARY`, `MISTRAL_API_KEY`, `MISTRAL_SUMMARY_MODEL=mistral-small-2603`, `MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP`, `MISTRAL_SUMMARY_SPEND_CAP_EUR` |
-| Better Auth gate | `ENABLE_REAL_BETTER_AUTH`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_DATABASE_ADAPTER=drizzle_postgres` |
-| Real fixture gate | `ENABLE_REAL_SESSION_FIXTURE`, `US020_FIXTURE_CONSENT_CONFIRMED`, `US020_FIXTURE_HANDLING_ACKNOWLEDGED`, `US020_FIXTURE_ID`, `US020_FIXTURE_LOCAL_PATH`, `US020_FIXTURE_MAX_AUDIO_MINUTES`, `US020_FIXTURE_MAX_SPEND_EUR` |
-| Worker and queue gate | `SESSION_PROCESSING_WORKER_ENABLED`, `SESSION_PROCESSING_QUEUE_ADAPTER=fake_local | postgres` |
-| Storage gate | `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=fake_local | private_local | s3_compatible | r2` |
-| Redaction gate | `US020_CONTENT_LOGGING_DISABLED` |
+| Area                      | Variables                                                                                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Target mode               | `APP_TARGET_MODE` with values `fake_local`, `local_real_provider`, or `hetzner`                                                                                                                                           |
+| Mistral Voxtral gate      | `ENABLE_REAL_MISTRAL_VOXTRAL`, `MISTRAL_API_KEY`, `MISTRAL_VOXTRAL_MODEL`, `MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP`, `MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR`                                                                |
+| Mistral campaign-log gate | `ENABLE_REAL_MISTRAL_SUMMARY`, `MISTRAL_API_KEY`, `MISTRAL_SUMMARY_MODEL=mistral-small-2603`, `MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP`, `MISTRAL_SUMMARY_SPEND_CAP_EUR`                                                         |
+| Better Auth gate          | `ENABLE_REAL_BETTER_AUTH`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_DATABASE_ADAPTER=drizzle_postgres`                                                                                                       |
+| Real fixture gate         | `ENABLE_REAL_SESSION_FIXTURE`, `US020_FIXTURE_CONSENT_CONFIRMED`, `US020_FIXTURE_HANDLING_ACKNOWLEDGED`, `US020_FIXTURE_ID`, `US020_FIXTURE_LOCAL_PATH`, `US020_FIXTURE_MAX_AUDIO_MINUTES`, `US020_FIXTURE_MAX_SPEND_EUR` |
+| Worker and queue gate     | `SESSION_PROCESSING_WORKER_ENABLED`, `SESSION_PROCESSING_QUEUE_ADAPTER` with values `fake_local` or `postgres`                                                                                                            |
+| Storage gate              | `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER` with values `fake_local`, `private_local`, or `s3_compatible`                                                                                                                    |
+| Redaction gate            | `US020_CONTENT_LOGGING_DISABLED`                                                                                                                                                                                          |
 
-`fake_local` is the default when `APP_TARGET_MODE` is absent. Secret presence alone is ignored in `fake_local`; it does not enable real providers. `hetzner` and `cloudflare` are explicit placeholder target modes until later deployment-readiness work implements them.
+`fake_local` is the default when `APP_TARGET_MODE` is absent. Secret presence alone is ignored in `fake_local`; it does not enable real providers. `hetzner` is an explicit placeholder target mode until later deployment-readiness work implements it. Cloudflare is deferred to future deployment-target architecture work and is intentionally not an executable target mode in the current local-container-first path.
 
 ## Benchmark Thresholds
 
 Later real-provider Tasks must record pass/fail evidence against these thresholds without committing private content.
 
-| Area | Pass threshold |
-|---|---|
-| Transcript structure | 100% of emitted segments have valid global start/end timestamps, non-empty internal ids, source reference, and stable ordering. |
-| Chunk reconstruction | Reconstructed transcript is globally ordered, deterministic across repeated reconstruction of the same chunk outputs, and has no duplicate overlap from core windows. Boundary gaps or duplicates greater than 2 seconds require review. |
-| Transcription usefulness | On at least 10 privately reviewed spans totaling at least 5 minutes, no high-impact scene, decision, NPC, location, reward, or quest fact is systematically lost. Record counts only. |
-| French/English DnD vocabulary | At least 80% of sampled critical proper nouns, DnD terms, NPC names, location names, and quest terms are recognizable enough for member review, with uncertain items marked rather than invented. |
-| Diarization usefulness | At least 70% of sampled speaker turns keep a stable named or placeholder speaker assignment, and no recurring speaker merge/split changes the meaning of a major decision. |
-| Campaign-log schema | Generated output validates against the core-owned `campaign_log.v1` contract and contains every accepted M001 section. |
-| Campaign-log grounding | In a private review of at least 20 non-empty generated claims, at least 18 are supported by transcript evidence and no high-impact unsupported claim is accepted silently. |
-| Uncertainty handling | Ambiguous names, unclear outcomes, and weakly supported events appear as uncertainties or unresolved questions instead of confident invented facts. |
-| Member access | Existing invited-member workspace surfaces can read the draft transcript and campaign log, while unauthenticated and non-member paths reveal no private material or processing detail. |
-| Operational records | Records include provider, model, processed audio minutes, token counts where available, estimated cost, retry count, status, failure class, provider correlation id presence, and timestamps without private content. |
-| Cost | Estimated and actual provider spend stay within the accepted caps. |
+| Area                          | Pass threshold                                                                                                                                                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Transcript structure          | 100% of emitted segments have valid global start/end timestamps, non-empty internal ids, source reference, and stable ordering.                                                                                                          |
+| Chunk reconstruction          | Reconstructed transcript is globally ordered, deterministic across repeated reconstruction of the same chunk outputs, and has no duplicate overlap from core windows. Boundary gaps or duplicates greater than 2 seconds require review. |
+| Transcription usefulness      | On at least 10 privately reviewed spans totaling at least 5 minutes, no high-impact scene, decision, NPC, location, reward, or quest fact is systematically lost. Record counts only.                                                    |
+| French/English DnD vocabulary | At least 80% of sampled critical proper nouns, DnD terms, NPC names, location names, and quest terms are recognizable enough for member review, with uncertain items marked rather than invented.                                        |
+| Diarization usefulness        | At least 70% of sampled speaker turns keep a stable named or placeholder speaker assignment, and no recurring speaker merge/split changes the meaning of a major decision.                                                               |
+| Campaign-log schema           | Generated output validates against the core-owned `campaign_log.v1` contract and contains every accepted M001 section.                                                                                                                   |
+| Campaign-log grounding        | In a private review of at least 20 non-empty generated claims, at least 18 are supported by transcript evidence and no high-impact unsupported claim is accepted silently.                                                               |
+| Uncertainty handling          | Ambiguous names, unclear outcomes, and weakly supported events appear as uncertainties or unresolved questions instead of confident invented facts.                                                                                      |
+| Member access                 | Existing invited-member workspace surfaces can read the draft transcript and campaign log, while unauthenticated and non-member paths reveal no private material or processing detail.                                                   |
+| Operational records           | Records include provider, model, processed audio minutes, token counts where available, estimated cost, retry count, status, failure class, provider correlation id presence, and timestamps without private content.                    |
+| Cost                          | Estimated and actual provider spend stay within the accepted caps.                                                                                                                                                                       |
 
 If any threshold fails, US-020 remains blocked or failed until the failure is fixed, the benchmark is explicitly adjusted through the lifecycle, or the release-readiness gap is recorded.
 
