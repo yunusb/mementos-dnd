@@ -38,8 +38,8 @@
 | US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction    | tdd                                 | Complete | US020-T003, US020-T004        | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
 | US020-T006 | Add real Voxtral transcription and diarization adapter          | Backend integration focus           | Complete | US020-T002, US020-T005        | Adapter contract tests and gated real-provider benchmark                 |
 | US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Complete | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
-| US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Active   | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
-| US020-T009 | Prove local real-provider end-to-end processing path            | Backend integration focus           | Planned  | US020-T003 through US020-T008 | Gated real-session run, member-gated reads, no fake provider evidence    |
+| US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Complete | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
+| US020-T009 | Prove local real-provider end-to-end processing path            | Backend integration focus           | Active   | US020-T003 through US020-T008 | Gated real-session run, member-gated reads, no fake provider evidence    |
 | US020-T010 | Remediate npm audit findings without breaking the app           | Dependency/security maintenance     | Planned  | US020-T003                    | Audit triage, safe upgrades, full validation, residual-risk record       |
 | US020-T011 | Add US-020 acceptance, security, and release-readiness evidence | Validation and security evidence    | Planned  | US020-T009, US020-T010        | Focused validation, full default validation, release-readiness record    |
 
@@ -1042,7 +1042,7 @@ Implement the real Mistral Small 4 structured campaign-log generation adapter be
 
 ### US020-T008 - Validate Better Auth Connector Path For Local Real-Provider
 
-**Status:** Active
+**Status:** Complete
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC5, AC7
 **Primary Skill / Focus:** Backend/SvelteKit integration focus
@@ -1097,9 +1097,68 @@ Validate the deployable identity connector path for local real-provider mode whi
 
 - Local cookie, origin URL, reverse-proxy, or optional social-provider callback requirements may need runtime changes. If that changes deployment architecture, pause and route to `architecture-direction`.
 
+**TDD Evidence (2026-06-18):**
+
+- Red: Added `src/lib/server/auth/us020-better-auth.integration.spec.ts` first and ran `npm run test:integration -- src/lib/server/auth/us020-better-auth.integration.spec.ts`; it failed because `$lib/server/auth/better-auth-server` did not exist.
+- Green: Added the server-only Better Auth schema, migration, auth factory/session reader, runtime caller boundary, and remote-driver caller extraction changes; the focused integration spec then passed 1 file / 5 tests.
+- Refactor: Prettier formatting only after green.
+
+**Implementation Notes (2026-06-18):**
+
+- Added runtime dependencies `better-auth` and `@better-auth/drizzle-adapter`.
+- Added Better Auth Drizzle/Postgres schema and migration `0019_us020_better_auth_identity.sql` for `user`, `session`, `account`, and `verification`.
+- Added `src/lib/server/auth/better-auth-server.ts` as a server-only Better Auth factory using the Drizzle adapter, explicit `baseURL`, secret, `/api/auth` base path, email/password enabled for local validation, and generated string IDs.
+- Added `src/lib/server/auth/runtime.ts` as the remote-driver caller boundary:
+  - fake/local mode still uses the existing fake local extractor, including seeded headers/cookies/local caller mapping;
+  - real Better Auth mode uses a populated local or injected Better Auth session reader;
+  - real Better Auth mode fails closed when enabled but the session reader/session is unavailable, and does not fall back to fake headers.
+- Updated Campaign Record remote drivers for session materials, upload, retry, and vocabulary hints to use the runtime auth boundary instead of importing fake auth directly.
+- Verified that a real Better Auth sign-up/session through the local Drizzle/PGlite adapter maps to the existing `personId` caller contract and then participates in Membership and Access decisions.
+- Verified unauthenticated denial through the remote handlers does not expose seeded raw-audio references, transcript content, or campaign-log content.
+- Release-readiness gap: T008 validates the Better Auth connector path at the server-only Drizzle adapter/runtime boundary. The full local container path still needs the app's `DATABASE_URL`/Postgres bootstrap, Better Auth SvelteKit handler/session population, real worker/material storage, and member/non-member route evidence in `US020-T009`; T008 does not claim complete containerized auth runtime readiness.
+
+**Validation (2026-06-18):**
+
+- Passed: `npm run test:integration -- src/lib/server/auth/us020-better-auth.integration.spec.ts` - 1 file / 5 tests.
+- Passed: `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-upload.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-processing.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/vocabulary-hints.integration.spec.ts` - 4 files / 72 tests.
+- Passed: `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts` - 1 file / 9 tests.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run build`.
+- Passed: `git diff --check`.
+- Failed by expected existing audit gate: `npm audit --audit-level=low --json` still reports 11 findings: 7 low and 4 moderate. Remediation remains owned by planned `US020-T010`.
+- Not applicable: component, Playwright, and product-surface checks; T008 adds no UI.
+
+**Implementation Review (2026-06-18):**
+
+- Review target: `US020-T008` implementation diff, validation evidence, auth boundary, lifecycle continuity, and release-readiness gap.
+- Review mode: mixed implementation, validation, security/privacy, and lifecycle drift.
+- Source intent: US-020 AC5 and AC7; ADR-019 Better Auth identity; ADR-018 local container-first target; ADR-010/ADR-011 hexagonal import boundaries; `US020-T008` task definition.
+- Verdict: pass with follow-ups.
+- Findings: no blocking findings.
+- Traceability:
+  - AC5 is advanced: Better Auth execution is explicit through `ENABLE_REAL_BETTER_AUTH`, default fake/local auth is preserved when the gate is absent, secrets are not returned by runtime config, and the local Drizzle connector path is validated without external paid providers.
+  - AC7 is advanced: unauthenticated real-auth mode fails closed and denied remote reads do not leak private material identifiers or content in the tested path.
+- Missing evidence:
+  - Actual local container Better Auth request handling with a real Postgres `DATABASE_URL` connection and SvelteKit handler/session population is not proven in T008; it remains a named `US020-T009` release-readiness gap.
+  - Browser route evidence for member/non-member reads using real-provider-produced materials remains for `US020-T009`.
+- Recommended next step: start `US020-T009 - Prove Local Real-Provider End-To-End Processing Path`.
+
+**Handoff / Lifecycle Evidence (2026-06-18):**
+
+- Source event: implementation and review of `US020-T008`.
+- Docs updated: this task file and [STATE.md](../../STATE.md).
+- Current state: `US020-T008` is implemented and reviewed; `US020-T009` is the active Task.
+- Validation status: passed focused Better Auth integration, adjacent remote integration regressions, runtime config regression, typecheck, lint, import-boundary checks, build, and `git diff --check`; npm audit still fails with known findings for `US020-T010`.
+- Open risk: local real-provider release readiness still requires the full containerized app/worker/Postgres path, Better Auth SvelteKit session handling, real-provider material storage, member/non-member route evidence, dependency audit remediation, and final US-020 acceptance evidence.
+- Runtime cleanup: no dev server, preview server, watcher, compose service, worker process, provider run, or private fixture command was started by T008.
+- Commit status: include this handoff in the `US020-T008` implementation commit before starting `US020-T009`.
+- Recommended next skill: `workflow-router`, then backend integration focus for `US020-T009`.
+
 ### US020-T009 - Prove Local Real-Provider End-To-End Processing Path
 
-**Status:** Planned
+**Status:** Active
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8
 **Primary Skill / Focus:** Backend integration focus

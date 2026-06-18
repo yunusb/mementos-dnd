@@ -1,13 +1,13 @@
 import { command, getRequestEvent, query } from '$app/server';
 
-import { getAuthenticatedCallerFromEvent } from '$lib/server/auth/fake-local';
+import { getAuthenticatedCallerForRuntimeTarget } from '$lib/server/auth/runtime';
 import { getCampaignRecordServiceApi } from '$lib/server/modules/campaign-record/wiring';
 
 import { createCampaignVocabularyHintRemoteHandlers } from './vocabulary-hints.adapter';
 
 const defaultHandlers = createCampaignVocabularyHintRemoteHandlers({
 	campaignRecord: getCampaignRecordServiceApi(),
-	getCaller: () => getAuthenticatedCallerFromEvent(getRequestEvent())
+	getCaller: () => getAuthenticatedCallerForRuntimeTarget(getRequestEvent())
 });
 
 export const listCampaignVocabularyHints = query('unchecked', (input: unknown) =>

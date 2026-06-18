@@ -1,13 +1,13 @@
 import { command, getRequestEvent, query } from '$app/server';
 
-import { getAuthenticatedCallerFromEvent } from '$lib/server/auth/fake-local';
+import { getAuthenticatedCallerForRuntimeTarget } from '$lib/server/auth/runtime';
 import { getCampaignRecordServiceApi } from '$lib/server/modules/campaign-record/wiring';
 
 import { createCampaignRecordRemoteHandlers } from './session-materials.adapter';
 
 const defaultHandlers = createCampaignRecordRemoteHandlers({
 	campaignRecord: getCampaignRecordServiceApi(),
-	getCaller: () => getAuthenticatedCallerFromEvent(getRequestEvent())
+	getCaller: () => getAuthenticatedCallerForRuntimeTarget(getRequestEvent())
 });
 
 export const openCampaignSession = query('unchecked', (input: unknown) =>
