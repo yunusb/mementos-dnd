@@ -36,8 +36,8 @@
 | US020-T003 | Package local Docker/OCI runtime and private storage adapter    | Operations/DevOps focus             | Complete | US020-T002                    | Container build/config checks, `ffmpeg` smoke, fake-mode smoke           |
 | US020-T004 | Add Postgres-backed processing queue and worker orchestration   | tdd                                 | Complete | US020-T002                    | Queue claim/retry/idempotency integration tests                          |
 | US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction    | tdd                                 | Complete | US020-T003, US020-T004        | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
-| US020-T006 | Add real Voxtral transcription and diarization adapter          | Backend integration focus           | Active   | US020-T002, US020-T005        | Adapter contract tests and gated real-provider benchmark                 |
-| US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Planned  | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
+| US020-T006 | Add real Voxtral transcription and diarization adapter          | Backend integration focus           | Complete | US020-T002, US020-T005        | Adapter contract tests and gated real-provider benchmark                 |
+| US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Active   | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
 | US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Planned  | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
 | US020-T009 | Prove local real-provider end-to-end processing path            | Backend integration focus           | Planned  | US020-T003 through US020-T008 | Gated real-session run, member-gated reads, no fake provider evidence    |
 | US020-T010 | Remediate npm audit findings without breaking the app           | Dependency/security maintenance     | Planned  | US020-T003                    | Audit triage, safe upgrades, full validation, residual-risk record       |
@@ -741,7 +741,7 @@ Support recordings that exceed provider request limits using provider-capability
 
 ### US020-T006 - Add Real Voxtral Transcription And Diarization Adapter
 
-**Status:** Planned
+**Status:** Implemented
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC5, AC6
 **Primary Skill / Focus:** Backend integration focus
@@ -800,9 +800,74 @@ Implement the real Mistral Voxtral transcription/diarization driven adapter behi
 
 - Voxtral limits, pricing, diarization output, and timestamps may have changed. Verify against current provider behavior during gated validation.
 
+**Implementation Evidence (2026-06-18):**
+
+- Provider documentation check:
+  - Checked current official Mistral audio transcription docs and OpenAPI shape before implementation. The adapter targets `POST /v1/audio/transcriptions` with multipart audio, `model`, `language`, `diarize=true`, `timestamp_granularities=segment`, and provider-safe `context_bias`.
+  - Checked current official Voxtral Mini Transcribe 2 docs for batch transcription, diarization, long-audio support up to 3 hours, and current listed price. The runtime config now requires an explicit `MISTRAL_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR` instead of hard-coding provider pricing.
+- TDD red evidence:
+  - Added `src/lib/server/modules/us020-mistral-voxtral-transcription.integration.spec.ts` before the adapter. `npm run test:integration -- src/lib/server/modules/us020-mistral-voxtral-transcription.integration.spec.ts src/lib/server/modules/us020-audio-chunks-persistence.integration.spec.ts` failed because the Mistral/Voxtral adapter module and provider-metadata migration did not exist.
+  - Added provider/model expectations to `src/lib/server/modules/us020-audio-chunks-persistence.integration.spec.ts` before persistence changes. The same focused integration command failed because `0017_us020_audio_chunk_provider_metadata.sql` did not exist.
+  - Added `src/lib/server/modules/us020-transcription-provider-wiring.integration.spec.ts` before runtime-selection wiring. Focused validation failed until the explicit local real-provider factory and private-storage path checks were added.
+- Green implementation:
+  - Added server-only `MistralVoxtralTranscriptionAdapter` under Session Processing infrastructure. It uses `fetch` and multipart `FormData`, sends local private audio files, requests diarization and segment timestamps, filters `context_bias` to provider-accepted token shape, maps provider segments into core-owned `DraftTranscriptSegment` values, and reconstructs global timestamps through the T005 chunking contract.
+  - Added provider-limit-aware planning in the adapter with the official 3-hour default capability and overrideable chunk policy configuration for tests and future provider changes.
+  - Added cost-cap enforcement before file resolution or provider submission. Requests require known audio duration, audio-minute cap, explicit price-per-minute estimate, and spend cap.
+  - Added per-chunk operational records for completed and failed attempts with provider name, model, request/correlation ID, processed audio seconds, token counts where available, estimated cost, status, failure class, and timestamps.
+  - Added a client-generated `X-Request-ID` fallback so operational records still have a request/correlation ID when the provider response omits one.
+  - Added schema migration `0017_us020_audio_chunk_provider_metadata.sql` plus Drizzle schema/repository mapping for `provider_name` and `provider_model` on chunk summaries and chunk attempts.
+  - Added explicit runtime-selection wiring: fake/local remains selected by default even when secrets exist; Mistral/Voxtral is selected only when parsed runtime config enables local real-provider transcription. Private raw-audio and chunk workspace paths must resolve under the configured private local storage root.
+  - Added skipped-by-default gated real-provider benchmark `src/lib/server/modules/us020-mistral-voxtral-real-provider.gated.integration.spec.ts` using generated safe local speech, not campaign audio.
+- Focused validation:
+  - `npm run test:integration -- src/lib/server/modules/us020-mistral-voxtral-transcription.integration.spec.ts`: passed, 1 file / 4 tests.
+  - `npm run test:integration -- src/lib/server/modules/us020-audio-chunks-persistence.integration.spec.ts src/lib/server/modules/us020-transcription-provider-wiring.integration.spec.ts`: passed as part of the focused 3-file run, 3 files / 9 tests.
+  - `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts`: passed, 1 file / 9 tests.
+  - Gated real-provider benchmark, with generated safe speech and no campaign material: `APP_TARGET_MODE=local_real_provider ENABLE_REAL_MISTRAL_VOXTRAL=true US020_RUN_REAL_VOXTRAL_TRANSCRIPTION_BENCHMARK=true US020_CONTENT_LOGGING_DISABLED=true MISTRAL_VOXTRAL_MODEL=voxtral-mini-2602 MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP=1 MISTRAL_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR=0.003 MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR=0.02 npm run test:integration -- src/lib/server/modules/us020-mistral-voxtral-real-provider.gated.integration.spec.ts`: passed, 1 file / 1 test.
+  - Default gated benchmark posture: `npm run test:integration -- src/lib/server/modules/us020-mistral-voxtral-real-provider.gated.integration.spec.ts`: passed with 1 skipped test when the explicit benchmark gate is absent.
+- Broader validation:
+  - `npm run validate`: passed after final code changes. This included `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:skills`, `npm run test:coverage`, `npm run test:integration`, and `npm run build`.
+  - Final coverage evidence from `npm run validate`: 23 unit files / 182 tests; statements 86.69%, branches 76.95%, functions 86.94%, lines 86.61%.
+  - Final integration evidence from `npm run validate`: 31 integration files passed and 1 gated real-provider file skipped by default; 207 tests passed and 1 gated benchmark test skipped.
+  - `git diff --check`: passed.
+- Privacy / provider posture:
+  - The user-provided Google Drive recording was not downloaded, accessed, transcribed, summarized, committed, or logged.
+  - The only live paid-provider call was the gated generated-speech benchmark under a 1-minute audio cap and EUR 0.02 spend cap.
+  - Adapter tests assert operational records do not contain transcript text, raw provider text, private local file paths, or API keys.
+  - Runtime config returns only sanitized provider mode/model/cap metadata and never returns secret values.
+
+**Implementation Review (2026-06-18):**
+
+- Review target: `US020-T006` implementation diff, validation evidence, gated provider benchmark posture, and lifecycle continuity.
+- Review mode: mixed implementation, validation, privacy/security, and release-readiness.
+- Source intent: US-020 AC1, AC2, AC3, AC5, AC6; ADR-015 provider-limit-aware chunking; ADR-018 local container-first real-provider path; T006 definition of done.
+- Verdict: pass with follow-ups.
+- Findings: no blocking findings.
+- Traceability:
+  - AC1 is partially advanced: local real-provider transcription can now be selected and executed through the Session Processing provider SPI, but full worker/container processing without fake generation remains a later T007/T009 gate.
+  - AC2 is advanced: real Voxtral output is normalized through the T005 chunking/reconstruction contract with global timestamps.
+  - AC3 is partially advanced: the adapter returns core draft transcript outcomes, but full storage and member-facing availability in the local real-provider worker path remains T009.
+  - AC5 is advanced: real Voxtral execution requires explicit local real-provider gates, secret presence alone is ignored, price/cost caps are explicit, and default validation skips paid providers.
+  - AC6 is advanced: chunk operational records persist provider, model, status, usage/cost facts, failure class, timestamps, and request/correlation IDs without provider payloads or transcript content.
+- Missing evidence by scope:
+  - Real Mistral Small 4 campaign-log generation remains unimplemented until `US020-T007`.
+  - Standalone worker-container polling with real provider wiring and end-to-end Campaign Record material storage remains unproven until `US020-T009`.
+  - The user-provided real-session Drive recording remains untouched until the explicit fixture preflight and T009 gate.
+- Recommended next step: start `US020-T007 - Add Real Mistral Small 4 Campaign-Log Generation Adapter`.
+
+**Handoff / Lifecycle Evidence (2026-06-18):**
+
+- Source event: implementation and review of `US020-T006`.
+- Docs updated: this task file, [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md), and [STATE.md](../../STATE.md).
+- Current state: `US020-T006` is implemented and reviewed; `US020-T007` is the active Task.
+- Validation status: passed focused mocked-provider adapter tests, focused persistence/wiring/runtime-config tests, the gated generated-speech real-provider benchmark, default skipped-gate benchmark posture, full `npm run validate`, and `git diff --check`.
+- Open risk: local real-provider release readiness still requires real campaign-log generation, Better Auth connector validation, the full local container worker path, real-session fixture proof, audit remediation, and final US-020 acceptance evidence.
+- Runtime cleanup: no dev server, watcher, compose container, Google Drive fixture file, committed media artifact, or long-running provider process remains running from this Task. The generated benchmark audio lived in a temp directory and was removed.
+- Commit status: include this handoff in the `US020-T006` implementation commit before starting `US020-T007`.
+- Recommended next skill: `workflow-router`, then backend integration focus / `tdd` for `US020-T007`.
+
 ### US020-T007 - Add Real Mistral Small 4 Campaign-Log Generation Adapter
 
-**Status:** Planned
+**Status:** Active
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC1, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** Backend integration focus

@@ -69,6 +69,8 @@ export class DrizzleAudioChunkRepository implements AudioChunkRepository {
 					chunkId: input.chunkId,
 					attemptNumber: input.attemptNumber,
 					status: input.status,
+					providerName: input.providerName ?? null,
+					providerModel: input.providerModel ?? null,
 					providerCorrelationId: input.providerCorrelationId ?? null,
 					failureClass: input.failureClass ?? null,
 					failureReason: input.failureReason ?? null,
@@ -81,6 +83,8 @@ export class DrizzleAudioChunkRepository implements AudioChunkRepository {
 					target: sessionProcessingAudioChunkAttempts.attemptId,
 					set: {
 						status: input.status,
+						providerName: input.providerName ?? null,
+						providerModel: input.providerModel ?? null,
 						providerCorrelationId: input.providerCorrelationId ?? null,
 						failureClass: input.failureClass ?? null,
 						failureReason: input.failureReason ?? null,
@@ -94,6 +98,8 @@ export class DrizzleAudioChunkRepository implements AudioChunkRepository {
 				.set({
 					status: input.status,
 					attemptCount: input.attemptNumber,
+					providerName: input.providerName ?? null,
+					providerModel: input.providerModel ?? null,
 					providerCorrelationId: input.providerCorrelationId ?? null,
 					failureClass: input.status === 'failed' ? (input.failureClass ?? null) : null,
 					failureReason: input.status === 'failed' ? (input.failureReason ?? null) : null,
@@ -153,6 +159,8 @@ function chunkToInsert(chunk: AudioChunkPlanChunk, createdAt: string) {
 		durationMillis: secondsToMillis(chunk.durationSeconds),
 		status: 'planned' as AudioChunkPersistenceStatus,
 		attemptCount: 0,
+		providerName: null,
+		providerModel: null,
 		providerCorrelationId: null,
 		failureClass: null,
 		failureReason: null,
@@ -186,6 +194,8 @@ function chunkRecordToDomain(record: SessionProcessingAudioChunkRecord): Persist
 		...(record.artifactStorageKey === null
 			? {}
 			: { artifactStorageKey: record.artifactStorageKey }),
+		...(record.providerName === null ? {} : { providerName: record.providerName }),
+		...(record.providerModel === null ? {} : { providerModel: record.providerModel }),
 		...(record.providerCorrelationId === null
 			? {}
 			: { providerCorrelationId: record.providerCorrelationId }),
@@ -206,6 +216,8 @@ function attemptRecordToDomain(
 		chunkId: record.chunkId,
 		attemptNumber: record.attemptNumber,
 		status: record.status as Exclude<AudioChunkPersistenceStatus, 'planned'>,
+		...(record.providerName === null ? {} : { providerName: record.providerName }),
+		...(record.providerModel === null ? {} : { providerModel: record.providerModel }),
 		...(record.providerCorrelationId === null
 			? {}
 			: { providerCorrelationId: record.providerCorrelationId }),

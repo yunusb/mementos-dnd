@@ -56,6 +56,8 @@ describe('US-020 audio chunk metadata persistence', () => {
 			attemptId: 'chunk-attempt-001',
 			attemptNumber: 1,
 			status: 'completed',
+			providerName: 'mistral_voxtral',
+			providerModel: 'voxtral-mini-2602',
 			providerCorrelationId: 'provider-correlation-001',
 			startedAt: '2026-06-18T10:01:00.000Z',
 			finishedAt: '2026-06-18T10:02:00.000Z',
@@ -73,6 +75,8 @@ describe('US-020 audio chunk metadata persistence', () => {
 			attemptId: 'chunk-attempt-002',
 			attemptNumber: 1,
 			status: 'failed',
+			providerName: 'mistral_voxtral',
+			providerModel: 'voxtral-mini-2602',
 			providerCorrelationId: 'provider-correlation-002',
 			failureClass: 'provider_timeout',
 			failureReason: 'redacted timeout',
@@ -94,6 +98,8 @@ describe('US-020 audio chunk metadata persistence', () => {
 				coreStartSeconds: 0,
 				coreEndSeconds: 3.5,
 				artifactStorageKey: 'private/session-processing/chunks/processing-job-001/chunk-0001.wav',
+				providerName: 'mistral_voxtral',
+				providerModel: 'voxtral-mini-2602',
 				providerCorrelationId: 'provider-correlation-001',
 				usage: {
 					audioDurationSeconds: 4,
@@ -114,6 +120,8 @@ describe('US-020 audio chunk metadata persistence', () => {
 				coreEndSeconds: 6,
 				failureClass: 'provider_timeout',
 				failureReason: 'redacted timeout',
+				providerName: 'mistral_voxtral',
+				providerModel: 'voxtral-mini-2602',
 				providerCorrelationId: 'provider-correlation-002'
 			})
 		]);
@@ -123,6 +131,8 @@ describe('US-020 audio chunk metadata persistence', () => {
 				chunkId: 'processing-job-001-chunk-0001',
 				attemptNumber: 1,
 				status: 'completed',
+				providerName: 'mistral_voxtral',
+				providerModel: 'voxtral-mini-2602',
 				providerCorrelationId: 'provider-correlation-001'
 			}),
 			expect.objectContaining({
@@ -132,6 +142,8 @@ describe('US-020 audio chunk metadata persistence', () => {
 				status: 'failed',
 				failureClass: 'provider_timeout',
 				failureReason: 'redacted timeout',
+				providerName: 'mistral_voxtral',
+				providerModel: 'voxtral-mini-2602',
 				providerCorrelationId: 'provider-correlation-002'
 			})
 		]);
@@ -159,7 +171,8 @@ async function createMigratedDatabase() {
 		'../db/migrations/0013_us019_abandoned_processing_state.sql',
 		'../db/migrations/0014_us019_abandoned_processing_columns.sql',
 		'../db/migrations/0015_us020_processing_queue.sql',
-		'../db/migrations/0016_us020_audio_chunks.sql'
+		'../db/migrations/0016_us020_audio_chunks.sql',
+		'../db/migrations/0017_us020_audio_chunk_provider_metadata.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

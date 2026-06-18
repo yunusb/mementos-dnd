@@ -71,6 +71,10 @@ describe('US-020 runtime target configuration gates', () => {
 				}),
 				expect.objectContaining({
 					code: 'missing_required_value',
+					variable: 'MISTRAL_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR'
+				}),
+				expect.objectContaining({
+					code: 'missing_required_value',
 					variable: 'MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR'
 				}),
 				expect.objectContaining({
@@ -93,6 +97,7 @@ describe('US-020 runtime target configuration gates', () => {
 			MISTRAL_API_KEY: 'placeholder-mistral-key',
 			MISTRAL_VOXTRAL_MODEL: 'voxtral-mini-latest',
 			MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP: '30',
+			MISTRAL_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR: '0.003',
 			MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR: '2',
 			MISTRAL_SUMMARY_MODEL: 'mistral-small-2603',
 			MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP: '12000',
@@ -109,6 +114,7 @@ describe('US-020 runtime target configuration gates', () => {
 			provider: 'mistral_voxtral',
 			model: 'voxtral-mini-latest',
 			audioMinuteCap: 30,
+			pricePerAudioMinuteEur: 0.003,
 			spendCapEur: 2,
 			apiKeyPresent: true
 		});
@@ -226,6 +232,7 @@ describe('US-020 runtime target configuration gates', () => {
 			MISTRAL_API_KEY: 'placeholder-mistral-key',
 			MISTRAL_VOXTRAL_MODEL: 'voxtral-mini-latest',
 			MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP: '30',
+			MISTRAL_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR: '0.003',
 			MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR: '2',
 			MISTRAL_SUMMARY_MODEL: 'mistral-small-2603',
 			MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP: '12000',

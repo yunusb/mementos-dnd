@@ -111,6 +111,8 @@ export interface RecordAudioChunkAttemptRequest {
 	attemptId: string;
 	attemptNumber: number;
 	status: Exclude<AudioChunkPersistenceStatus, 'planned'>;
+	providerName?: string;
+	providerModel?: string;
 	providerCorrelationId?: string;
 	failureClass?: string;
 	failureReason?: string;
@@ -123,6 +125,8 @@ export interface PersistedAudioChunk extends AudioChunkPlanChunk {
 	status: AudioChunkPersistenceStatus;
 	attemptCount: number;
 	artifactStorageKey?: string;
+	providerName?: string;
+	providerModel?: string;
 	providerCorrelationId?: string;
 	failureClass?: string;
 	failureReason?: string;
@@ -137,6 +141,8 @@ export interface PersistedAudioChunkAttempt {
 	chunkId: string;
 	attemptNumber: number;
 	status: Exclude<AudioChunkPersistenceStatus, 'planned'>;
+	providerName?: string;
+	providerModel?: string;
 	providerCorrelationId?: string;
 	failureClass?: string;
 	failureReason?: string;

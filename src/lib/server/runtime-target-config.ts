@@ -22,6 +22,7 @@ export interface RuntimeTargetConfig {
 				provider: 'mistral_voxtral';
 				model: string;
 				audioMinuteCap: number;
+				pricePerAudioMinuteEur: number;
 				spendCapEur: number;
 				apiKeyPresent: true;
 		  };
@@ -86,6 +87,7 @@ const SUMMARY_MODEL = 'mistral-small-2603';
 const MAX_US020_AUDIO_MINUTES = 360;
 const MAX_US020_SPEND_EUR = 12;
 const MAX_US020_SUMMARY_OUTPUT_TOKENS = 12000;
+const MAX_US020_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR = 1;
 
 type RealGateVariable =
 	| 'ENABLE_REAL_BETTER_AUTH'
@@ -297,6 +299,12 @@ function buildTranscriptionConfig(
 		MAX_US020_AUDIO_MINUTES,
 		errors
 	);
+	const pricePerAudioMinuteEur = requirePositiveNumber(
+		env,
+		'MISTRAL_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR',
+		MAX_US020_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR,
+		errors
+	);
 	const spendCapEur = requirePositiveNumber(
 		env,
 		'MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR',
@@ -308,6 +316,7 @@ function buildTranscriptionConfig(
 		provider: 'mistral_voxtral',
 		model,
 		audioMinuteCap,
+		pricePerAudioMinuteEur,
 		spendCapEur,
 		apiKeyPresent: true
 	};
