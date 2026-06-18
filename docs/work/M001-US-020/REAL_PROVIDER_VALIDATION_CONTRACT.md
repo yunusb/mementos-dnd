@@ -29,6 +29,18 @@ Before any download, transcription, diarization, summarization, or provider uplo
 - raw audio, transcript text, campaign-log content, prompts, provider responses, and private URLs will not be committed or logged in task evidence;
 - every person running the validation understands the cost cap and cleanup rules.
 
+### Pre-Authorization Workflow
+
+Ask for fixture authorization once at the start of a real-fixture validation session instead of waiting until the first mechanical download, `ffmpeg`, or provider command. Record the response in a local uncommitted note under `test-results/us020-private/`, along with the scoped fixture id, allowed handling, provider scope, maximum audio minutes, maximum spend, and cleanup expectation.
+
+The authorization request should be explicit and narrow, for example:
+
+```text
+Please confirm that you have access and authority/table consent for US-020 validation, and authorize local download/probing/chunking plus Mistral/Voxtral processing for bounded excerpts under the accepted EUR cap, with no raw audio, transcript, campaign-log content, prompts, provider payloads, private URLs, or secrets committed or logged.
+```
+
+After this scoped authorization is recorded, validation may proceed inside that envelope without asking again for each local download, probe, chunk, transcription, summarization, or private inspection step. Ask again before continuing if the work would expand the authorized scope, including a larger excerpt or full recording, a higher cost cap, a different provider, cloud upload, public sharing, committed content evidence, or any handling not already covered by the recorded note.
+
 If this confirmation is missing or ambiguous, real-provider fixture execution remains blocked. Planning, fake/local validation, config gating, and synthetic safe audio tests may continue.
 
 ### Approved Fixture Forms

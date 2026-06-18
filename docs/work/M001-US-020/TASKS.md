@@ -54,9 +54,42 @@ For US-020, a port/SPI, fake adapter, PGlite-only test, mocked provider, or idle
 - US-020 is the first M001 story whose acceptance cannot be satisfied by fake/local providers, seeded drafts, mocked provider payloads, or no-real-provider scans.
 - Default local development and CI must remain fake/local and no-real-provider. Real Better Auth, Mistral, and real-session fixture handling must be opt-in, environment-gated, cost-capped where paid providers are involved, and excluded from default validation when they require secrets or external services.
 - The user-provided Google Drive recording is a candidate real-session fixture only. It must be treated as sensitive campaign material and must not be downloaded, transcribed, summarized, committed, or logged outside explicit US-020 gated validation.
+- Real-session fixture authorization should be requested once up front as a scoped pre-authorization envelope before the first private fixture command, then reused for local download/probing/chunking/provider checks inside that envelope. Repeated prompts are only required when the validation scope, provider, cost cap, fixture size, cloud handling, or evidence policy changes.
 - Local real-provider acceptance proves local Docker/OCI release-readiness only. It must not claim Hetzner deployment readiness, Cloudflare deployment readiness, production backups, production TLS, production object storage, or final cloud target selection.
 - Redis and Google Speech-to-Text remain out of scope.
 - If real-provider quality, duration limits, diarization, cost, or schema reliability fails the accepted benchmark threshold, M001 release readiness remains blocked until a fallback or deferral is recorded.
+
+## Process Retrospective - Real-Fixture Authorization (2026-06-18)
+
+**Work reviewed:** US-020 real-provider validation flow after a generated-audio Voxtral smoke passed locally.
+
+**Intended outcome:** Keep private campaign material safe while enabling practical local end-to-end validation with real providers.
+
+**Actual outcome:** The privacy gate correctly blocked private fixture use without consent evidence, but it was written as a per-action stop condition. Codex therefore asked too late, at the exact download/chunking step, instead of requesting one scoped authorization before starting the real-fixture validation session.
+
+**What worked:**
+
+- Default fake/local validation and explicit real-provider gates prevented accidental paid or private fixture execution.
+- Synthetic/generated-audio provider validation could proceed without private campaign material.
+- The contract already separated committed evidence from local private artifacts.
+
+**What did not work:**
+
+- The workflow did not define a reusable authorization envelope for the real-session fixture.
+- The process made a simple local `ffmpeg` plus Mistral validation feel like ceremony instead of a scoped safety preflight.
+- The existence of a Drive pointer and `MISTRAL_API_KEY` was intentionally not treated as permission, but the next required user prompt was not asked early enough.
+
+**Lessons learned:**
+
+- For real-session validation, ask for explicit access/authority/table-consent and handling authorization at the start of the validation session.
+- Once that scoped authorization is recorded locally, proceed without repeated prompts as long as commands stay within the approved fixture, provider, cost, duration, storage, and evidence envelope.
+- Stop and ask again only when expanding the scope.
+
+**Follow-up actions:**
+
+- Updated [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md) with the pre-authorization workflow.
+- Updated `US020-T009` implementation notes so the end-to-end proof starts by recording the scoped envelope.
+- Preserve the release-readiness gap until `US020-T009` proves the local container real-provider path end to end.
 
 ## Task Breakdown Review (2026-06-17)
 
@@ -1024,6 +1057,7 @@ Run and record the first privacy-safe local real-provider end-to-end acceptance 
 **Implementation Notes:**
 
 - Evidence should use identifiers, timestamps, counts, statuses, durations, cost estimates, and validation outcomes, not content.
+- Before the first private fixture command, ask for and record the scoped pre-authorization envelope defined in [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md). After it is recorded, continue inside that scope without asking again for each local download, `ffmpeg`, provider, or private inspection step.
 - If the full real session is too costly or sensitive, use the approved excerpt/sample strategy and explicitly record what remains unproven.
 
 **Validation:**
