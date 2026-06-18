@@ -884,7 +884,7 @@ Implement the real Mistral Voxtral transcription/diarization driven adapter behi
 - Missing evidence by scope:
   - Real Mistral Small 4 campaign-log generation remains unimplemented until `US020-T007`.
   - Standalone worker-container polling with real provider wiring and end-to-end Campaign Record material storage remains unproven until `US020-T009`.
-  - The user-provided real-session Drive recording remains untouched until the explicit fixture preflight and T009 gate.
+  - At T006 implementation-review time, the user-provided real-session Drive recording remained untouched. This was later superseded only for the bounded 2026-06-18 Voxtral excerpt smoke recorded below; full fixture and end-to-end proof remain `US020-T009` scope.
 - Recommended next step: start `US020-T007 - Add Real Mistral Small 4 Campaign-Log Generation Adapter`.
 
 **Handoff / Lifecycle Evidence (2026-06-18):**
@@ -897,6 +897,19 @@ Implement the real Mistral Voxtral transcription/diarization driven adapter behi
 - Runtime cleanup: no dev server, watcher, compose container, Google Drive fixture file, committed media artifact, or long-running provider process remains running from this Task. The generated benchmark audio lived in a temp directory and was removed.
 - Commit status: include this handoff in the `US020-T006` implementation commit before starting `US020-T007`.
 - Recommended next skill: `workflow-router`, then backend integration focus / `tdd` for `US020-T007`.
+
+**Post-Implementation Authorized Real-Fixture Smoke (2026-06-18):**
+
+- Source event: the user updated Drive access rights and confirmed the scoped pre-authorization envelope for local US-020 validation.
+- Local-only preflight note was recorded under ignored `test-results/us020-private/` before private fixture execution. No private URL, transcript text, generated campaign-log content, prompts, provider payloads, secrets, or Drive tokens were committed.
+- Current official Mistral pricing/limit check was performed before the provider call: Voxtral Mini Transcribe 2 price recorded as USD 0.003/minute and long-audio support recorded as up to 3 hours. The 30-minute preflight cap remains well under EUR 2 using a conservative USD-to-EUR bound.
+- Candidate fixture download succeeded locally with `HTTP 200`, `audio/mp4`, and 585,585,946 bytes under the ignored private path.
+- Metadata-only probe: AAC audio, 44.1 kHz stereo, 18,201.472268 seconds, 585,585,946 bytes.
+- Bounded excerpt created locally with `ffmpeg`: 120 seconds, AAC audio, 16 kHz mono, 741,440 bytes.
+- Gated real-fixture Voxtral smoke used explicit local real-provider, fixture consent/handling, cost cap, worker/queue/storage, and redaction gates. The temporary test first hit Vitest's default 5-second timeout, then passed with a 120-second timeout.
+- Metadata-only result: 2 planned chunks, 2 completed chunk attempts, 48 transcript segments, provider model `voxtral-mini-2602`, 2.083333 processed audio minutes including overlap, estimated transcription cost EUR 0.00625, provider correlation id present, content logging false.
+- Temporary chunk artifacts were cleaned up by the adapter. The full downloaded recording, bounded excerpt, preflight note, and metadata-only result remain local ignored artifacts for immediate US-020 validation continuity.
+- This proves real Drive access, local private media handling, bounded `ffmpeg` excerpting, forced chunking, real Voxtral transcription, chunk reconstruction, provider correlation metadata, and cost-capped execution for a 2-minute excerpt. It does not prove full-recording quality, Mistral Small 4 campaign-log generation, Campaign Record material storage, Better Auth, standalone worker-container polling, member/non-member reads, or full US-020 end-to-end release readiness.
 
 ### US020-T007 - Add Real Mistral Small 4 Campaign-Log Generation Adapter
 
