@@ -9,6 +9,7 @@ import type { ProcessingStatusChangeResult } from '$lib/modules/session-processi
 import type {
 	ClockPort,
 	AudioChunkRepository,
+	CampaignLogGenerationAttemptRepository,
 	ProcessingStatusRepository
 } from '$lib/modules/session-processing/core/spi';
 import type { RuntimeEnvironment, RuntimeTargetConfig } from '$lib/server/runtime-target-config';
@@ -36,6 +37,11 @@ import {
 	MistralVoxtralTranscriptionAdapter,
 	type MistralVoxtralFetch
 } from './infra/mistral-voxtral-transcription';
+import {
+	MistralSmallCampaignLogGenerationAdapter,
+	type MistralSmallCampaignLogFetch,
+	type MistralSmallTranscriptReader
+} from './infra/mistral-small-campaign-log-generation';
 
 export interface FakeLocalSessionProcessingRuntimeOptions {
 	statuses?: ProcessingStatusRepository;
@@ -63,6 +69,20 @@ export interface SessionProcessingTranscriptionProviderRuntimeOptions {
 	privateStorageRoot?: string;
 	chunkWorkspaceDirectory?: string;
 	chunkOutputExtension?: string;
+}
+
+export interface SessionProcessingCampaignLogProviderRuntimeOptions {
+	config: RuntimeTargetConfig;
+	env?: RuntimeEnvironment;
+	diagnosticRecords?: FakeLocalSessionProcessingDiagnosticRecord[];
+	fakeCampaignLog?: FakeLocalCampaignLogGenerationProviderOptions;
+	transcriptReader?: MistralSmallTranscriptReader;
+	campaignLogAttemptRepository?: CampaignLogGenerationAttemptRepository;
+	fetch?: MistralSmallCampaignLogFetch;
+	now?: () => string;
+	createCampaignLogReferenceId?: (
+		request: Parameters<MistralSmallCampaignLogGenerationAdapter['generateCampaignLog']>[0]
+	) => string;
 }
 
 export interface FakeLocalSessionProcessingRuntime {
@@ -207,6 +227,50 @@ export function createSessionProcessingTranscriptionProviderForRuntimeTarget(
 	});
 }
 
+export function createSessionProcessingCampaignLogProviderForRuntimeTarget(
+	options: SessionProcessingCampaignLogProviderRuntimeOptions
+) {
+	if (options.config.summary.provider !== 'mistral') {
+		return new FakeLocalCampaignLogGenerationProviderAdapter(
+			options.diagnosticRecords ?? [],
+			options.fakeCampaignLog
+		);
+	}
+
+	const env = options.env ?? process.env;
+	const apiKey = requiredRuntimeValue(
+		env,
+		'MISTRAL_API_KEY',
+		'local real-provider campaign-log generation'
+	);
+	const transcriptReader = options.transcriptReader;
+	if (transcriptReader === undefined) {
+		throw new Error(
+			'Transcript reader is required for local real-provider campaign-log generation.'
+		);
+	}
+	const attemptRepository = options.campaignLogAttemptRepository;
+	if (attemptRepository === undefined) {
+		throw new Error(
+			'Campaign log generation attempt repository is required for local real-provider campaign-log generation.'
+		);
+	}
+
+	return new MistralSmallCampaignLogGenerationAdapter({
+		apiKey,
+		model: options.config.summary.model,
+		outputTokenCap: options.config.summary.outputTokenCap,
+		inputPricePerMillionTokensEur: options.config.summary.inputPricePerMillionTokensEur,
+		outputPricePerMillionTokensEur: options.config.summary.outputPricePerMillionTokensEur,
+		spendCapEur: options.config.summary.spendCapEur,
+		transcriptReader,
+		attemptRepository,
+		fetch: options.fetch,
+		now: options.now,
+		createCampaignLogReferenceId: options.createCampaignLogReferenceId
+	});
+}
+
 export function resolvePrivateLocalStoragePath(rootDirectory: string, storageKey: string): string {
 	const root = path.resolve(rootDirectory);
 	const resolved = path.resolve(root, storageKey);
@@ -232,10 +296,14 @@ function recordFakeLocalFailure(
 	});
 }
 
-function requiredRuntimeValue(env: RuntimeEnvironment, variable: string): string {
+function requiredRuntimeValue(
+	env: RuntimeEnvironment,
+	variable: string,
+	context = 'local real-provider transcription'
+): string {
 	const value = readRuntimeValue(env, variable);
 	if (value === undefined) {
-		throw new Error(`${variable} is required for local real-provider transcription.`);
+		throw new Error(`${variable} is required for ${context}.`);
 	}
 
 	return value;

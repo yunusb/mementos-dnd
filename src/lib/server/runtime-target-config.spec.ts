@@ -83,6 +83,14 @@ describe('US-020 runtime target configuration gates', () => {
 				}),
 				expect.objectContaining({
 					code: 'missing_required_value',
+					variable: 'MISTRAL_SUMMARY_INPUT_PRICE_PER_MILLION_TOKENS_EUR'
+				}),
+				expect.objectContaining({
+					code: 'missing_required_value',
+					variable: 'MISTRAL_SUMMARY_OUTPUT_PRICE_PER_MILLION_TOKENS_EUR'
+				}),
+				expect.objectContaining({
+					code: 'missing_required_value',
 					variable: 'MISTRAL_SUMMARY_SPEND_CAP_EUR'
 				})
 			])
@@ -101,6 +109,8 @@ describe('US-020 runtime target configuration gates', () => {
 			MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR: '2',
 			MISTRAL_SUMMARY_MODEL: 'mistral-small-2603',
 			MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP: '12000',
+			MISTRAL_SUMMARY_INPUT_PRICE_PER_MILLION_TOKENS_EUR: '0.15',
+			MISTRAL_SUMMARY_OUTPUT_PRICE_PER_MILLION_TOKENS_EUR: '0.6',
 			MISTRAL_SUMMARY_SPEND_CAP_EUR: '2'
 		});
 
@@ -122,6 +132,8 @@ describe('US-020 runtime target configuration gates', () => {
 			provider: 'mistral',
 			model: 'mistral-small-2603',
 			outputTokenCap: 12000,
+			inputPricePerMillionTokensEur: 0.15,
+			outputPricePerMillionTokensEur: 0.6,
 			spendCapEur: 2,
 			apiKeyPresent: true
 		});
@@ -236,6 +248,8 @@ describe('US-020 runtime target configuration gates', () => {
 			MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR: '2',
 			MISTRAL_SUMMARY_MODEL: 'mistral-small-2603',
 			MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP: '12000',
+			MISTRAL_SUMMARY_INPUT_PRICE_PER_MILLION_TOKENS_EUR: '0.15',
+			MISTRAL_SUMMARY_OUTPUT_PRICE_PER_MILLION_TOKENS_EUR: '0.6',
 			MISTRAL_SUMMARY_SPEND_CAP_EUR: '2',
 			ENABLE_REAL_SESSION_FIXTURE: 'true',
 			US020_FIXTURE_CONSENT_CONFIRMED: 'true',

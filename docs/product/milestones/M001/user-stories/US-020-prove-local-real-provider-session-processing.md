@@ -67,8 +67,11 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 - `US020-T001` completed and reviewed on 2026-06-17 with fixture, benchmark, privacy, provider-gate, and cost-cap contract evidence.
 - `US020-T002` completed and reviewed on 2026-06-17 with fail-closed runtime target configuration evidence.
 - `US020-T003` completed and reviewed on 2026-06-17 with local Docker/OCI app, worker, Postgres, private storage, and `ffmpeg` smoke evidence.
-- `US020-T004` implemented and reviewed on 2026-06-17 with Postgres-backed queue contracts, Drizzle/PGlite persistence, queue start port, worker orchestration, retry/idempotency/stale-claim validation, and an explicit follow-up risk that the standalone worker container still idles until later real-provider/runtime wiring.
-- Route next to implementation of `US020-T005`.
+- `US020-T004` completed and reviewed on 2026-06-17 with Postgres-backed queue contracts, Drizzle/PGlite persistence, queue start port, worker orchestration, retry/idempotency/stale-claim validation, and an explicit follow-up risk that the standalone worker container still idles until later real-provider/runtime wiring.
+- `US020-T005` completed and reviewed on 2026-06-18 with provider-limit-aware `ffmpeg` chunking/remuxing, deterministic transcript reconstruction, chunk attempt metadata, and generated safe-fixture validation.
+- `US020-T006` completed and reviewed on 2026-06-18 with the real Mistral/Voxtral transcription adapter, cost-capped provider metadata persistence, generated-speech live benchmark, and bounded real Drive excerpt smoke evidence.
+- `US020-T007` completed and reviewed on 2026-06-18 with the real Mistral Small 4 structured campaign-log adapter, token usage/cost attempt persistence, default fake/local regression, and bounded real Drive transcript summary smoke evidence.
+- Route next to implementation of `US020-T008`.
 
 ## Source
 

@@ -37,8 +37,8 @@
 | US020-T004 | Add Postgres-backed processing queue and worker orchestration   | tdd                                 | Complete | US020-T002                    | Queue claim/retry/idempotency integration tests                          |
 | US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction    | tdd                                 | Complete | US020-T003, US020-T004        | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
 | US020-T006 | Add real Voxtral transcription and diarization adapter          | Backend integration focus           | Complete | US020-T002, US020-T005        | Adapter contract tests and gated real-provider benchmark                 |
-| US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Active   | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
-| US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Planned  | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
+| US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Complete | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
+| US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Active   | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
 | US020-T009 | Prove local real-provider end-to-end processing path            | Backend integration focus           | Planned  | US020-T003 through US020-T008 | Gated real-session run, member-gated reads, no fake provider evidence    |
 | US020-T010 | Remediate npm audit findings without breaking the app           | Dependency/security maintenance     | Planned  | US020-T003                    | Audit triage, safe upgrades, full validation, residual-risk record       |
 | US020-T011 | Add US-020 acceptance, security, and release-readiness evidence | Validation and security evidence    | Planned  | US020-T009, US020-T010        | Focused validation, full default validation, release-readiness record    |
@@ -891,7 +891,7 @@ Implement the real Mistral Voxtral transcription/diarization driven adapter behi
 
 - Source event: implementation and review of `US020-T006`.
 - Docs updated: this task file, [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md), and [STATE.md](../../STATE.md).
-- Current state: `US020-T006` is implemented and reviewed; `US020-T007` is the active Task.
+- State at T006 handoff: `US020-T006` is implemented and reviewed; `US020-T007` was the next Task at that handoff.
 - Validation status: passed focused mocked-provider adapter tests, focused persistence/wiring/runtime-config tests, the gated generated-speech real-provider benchmark, default skipped-gate benchmark posture, full `npm run validate`, and `git diff --check`.
 - Open risk: local real-provider release readiness still requires real campaign-log generation, Better Auth connector validation, the full local container worker path, real-session fixture proof, audit remediation, and final US-020 acceptance evidence.
 - Runtime cleanup: no dev server, watcher, compose container, Google Drive fixture file, committed media artifact, or long-running provider process remains running from this Task. The generated benchmark audio lived in a temp directory and was removed.
@@ -913,7 +913,7 @@ Implement the real Mistral Voxtral transcription/diarization driven adapter behi
 
 ### US020-T007 - Add Real Mistral Small 4 Campaign-Log Generation Adapter
 
-**Status:** Active
+**Status:** Complete
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC1, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** Backend integration focus
@@ -972,9 +972,77 @@ Implement the real Mistral Small 4 structured campaign-log generation adapter be
 
 - A long transcript may approach context limits. If staged summarization is needed, keep staged artifacts private processing artifacts and validate final `campaign_log.v1`.
 
+**Implementation Evidence (2026-06-18):**
+
+- Added a server-only Mistral Small 4 campaign-log generation adapter under Session Processing infrastructure. The adapter uses Mistral chat completions with custom structured outputs, validates the result through the core-owned `campaign_log.v1` draft outcome contract, repairs one invalid structured response, enforces estimated token spend caps before provider submission, and records redacted provider attempt metadata.
+- Added core SPI contracts and Drizzle/PGlite persistence for campaign-log generation attempts: provider/model/correlation id, status, failure class/reason, token usage, estimated cost, timestamps, and idempotent attempt upsert behavior.
+- Extended local real-provider runtime configuration with explicit summary input/output token price variables: `MISTRAL_SUMMARY_INPUT_PRICE_PER_MILLION_TOKENS_EUR` and `MISTRAL_SUMMARY_OUTPUT_PRICE_PER_MILLION_TOKENS_EUR`.
+- Added runtime wiring that selects fake/local campaign-log generation by default and selects the real Mistral Small adapter only when the explicit local real-provider summary config is enabled and a transcript reader plus attempt repository are injected.
+- Added an opt-in gated real-provider benchmark, disabled by default, that reads the ignored private transcript export from the bounded real Drive excerpt and writes metadata-only evidence under `test-results/us020-private/logs/real-drive-mistral-small-smoke.json`.
+- Updated [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md) so the concrete Mistral campaign-log gate includes explicit input/output token pricing variables.
+- TDD evidence:
+  - Red: focused integration initially failed on missing `mistral-small-campaign-log-generation` and campaign-log attempt repository modules.
+  - Red: runtime config tests initially failed because summary input/output token price gates were missing.
+  - Green: focused adapter, persistence, runtime config, and wiring tests pass after implementation.
+- Real-provider smoke evidence, metadata only:
+  - Fixture id: `us020-real-excerpt-001`.
+  - Fixture form: bounded real-session excerpt transcript.
+  - Duration: 120 seconds.
+  - Transcript segments: 48.
+  - Provider models: `voxtral-mini-2602` transcription source, `mistral-small-2603` summary.
+  - Attempts: 1 completed, 0 failed.
+  - Token usage: 1594 input tokens, 3159 output tokens.
+  - Estimated rounded cost: 1 EUR cent.
+  - Schema valid: yes.
+  - Section counts: recap present; key events 2; NPCs 2; locations 1; quest updates 0; loot/rewards 0; character moments 2; unresolved questions 1; next-session hooks 4; uncertainties 2.
+- No transcript text, generated campaign-log content, prompts, provider payloads, private URLs, or secrets were committed. The transcript export and real-provider smoke evidence remain ignored under `test-results/`.
+- Release-readiness gap: T007 proves real campaign-log generation from the bounded transcript export through the adapter boundary. It does not prove full local container worker/material storage, full-recording quality, Better Auth, member/non-member reads, or final US-020 release readiness; these remain owned by `US020-T008`, `US020-T009`, and `US020-T011`.
+
+**Validation (2026-06-18):**
+
+- Passed: official Mistral docs checked on 2026-06-18 for `mistral-small-2603` model context/pricing and `response_format.type=json_schema` support before real-provider execution.
+- Passed: `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts` - 1 file / 9 tests.
+- Passed: focused default integration with real benchmark skipped: `npm run test:integration -- src/lib/server/modules/us020-mistral-small-real-provider.gated.integration.spec.ts src/lib/server/modules/us020-mistral-small-campaign-log.integration.spec.ts src/lib/server/modules/us020-campaign-log-generation-attempt-persistence.integration.spec.ts src/lib/server/modules/us020-transcription-provider-wiring.integration.spec.ts` - 3 passed / 1 skipped files, 11 passed / 1 skipped tests.
+- Passed: gated real Mistral Small smoke: `APP_TARGET_MODE=local_real_provider ENABLE_REAL_MISTRAL_SUMMARY=true US020_RUN_REAL_MISTRAL_SUMMARY_BENCHMARK=true US020_CONTENT_LOGGING_DISABLED=true MISTRAL_SUMMARY_MODEL=mistral-small-2603 MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP=4000 MISTRAL_SUMMARY_INPUT_PRICE_PER_MILLION_TOKENS_EUR=0.15 MISTRAL_SUMMARY_OUTPUT_PRICE_PER_MILLION_TOKENS_EUR=0.6 MISTRAL_SUMMARY_SPEND_CAP_EUR=0.05 npm run test:integration -- src/lib/server/modules/us020-mistral-small-real-provider.gated.integration.spec.ts` - 1 file / 1 test.
+- Passed: `npm run validate` - includes typecheck, lint, import boundaries, skill validation, coverage, full integration, and build.
+- Passed: `git diff --check`.
+- Passed: ignored-artifact check confirmed `test-results/` remains ignored.
+
+**Implementation Review (2026-06-18):**
+
+- Review target: `US020-T007` implementation diff, validation evidence, gated provider benchmark posture, lifecycle continuity, and release-readiness gaps.
+- Review mode: mixed implementation, validation, and lifecycle drift.
+- Source intent: US-020 AC1, AC3, AC4, AC5, AC6; ADR-016 Mistral Small 4 structured campaign-log generation; ADR-018 local container-first real-provider path; `US020-T007` task definition; and the US-020 real-provider validation contract.
+- Verdict: pass.
+- Findings: no blocking findings after adding duplicate attempt idempotency coverage.
+- Traceability:
+  - AC1 is partially advanced: real campaign-log generation can now be selected and executed through the Session Processing provider SPI, but full local worker/container execution remains a later gate.
+  - AC3 is partially advanced: a real provider can produce a draft campaign-log outcome from a real transcript export, but Campaign Record material storage through the full worker path remains for `US020-T009`.
+  - AC4 is advanced: generated output validates through the core-owned `campaign_log.v1` contract and contains every accepted section, including explicit empty sections.
+  - AC5 is advanced: default validation skips real Mistral; real execution requires target mode, explicit summary gate, API key, model, token cap, token pricing, spend cap, and the opt-in benchmark flag.
+  - AC6 is advanced: campaign-log generation attempts persist provider/model/correlation id, status, failure class, token usage, estimated cost, and timestamps without private content.
+- Validation status:
+  - Passed: focused adapter, persistence, wiring, runtime config, real-provider benchmark, full default validation, `git diff --check`, and ignored-artifact checks.
+  - Not applicable: component, Playwright, and product-surface validation, because T007 adds no UI.
+- Risks / assumptions:
+  - Full-recording context-size and output-quality thresholds are still unproven.
+  - Better Auth connector validation, standalone worker-container polling, Campaign Record material storage from the real worker, member/non-member access checks, dependency audit posture, and final US-020 acceptance remain later gates.
+- Recommended next step: start `US020-T008 - Validate Better Auth Connector Path For Local Real-Provider`.
+
+**Handoff / Lifecycle Evidence (2026-06-18):**
+
+- Source event: implementation and review of `US020-T007`.
+- Docs updated: this task file, [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md), M001 task index, US-020 story status, and [STATE.md](../../STATE.md).
+- Current state: `US020-T007` is implemented and reviewed; `US020-T008` is the active Task.
+- Validation status: passed full `npm run validate`, focused integration, gated real Mistral Small smoke, real-provider docs/pricing check, `git diff --check`, and ignored-artifact check.
+- Open risk: local real-provider release readiness still requires Better Auth connector validation, full local worker/material storage, member/non-member reads, full-recording or accepted representative quality evidence, npm audit remediation, and final US-020 acceptance evidence.
+- Runtime cleanup: no dev server, preview server, watcher, or worker process remains running. The private transcript export and metadata-only Mistral smoke evidence remain ignored under `test-results/` for immediate validation continuity.
+- Commit status: include this handoff in the `US020-T007` implementation commit before starting `US020-T008`.
+- Recommended next skill: `workflow-router`, then backend/SvelteKit integration focus for `US020-T008`.
+
 ### US020-T008 - Validate Better Auth Connector Path For Local Real-Provider
 
-**Status:** Planned
+**Status:** Active
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC5, AC7
 **Primary Skill / Focus:** Backend/SvelteKit integration focus

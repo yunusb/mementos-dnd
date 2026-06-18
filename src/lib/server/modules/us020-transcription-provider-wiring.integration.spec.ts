@@ -2,15 +2,22 @@ import { describe, expect, it } from 'vitest';
 
 import { parseRuntimeTargetConfig } from '$lib/server/runtime-target-config';
 import {
+	createSessionProcessingCampaignLogProviderForRuntimeTarget,
 	createSessionProcessingTranscriptionProviderForRuntimeTarget,
 	resolvePrivateLocalStoragePath
 } from '$lib/server/modules/session-processing/wiring';
 import type {
 	AudioChunkRepository,
+	CampaignLogGenerationAttemptRepository,
 	PersistedAudioChunk,
-	PersistedAudioChunkAttempt
+	PersistedAudioChunkAttempt,
+	PersistedCampaignLogGenerationAttempt
 } from '$lib/modules/session-processing/core/spi';
-import { FakeLocalTranscriptionProviderAdapter } from '$lib/server/modules/session-processing/infra/fake-local-processing';
+import {
+	FakeLocalCampaignLogGenerationProviderAdapter,
+	FakeLocalTranscriptionProviderAdapter
+} from '$lib/server/modules/session-processing/infra/fake-local-processing';
+import { MistralSmallCampaignLogGenerationAdapter } from '$lib/server/modules/session-processing/infra/mistral-small-campaign-log-generation';
 import { MistralVoxtralTranscriptionAdapter } from '$lib/server/modules/session-processing/infra/mistral-voxtral-transcription';
 
 describe('US020 transcription provider runtime wiring', () => {
@@ -85,6 +92,56 @@ describe('US020 transcription provider runtime wiring', () => {
 			resolvePrivateLocalStoragePath('/tmp/mementos-private-storage', '/tmp/outside.wav')
 		).toThrow('Invalid private local storage key');
 	});
+
+	it('selects Mistral Small campaign-log generation only for explicit local real-provider summary config', () => {
+		const fakeParsed = parseRuntimeTargetConfig({
+			MISTRAL_API_KEY: 'placeholder-mistral-key'
+		});
+		if (!fakeParsed.ok) {
+			throw new Error('expected fake runtime config to parse');
+		}
+		expect(
+			createSessionProcessingCampaignLogProviderForRuntimeTarget({
+				config: fakeParsed.config,
+				env: { MISTRAL_API_KEY: 'placeholder-mistral-key' },
+				transcriptReader: fakeTranscriptReader(),
+				campaignLogAttemptRepository: new InMemoryCampaignLogAttemptRepository()
+			})
+		).toBeInstanceOf(FakeLocalCampaignLogGenerationProviderAdapter);
+
+		const parsed = parseRuntimeTargetConfig({
+			APP_TARGET_MODE: 'local_real_provider',
+			ENABLE_REAL_MISTRAL_SUMMARY: 'true',
+			MISTRAL_API_KEY: 'placeholder-mistral-key',
+			MISTRAL_SUMMARY_MODEL: 'mistral-small-2603',
+			MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP: '12000',
+			MISTRAL_SUMMARY_INPUT_PRICE_PER_MILLION_TOKENS_EUR: '0.15',
+			MISTRAL_SUMMARY_OUTPUT_PRICE_PER_MILLION_TOKENS_EUR: '0.6',
+			MISTRAL_SUMMARY_SPEND_CAP_EUR: '2'
+		});
+		if (!parsed.ok) {
+			throw new Error('expected runtime config to parse');
+		}
+
+		const provider = createSessionProcessingCampaignLogProviderForRuntimeTarget({
+			config: parsed.config,
+			env: { MISTRAL_API_KEY: 'placeholder-mistral-key' },
+			transcriptReader: fakeTranscriptReader(),
+			campaignLogAttemptRepository: new InMemoryCampaignLogAttemptRepository(),
+			fetch: async () => new Response('{}')
+		});
+
+		expect(provider).toBeInstanceOf(MistralSmallCampaignLogGenerationAdapter);
+		expect(JSON.stringify(parsed.config)).not.toContain('placeholder-mistral-key');
+		expect(() =>
+			createSessionProcessingCampaignLogProviderForRuntimeTarget({
+				config: parsed.config,
+				env: { MISTRAL_API_KEY: 'placeholder-mistral-key' },
+				campaignLogAttemptRepository: new InMemoryCampaignLogAttemptRepository(),
+				fetch: async () => new Response('{}')
+			})
+		).toThrow('Transcript reader is required for local real-provider campaign-log generation.');
+	});
 });
 
 class InMemoryAudioChunkRepository implements AudioChunkRepository {
@@ -103,4 +160,25 @@ class InMemoryAudioChunkRepository implements AudioChunkRepository {
 	async listAudioChunkAttempts(): Promise<readonly PersistedAudioChunkAttempt[]> {
 		return [];
 	}
+}
+
+class InMemoryCampaignLogAttemptRepository implements CampaignLogGenerationAttemptRepository {
+	async recordCampaignLogGenerationAttempt(): Promise<void> {
+		return undefined;
+	}
+
+	async listCampaignLogGenerationAttempts(): Promise<
+		readonly PersistedCampaignLogGenerationAttempt[]
+	> {
+		return [];
+	}
+}
+
+function fakeTranscriptReader() {
+	return {
+		readTranscriptForCampaignLog: async () => ({
+			language: 'fr',
+			segments: [{ segmentId: 'segment-001', text: 'private transcript text' }]
+		})
+	};
 }

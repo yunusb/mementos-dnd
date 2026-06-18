@@ -1,7 +1,7 @@
 # US-020 Real-Provider Validation Contract
 
 Status: accepted for `US020-T001`
-Last updated: 2026-06-17
+Last updated: 2026-06-18
 
 This contract defines the privacy, fixture, benchmark, budget, and redaction gates that must exist before any US-020 real-session download, Better Auth connector validation, Mistral/Voxtral call, campaign-log generation call, or real-provider fixture execution.
 
@@ -117,7 +117,7 @@ The executable implementation must reject mixed states, such as fake target mode
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Target mode               | `APP_TARGET_MODE` with values `fake_local`, `local_real_provider`, or `hetzner`                                                                                                                                           |
 | Mistral Voxtral gate      | `ENABLE_REAL_MISTRAL_VOXTRAL`, `MISTRAL_API_KEY`, `MISTRAL_VOXTRAL_MODEL`, `MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP`, `MISTRAL_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR`, `MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR`                                  |
-| Mistral campaign-log gate | `ENABLE_REAL_MISTRAL_SUMMARY`, `MISTRAL_API_KEY`, `MISTRAL_SUMMARY_MODEL=mistral-small-2603`, `MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP`, `MISTRAL_SUMMARY_SPEND_CAP_EUR`                                                         |
+| Mistral campaign-log gate | `ENABLE_REAL_MISTRAL_SUMMARY`, `MISTRAL_API_KEY`, `MISTRAL_SUMMARY_MODEL=mistral-small-2603`, `MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP`, `MISTRAL_SUMMARY_INPUT_PRICE_PER_MILLION_TOKENS_EUR`, `MISTRAL_SUMMARY_OUTPUT_PRICE_PER_MILLION_TOKENS_EUR`, `MISTRAL_SUMMARY_SPEND_CAP_EUR` |
 | Better Auth gate          | `ENABLE_REAL_BETTER_AUTH`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_DATABASE_ADAPTER=drizzle_postgres`                                                                                                       |
 | Real fixture gate         | `ENABLE_REAL_SESSION_FIXTURE`, `US020_FIXTURE_CONSENT_CONFIRMED`, `US020_FIXTURE_HANDLING_ACKNOWLEDGED`, `US020_FIXTURE_ID`, `US020_FIXTURE_LOCAL_PATH`, `US020_FIXTURE_MAX_AUDIO_MINUTES`, `US020_FIXTURE_MAX_SPEND_EUR` |
 | Worker and queue gate     | `SESSION_PROCESSING_WORKER_ENABLED`, `SESSION_PROCESSING_QUEUE_ADAPTER` with values `fake_local` or `postgres`                                                                                                            |

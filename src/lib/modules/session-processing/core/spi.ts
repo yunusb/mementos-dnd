@@ -36,6 +36,40 @@ export interface CampaignLogGenerationProviderPort {
 	): Promise<DraftCampaignLogOutcome>;
 }
 
+export interface CampaignLogGenerationUsage {
+	inputTokens?: number;
+	outputTokens?: number;
+	estimatedCostMinorUnits?: number;
+	currency?: string;
+}
+
+export type CampaignLogGenerationAttemptStatus = 'completed' | 'failed';
+
+export interface RecordCampaignLogGenerationAttemptRequest extends ProcessingJobReference {
+	attemptId: ProcessingAttemptId;
+	attemptNumber: number;
+	status: CampaignLogGenerationAttemptStatus;
+	providerName?: string;
+	providerModel?: string;
+	providerCorrelationId?: string;
+	failureClass?: string;
+	failureReason?: string;
+	usage?: CampaignLogGenerationUsage;
+	startedAt: string;
+	finishedAt?: string;
+}
+
+export type PersistedCampaignLogGenerationAttempt = RecordCampaignLogGenerationAttemptRequest;
+
+export interface CampaignLogGenerationAttemptRepository {
+	recordCampaignLogGenerationAttempt(
+		input: RecordCampaignLogGenerationAttemptRequest
+	): Promise<void>;
+	listCampaignLogGenerationAttempts(
+		jobId: ProcessingJobId
+	): Promise<readonly PersistedCampaignLogGenerationAttempt[]>;
+}
+
 export interface ProcessingStatusLookup {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;

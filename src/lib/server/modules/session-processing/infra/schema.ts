@@ -35,6 +35,11 @@ export const sessionProcessingAudioChunkStatus = pgEnum('session_processing_audi
 	'abandoned'
 ]);
 
+export const sessionProcessingCampaignLogGenerationAttemptStatus = pgEnum(
+	'session_processing_campaign_log_generation_attempt_status',
+	['completed', 'failed']
+);
+
 export const sessionProcessingJobs = pgTable(
 	'session_processing_jobs',
 	{
@@ -299,6 +304,45 @@ export const sessionProcessingAudioChunkAttempts = pgTable(
 	]
 );
 
+export const sessionProcessingCampaignLogGenerationAttempts = pgTable(
+	'session_processing_campaign_log_generation_attempts',
+	{
+		attemptId: text('attempt_id').primaryKey(),
+		jobId: text('job_id').notNull(),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		attemptNumber: integer('attempt_number').notNull(),
+		status: sessionProcessingCampaignLogGenerationAttemptStatus('status').notNull(),
+		providerName: text('provider_name'),
+		providerModel: text('provider_model'),
+		providerCorrelationId: text('provider_correlation_id'),
+		failureClass: text('failure_class'),
+		failureReason: text('failure_reason'),
+		inputTokens: integer('input_tokens'),
+		outputTokens: integer('output_tokens'),
+		estimatedCostMinorUnits: integer('estimated_cost_minor_units'),
+		costCurrency: text('cost_currency'),
+		startedAt: text('started_at').notNull(),
+		finishedAt: text('finished_at'),
+		createdAt: text('created_at').notNull()
+	},
+	(table) => [
+		check(
+			'session_processing_campaign_log_generation_attempts_attempt_number_check',
+			sql`${table.attemptNumber} >= 1`
+		),
+		index('session_processing_campaign_log_generation_attempts_by_job_idx').on(
+			table.jobId,
+			table.attemptNumber
+		),
+		index('session_processing_campaign_log_generation_attempts_by_campaign_session_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.createdAt
+		)
+	]
+);
+
 export type SessionProcessingJobRecord = typeof sessionProcessingJobs.$inferSelect;
 export type SessionProcessingJobInsert = typeof sessionProcessingJobs.$inferInsert;
 export type SessionProcessingOperationalRecord =
@@ -317,3 +361,7 @@ export type SessionProcessingAudioChunkAttemptRecord =
 	typeof sessionProcessingAudioChunkAttempts.$inferSelect;
 export type SessionProcessingAudioChunkAttemptInsert =
 	typeof sessionProcessingAudioChunkAttempts.$inferInsert;
+export type SessionProcessingCampaignLogGenerationAttemptRecord =
+	typeof sessionProcessingCampaignLogGenerationAttempts.$inferSelect;
+export type SessionProcessingCampaignLogGenerationAttemptInsert =
+	typeof sessionProcessingCampaignLogGenerationAttempts.$inferInsert;
