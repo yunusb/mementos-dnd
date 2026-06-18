@@ -35,8 +35,8 @@
 | US020-T002 | Add target-mode configuration and real-provider safety gates    | Backend/operations focus            | Complete | US020-T001                    | Config tests, fail-closed checks, no-default-provider validation         |
 | US020-T003 | Package local Docker/OCI runtime and private storage adapter    | Operations/DevOps focus             | Complete | US020-T002                    | Container build/config checks, `ffmpeg` smoke, fake-mode smoke           |
 | US020-T004 | Add Postgres-backed processing queue and worker orchestration   | tdd                                 | Complete | US020-T002                    | Queue claim/retry/idempotency integration tests                          |
-| US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction    | tdd                                 | Active   | US020-T003, US020-T004        | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
-| US020-T006 | Add real Voxtral transcription and diarization adapter          | Backend integration focus           | Planned  | US020-T002, US020-T005        | Adapter contract tests and gated real-provider benchmark                 |
+| US020-T005 | Implement `ffmpeg` chunking and deterministic reconstruction    | tdd                                 | Complete | US020-T003, US020-T004        | Chunk plan, overlap, retry, redaction, and reconstruction tests          |
+| US020-T006 | Add real Voxtral transcription and diarization adapter          | Backend integration focus           | Active   | US020-T002, US020-T005        | Adapter contract tests and gated real-provider benchmark                 |
 | US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Planned  | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
 | US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Planned  | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
 | US020-T009 | Prove local real-provider end-to-end processing path            | Backend integration focus           | Planned  | US020-T003 through US020-T008 | Gated real-session run, member-gated reads, no fake provider evidence    |
@@ -623,7 +623,7 @@ Replace the fake synchronous processing foundation for local real-provider mode 
 
 ### US020-T005 - Implement `ffmpeg` Chunking And Deterministic Reconstruction
 
-**Status:** Planned
+**Status:** Implemented
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC2, AC6
 **Primary Skill / Focus:** tdd
@@ -681,6 +681,63 @@ Support recordings that exceed provider request limits using provider-capability
 **Risks / Assumptions:**
 
 - Real provider timestamp/diarization behavior may differ from fake outputs. US020-T006/T009 must validate the real output shape.
+
+**Implementation Evidence (2026-06-18):**
+
+- TDD red evidence:
+  - Added `src/lib/modules/session-processing/core/chunking.spec.ts` before the core implementation. `npx vitest --project unit --run src/lib/modules/session-processing/core/chunking.spec.ts` failed because `./chunking` did not exist.
+  - Added `src/lib/server/modules/us020-ffmpeg-audio-chunker.integration.spec.ts` before the `ffmpeg` adapter. The focused integration command failed because `ffmpeg-audio-chunker` did not exist.
+  - Added `src/lib/server/modules/us020-audio-chunks-persistence.integration.spec.ts` before the chunk repository. The focused integration command failed because `repo-audio-chunks-drizzle` did not exist.
+- Green implementation:
+  - Added provider-independent Session Processing core chunk contracts in `src/lib/modules/session-processing/core/chunking.ts` for provider capability/configuration resolution, single-request plans, overlapping multi-chunk plans, deterministic core-window reconstruction, duplicate/out-of-order outcome selection, failed-chunk retry decisions, abandoned-job handling, ambiguous placeholder speaker continuity, usage/cost aggregation, and redacted operational metadata.
+  - Added `AudioChunkRepository` SPI contracts in Session Processing core for saving chunk plans and recording/listing chunk attempts without provider payloads.
+  - Added Drizzle schema and migration `0016_us020_audio_chunks.sql` for `session_processing_audio_chunks` and `session_processing_audio_chunk_attempts`, including offsets, overlap windows, artifact tracking, provider correlation IDs, statuses, failure classes/reasons, and usage/cost fields.
+  - Added `DrizzleAudioChunkRepository` for chunk-plan persistence, attempt persistence, latest chunk summary updates, usage/cost mapping, and redacted content posture.
+  - Added server-only `FfmpegAudioChunker` driven adapter that uses `execFile`, writes private chunk artifacts from an `AudioChunkPlan`, prefers stream copy/remux, falls back to audio re-encoding when stream copy fails, and exposes artifact cleanup.
+- Focused validation:
+  - `npx vitest --project unit --run src/lib/modules/session-processing/core/chunking.spec.ts`: passed, 1 file / 11 tests.
+  - `npx vitest --project integration --run src/lib/server/modules/us020-ffmpeg-audio-chunker.integration.spec.ts src/lib/server/modules/us020-audio-chunks-persistence.integration.spec.ts`: passed, 2 files / 3 tests.
+  - `npm run check`: passed with 0 Svelte diagnostics.
+  - `npm run lint`: passed.
+  - `npm run check:boundaries`: passed with 193 modules / 163 dependencies and no dependency violations.
+  - `git diff --check`: passed.
+- Broader validation:
+  - `npm run test:coverage`: passed, 23 unit files / 182 tests; coverage statements 86.69%, branches 76.95%, functions 86.94%, lines 86.61%.
+  - `npm run test:integration`: passed, 29 integration files / 200 tests.
+  - `npm run build`: passed with the Node adapter.
+- Privacy / provider posture:
+  - No real Mistral/Voxtral call, Better Auth connector call, Google Drive access, real-session fixture download, transcription, diarization, summarization, cloud deployment, dev server, watch process, compose container, or retained temporary media artifact was run or left behind.
+  - The `ffmpeg` integration test generates a tiny synthetic audio fixture at runtime, chunks it into a temp directory, and removes the artifacts.
+  - Redaction tests assert raw audio keys, transcript text, provider responses, and actual provider correlation IDs are not emitted by operational diagnostics.
+
+**Implementation Review (2026-06-18):**
+
+- Review target: `US020-T005` implementation diff and validation evidence.
+- Review mode: mixed implementation, validation, privacy/security, and lifecycle continuity.
+- Source intent: US-020 AC2 and AC6, ADR-015 provider-limit-aware audio chunking, ADR-018 local container-first real-provider path, and this Task's definition of done.
+- Verdict: pass with follow-ups.
+- Findings: no blocking code, boundary, privacy, or validation findings.
+- Traceability:
+  - Core policy and reconstruction remain provider-independent and do not import server, Drizzle, `ffmpeg`, Mistral, SvelteKit, or UI code.
+  - `ffmpeg` execution stays in server-only infrastructure and is proven against a generated local fixture.
+  - Chunk metadata and attempts are Session Processing-owned operational records, not Campaign Record materials.
+  - Diagnostics expose IDs, offsets, statuses, attempt counts, failure class, and usage/cost summaries while omitting raw audio content, transcript content, provider responses, private URLs, and exact provider correlation values.
+- Missing evidence by scope:
+  - Real Voxtral timestamp/diarization output shape remains unvalidated until `US020-T006` and `US020-T009`.
+  - End-to-end local container worker polling with real providers and real Postgres remains a later release-readiness gate, especially `US020-T009`.
+  - The real-session Google Drive recording remains untouched.
+- Recommended next step: start `US020-T006 - Add Real Voxtral Transcription And Diarization Adapter`.
+
+**Handoff / Lifecycle Evidence (2026-06-18):**
+
+- Source event: implementation and review of `US020-T005`.
+- Docs updated: this task file and [STATE.md](../../STATE.md).
+- Current state: `US020-T005` is implemented and reviewed; `US020-T006` is the active Task.
+- Validation status: passed focused chunking unit tests, focused `ffmpeg` and chunk-persistence integration tests, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, `npm run build`, and `git diff --check`.
+- Open risk: local real-provider release readiness still requires real Voxtral/Mistral adapters, Better Auth connector validation, real-session fixture proof, audit remediation, and standalone container-worker runtime wiring to real providers/database.
+- Runtime cleanup: no dev server, watcher, compose container, real fixture file, provider call, or temporary media artifact remains running or committed from this Task.
+- Commit status: include this handoff in the `US020-T005` implementation commit before starting `US020-T006`.
+- Recommended next skill: `workflow-router`, then backend integration focus for `US020-T006`.
 
 ### US020-T006 - Add Real Voxtral Transcription And Diarization Adapter
 

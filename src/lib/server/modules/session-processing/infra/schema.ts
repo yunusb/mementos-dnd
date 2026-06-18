@@ -27,6 +27,14 @@ export const sessionProcessingQueueAttemptOutcome = pgEnum(
 	['claimed', 'lease_expired', 'completed', 'retry_scheduled', 'failed', 'abandoned']
 );
 
+export const sessionProcessingAudioChunkStatus = pgEnum('session_processing_audio_chunk_status', [
+	'planned',
+	'processing',
+	'completed',
+	'failed',
+	'abandoned'
+]);
+
 export const sessionProcessingJobs = pgTable(
 	'session_processing_jobs',
 	{
@@ -194,6 +202,99 @@ export const sessionProcessingQueueAttempts = pgTable(
 	]
 );
 
+export const sessionProcessingAudioChunks = pgTable(
+	'session_processing_audio_chunks',
+	{
+		chunkId: text('chunk_id').primaryKey(),
+		jobId: text('job_id').notNull(),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		sourceRawAudioReferenceId: text('source_raw_audio_reference_id').notNull(),
+		chunkIndex: integer('chunk_index').notNull(),
+		requestStartMillis: integer('request_start_millis').notNull(),
+		requestEndMillis: integer('request_end_millis').notNull(),
+		coreStartMillis: integer('core_start_millis').notNull(),
+		coreEndMillis: integer('core_end_millis').notNull(),
+		leadingOverlapMillis: integer('leading_overlap_millis').notNull(),
+		trailingOverlapMillis: integer('trailing_overlap_millis').notNull(),
+		durationMillis: integer('duration_millis').notNull(),
+		artifactStorageKey: text('artifact_storage_key'),
+		status: sessionProcessingAudioChunkStatus('status').notNull(),
+		attemptCount: integer('attempt_count').notNull().default(0),
+		providerCorrelationId: text('provider_correlation_id'),
+		failureClass: text('failure_class'),
+		failureReason: text('failure_reason'),
+		audioDurationMillis: integer('audio_duration_millis'),
+		inputTokens: integer('input_tokens'),
+		outputTokens: integer('output_tokens'),
+		estimatedCostMinorUnits: integer('estimated_cost_minor_units'),
+		costCurrency: text('cost_currency'),
+		createdAt: text('created_at').notNull(),
+		updatedAt: text('updated_at').notNull()
+	},
+	(table) => [
+		check('session_processing_audio_chunks_index_check', sql`${table.chunkIndex} >= 0`),
+		check('session_processing_audio_chunks_attempt_count_check', sql`${table.attemptCount} >= 0`),
+		check(
+			'session_processing_audio_chunks_offsets_check',
+			sql`${table.requestStartMillis} >= 0
+				AND ${table.requestEndMillis} >= ${table.requestStartMillis}
+				AND ${table.coreStartMillis} >= ${table.requestStartMillis}
+				AND ${table.coreEndMillis} <= ${table.requestEndMillis}
+				AND ${table.coreEndMillis} >= ${table.coreStartMillis}
+				AND ${table.durationMillis} = ${table.requestEndMillis} - ${table.requestStartMillis}
+				AND ${table.leadingOverlapMillis} >= 0
+				AND ${table.trailingOverlapMillis} >= 0`
+		),
+		index('session_processing_audio_chunks_by_job_idx').on(table.jobId, table.chunkIndex),
+		index('session_processing_audio_chunks_by_campaign_session_idx').on(
+			table.campaignId,
+			table.sessionId
+		),
+		index('session_processing_audio_chunks_by_status_idx').on(table.status, table.updatedAt)
+	]
+);
+
+export const sessionProcessingAudioChunkAttempts = pgTable(
+	'session_processing_audio_chunk_attempts',
+	{
+		attemptId: text('attempt_id').primaryKey(),
+		jobId: text('job_id').notNull(),
+		chunkId: text('chunk_id').notNull(),
+		attemptNumber: integer('attempt_number').notNull(),
+		status: sessionProcessingAudioChunkStatus('status').notNull(),
+		providerCorrelationId: text('provider_correlation_id'),
+		failureClass: text('failure_class'),
+		failureReason: text('failure_reason'),
+		audioDurationMillis: integer('audio_duration_millis'),
+		inputTokens: integer('input_tokens'),
+		outputTokens: integer('output_tokens'),
+		estimatedCostMinorUnits: integer('estimated_cost_minor_units'),
+		costCurrency: text('cost_currency'),
+		startedAt: text('started_at').notNull(),
+		finishedAt: text('finished_at'),
+		createdAt: text('created_at').notNull()
+	},
+	(table) => [
+		check(
+			'session_processing_audio_chunk_attempts_attempt_number_check',
+			sql`${table.attemptNumber} >= 1`
+		),
+		check(
+			'session_processing_audio_chunk_attempts_status_check',
+			sql`${table.status} <> 'planned'`
+		),
+		index('session_processing_audio_chunk_attempts_by_job_idx').on(
+			table.jobId,
+			table.attemptNumber
+		),
+		index('session_processing_audio_chunk_attempts_by_chunk_idx').on(
+			table.chunkId,
+			table.attemptNumber
+		)
+	]
+);
+
 export type SessionProcessingJobRecord = typeof sessionProcessingJobs.$inferSelect;
 export type SessionProcessingJobInsert = typeof sessionProcessingJobs.$inferInsert;
 export type SessionProcessingOperationalRecord =
@@ -206,3 +307,9 @@ export type SessionProcessingQueueAttemptRecord =
 	typeof sessionProcessingQueueAttempts.$inferSelect;
 export type SessionProcessingQueueAttemptInsert =
 	typeof sessionProcessingQueueAttempts.$inferInsert;
+export type SessionProcessingAudioChunkRecord = typeof sessionProcessingAudioChunks.$inferSelect;
+export type SessionProcessingAudioChunkInsert = typeof sessionProcessingAudioChunks.$inferInsert;
+export type SessionProcessingAudioChunkAttemptRecord =
+	typeof sessionProcessingAudioChunkAttempts.$inferSelect;
+export type SessionProcessingAudioChunkAttemptInsert =
+	typeof sessionProcessingAudioChunkAttempts.$inferInsert;

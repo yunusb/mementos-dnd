@@ -1,4 +1,5 @@
 import type { RunCampaignLogGenerationStepCommand, RunTranscriptionStepCommand } from './commands';
+import type { AudioChunkPlan, AudioChunkPlanChunk, AudioChunkUsage } from './chunking';
 import type {
 	DraftCampaignLogOutcome,
 	DraftTranscriptOutcome,
@@ -8,7 +9,12 @@ import type {
 	TranscriptProcessingReference,
 	VocabularyContext
 } from './domain/entities';
-import type { CampaignId, CampaignSessionId, ProcessingAttemptId } from './domain/value-objects';
+import type {
+	CampaignId,
+	CampaignSessionId,
+	ProcessingAttemptId,
+	ProcessingJobId
+} from './domain/value-objects';
 
 export type ProcessingAttemptKind = 'initial' | 'retry';
 
@@ -84,6 +90,66 @@ export interface ProcessingQueueRepository {
 	): Promise<void>;
 	failProcessingJob(claim: ProcessingQueueClaim, input: ProcessingQueueFailure): Promise<void>;
 	abandonProcessingJob(claim: ProcessingQueueClaim): Promise<void>;
+}
+
+export type AudioChunkPersistenceStatus =
+	| 'planned'
+	| 'processing'
+	| 'completed'
+	| 'failed'
+	| 'abandoned';
+
+export interface SaveAudioChunkPlanRequest {
+	plan: AudioChunkPlan;
+	createdAt: string;
+	artifactStorageKeys?: Readonly<Record<string, string>>;
+}
+
+export interface RecordAudioChunkAttemptRequest {
+	jobId: ProcessingJobId;
+	chunkId: string;
+	attemptId: string;
+	attemptNumber: number;
+	status: Exclude<AudioChunkPersistenceStatus, 'planned'>;
+	providerCorrelationId?: string;
+	failureClass?: string;
+	failureReason?: string;
+	usage?: AudioChunkUsage;
+	startedAt: string;
+	finishedAt?: string;
+}
+
+export interface PersistedAudioChunk extends AudioChunkPlanChunk {
+	status: AudioChunkPersistenceStatus;
+	attemptCount: number;
+	artifactStorageKey?: string;
+	providerCorrelationId?: string;
+	failureClass?: string;
+	failureReason?: string;
+	usage?: AudioChunkUsage;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export interface PersistedAudioChunkAttempt {
+	attemptId: string;
+	jobId: ProcessingJobId;
+	chunkId: string;
+	attemptNumber: number;
+	status: Exclude<AudioChunkPersistenceStatus, 'planned'>;
+	providerCorrelationId?: string;
+	failureClass?: string;
+	failureReason?: string;
+	usage?: AudioChunkUsage;
+	startedAt: string;
+	finishedAt?: string;
+}
+
+export interface AudioChunkRepository {
+	saveAudioChunkPlan(input: SaveAudioChunkPlanRequest): Promise<void>;
+	recordAudioChunkAttempt(input: RecordAudioChunkAttemptRequest): Promise<void>;
+	listAudioChunks(jobId: ProcessingJobId): Promise<readonly PersistedAudioChunk[]>;
+	listAudioChunkAttempts(jobId: ProcessingJobId): Promise<readonly PersistedAudioChunkAttempt[]>;
 }
 
 export interface ClockPort {
