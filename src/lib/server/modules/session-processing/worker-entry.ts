@@ -1,11 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, stat, writeFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import path from 'node:path';
 
 import { and, eq } from 'drizzle-orm';
 
-import { createSessionProcessingQueueWorker } from '$lib/modules/session-processing/core/queue';
 import { createSessionProcessingServiceApi } from '$lib/modules/session-processing/core/service';
 import {
 	campaignId,
@@ -21,20 +20,9 @@ import {
 	type RuntimeEnvironment,
 	type RuntimeTargetConfig
 } from '$lib/server/runtime-target-config';
-import { DrizzleCampaignSessionMaterialRepository } from '$lib/server/modules/campaign-record/infra/repo-drizzle';
-import { DrizzleAudioChunkRepository } from '$lib/server/modules/session-processing/infra/repo-audio-chunks-drizzle';
-import { DrizzleCampaignLogGenerationAttemptRepository } from '$lib/server/modules/session-processing/infra/repo-campaign-log-generation-attempts-drizzle';
+import { createLocalContainerQueueWorker } from '$lib/server/modules/session-processing/worker-runtime';
 import { DrizzleProcessingQueueRepository } from '$lib/server/modules/session-processing/infra/repo-processing-queue-drizzle';
 import { DrizzleProcessingStatusRepository } from '$lib/server/modules/session-processing/infra/repo-processing-status-drizzle';
-import {
-	DraftCampaignLogMaterialStorageProvider,
-	DraftTranscriptMaterialStorageProvider
-} from '$lib/server/modules/session-processing/infra/material-storage-providers';
-import {
-	createSessionProcessingCampaignLogProviderForRuntimeTarget,
-	createSessionProcessingTranscriptionProviderForRuntimeTarget,
-	type FakeLocalSessionProcessingDiagnosticRecord
-} from '$lib/server/modules/session-processing/wiring';
 
 const args = new Set(process.argv.slice(2));
 
@@ -75,6 +63,9 @@ async function main(): Promise<void> {
 		if (args.has('--smoke-runtime')) {
 			await seedRuntimeSmokeJob(connection.db, process.env);
 		}
+		if (args.has('--real-fixture-runtime')) {
+			await seedRuntimeRealFixtureJob(connection.db, config, process.env);
+		}
 
 		const worker = createLocalContainerQueueWorker({
 			db: connection.db,
@@ -83,11 +74,18 @@ async function main(): Promise<void> {
 			workerId: workerId(process.env)
 		});
 
-		if (args.has('--run-once') || args.has('--smoke-runtime')) {
+		if (
+			args.has('--run-once') ||
+			args.has('--smoke-runtime') ||
+			args.has('--real-fixture-runtime')
+		) {
 			const result = await worker.runOnce();
 			console.log('[session-processing-worker] run-once result', safeRunResult(result));
 			if (args.has('--smoke-runtime')) {
 				await assertRuntimeSmokeResult(connection.db, result.claimed);
+			}
+			if (args.has('--real-fixture-runtime')) {
+				await assertRealFixtureRuntimeResult(connection.db, result.claimed);
 			}
 			return;
 		}
@@ -96,53 +94,6 @@ async function main(): Promise<void> {
 	} finally {
 		await connection.close();
 	}
-}
-
-function createLocalContainerQueueWorker(input: {
-	db: Us001DrizzleDatabase;
-	config: RuntimeTargetConfig;
-	env: RuntimeEnvironment;
-	workerId: string;
-}): SessionProcessingQueueWorker {
-	const materials = new DrizzleCampaignSessionMaterialRepository(input.db);
-	const statuses = new DrizzleProcessingStatusRepository(input.db);
-	const queue = new DrizzleProcessingQueueRepository(input.db);
-	const diagnostics: FakeLocalSessionProcessingDiagnosticRecord[] = [];
-	const transcriptionDelegate = createSessionProcessingTranscriptionProviderForRuntimeTarget({
-		config: input.config,
-		env: input.env,
-		audioChunkRepository: new DrizzleAudioChunkRepository(input.db),
-		diagnosticRecords: diagnostics
-	});
-	const campaignLogDelegate = createSessionProcessingCampaignLogProviderForRuntimeTarget({
-		config: input.config,
-		env: input.env,
-		diagnosticRecords: diagnostics,
-		campaignLogAttemptRepository: new DrizzleCampaignLogGenerationAttemptRepository(input.db)
-	});
-	const sessionProcessing = createSessionProcessingServiceApi({
-		statuses,
-		transcription: new DraftTranscriptMaterialStorageProvider({
-			delegate: transcriptionDelegate,
-			draftTranscripts: materials
-		}),
-		campaignLogGeneration: new DraftCampaignLogMaterialStorageProvider({
-			delegate: campaignLogDelegate,
-			draftCampaignLogs: materials
-		})
-	});
-
-	return createSessionProcessingQueueWorker({
-		queue,
-		sessionProcessing,
-		workerId: input.workerId,
-		leaseSeconds: readPositiveInt(input.env, 'SESSION_PROCESSING_QUEUE_LEASE_SECONDS', 30),
-		retryDelaySeconds: readPositiveInt(
-			input.env,
-			'SESSION_PROCESSING_QUEUE_RETRY_DELAY_SECONDS',
-			60
-		)
-	});
 }
 
 async function runPollingLoop(
@@ -222,6 +173,79 @@ async function seedRuntimeSmokeJob(
 	});
 }
 
+async function seedRuntimeRealFixtureJob(
+	db: Us001DrizzleDatabase,
+	config: RuntimeTargetConfig,
+	env: RuntimeEnvironment
+): Promise<void> {
+	if (!config.fixture.enabled) {
+		throw new Error('ENABLE_REAL_SESSION_FIXTURE=true is required for real fixture runtime.');
+	}
+	if (config.transcription.provider !== 'mistral_voxtral') {
+		throw new Error('ENABLE_REAL_MISTRAL_VOXTRAL=true is required for real fixture runtime.');
+	}
+	if (config.summary.provider !== 'mistral') {
+		throw new Error('ENABLE_REAL_MISTRAL_SUMMARY=true is required for real fixture runtime.');
+	}
+
+	const fixture = config.fixture;
+	const now = new Date().toISOString();
+	const safeFixtureId = fixture.fixtureId.replace(/[^A-Za-z0-9._-]/g, '-');
+	const sessionId = realFixtureSessionId();
+	const rawAudioStorageKey = `private/raw-audio/campaign-m001/${sessionId}/${safeFixtureId}.m4a`;
+	const privateStorageRoot = requiredEnv(env, 'CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT');
+	const rawAudioPath = path.join(privateStorageRoot, rawAudioStorageKey);
+	await mkdir(path.dirname(rawAudioPath), { recursive: true });
+	await copyFile(fixture.localPath, rawAudioPath);
+	const rawAudioStat = await stat(rawAudioPath);
+	const durationSeconds = probeAudioDurationSeconds(rawAudioPath);
+	if (durationSeconds / 60 > fixture.maxAudioMinutes) {
+		throw new Error('Real fixture duration exceeds configured US020 fixture audio-minute cap.');
+	}
+
+	await db
+		.insert(schema.campaignRecordCampaigns)
+		.values({ id: 'campaign-m001', title: 'Campaign M001', createdAt: now })
+		.onConflictDoNothing();
+	await db
+		.insert(schema.campaignRecordSessions)
+		.values({
+			campaignId: 'campaign-m001',
+			id: sessionId,
+			title: 'US-020 real-provider fixture session',
+			createdAt: now
+		})
+		.onConflictDoNothing();
+
+	const statusRepository = new DrizzleProcessingStatusRepository(db);
+	const queueRepository = new DrizzleProcessingQueueRepository(db);
+	const service = createSessionProcessingServiceApi({ statuses: statusRepository });
+	const jobReference = {
+		jobId: processingJobId(`processing-job-real-fixture-${Date.now()}`),
+		campaignId: campaignId('campaign-m001'),
+		sessionId: campaignSessionId(sessionId)
+	};
+
+	await service.startProcessingJob(jobReference);
+	await queueRepository.enqueueProcessingJob({
+		...jobReference,
+		rawAudio: {
+			referenceId: `raw-audio-${safeFixtureId}`,
+			storageKey: rawAudioStorageKey,
+			fileName: `${safeFixtureId}.m4a`,
+			contentType: 'audio/mp4',
+			sizeBytes: rawAudioStat.size,
+			durationSeconds
+		},
+		vocabularyContext: {
+			primaryLanguage: 'fr',
+			preferredVocabulary: []
+		},
+		queuedAt: now,
+		maxAttempts: 1
+	});
+}
+
 async function assertRuntimeSmokeResult(db: Us001DrizzleDatabase, claimed: boolean): Promise<void> {
 	if (!claimed) {
 		throw new Error('Runtime smoke did not claim the seeded queue job.');
@@ -279,6 +303,128 @@ async function assertRuntimeSmokeResult(db: Us001DrizzleDatabase, claimed: boole
 	});
 }
 
+async function assertRealFixtureRuntimeResult(
+	db: Us001DrizzleDatabase,
+	claimed: boolean
+): Promise<void> {
+	if (!claimed) {
+		throw new Error('Real fixture runtime did not claim the seeded queue job.');
+	}
+
+	const sessionId = realFixtureSessionId();
+	const transcriptSegments = await db
+		.select()
+		.from(schema.campaignRecordDraftTranscriptSegments)
+		.where(
+			and(
+				eq(schema.campaignRecordDraftTranscriptSegments.campaignId, 'campaign-m001'),
+				eq(schema.campaignRecordDraftTranscriptSegments.sessionId, sessionId)
+			)
+		);
+	const campaignLogSections = await db
+		.select()
+		.from(schema.campaignRecordDraftCampaignLogSections)
+		.where(
+			and(
+				eq(schema.campaignRecordDraftCampaignLogSections.campaignId, 'campaign-m001'),
+				eq(schema.campaignRecordDraftCampaignLogSections.sessionId, sessionId)
+			)
+		);
+	const audioChunks = await db
+		.select()
+		.from(schema.sessionProcessingAudioChunks)
+		.where(
+			and(
+				eq(schema.sessionProcessingAudioChunks.campaignId, 'campaign-m001'),
+				eq(schema.sessionProcessingAudioChunks.sessionId, sessionId)
+			)
+		);
+	const audioChunkAttempts = await db
+		.select()
+		.from(schema.sessionProcessingAudioChunkAttempts)
+		.where(eq(schema.sessionProcessingAudioChunkAttempts.status, 'completed'));
+	const campaignLogAttempts = await db
+		.select()
+		.from(schema.sessionProcessingCampaignLogGenerationAttempts)
+		.where(
+			and(
+				eq(schema.sessionProcessingCampaignLogGenerationAttempts.campaignId, 'campaign-m001'),
+				eq(schema.sessionProcessingCampaignLogGenerationAttempts.sessionId, sessionId)
+			)
+		);
+	const queueAttempts = await db
+		.select()
+		.from(schema.sessionProcessingQueueAttempts)
+		.where(eq(schema.sessionProcessingQueueAttempts.workerId, workerId(process.env)));
+	const operationalRecords = await db
+		.select()
+		.from(schema.sessionProcessingOperationalRecords)
+		.where(
+			and(
+				eq(schema.sessionProcessingOperationalRecords.campaignId, 'campaign-m001'),
+				eq(schema.sessionProcessingOperationalRecords.sessionId, sessionId)
+			)
+		);
+
+	if (transcriptSegments.length < 1 || campaignLogSections.length !== 9) {
+		throw new Error('Real fixture runtime did not store expected draft material metadata.');
+	}
+	if (!campaignLogAttempts.some((attempt) => attempt.status === 'completed')) {
+		throw new Error('Real fixture runtime did not record a completed campaign-log attempt.');
+	}
+
+	const completedAudioChunkAttempts = audioChunkAttempts.filter((attempt) =>
+		audioChunks.some((chunk) => chunk.chunkId === attempt.chunkId)
+	);
+	const completedCampaignLogAttempts = campaignLogAttempts.filter(
+		(attempt) => attempt.status === 'completed'
+	);
+
+	console.log('[session-processing-worker] real fixture runtime evidence', {
+		fixtureId: realFixtureId(process.env),
+		fixtureForm: 'bounded_excerpt',
+		draftTranscriptSegmentCount: transcriptSegments.length,
+		draftCampaignLogSectionCount: campaignLogSections.length,
+		audioChunkCount: audioChunks.length,
+		audioChunkAttemptCount: completedAudioChunkAttempts.length,
+		processedAudioMinutes:
+			sumNullableNumbers(
+				completedAudioChunkAttempts.map((attempt) => attempt.audioDurationMillis)
+			) / 60_000,
+		transcriptionEstimatedCostMinorUnits: sumNullableNumbers(
+			completedAudioChunkAttempts.map((attempt) => attempt.estimatedCostMinorUnits)
+		),
+		transcriptionCorrelationIdPresent: completedAudioChunkAttempts.some(
+			(attempt) => attempt.providerCorrelationId !== null
+		),
+		campaignLogAttemptCount: campaignLogAttempts.length,
+		completedCampaignLogAttemptPresent: completedCampaignLogAttempts.length > 0,
+		summaryInputTokens: sumNullableNumbers(
+			completedCampaignLogAttempts.map((attempt) => attempt.inputTokens)
+		),
+		summaryOutputTokens: sumNullableNumbers(
+			completedCampaignLogAttempts.map((attempt) => attempt.outputTokens)
+		),
+		summaryEstimatedCostMinorUnits: sumNullableNumbers(
+			completedCampaignLogAttempts.map((attempt) => attempt.estimatedCostMinorUnits)
+		),
+		summaryCorrelationIdPresent: completedCampaignLogAttempts.some(
+			(attempt) => attempt.providerCorrelationId !== null
+		),
+		queueAttemptCount: queueAttempts.length,
+		operationalRecordCount: operationalRecords.length,
+		transcriptionProvider: 'mistral_voxtral',
+		summaryProvider: 'mistral',
+		summaryModel: 'mistral-small-2603',
+		contentLoggingDisabled: true,
+		target: 'local-container'
+	});
+}
+
+function sumNullableNumbers(values: readonly (number | null)[]): number {
+	return values.reduce<number>((total, value) => total + (value ?? 0), 0);
+}
+
 function checkFfmpeg(): string {
 	const ffmpeg = spawnSync('ffmpeg', ['-version'], {
 		encoding: 'utf8',
@@ -291,6 +437,30 @@ function checkFfmpeg(): string {
 	}
 
 	return firstLine(ffmpeg.stdout) ?? 'ffmpeg version unavailable';
+}
+
+function probeAudioDurationSeconds(filePath: string): number {
+	const ffprobe = spawnSync(
+		'ffprobe',
+		['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', filePath],
+		{
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'pipe']
+		}
+	);
+
+	if (ffprobe.status !== 0) {
+		const detail =
+			firstLine(ffprobe.stderr) ?? firstLine(ffprobe.stdout) ?? 'ffprobe is unavailable';
+		throw new Error(`ffprobe duration check failed: ${detail}`);
+	}
+
+	const duration = Number(firstLine(ffprobe.stdout));
+	if (!Number.isFinite(duration) || duration <= 0) {
+		throw new Error('ffprobe returned an invalid audio duration.');
+	}
+
+	return duration;
 }
 
 function readRuntimeConfig(env: RuntimeEnvironment): RuntimeTargetConfig {
@@ -367,6 +537,14 @@ function migrationsDirectory(env: RuntimeEnvironment): string {
 
 function workerId(env: RuntimeEnvironment): string {
 	return env.SESSION_PROCESSING_WORKER_ID?.trim() || `local-worker-${hostname()}`;
+}
+
+function realFixtureSessionId(): string {
+	return 'session-us020-real-provider-excerpt';
+}
+
+function realFixtureId(env: RuntimeEnvironment): string {
+	return env.US020_FIXTURE_ID?.trim() || 'unknown';
 }
 
 function pollIntervalMillis(env: RuntimeEnvironment): number {

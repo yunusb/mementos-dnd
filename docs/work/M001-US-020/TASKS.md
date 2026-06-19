@@ -40,7 +40,7 @@
 | US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Complete | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
 | US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Complete | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
 | US020-T009 | Prove local container worker queue and material-storage path    | Backend integration focus           | Complete | US020-T003 through US020-T008 | Worker/Postgres/private-storage runtime evidence, no paid provider proof |
-| US020-T009A | Prove real-provider processing stores draft materials locally   | Backend integration focus           | Planned  | US020-T009                    | Gated real-provider run, redacted cost/usage/material-storage evidence   |
+| US020-T009A | Prove real-provider processing stores draft materials locally   | Backend integration focus           | Complete | US020-T009                    | Gated real-provider run, redacted cost/usage/material-storage evidence   |
 | US020-T009B | Verify Better Auth member-gated reads for real-provider materials | Backend/SvelteKit integration focus | Planned | US020-T009A, US020-T008       | Member/non-member route or browser evidence without content leakage      |
 | US020-T010 | Remediate npm audit findings without breaking the app           | Dependency/security maintenance     | Planned  | US020-T003                    | Audit triage, safe upgrades, full validation, residual-risk record       |
 | US020-T011 | Add US-020 acceptance, security, and release-readiness evidence | Validation and security evidence    | Planned  | US020-T009B, US020-T010       | Focused validation, full default validation, release-readiness record    |
@@ -1294,12 +1294,12 @@ Prove the local container worker runtime can consume durable processing jobs and
 - Validation status: passed focused integration, full integration, default `npm run validate`, local-container app/worker bundle build, local worker smoke, compose config, local real-Postgres worker runtime smoke, Docker app/worker image build, in-container worker smoke, and `git diff --check`.
 - Open risk: normal Docker Desktop credential-helper resolution stalled on this workstation, but a temporary Docker config proved the `node:24-bookworm-slim` ARM64 image and compose build/run path. This is a local Docker configuration issue, not a missing image or application release blocker.
 - Runtime cleanup: no dev server, preview server, watcher, worker poller, or compose container remains running; Docker volumes and ignored local smoke artifacts remain.
-- Commit status: implementation changes are uncommitted.
+- Commit status: implementation changes are included in the `US020-T009A` task commit before starting `US020-T009B`.
 - Recommended next skill: `workflow-router`, then backend integration focus for `US020-T009A`.
 
 ### US020-T009A - Prove Real-Provider Processing Stores Draft Materials Locally
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6, AC8
 **Primary Skill / Focus:** Backend integration focus
@@ -1360,6 +1360,70 @@ Prove real Voxtral/Mistral processing can produce stored Campaign Record draft m
 **Risks / Assumptions:**
 
 - Real provider quality may be insufficient. If so, record failure against benchmark thresholds and keep M001 release readiness blocked.
+
+**Implementation Evidence (2026-06-19):**
+
+- Added `src/lib/server/modules/session-processing/worker-runtime.ts` so the local container worker composition is importable and shared by tests plus the CLI entrypoint.
+- Added `src/lib/server/modules/session-processing/infra/campaign-record-transcript-reader.ts`, a server-only adapter that reads Campaign Record draft transcript segments from Drizzle/Postgres and supplies the real Mistral Small campaign-log provider with ordered transcript input after real Voxtral storage.
+- Updated `src/lib/server/modules/session-processing/worker-entry.ts` with `--real-fixture-runtime`, which requires real fixture, Voxtral, Mistral summary, Postgres queue, private storage, and redaction gates; copies the approved bounded fixture into private storage; enqueues one processing job; runs the worker once; and prints only metadata counts.
+- Added `src/lib/server/modules/us020-worker-real-provider-wiring.integration.spec.ts` to prove real summary generation wiring composes with a Campaign Record transcript reader without calling providers.
+- Verified current official Mistral pricing before execution: Voxtral Mini Transcribe 2 at USD 0.003 per audio minute and Mistral Small 4 at USD 0.1 input / USD 0.3 output per million tokens. The bounded 120-second excerpt stays below the accepted EUR 2 preflight cap.
+
+**TDD / Test-First Evidence (2026-06-19):**
+
+- Red: `npx vitest --project integration --run src/lib/server/modules/us020-worker-real-provider-wiring.integration.spec.ts` failed because `$lib/server/modules/session-processing/worker-runtime` did not exist.
+- Green: after adding the shared worker runtime factory and Campaign Record transcript reader, the same focused integration command passed with 1 test.
+- Broader focused validation: `npx vitest --project integration --run src/lib/server/modules/us020-worker-real-provider-wiring.integration.spec.ts src/lib/server/modules/us020-worker-material-storage.integration.spec.ts` passed with 2 tests.
+
+**Real-Provider Runtime Evidence (2026-06-19):**
+
+- Fixture: `us020-real-excerpt-001`, approved bounded excerpt, 120 seconds, AAC audio, 16 kHz mono, 741,440 bytes, under ignored local private storage.
+- Command shape: rebuilt app/worker images with a temporary Docker config for the MacBook Pro M4 Docker credential-helper workaround, started local Compose Postgres/app, then ran the worker container with explicit real fixture, Voxtral, Mistral summary, cost-cap, private-storage, Postgres-queue, and redaction gates using `node build-worker/worker-entry.js --real-fixture-runtime`.
+- Result: worker container completed one queued real-provider fixture job through `ffmpeg`, Voxtral transcription, Campaign Record draft transcript storage, Mistral Small 4 campaign-log generation, and Campaign Record draft campaign-log storage.
+- Stored material metadata: 48 draft transcript segments and 9 draft campaign-log sections.
+- Provider/runtime metadata: 1 audio chunk, 1 completed audio chunk attempt, 1 completed campaign-log attempt, 1 queue attempt, 3 processing operational records, transcription provider `mistral_voxtral`, summary provider `mistral`, summary model `mistral-small-2603`, content logging disabled, local-container target.
+- Usage/cost metadata inspected from local Postgres: 119,000 processed audio milliseconds, transcription estimated cost minor units recorded as 1, summary input tokens 2,538, summary output tokens 2,194, summary estimated cost minor units recorded as 1, and provider correlation id presence recorded for both provider steps.
+- Campaign-log schema metadata: `campaign_log.v1`, draft/non-official state, 9 accepted MVP sections present, 1 uncertainty recorded. Section item counts were `recap: 0`, `key_events: 3`, `npcs_encountered: 0`, `locations_visited: 1`, `quest_updates: 0`, `loot_rewards: 0`, `character_moments: 0`, `unresolved_questions: 2`, and `next_session_hooks: 2`; empty sections are acceptable for this bounded excerpt and remain reviewable draft material.
+- Evidence safety: no raw audio, transcript text, generated campaign-log content, prompts, provider payloads, private URLs, storage keys, secrets, or full provider correlation ids were committed or included in task evidence.
+
+**Validation Evidence (2026-06-19):**
+
+- Passed: `npx vitest --project integration --run src/lib/server/modules/us020-worker-real-provider-wiring.integration.spec.ts`.
+- Passed: `npx vitest --project integration --run src/lib/server/modules/us020-worker-real-provider-wiring.integration.spec.ts src/lib/server/modules/us020-worker-material-storage.integration.spec.ts`.
+- Passed: gated local container real-provider run with explicit provider/fixture/cost/redaction gates and bounded private fixture.
+- Passed: content-safe local Postgres metadata inspection for provider usage/cost/correlation, draft material counts, section counts, and schema/draft state.
+- Passed: `npm run validate`; included typecheck, lint, import boundaries, skill validation, CDLC validation, unit coverage, full integration suite, and SvelteKit build.
+- Passed: `npm run build:local-container`; emitted the worker bundle after the real-provider runtime changes.
+- Passed: `git diff --check`.
+- Runtime cleanup: no dev server, preview server, watcher, worker poller, or compose container remains running. Docker volumes and ignored local private fixture/runtime artifacts remain for immediate `US020-T009B` access-read validation.
+
+**Implementation Review (2026-06-19):**
+
+- Review target: `US020-T009A` implementation diff, provider-runtime evidence, and validation evidence.
+- Review mode: mixed implementation, validation, and release evidence.
+- Verdict: pass with remaining release gaps.
+- Findings: no blocking findings for `US020-T009A`.
+- Traceability:
+  - AC1 is advanced by the local container worker processing one accepted bounded fixture job through the real provider path.
+  - AC2 is advanced by `ffmpeg`/chunking runtime metadata with a completed real audio chunk attempt and globally stored transcript segments; this bounded excerpt does not claim full-recording chunk quality.
+  - AC3 is advanced by real-provider-produced draft transcript and `campaign_log.v1` draft campaign-log materials stored through Campaign Record writers.
+  - AC4 is advanced by `campaign_log.v1` schema validation and all 9 accepted MVP sections being present as reviewable draft sections.
+  - AC5 is preserved by explicit real provider gates, secret presence not appearing in sanitized config, and default validation passing without provider gates.
+  - AC6 is advanced by provider/model, processed audio duration, token, estimated cost, status, attempt, and correlation-id-presence metadata without private content.
+  - AC8 is preserved by recording the target as local container only and not claiming Hetzner or Cloudflare readiness.
+- Missing evidence: invited-member and denied-caller reads against the real-provider-produced materials remain intentionally owned by `US020-T009B`; full-recording quality remains unproven because this run used the approved bounded excerpt.
+- Recommended next step: commit the `US020-T009A` implementation and lifecycle updates, then start `US020-T009B - Verify Better Auth Member-Gated Reads For Real-Provider Materials`.
+
+**Handoff / Lifecycle Evidence (2026-06-19):**
+
+- Source event: implementation, validation, and review of `US020-T009A`.
+- Docs updated: this task file and [STATE.md](../../STATE.md).
+- Current state: `US020-T009A` is implemented, reviewed, and complete for bounded local-container real-provider material production. It proves Voxtral and Mistral Small 4 output can be stored as Campaign Record draft transcript and structured campaign-log materials with redacted usage/cost metadata.
+- Validation status: passed focused integration, gated real-provider local-container runtime, provider metadata inspection, default `npm run validate`, `npm run build:local-container`, and `git diff --check`.
+- Open risk: full-recording quality remains unproven and should stay a release-readiness gap unless explicitly run inside a later approved envelope. Member/non-member application reads remain for `US020-T009B`.
+- Runtime cleanup: no dev server, preview server, watcher, worker poller, or compose container remains running; Docker volumes and ignored local private artifacts remain for the next access-read gate.
+- Commit status: implementation changes are uncommitted.
+- Recommended next skill: `workflow-router`, then backend/SvelteKit integration focus for `US020-T009B`.
 
 ### US020-T009B - Verify Better Auth Member-Gated Reads For Real-Provider Materials
 
