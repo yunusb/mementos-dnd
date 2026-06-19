@@ -24,6 +24,7 @@ ENV US020_CONTENT_LOGGING_DISABLED=true
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY --from=build /app/build ./build
+COPY --from=build /app/src/lib/server/db/migrations ./migrations
 RUN mkdir -p /var/lib/mementos/private-storage && chown -R node:node /var/lib/mementos
 USER node
 EXPOSE 56000

@@ -30,11 +30,17 @@ services:
       BODY_SIZE_LIMIT: Infinity
       DATABASE_URL: postgres://mementos@postgres:5432/mementos
       APP_TARGET_MODE: local_real_provider
+      ENABLE_REAL_BETTER_AUTH: ${ENABLE_REAL_BETTER_AUTH:-false}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:${MEMENTOS_APP_PORT:-56003}}
+      BETTER_AUTH_DATABASE_ADAPTER: ${BETTER_AUTH_DATABASE_ADAPTER:-drizzle_postgres}
       SESSION_PROCESSING_WORKER_ENABLED: 'false'
       SESSION_PROCESSING_QUEUE_ADAPTER: postgres
       SESSION_PROCESSING_QUEUE_MAX_ATTEMPTS: '3'
       CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER: private_local
       CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT: /var/lib/mementos/private-storage
+      DB_MIGRATIONS_DIR: /app/migrations
+      US020_APPLY_MIGRATIONS_ON_START: 'true'
       US020_CONTENT_LOGGING_DISABLED: 'true'
     ports:
       - '${MEMENTOS_APP_PORT:-56003}:56000'

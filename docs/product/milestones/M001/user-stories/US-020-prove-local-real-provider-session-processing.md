@@ -71,7 +71,11 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 - `US020-T005` completed and reviewed on 2026-06-18 with provider-limit-aware `ffmpeg` chunking/remuxing, deterministic transcript reconstruction, chunk attempt metadata, and generated safe-fixture validation.
 - `US020-T006` completed and reviewed on 2026-06-18 with the real Mistral/Voxtral transcription adapter, cost-capped provider metadata persistence, generated-speech live benchmark, and bounded real Drive excerpt smoke evidence.
 - `US020-T007` completed and reviewed on 2026-06-18 with the real Mistral Small 4 structured campaign-log adapter, token usage/cost attempt persistence, default fake/local regression, and bounded real Drive transcript summary smoke evidence.
-- Route next to implementation of `US020-T008`.
+- `US020-T008` completed and reviewed on 2026-06-18 with server-only Better Auth Drizzle schema/migration, real session-to-`personId` caller mapping, fake/local auth preservation, and fail-closed denial validation.
+- `US020-T009` completed and reviewed on 2026-06-19 with local app/worker/Postgres/private-storage container runtime proof, Postgres queue polling, material-storage writes, and no paid-provider execution.
+- `US020-T009A` completed and reviewed on 2026-06-19 with bounded local-container real-provider material production: `ffmpeg`, Voxtral, Mistral Small 4, Campaign Record draft material storage, and redacted cost/usage metadata against the approved excerpt.
+- `US020-T009B` completed and reviewed on 2026-06-19 with Better Auth local container member-gated route/browser reads against real-provider-produced materials, non-member and unauthenticated direct/listing concealment, redaction scan, and full default validation.
+- Route next to implementation of `US020-T010`.
 
 ## Source
 

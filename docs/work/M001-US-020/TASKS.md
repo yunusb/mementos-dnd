@@ -41,7 +41,7 @@
 | US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Complete | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
 | US020-T009 | Prove local container worker queue and material-storage path    | Backend integration focus           | Complete | US020-T003 through US020-T008 | Worker/Postgres/private-storage runtime evidence, no paid provider proof |
 | US020-T009A | Prove real-provider processing stores draft materials locally   | Backend integration focus           | Complete | US020-T009                    | Gated real-provider run, redacted cost/usage/material-storage evidence   |
-| US020-T009B | Verify Better Auth member-gated reads for real-provider materials | Backend/SvelteKit integration focus | Planned | US020-T009A, US020-T008       | Member/non-member route or browser evidence without content leakage      |
+| US020-T009B | Verify Better Auth member-gated reads for real-provider materials | Backend/SvelteKit integration focus | Complete | US020-T009A, US020-T008       | Member/non-member route or browser evidence without content leakage      |
 | US020-T010 | Remediate npm audit findings without breaking the app           | Dependency/security maintenance     | Planned  | US020-T003                    | Audit triage, safe upgrades, full validation, residual-risk record       |
 | US020-T011 | Add US-020 acceptance, security, and release-readiness evidence | Validation and security evidence    | Planned  | US020-T009B, US020-T010       | Focused validation, full default validation, release-readiness record    |
 
@@ -1427,7 +1427,7 @@ Prove real Voxtral/Mistral processing can produce stored Campaign Record draft m
 
 ### US020-T009B - Verify Better Auth Member-Gated Reads For Real-Provider Materials
 
-**Implementation Status:** Planned
+**Implementation Status:** Done
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC3, AC5, AC7, AC8
 **Primary Skill / Focus:** Backend/SvelteKit integration focus
@@ -1484,6 +1484,71 @@ Prove real-provider-produced materials remain available only through member-gate
 **Risks / Assumptions:**
 
 - Browser tooling may need content-safe assertions rather than screenshots for private material views.
+
+**TDD Evidence (2026-06-19):**
+
+- Red: Added `src/lib/server/auth/us020-better-auth-route.integration.spec.ts` first and ran `npm run test:integration -- src/lib/server/auth/us020-better-auth-route.integration.spec.ts`; it failed because `./sveltekit-runtime` did not exist.
+- Green: Added server-only Better Auth application/runtime wiring, SvelteKit `hooks.server.ts` local population, `/api/auth/[...path]` route handling, app-container migration availability, and compose Better Auth pass-through gates; the focused integration spec then passed 1 file / 1 test.
+- Refactor: Replaced a throwaway type helper with `BetterAuthSvelteKitRuntime`, then reran the focused integration spec successfully.
+
+**Implementation Notes (2026-06-19):**
+
+- Added `src/lib/server/auth/application-runtime.ts` to create the explicit real Better Auth app runtime only when `ENABLE_REAL_BETTER_AUTH=true` and the runtime config accepts `local_real_provider` plus `drizzle_postgres`.
+- Added `src/lib/server/auth/sveltekit-runtime.ts` as the SvelteKit boundary for populating `locals.authenticatedPersonId` and delegating `/api/auth` requests. Failures clear local caller state or return a generic auth-unavailable response rather than falling back to fake headers.
+- Added `src/hooks.server.ts` so Better Auth sessions populate the existing `personId` caller contract before remote functions run.
+- Added `src/routes/api/auth/[...path]/+server.ts` for the local Better Auth HTTP route used by sign-up/session cookies in the local container target.
+- Updated `compose.local.yml` to pass Better Auth gate variables with real auth disabled by default, and to let the app container apply migrations from `/app/migrations`.
+- Updated `Dockerfile` so the app image includes database migrations, matching the worker image's existing migration copy.
+- The default fake/local path remains unchanged unless `ENABLE_REAL_BETTER_AUTH=true` is explicitly set.
+
+**Validation (2026-06-19):**
+
+- Passed: `npm run test:integration -- src/lib/server/auth/us020-better-auth-route.integration.spec.ts` - 1 file / 1 test.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:integration -- src/lib/server/auth/us020-better-auth-route.integration.spec.ts src/lib/server/auth/us020-better-auth.integration.spec.ts src/lib/modules/campaign-record/adapters/drivers/remote/session-materials.integration.spec.ts` - 3 files / 51 tests.
+- Passed: metadata-only preserved-volume query confirmed `campaign-m001/session-us020-real-provider-excerpt` has 1 draft transcript, 48 transcript segments, 1 draft campaign log, and 9 campaign-log sections.
+- Passed: `npm run build:local-container`.
+- Passed: app image build with temporary empty `DOCKER_CONFIG` workaround for the known Docker Desktop credential-helper stall; the app image includes the Better Auth route and copied migrations.
+- Passed: `npm run container:local:config`; real Better Auth is disabled by default in compose and requires explicit environment variables.
+- Passed: local container route/browser smoke against preserved real-provider materials: `local-container-app` with `authProvider=better_auth` showed the fixture session link and draft transcript/campaign-log headings for an invited member, concealed direct and listing paths from a non-member, concealed direct and listing paths from an unauthenticated caller, captured no screenshots, and printed no private material content.
+- Passed: app-log redaction scan found no transcript text, campaign-log content, raw-audio storage keys, Better Auth secret, Mistral secret, private raw-audio path, or provider/private-material patterns from the route smoke.
+- Passed: temporary Better Auth users and the validation membership row created by the route smoke were removed from the local Postgres volume after validation.
+- Passed: `npm run validate`.
+- Passed: `npm run validate:browser`.
+- Passed: `git diff --check`.
+- Runtime cleanup: `docker compose -f compose.local.yml down` completed; no app, Postgres, worker, dev server, preview server, watcher, or provider process remains running.
+- Not run: `npm audit --audit-level=low --json`; dependency audit remediation remains owned by `US020-T010`.
+
+**Implementation Review (2026-06-19):**
+
+- Review target: `US020-T009B` implementation diff, validation evidence, local container route smoke, redaction posture, lifecycle continuity, and release-readiness gap.
+- Review mode: mixed implementation, validation, product-surface/access path, and release evidence.
+- Source intent: US-020 AC3, AC5, AC7, and AC8; ADR-018 local container-first real-provider path; ADR-019 Better Auth identity; `US020-T009B` task definition; and the US-020 real-provider validation contract.
+- Verdict: pass.
+- Findings: no blocking findings.
+- Traceability:
+  - AC3 is advanced: an invited member opened the local container app with Better Auth and saw the real-provider-produced draft transcript and `campaign_log.v1` draft campaign-log materials through the existing workspace route.
+  - AC5 is advanced: Better Auth route execution remains explicit behind `ENABLE_REAL_BETTER_AUTH`, while default compose/config and default validation stay fake/local and no-provider.
+  - AC7 is advanced: non-member and unauthenticated direct route and listing route checks concealed the real-provider-produced materials without committed screenshots or content-bearing logs.
+  - AC8 is preserved: evidence names only the local container target and does not claim Hetzner or Cloudflare readiness.
+- Missing evidence: none for local member-gated read access. Dependency audit posture remains intentionally owned by `US020-T010`; final US-020 acceptance mapping remains owned by `US020-T011`.
+- Risks / assumptions:
+  - Full-recording quality remains unproven because T009A used the approved bounded excerpt; this remains visible for final evidence.
+  - The Docker Desktop credential-helper stall is a local workstation issue; the temporary `DOCKER_CONFIG` workaround remains the proven path for image builds on this MacBook Pro M4.
+- Recommended next step: start `US020-T010 - Remediate Npm Audit Findings Without Breaking The App`.
+
+**Handoff / Lifecycle Evidence (2026-06-19):**
+
+- Source event: implementation and review of `US020-T009B`.
+- Docs updated: this task file, M001 task index, US-020 story status, and [STATE.md](../../STATE.md).
+- Current state: `US020-T009B` is implemented and reviewed; `US020-T010` is the active Task.
+- Validation status: passed focused TDD integration, adjacent auth/material remote integration, typecheck, lint, import-boundary checks, metadata-only real-material query, local container app Better Auth route/browser smoke, redaction scan, container config/build, full `npm run validate`, full `npm run validate:browser`, and `git diff --check`.
+- Open risk: local real-provider release readiness still requires dependency audit remediation or residual-risk record in `US020-T010`, and final AC/security/release-readiness evidence in `US020-T011`. Full-recording quality remains unproven unless explicitly run inside a later approved envelope.
+- Runtime cleanup: no local app/Postgres/worker compose service, dev server, preview server, watcher, provider process, auth test user, or temporary validation membership remains running or persisted. Docker volumes and ignored local private fixture/runtime artifacts remain for continuity.
+- Commit status: implementation changes and lifecycle updates still need to be committed before starting `US020-T010`.
+- Recommended next skill: `workflow-router`, then dependency/security maintenance for `US020-T010`.
 
 ### US020-T010 - Remediate Npm Audit Findings Without Breaking The App
 
