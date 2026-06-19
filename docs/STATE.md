@@ -14,7 +14,7 @@ active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-06-19
+last_updated: 2026-06-20
 ---
 
 # State
@@ -211,3 +211,5 @@ The accepted release-readiness claim is local Docker/OCI bounded-fixture real-pr
 ## Next Action
 
 No active implementation Task is selected. Use `workflow-router` to choose the next lifecycle step, likely an M001 retrospective or post-US-020 release/deployment planning; do not start new implementation until accepted Tasks exist.
+
+CDLC workflow hardening was accepted on 2026-06-20 after the M001 validation discussion. The lifecycle now applies `No Unowned Substitutions`: fake, seeded, mocked, local-only, sanitized, or manually provisioned validation can preserve story independence, but it must name the real product path it stands in for and the owner that will prove or explicitly defer it. Prefer same-story real-path work or nearby Technical Stories / Enablers, with architecture direction updated as plumbing evolves, over a late milestone-wide integration bucket. Meaningful UI-facing work also requires durable desktop/mobile screenshot or equivalent rendered-screen evidence mapped to `docs/DESIGN.md`, using sanitized or redacted artifacts for sensitive material.

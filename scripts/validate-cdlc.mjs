@@ -48,6 +48,26 @@ function hasMeaningfulValue(value) {
 	return Boolean(value && !/^<.*>$/.test(value) && !/^tbd$/i.test(value));
 }
 
+function isNoneOrNotApplicable(value) {
+	return /^(none|not applicable|n\/a)$/i.test(value ?? '');
+}
+
+function taskLooksUiRelevant(task) {
+	const text = [
+		task.title,
+		field(task.block, 'Primary Skill / Focus'),
+		field(task.block, 'Relevant Installed Skills'),
+		field(task.block, 'Additional Concerns'),
+		field(task.block, 'Context / Area'),
+		field(task.block, 'Story Evidence')
+	]
+		.filter(Boolean)
+		.join('\n');
+	return /\b(UI|frontend|component|shadcn|presentation|product-surface|screenshot|rendered-screen|visual|member-facing)\b/i.test(
+		text
+	);
+}
+
 function releaseAxes(task) {
 	const text = `${task.title}\n${task.block}`;
 	const axes = [
@@ -104,7 +124,10 @@ function validateActiveWorkDoc(workDoc) {
 			'Remaining Release Gap',
 			'Release-readiness Impact',
 			'Real-path Evidence',
-			'Fake/local-only Remainder'
+			'Fake/local-only Remainder',
+			'Substitution Used',
+			'Real-path Owner',
+			'Product Surface Evidence'
 		]) {
 			if (!hasMeaningfulValue(field(task.block, required))) {
 				errors.push(`${rel(workDoc)} ${task.id} is missing "${required}"`);
@@ -115,6 +138,9 @@ function validateActiveWorkDoc(workDoc) {
 		const evidenceStatus = field(task.block, 'Evidence Status') ?? '';
 		const releaseEvidence = field(task.block, 'Release Evidence') ?? '';
 		const realPathEvidence = field(task.block, 'Real-path Evidence') ?? '';
+		const substitutionUsed = field(task.block, 'Substitution Used') ?? '';
+		const realPathOwner = field(task.block, 'Real-path Owner') ?? '';
+		const productSurfaceEvidence = field(task.block, 'Product Surface Evidence') ?? '';
 		const axes = releaseAxes(task);
 
 		if (/proves real path/i.test(impact) || /release-proven/i.test(evidenceStatus)) {
@@ -139,6 +165,18 @@ function validateActiveWorkDoc(workDoc) {
 					`${rel(workDoc)} ${task.id} is a final/evidence Task that appears to claim first real-path proof`
 				);
 			}
+		}
+
+		if (!isNoneOrNotApplicable(substitutionUsed) && isNoneOrNotApplicable(realPathOwner)) {
+			errors.push(
+				`${rel(workDoc)} ${task.id} uses a validation substitution without a real-path owner`
+			);
+		}
+
+		if (taskLooksUiRelevant(task) && isNoneOrNotApplicable(productSurfaceEvidence)) {
+			errors.push(
+				`${rel(workDoc)} ${task.id} appears UI-facing but has no product-surface evidence plan`
+			);
 		}
 	}
 

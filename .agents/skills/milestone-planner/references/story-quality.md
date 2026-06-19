@@ -86,9 +86,10 @@ When dependencies remain, separate production sequencing from independent valida
 
 - US-006 provides the normal draft transcript path in production.
 - For independent validation, use a seeded transcript draft; processing does not need to run.
+- Real transcript production is owned by TS-006A and blocks Milestone completion until proven or explicitly deferred.
 ```
 
-When using this pattern, do not imply that the real production path is complete. If the Milestone depends on that path, record a release-readiness story, Task set, or later planning gate for the real integration/provider/deployment work.
+When using this pattern, do not imply that the real production path is complete. If the Milestone depends on that path, record same-story ownership, a nearby Technical Story / Enabler, or a later planning gate for the real integration/provider/deployment work. Prefer pulling real-path proof forward over a late catch-all integration story.
 
 ## Acceptance criteria
 
@@ -119,6 +120,8 @@ Include negative cases when they define the business rule.
 - Story is too broad: `As an admin, I manage bookings`.
 - Story bundles several outcomes: search, edit, map, retry, and publish in one story.
 - Story can only be accepted by running the entire happy path when seeded or fake prerequisites would prove its behavior. The reverse is also a smell: seeded or fake prerequisites are treated as proving release readiness for a real integration/provider path.
+- Seeded or fake prerequisites are allowed but have no real-path owner.
+- Technical plumbing is deferred into one broad end-of-milestone bucket instead of being pulled forward through nearby Technical Stories / Enablers.
 - Story is split into technical layers instead of user-visible outcomes.
 - Actor is fake: `As the system` when a real human or external system is responsible.
 - Benefit is vague: `so that it works`.

@@ -85,7 +85,7 @@ Before declaring architecture ready for `task-breakdown`, check the relevant sec
 Mark each material technical area as accepted, intentionally deferred, blocking, or not applicable.
 Do not treat stack selection alone as complete architecture direction when deployment, auth, persistence, storage, background jobs, provider integrations, cost, local development, CI/CD, observability, security, migration, backup, or rollback still carry material risk.
 For each Milestone promise that depends on an external system, provider, queue/worker, storage service, deployment environment, auth system, payment/billing path, or other operational integration, classify the path as: `implemented`, `task-ready`, `needs decision`, `explicitly deferred`, or `not applicable`.
-Use `../task-breakdown/references/release-evidence-contract.md` for story evidence versus release evidence definitions. Architecture can still be ready for independent downstream User Stories when a release gap is tracked, but the direction must say what later gate or opportunity should turn the real path into executable Tasks.
+Use `../task-breakdown/references/release-evidence-contract.md` for story evidence versus release evidence definitions. Architecture can still be ready for independent downstream User Stories when a release gap is tracked, but the direction must say what same-story work, nearby Technical Story / Enabler, or explicit deferral should turn the real path into executable Tasks. When real-path plumbing is pulled forward, update `docs/ARCHITECTURE_DIRECTION.md` or ADRs as the technical direction changes instead of leaving architecture assumptions stale until milestone completion.
 
 ## Lifecycle consistency sweep
 
@@ -96,6 +96,7 @@ Before declaring architecture ready for `task-breakdown`, update or flag every c
 - `docs/DESIGN.md` must carry the canonical visual-system context when a technical choice depends on visual-system implementation.
 - `docs/ARCHITECTURE_DIRECTION.md` must carry the canonical architecture and technical direction, including whether architecture is ready.
 - Release-critical architecture constraints must be visible as task-breakdown inputs, not only as planning risks. If a real provider or integration is required for the Milestone, record whether it blocks the next User Story, blocks only MVP/release readiness, or should be planned at a named later gate.
+- Validation substitutions must have owners. If fake/seeded/mock validation stands in for a real technical path, record whether the owner is same-story work, a nearby Technical Story / Enabler, or an explicit deferral.
 - Milestone or discovery docs should not carry stale current instructions. If they keep a workflow recommendation from their own phase, label it as historical/phase-local and point readers to `docs/STATE.md` for current state.
 - Context and User Story open questions that architecture has resolved must be updated or reclassified as future/non-blocking work.
 

@@ -31,7 +31,8 @@ Do not rely on chat history when these docs answer the question. If docs and cha
 - Use `retrospective` after a completed task set, milestone, failed workflow, incident, user-reported process failure, or significant drift when lessons and process improvements need to be captured.
 - Use `handoff-writer` after accepted decisions, tasks, implementation, validation, or risks change.
 - Use `tdd` for behavior implementation when applicable. Framework-free core/domain/application behavior should be test-first by default; record red-green-refactor evidence or explain why TDD is not applicable.
-- Do not let seeded data, fake/local adapters, or mocked providers substitute for deployable MVP readiness. Independent User Stories may use fakes/mocks to preserve INVEST-style independence, but if the Milestone outcome, success signals, accepted architecture, or ADRs require a real provider/integration/deployment path, record a release-readiness gap with owner/timing or a later gate. Route to `architecture-direction`, `task-breakdown`, or `review` when the gap's timing, owner, or release impact is unclear; do not claim deployable MVP readiness until the real path is closed or explicitly deferred.
+- Do not let seeded data, fake/local adapters, or mocked providers substitute for deployable MVP readiness. Independent User Stories may use fakes/mocks to preserve INVEST-style independence, but every substitution must name the real product path it stands in for and the owner that will close or defer it. Prefer story-integrated real-path work or nearby Technical Stories / Enablers over a late milestone-wide integration bucket. Route to `architecture-direction`, `task-breakdown`, or `review` when the owner, timing, or release impact is unclear; do not claim deployable MVP readiness until the real path is closed or explicitly deferred.
+- For meaningful UI-facing work, keep durable product-surface evidence. Use desktop and mobile screenshots or an equivalent rendered-screen artifact mapped to `docs/DESIGN.md` and story design. Use sanitized data or redaction for sensitive material; text assertions and no-overflow checks alone are not enough to claim product-surface readiness.
 
 ## Current Product Focus
 
@@ -118,7 +119,7 @@ Expected checks once implementation exists:
 - integration tests for adapters, repositories, migrations, remote-function adapters, and local Postgres behavior when relevant
 - component tests for app-owned Svelte/shadcn presentation behavior when relevant
 - Playwright E2E tests for critical browser journeys and security-sensitive acceptance paths
-- design/product-surface review evidence for meaningful frontend work, including mobile and desktop checks plus empty, denied, loading, unavailable, validation, and success states when relevant
+- design/product-surface review evidence for meaningful frontend work, including durable mobile and desktop screenshots or equivalent rendered-screen artifacts plus empty, denied, loading, unavailable, validation, and success states when relevant
 - import-boundary checks
 - migration checks when schema changes
 - build/deployment checks when runtime configuration changes

@@ -45,6 +45,8 @@ Always separate:
 - validation evidence;
 - risks;
 - release-readiness gaps as defined by `../task-breakdown/references/release-evidence-contract.md`;
+- validation substitutions and their real-path owners when fake/seeded/mock/local-only evidence remains in play;
+- durable product-surface evidence status for meaningful UI work, including screenshot/redaction gaps when relevant;
 - next action;
 - recommended next skill.
 

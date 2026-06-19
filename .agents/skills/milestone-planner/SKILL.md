@@ -83,7 +83,9 @@ Use INVEST as a sizing and quality gate before finalizing stories. A story shoul
 
 Keep split stories independent where possible by noting production dependencies separately from independent validation setup. It is acceptable for validation to use seeded campaigns, sessions, drafts, fake processors, or fake published versions when that proves the story without requiring the full happy path.
 
-Seeded/fake validation is a story-independence technique. When a Milestone success signal requires a real operational path, plan a User Story, release-readiness story, blocking follow-up, or named later gate using `../task-breakdown/references/release-evidence-contract.md`.
+Seeded/fake validation is a story-independence technique, not a release claim. Apply `No Unowned Substitutions`: every fake/seeded/mock validation note must name the real product path it stands in for and its owner. Prefer same-story acceptance, a nearby Technical Story / Enabler, or an explicit deferral over a late milestone-wide integration story. Use `../task-breakdown/references/release-evidence-contract.md` when a Milestone success signal requires a real operational path.
+
+Technical Stories / Enablers are acceptable in Milestone plans when they prove architecture, integration, runtime, compliance, or product-surface evidence needed by a product User Story. They are not technical Tasks; keep them outcome/evidence-oriented and leave implementation steps to `task-breakdown`.
 
 Do not split a story into horizontal technical layers such as database, endpoint, service, UI, or wiring. If a split is only understandable as implementation work, keep the product story intact and leave those details for `task-breakdown`.
 
@@ -97,6 +99,8 @@ Before marking a Milestone plan ready:
 - broad references such as "accepted sections" or "existing rules" link to, name, or enumerate the concrete source.
 - every User Story has passed a sizing check: one primary user outcome, independently demonstrable, observable acceptance criteria, and no hidden bundle of unrelated product behaviors.
 - every Milestone success signal has either user-facing acceptance coverage or a named release-readiness path; no deployable MVP capability is covered only by seeded drafts, fake processors, mocked providers, or local-only adapters unless explicitly deferred/out of scope.
+- every validation substitution has an owner: same story, nearby Technical Story / Enabler, or explicit deferred gate.
+- meaningful UI success signals include durable product-surface evidence expectations, not only functional assertions.
 
 If coverage is implied but not testable, tighten the Milestone or User Stories before routing onward.
 

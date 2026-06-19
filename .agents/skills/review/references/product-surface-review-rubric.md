@@ -4,12 +4,14 @@ Use for screenshots, browser reviews, route/page/component surfaces, or frontend
 
 ## Checks
 
+- Durable desktop and mobile screenshots or equivalent rendered-screen artifacts exist for meaningful UI work. If private content makes screenshots unsafe, a sanitized fixture or redacted artifact is required.
 - First screen explains where the user is, who they are acting as when relevant, current state, primary action, and next step.
 - Empty, denied, loading, unavailable, validation, success, and failure states are intentional.
 - Mobile is usable, not merely non-overflowing.
 - Accessibility basics are credible: semantics, labels, focus, keyboard behavior, contrast, and non-color status.
 - Visual hierarchy supports scanning and repeated use.
 - Product surface follows `docs/PRODUCT_DIRECTION.md` and relevant visual context from `docs/DESIGN.md`.
+- Review compares rendered evidence to product/design direction, not only automated text assertions or no-overflow checks.
 - UI implementation follows the accepted architecture and component rules.
 - Sensitive material remains protected in denied and unauthenticated states.
 - Local fake/dev identity is understandable when it affects testing.

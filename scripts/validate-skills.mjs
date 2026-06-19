@@ -178,7 +178,10 @@ if (!existsSync(skillsRoot)) {
 		'Release Evidence',
 		'Remaining Release Gap',
 		'Real-path Evidence',
-		'Fake/local-only Remainder'
+		'Fake/local-only Remainder',
+		'Substitution Used',
+		'Real-path Owner',
+		'Product Surface Evidence'
 	]) {
 		if (!taskContract.includes(required)) {
 			errors.push(`task-doc-contracts.md must include "${required}"`);
@@ -200,7 +203,9 @@ if (!existsSync(skillsRoot)) {
 			'Release Evidence',
 			'Release-readiness Gap',
 			'Release-risk Review',
-			'Final acceptance or evidence Tasks summarize evidence'
+			'Final acceptance or evidence Tasks summarize evidence',
+			'Validation Substitution',
+			'Product Surface Evidence'
 		]) {
 			if (!releaseEvidenceText.includes(required)) {
 				errors.push(`release-evidence-contract.md must include "${required}"`);

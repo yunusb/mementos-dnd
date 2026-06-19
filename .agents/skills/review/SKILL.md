@@ -40,7 +40,7 @@ Use this as a quality gate. A review produces findings and recommends the next w
 2. Reconstruct expected intent from product, design, architecture, story, and task docs.
 3. Compare the target against that intent.
 4. Check traceability, boundaries, validation, risks, and missing evidence.
-5. When release readiness is relevant, audit the target against `../task-breakdown/references/release-evidence-contract.md`.
+5. When release readiness, fake/seeded/mock substitution, or UI product-surface evidence is relevant, audit the target against `../task-breakdown/references/release-evidence-contract.md`.
 6. Classify findings by severity.
 7. Recommend the next workflow.
 
@@ -55,6 +55,8 @@ For completed implementation Tasks, review before handoff or commit:
 - product surface: rendered-screen evidence exists for meaningful frontend work;
 - cleanup: no required dev servers, watch processes, or temporary artifacts remain undocumented.
 - milestone impact: completing the Task does not imply MVP/release readiness while a release-readiness gap remains; any remaining gap stays visible with owner/timing or a later gate.
+- substitution ownership: fake/seeded/mock/local-only validation has a real-path owner or explicit deferral.
+- UI evidence: meaningful frontend work has durable desktop/mobile screenshots or equivalent rendered-screen artifacts, unless unsafe and replaced by an explicit redacted alternative.
 
 Passing review means "safe to hand off and commit", not "future Tasks are done".
 

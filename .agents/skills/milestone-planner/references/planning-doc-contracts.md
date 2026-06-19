@@ -82,6 +82,12 @@ Use `references/user-story-template.md` in the `milestone-planner` skill for new
 |---|---|---|---|---|
 | US-001 | ... | ... | [US-001](user-stories/US-001-<slug>.md) | proposed |
 
+## Validation Substitution Ledger
+
+| Substitution | Real Product Path | Owner | Blocks Milestone Completion? |
+|---|---|---|---|
+| Seeded draft transcript | Real upload -> real transcription -> persisted transcript | TS-006A | Yes |
+
 ## Planning Risks
 
 - <risk>: <consequence or suggested next workflow>
@@ -140,7 +146,9 @@ As a <actor>, I want <behavior>, so that <impact>.
 - Acceptance criteria should be observable and testable.
 - User Stories should pass an INVEST-style sizing check before finalization: one primary user-visible outcome, independently demonstrable where possible, small enough for short-iteration validation, and not split into technical layers.
 - When stories depend on a normal production sequence, record how the story can still be validated independently with seeded or fake prerequisites where practical.
-- Also record the separate release-readiness path when the Milestone requires the real production sequence to work. Seeded/fake prerequisites can prove a story's behavior, but they do not prove deployable MVP readiness for real integrations, providers, storage, auth, queues, payments, or deployment.
+- Also record the separate release-readiness path when the Milestone requires the real production sequence to work. Seeded/fake prerequisites can prove a story's behavior, but they do not prove deployable MVP readiness for real integrations, providers, storage, auth, queues, payments, deployment, or product-surface quality.
+- Every fake/seeded/mock substitution must have an owner: same story, nearby Technical Story / Enabler, or explicit deferral. Do not rely on a late catch-all integration story when the real path can be pulled forward.
+- UI-facing Milestones or stories should name durable screenshot/rendered-screen evidence expectations when product-surface quality is part of acceptance.
 - Each in-scope Milestone behavior should be covered by a User Story or explicitly deferred.
 - Each success signal should trace to at least one acceptance criterion or be labeled as later validation.
 - Each behavior promised by a User Story should be confirmed by that story's acceptance criteria.
