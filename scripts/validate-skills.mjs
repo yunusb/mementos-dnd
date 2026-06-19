@@ -173,11 +173,38 @@ if (!existsSync(skillsRoot)) {
 	);
 	for (const required of [
 		'Release-readiness Impact',
+		'Evidence Status',
+		'Story Evidence',
+		'Release Evidence',
+		'Remaining Release Gap',
 		'Real-path Evidence',
 		'Fake/local-only Remainder'
 	]) {
 		if (!taskContract.includes(required)) {
 			errors.push(`task-doc-contracts.md must include "${required}"`);
+		}
+	}
+
+	const releaseEvidenceContract = path.join(
+		skillsRoot,
+		'task-breakdown',
+		'references',
+		'release-evidence-contract.md'
+	);
+	if (!existsSync(releaseEvidenceContract)) {
+		errors.push(`Missing release evidence contract: ${rel(releaseEvidenceContract)}`);
+	} else {
+		const releaseEvidenceText = readText(releaseEvidenceContract);
+		for (const required of [
+			'Story Evidence',
+			'Release Evidence',
+			'Release-readiness Gap',
+			'Release-risk Review',
+			'Final acceptance or evidence Tasks summarize evidence'
+		]) {
+			if (!releaseEvidenceText.includes(required)) {
+				errors.push(`release-evidence-contract.md must include "${required}"`);
+			}
 		}
 	}
 

@@ -44,7 +44,7 @@ Always separate:
 - open questions;
 - validation evidence;
 - risks;
-- release-readiness gaps: any Milestone promise or accepted architecture constraint that is still fake/local/seeded/mocked only, blocked, unvalidated, or intentionally deferred;
+- release-readiness gaps as defined by `../task-breakdown/references/release-evidence-contract.md`;
 - next action;
 - recommended next skill.
 

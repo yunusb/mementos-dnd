@@ -83,7 +83,7 @@ Use INVEST as a sizing and quality gate before finalizing stories. A story shoul
 
 Keep split stories independent where possible by noting production dependencies separately from independent validation setup. It is acceptable for validation to use seeded campaigns, sessions, drafts, fake processors, or fake published versions when that proves the story without requiring the full happy path.
 
-Seeded/fake validation is a story-independence technique. It must not erase a release-critical path promised by the Milestone. If the Milestone outcome or success signals require an operational integration, provider, deployment path, payment flow, authorization system, background job, storage path, or other end-to-end capability, the plan must include a User Story, release-readiness story, explicitly blocking follow-up, or named later gate that proves that path outside fake/seeded data before release readiness is claimed.
+Seeded/fake validation is a story-independence technique. When a Milestone success signal requires a real operational path, plan a User Story, release-readiness story, blocking follow-up, or named later gate using `../task-breakdown/references/release-evidence-contract.md`.
 
 Do not split a story into horizontal technical layers such as database, endpoint, service, UI, or wiring. If a split is only understandable as implementation work, keep the product story intact and leave those details for `task-breakdown`.
 

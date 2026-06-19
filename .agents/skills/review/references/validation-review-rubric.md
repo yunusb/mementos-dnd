@@ -12,8 +12,8 @@ Use for test, coverage, build, migration, browser, and evidence reviews.
 - Browser screenshots or rendered checks exist for meaningful product-surface changes.
 - Import-boundary checks ran when boundaries could be affected.
 - Real-provider tests are gated and not accidentally run without explicit opt-in.
-- When the Task or Milestone claims a real external capability, validation includes an explicit real-path evidence plan or result. If only fake/local/seeded validation ran, classify the real path as `Not run`, `Blocked`, or `Not applicable`; do not imply release readiness.
-- Compare validation evidence against the Task's own `Real-path Evidence`, `Release-readiness Impact`, and Definition of Done wording. If the wording says a local worker, provider, queue, storage, auth, deployment, or runtime works, require evidence for that exact executable path; otherwise require the docs to say precisely what remains unproven and which later Task/gate owns it.
+- When the Task or Milestone claims a real external capability, validation includes the story/release evidence required by `task-breakdown/references/release-evidence-contract.md`.
+- Compare validation evidence against the Task's own evidence status, `Real-path Evidence`, `Release-readiness Impact`, and Definition of Done wording.
 - Do not let a passing contract, PGlite, fake-provider, or in-process integration test stand in for a promised container/runtime/external-provider path unless the Task explicitly scoped itself to that layer.
 
 ## Evidence Status Words

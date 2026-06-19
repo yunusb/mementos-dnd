@@ -17,7 +17,7 @@ Use strict TDD by default for:
 - bug fixes and regressions;
 - adapter contracts where fake/local infrastructure can prove story behavior before real integration.
 
-Fake/local tests can prove contracts, policies, and independent User Story behavior. They do not prove release readiness for a promised external provider, deployment, queue, storage, auth, billing, or other operational integration unless the Task also includes explicit real-path evidence, an accepted deferral, or a named later release-readiness gate.
+Fake/local tests can prove contracts, policies, and independent User Story behavior. Use `../task-breakdown/references/release-evidence-contract.md` before treating them as release evidence or release readiness.
 
 Use pragmatic test-first for:
 

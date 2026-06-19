@@ -7,6 +7,7 @@ Use this reference only when creating or updating task-planning docs.
 - `docs/work/<milestone-or-story>/TASKS.md`
 - `docs/product/milestones/M###/M###.md`
 - `docs/STATE.md`
+- Release evidence fields
 - Documentation rules
 
 ## `docs/work/<milestone-or-story>/TASKS.md`
@@ -33,18 +34,29 @@ Recommended structure:
 |---|---|---|---|---|---|
 | T-001 | <title> | <installed skill or focus> | Planned | - | <test/check> |
 
+## Release Evidence Ledger
+
+| Capability | Story Evidence | Release Evidence | Status | Remaining Gap | Owner Task |
+|---|---|---|---|---|---|
+| <capability> | <story behavior proven> | <real path proven/advanced/deferred> | <evidence status> | <none or named gap> | <Task ID> |
+
 ## Tasks
 
 ### T-001 — <Task title>
 
-**Status:** Planned | In Progress | Blocked | Done | Deferred
+**Implementation Status:** Planned | Active | Blocked | Done | Deferred
 **Linked User Story:** <story>
 **Acceptance Criteria Covered:** <criteria IDs>
 **Primary Skill / Focus:** <installed skill or implementation focus>
 **Relevant Installed Skills:** <optional; omit if none apply>
 **Additional Concerns:** <optional; validation, security, observability, accessibility, operations, etc.>
 **Context / Area:** <bounded context, module, package, file area>
-**Release-readiness Impact:** None | Proves real path | Uses fake/local only | Tracks gap for later gate | Explicitly deferred
+**Release-readiness Impact:** None | Proves real path | Uses fake/local only | Tracks gap for later gate | Explicitly deferred | Summarizes evidence
+**Evidence Status:** Story-proven | Release-advanced | Release-proven | Release-deferred | Not applicable
+**Story Evidence:** <behavior evidence this Task proves, or not applicable>
+**Release Evidence:** <real path this Task proves/advances/defers, or not applicable>
+**Remaining Release Gap:** <none, or named gap and later Task/gate>
+**Release-risk Review:** <required only when the Task touches more than three major release axes>
 **Real-path Evidence:** <not applicable, or environment-gated/cost-capped provider/integration/deployment evidence required>
 **Fake/local-only Remainder:** <none, or what remains unproven by this Task>
 
@@ -143,6 +155,7 @@ Recommended body sections:
 ## Documentation rules
 
 - Do not duplicate full User Stories in Task docs; link or summarize.
+- Use `references/release-evidence-contract.md` for release evidence definitions, evidence status values, release-risk axes, and final-evidence task rules.
 - Do not invent frontend design inside Task docs. Link the per-story `DESIGN.md`, or state that design is not applicable.
 - Do not duplicate architecture direction; copy only constraints that directly affect Tasks.
 - Mark assumptions explicitly.

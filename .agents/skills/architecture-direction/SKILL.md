@@ -85,7 +85,7 @@ Before declaring architecture ready for `task-breakdown`, check the relevant sec
 Mark each material technical area as accepted, intentionally deferred, blocking, or not applicable.
 Do not treat stack selection alone as complete architecture direction when deployment, auth, persistence, storage, background jobs, provider integrations, cost, local development, CI/CD, observability, security, migration, backup, or rollback still carry material risk.
 For each Milestone promise that depends on an external system, provider, queue/worker, storage service, deployment environment, auth system, payment/billing path, or other operational integration, classify the path as: `implemented`, `task-ready`, `needs decision`, `explicitly deferred`, or `not applicable`.
-Do not mark the affected capability release-ready while it is represented only by fake/local adapters, seeded data, or benchmark notes. Architecture can still be ready for independent downstream User Stories when the gap is tracked, but the direction must say what later gate or opportunity should turn the real path into executable Tasks.
+Use `../task-breakdown/references/release-evidence-contract.md` for story evidence versus release evidence definitions. Architecture can still be ready for independent downstream User Stories when a release gap is tracked, but the direction must say what later gate or opportunity should turn the real path into executable Tasks.
 
 ## Lifecycle consistency sweep
 

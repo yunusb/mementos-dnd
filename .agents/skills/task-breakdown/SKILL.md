@@ -31,7 +31,8 @@ This skill creates the execution plan. It does not execute the plan.
 3. Inspect only relevant memory: `docs/STATE.md`, compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` only when they contain more than a pointer, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, relevant ADRs, and relevant `docs/work/**/DESIGN.md`.
 4. Identify the accepted Milestone, target User Story or Stories, acceptance criteria, affected bounded contexts, design constraints, architecture constraints, and validation expectations.
 5. Inspect code topology only when needed to assign Tasks to realistic modules, packages, file areas, or specialist skills.
-6. Check readiness before producing Tasks.
+6. Read `references/release-evidence-contract.md` when the work touches provider, auth, queue, storage, deployment, worker runtime, cost, privacy, or other release-readiness evidence.
+7. Check readiness before producing Tasks.
 
 If `docs/STATE.md` says task breakdown is ready but inspected milestone, product direction, story design, architecture, context, or user-story docs still contain current-looking blockers or old `Recommended Next Skill` instructions, surface the drift before creating Tasks. Treat old phase recommendations as historical only when they are labeled that way or clearly superseded by `docs/STATE.md`.
 
@@ -49,7 +50,7 @@ Task breakdown is ready only when most are true:
 - non-goals and out-of-scope items are stated;
 - UI-facing User Stories have a per-story `DESIGN.md`, or design is explicitly marked not applicable.
 - lifecycle pointers are consistent enough that `docs/STATE.md`, architecture docs, and the target Milestone do not disagree about the current stage or blocking questions.
-- release-critical Milestone capabilities from outcome/success signals, architecture constraints, ADRs, and planning risks are either mapped to executable Tasks now, explicitly deferred/out of scope, marked as blockers, or tracked with a named later planning gate. Seeded data, fake processors, mocked providers, and local-only adapters are valid validation tools, but they do not close real integration/provider/deployment readiness.
+- release-critical Milestone capabilities are handled according to `references/release-evidence-contract.md`: mapped to executable Tasks now, explicitly deferred/out of scope, marked as blockers, or tracked with a named later planning gate.
 
 If readiness fails, ask one blocking question and recommend the previous skill that should answer it.
 
@@ -58,7 +59,7 @@ If readiness fails, ask one blocking question and recommend the previous skill t
 1. Summarize the target Milestone, User Stories, design constraints, and architecture constraints in 3-5 bullets.
 2. Map each acceptance criterion to required behavior and validation.
 3. Identify required work categories: domain, application, interface, story design, UI, persistence, integration, data, tests, docs, observability, migration, operations.
-4. Run a release-readiness gap check: compare the Task set against the Milestone outcome, success signals, accepted architecture, ADRs, and planning risks. Any promised MVP capability that still depends only on fake/seeded/mocked behavior must become a Task, a spike with stop condition, an explicit blocker/deferred decision, or a tracked release-readiness item with a named trigger for when to implement the real path.
+4. Apply `references/release-evidence-contract.md`: compare the Task set against the Milestone outcome, success signals, accepted architecture, ADRs, and planning risks; add or split Tasks when story evidence, release evidence, or remaining release gaps are unclear.
 5. Create the smallest useful Task set that can be executed and reviewed without losing the story intent.
 6. Sequence Tasks by dependency, risk reduction, and learning value.
 7. Assign each Task one primary installed skill when one clearly applies; use `tdd` for behavior implementation when applicable, otherwise assign a concrete implementation focus and list validation/security/observability as concerns, not fake skill names.
@@ -83,12 +84,13 @@ A good Task has:
 - primary installed skill or concrete implementation focus;
 - dependencies and ordering;
 - validation method;
+- story evidence, release evidence, remaining release gap, and evidence status when release readiness is relevant;
 - TDD expectation: required, pragmatic, or not applicable with reason;
 - Definition of Done;
 - known risks or assumptions.
 - an explicit completion workflow: implementation review, handoff/state update, commit, and context cleanup before the next Task starts.
 
-Reject or split Tasks that are broad, multi-owner, untestable, unclear, or mix unrelated concerns.
+Reject or split Tasks that are broad, multi-owner, untestable, unclear, mix unrelated concerns, or concentrate too many release-risk axes into one Task.
 
 ## Sequencing rules
 
@@ -116,7 +118,7 @@ Every Task needs at least one validation path:
 - lint/typecheck/build for broad safety;
 - coverage threshold checks for framework-free core/application behavior and other meaningful automated test surfaces;
 - red-green-refactor evidence for behavior tasks where TDD is applicable;
-- provider/integration/deployment readiness checks when the Milestone promises a real external capability. These may be opt-in, environment-gated, and cost-capped, but the Task must say what evidence proves the real path works and what remains fake/local only.
+- provider/integration/deployment readiness checks when required by `references/release-evidence-contract.md`. These may be opt-in, environment-gated, and cost-capped, but the Task must say what evidence proves the real path works and what remains fake/local only.
 - manual verification only when automation is impractical, and mark why.
 
 Do not allow manual verification as the only validation for important domain, persistence, payment, security, or infrastructure behavior.

@@ -39,15 +39,27 @@
 | US020-T006 | Add real Voxtral transcription and diarization adapter          | Backend integration focus           | Complete | US020-T002, US020-T005        | Adapter contract tests and gated real-provider benchmark                 |
 | US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Complete | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
 | US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Complete | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
-| US020-T009 | Prove local real-provider end-to-end processing path            | Backend integration focus           | Active   | US020-T003 through US020-T008 | Gated real-session run, member-gated reads, no fake provider evidence    |
+| US020-T009 | Prove local container worker queue and material-storage path    | Backend integration focus           | Active   | US020-T003 through US020-T008 | Worker/Postgres/private-storage runtime evidence, no paid provider proof |
+| US020-T009A | Prove real-provider processing stores draft materials locally   | Backend integration focus           | Planned  | US020-T009                    | Gated real-provider run, redacted cost/usage/material-storage evidence   |
+| US020-T009B | Verify Better Auth member-gated reads for real-provider materials | Backend/SvelteKit integration focus | Planned | US020-T009A, US020-T008       | Member/non-member route or browser evidence without content leakage      |
 | US020-T010 | Remediate npm audit findings without breaking the app           | Dependency/security maintenance     | Planned  | US020-T003                    | Audit triage, safe upgrades, full validation, residual-risk record       |
-| US020-T011 | Add US-020 acceptance, security, and release-readiness evidence | Validation and security evidence    | Planned  | US020-T009, US020-T010        | Focused validation, full default validation, release-readiness record    |
+| US020-T011 | Add US-020 acceptance, security, and release-readiness evidence | Validation and security evidence    | Planned  | US020-T009B, US020-T010       | Focused validation, full default validation, release-readiness record    |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
 Each implementation Task should finish with implementation review, task/state documentation updates, a commit, and cleanup of any required local runtime before advancing `docs/STATE.md` to the next Task.
 
 For US-020, a port/SPI, fake adapter, PGlite-only test, mocked provider, or idle container entrypoint is not enough to close a real-path claim. Each Task must state whether it proves the executable local-container path, proves only a lower-level contract/foundation, or leaves a named release-readiness gap for a later Task.
+
+## Release Evidence Ledger
+
+| Capability | Story Evidence | Release Evidence | Status | Remaining Gap | Owner Task |
+|---|---|---|---|---|---|
+| Local worker queue/runtime | Accepted processing can leave fake synchronous execution and use the worker path | App/worker/Postgres/private-storage containers prove worker polling and material-storage writes against the real database runtime | Release-advanced | Real providers and access reads remain separate gates | US020-T009 |
+| Real provider material production | Real Voxtral/Mistral outputs can become draft transcript and `campaign_log.v1` materials | Approved bounded fixture/sample runs through `ffmpeg`, Voxtral, Mistral Small 4, material storage, and redacted usage/cost records in local real-provider mode | Release-advanced | Member/non-member reads remain a separate gate; full-recording quality may remain a named blocker if not run | US020-T009A |
+| Member-gated real-material reads | Invited member can open real-provider-produced draft materials and denied callers cannot | Better Auth-aware local route or browser checks prove member, non-member, unauthenticated, direct-link, and listing behavior without content leakage | Release-proven | None if T009B passes; otherwise release readiness remains blocked | US020-T009B |
+| Dependency audit posture | Known dependency risk is triaged before US-020 acceptance | Safe audit remediation or explicit residual-risk record is validated without breaking app/runtime checks | Release-advanced | Residual dependency risk may block final evidence if not justified | US020-T010 |
+| Final US-020 evidence | AC1-AC8 are mapped to recorded validation | Final task summarizes earlier evidence, default no-provider validation, redaction checks, and local-only target statement | Release-proven or blocked | Hetzner and Cloudflare remain deferred cloud-target gates | US020-T011 |
 
 ## Release-Readiness Review
 
@@ -88,8 +100,8 @@ For US-020, a port/SPI, fake adapter, PGlite-only test, mocked provider, or idle
 **Follow-up actions:**
 
 - Updated [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md) with the pre-authorization workflow.
-- Updated `US020-T009` implementation notes so the end-to-end proof starts by recording the scoped envelope.
-- Preserve the release-readiness gap until `US020-T009` proves the local container real-provider path end to end.
+- Updated the real-fixture implementation notes so provider work starts by recording the scoped envelope.
+- Preserve the release-readiness gap until `US020-T009`, `US020-T009A`, and `US020-T009B` prove the local container runtime, real-provider material production, and member-gated read path.
 
 ## Task Breakdown Review (2026-06-17)
 
@@ -101,14 +113,14 @@ For US-020, a port/SPI, fake adapter, PGlite-only test, mocked provider, or idle
 
 **Traceability:**
 
-- `AC1` is covered by target-mode gates in `US020-T002`, local app/worker/container runtime in `US020-T003`, Postgres queue orchestration in `US020-T004`, real Voxtral and Mistral adapters in `US020-T006` and `US020-T007`, and the end-to-end proof in `US020-T009`.
-- `AC2` is covered by `ffmpeg` chunking/reconstruction in `US020-T005`, real Voxtral normalization in `US020-T006`, and end-to-end validation in `US020-T009`.
-- `AC3` is covered by provider adapters and Campaign Record draft material storage through `US020-T006`, `US020-T007`, and `US020-T009`.
-- `AC4` is covered by structured `campaign_log.v1` validation in `US020-T007` and final evidence in `US020-T009` and `US020-T011`.
+- `AC1` is covered by target-mode gates in `US020-T002`, local app/worker/container runtime in `US020-T003`, Postgres queue orchestration in `US020-T004`, real Voxtral and Mistral adapters in `US020-T006` and `US020-T007`, local worker runtime proof in `US020-T009`, and real-provider material production in `US020-T009A`.
+- `AC2` is covered by `ffmpeg` chunking/reconstruction in `US020-T005`, real Voxtral normalization in `US020-T006`, and real-provider material production in `US020-T009A`.
+- `AC3` is covered by provider adapters and Campaign Record draft material storage through `US020-T006`, `US020-T007`, `US020-T009`, `US020-T009A`, and member-gated reads in `US020-T009B`.
+- `AC4` is covered by structured `campaign_log.v1` validation in `US020-T007` and generated-material evidence in `US020-T009A` and `US020-T011`.
 - `AC5` is covered by fixture/cost gates in `US020-T001`, target-mode gates in `US020-T002`, local runtime in `US020-T003`, Better Auth connector validation in `US020-T008`, dependency audit remediation in `US020-T010`, and final default no-provider validation in `US020-T011`.
 - `AC6` is covered by operational records in `US020-T004`, chunk/usage metadata in `US020-T005`, provider usage/cost records in `US020-T006` and `US020-T007`, and final redaction evidence in `US020-T011`.
-- `AC7` is covered by Better Auth and access-control validation in `US020-T008`, end-to-end member/non-member checks in `US020-T009`, and final acceptance evidence in `US020-T011`.
-- `AC8` is covered by release-readiness evidence, dependency audit posture, and cloud-target deferral in `US020-T009`, `US020-T010`, and `US020-T011`.
+- `AC7` is covered by Better Auth and access-control validation in `US020-T008`, member/non-member checks in `US020-T009B`, and final acceptance evidence in `US020-T011`.
+- `AC8` is covered by release-readiness evidence, dependency audit posture, and cloud-target deferral in `US020-T009`, `US020-T009A`, `US020-T009B`, `US020-T010`, and `US020-T011`.
 
 **Boundary review:**
 
@@ -481,7 +493,7 @@ Create the local Docker/OCI runtime shape required by ADR-018.
   - Not run by scope: real provider calls, Better Auth connector execution, real fixture processing, Postgres queue consumption, chunking/reconstruction, and cloud deployment.
 - Residual risks / assumptions:
   - `US020-T004` must replace the worker's idle placeholder with durable Postgres queue claim/retry/idempotency behavior before local real-provider processing can run.
-  - `US020-T005` through `US020-T009` still own chunking, provider adapters, Better Auth connector validation, and end-to-end real-session proof.
+  - `US020-T005` through `US020-T009B` still own chunking, provider adapters, Better Auth connector validation, local runtime, real-provider material production, and member-gated read proof.
 - Recommended next step: start `US020-T004 - Add Postgres-Backed Processing Queue And Worker Orchestration`.
 
 **Handoff / Lifecycle Evidence (2026-06-17):**
@@ -884,7 +896,7 @@ Implement the real Mistral Voxtral transcription/diarization driven adapter behi
 - Missing evidence by scope:
   - Real Mistral Small 4 campaign-log generation remains unimplemented until `US020-T007`.
   - Standalone worker-container polling with real provider wiring and end-to-end Campaign Record material storage remains unproven until `US020-T009`.
-  - At T006 implementation-review time, the user-provided real-session Drive recording remained untouched. This was later superseded only for the bounded 2026-06-18 Voxtral excerpt smoke recorded below; full fixture and end-to-end proof remain `US020-T009` scope.
+  - At T006 implementation-review time, the user-provided real-session Drive recording remained untouched. This was later superseded only for the bounded 2026-06-18 Voxtral excerpt smoke recorded below; full fixture and local real-provider release proof remain split across `US020-T009`, `US020-T009A`, and `US020-T009B`.
 - Recommended next step: start `US020-T007 - Add Real Mistral Small 4 Campaign-Log Generation Adapter`.
 
 **Handoff / Lifecycle Evidence (2026-06-18):**
@@ -996,7 +1008,7 @@ Implement the real Mistral Small 4 structured campaign-log generation adapter be
   - Schema valid: yes.
   - Section counts: recap present; key events 2; NPCs 2; locations 1; quest updates 0; loot/rewards 0; character moments 2; unresolved questions 1; next-session hooks 4; uncertainties 2.
 - No transcript text, generated campaign-log content, prompts, provider payloads, private URLs, or secrets were committed. The transcript export and real-provider smoke evidence remain ignored under `test-results/`.
-- Release-readiness gap: T007 proves real campaign-log generation from the bounded transcript export through the adapter boundary. It does not prove full local container worker/material storage, full-recording quality, Better Auth, member/non-member reads, or final US-020 release readiness; these remain owned by `US020-T008`, `US020-T009`, and `US020-T011`.
+- Release-readiness gap: T007 proves real campaign-log generation from the bounded transcript export through the adapter boundary. It does not prove local container worker/material storage, full-recording quality, Better Auth member/non-member reads, or final US-020 release readiness; these remain owned by `US020-T009`, `US020-T009A`, `US020-T009B`, and `US020-T011`.
 
 **Validation (2026-06-18):**
 
@@ -1141,9 +1153,9 @@ Validate the deployable identity connector path for local real-provider mode whi
   - AC5 is advanced: Better Auth execution is explicit through `ENABLE_REAL_BETTER_AUTH`, default fake/local auth is preserved when the gate is absent, secrets are not returned by runtime config, and the local Drizzle connector path is validated without external paid providers.
   - AC7 is advanced: unauthenticated real-auth mode fails closed and denied remote reads do not leak private material identifiers or content in the tested path.
 - Missing evidence:
-  - Actual local container Better Auth request handling with a real Postgres `DATABASE_URL` connection and SvelteKit handler/session population is not proven in T008; it remains a named `US020-T009` release-readiness gap.
-  - Browser route evidence for member/non-member reads using real-provider-produced materials remains for `US020-T009`.
-- Recommended next step: start `US020-T009 - Prove Local Real-Provider End-To-End Processing Path`.
+  - Actual local container Better Auth request handling with a real Postgres `DATABASE_URL` connection and SvelteKit handler/session population is not proven in T008; it remains a named `US020-T009B` release-readiness gap.
+  - Browser route evidence for member/non-member reads using real-provider-produced materials remains for `US020-T009B`.
+- Recommended next step: start `US020-T009 - Prove Local Container Worker Queue And Material-Storage Path`.
 
 **Handoff / Lifecycle Evidence (2026-06-18):**
 
@@ -1151,41 +1163,45 @@ Validate the deployable identity connector path for local real-provider mode whi
 - Docs updated: this task file and [STATE.md](../../STATE.md).
 - Current state: `US020-T008` is implemented and reviewed; `US020-T009` is the active Task.
 - Validation status: passed focused Better Auth integration, adjacent remote integration regressions, runtime config regression, typecheck, lint, import-boundary checks, build, and `git diff --check`; npm audit still fails with known findings for `US020-T010`.
-- Open risk: local real-provider release readiness still requires the full containerized app/worker/Postgres path, Better Auth SvelteKit session handling, real-provider material storage, member/non-member route evidence, dependency audit remediation, and final US-020 acceptance evidence.
+- Open risk: local real-provider release readiness still requires the narrowed `US020-T009` container worker queue/material-storage path, `US020-T009A` real-provider material production, `US020-T009B` Better Auth member/non-member route evidence, dependency audit remediation, and final US-020 acceptance evidence.
 - Runtime cleanup: no dev server, preview server, watcher, compose service, worker process, provider run, or private fixture command was started by T008.
 - Commit status: include this handoff in the `US020-T008` implementation commit before starting `US020-T009`.
 - Recommended next skill: `workflow-router`, then backend integration focus for `US020-T009`.
 
-### US020-T009 - Prove Local Real-Provider End-To-End Processing Path
+### US020-T009 - Prove Local Container Worker Queue And Material-Storage Path
 
-**Status:** Active
+**Implementation Status:** Active
 **Linked User Story:** US-020
-**Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8
+**Acceptance Criteria Covered:** AC1, AC3, AC5, AC6, AC8
 **Primary Skill / Focus:** Backend integration focus
-**Additional Concerns:** end-to-end processing, privacy, access control, cost cap, fixture handling, release-readiness evidence
-**Context / Area:** local real-provider runtime, worker, Campaign Record reads, Session Processing queue/providers, real-provider validation scripts
-**Release-readiness Impact:** Proves real path
-**Real-path Evidence:** Approved real-session fixture or approved representative sample moves through local containers, real providers, queue, chunking, draft storage, member-gated reads, and redacted cost records.
-**Fake/local-only Remainder:** Hetzner and Cloudflare deployment readiness remain deferred.
+**Additional Concerns:** worker runtime, private storage, redacted operational records, release-readiness evidence
+**Context / Area:** local app/worker/Postgres/private-storage runtime, Session Processing queue/worker, Campaign Record material writers
+**Release-readiness Impact:** Proves real path as local runtime foundation
+**Evidence Status:** Release-advanced
+**Story Evidence:** Advances AC1, AC3, AC5, AC6, and AC8 by proving accepted processing can leave in-process fake execution and use the local worker runtime foundation.
+**Release Evidence:** Local app, worker, Postgres queue, and private-storage containers prove worker polling plus draft-material storage against the real database/runtime path without paid provider proof.
+**Remaining Release Gap:** Real Voxtral/Mistral material production remains in US020-T009A; Better Auth member/non-member reads remain in US020-T009B; Hetzner and Cloudflare remain deferred cloud-target gates.
+**Release-risk Review:** Touches database, queue, worker runtime, and storage; split from provider execution and access reads into US020-T009A and US020-T009B.
+**Real-path Evidence:** Local containers run app, worker, Postgres, and private storage; the standalone worker process polls the durable queue through the real database runtime and stores draft material metadata/content through server-only material writers with redacted operational records.
+**Fake/local-only Remainder:** Provider execution may use controlled/fake provider output for this runtime proof only; real providers, member-gated reads, and cloud deployment remain unproven here.
 
 **Goal:**
-Run and record the first privacy-safe local real-provider end-to-end acceptance path for US-020.
+Prove the local container worker runtime can consume durable processing jobs and store Campaign Record draft materials without relying on in-process/PGlite-only execution.
 
 **Scope:**
 
-- Use only the approved fixture/sample set from US020-T001.
-- Start local Docker/OCI app, worker, Postgres, private storage, and real-provider mode with explicit gates and cost caps.
+- Start local Docker/OCI app, worker, Postgres, and private storage with explicit local target configuration.
 - Wire or verify the standalone worker container process polls the durable Postgres queue through the real database runtime, not only through in-process/PGlite integration.
-- Process an accepted session recording through Postgres queue, `ffmpeg` chunking/remuxing where required, Voxtral transcription/diarization, transcript reconstruction, Mistral Small 4 campaign-log generation, Campaign Record draft material storage, and existing member-gated reads.
-- Verify generated campaign log has all accepted MVP sections and appropriate uncertainties/low-confidence notes where evidence is weak.
-- Verify operational records include provider/model/processed minutes/tokens/cost/retry/status/failure/correlation/timestamp metadata without private content.
-- Verify non-member and unauthenticated access remains denied through navigation, direct links, and listing paths.
+- Store draft transcript and draft campaign-log materials through Campaign Record material writers from the worker runtime path.
+- Verify operational records include identifiers, statuses, attempts, timestamps, and redacted failure/usage placeholders without private content.
 - Record exact target as local container only; do not claim Hetzner or Cloudflare readiness.
 
 **Non-goals:**
 
 - Publishing private fixture content.
 - Running uncapped provider calls.
+- Proving real Voxtral/Mistral quality or cost.
+- Proving Better Auth route/session/browser access.
 - Production deployment.
 - Recording transcript excerpts or generated campaign-log content in docs.
 
@@ -1197,37 +1213,165 @@ Run and record the first privacy-safe local real-provider end-to-end acceptance 
 **Implementation Notes:**
 
 - Evidence should use identifiers, timestamps, counts, statuses, durations, cost estimates, and validation outcomes, not content.
-- Before the first private fixture command, ask for and record the scoped pre-authorization envelope defined in [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md). After it is recorded, continue inside that scope without asking again for each local download, `ffmpeg`, provider, or private inspection step.
+- This Task may use a controlled provider-output fixture to prove worker/runtime/material storage. It must not claim real-provider processing quality.
+
+**Validation:**
+
+- Local container app/worker/Postgres/private-storage run proving worker queue polling against the real database runtime.
+- Focused integration or runtime smoke proving draft transcript and draft campaign-log storage from the worker path.
+- Operational record inspection using redacted metadata only.
+- `npm run validate` in default fake/no-provider mode after local runtime validation.
+- `git diff --check`.
+
+**Definition of Done:**
+
+- Local container worker queue polling and material storage are evidenced without PGlite-only or in-process-only proof.
+- Evidence is privacy-safe and does not include transcript or campaign-log content.
+- Default validation still passes without real providers.
+- Remaining release gaps are explicitly owned by US020-T009A and US020-T009B.
+
+**Risks / Assumptions:**
+
+- Local container process wiring may expose configuration or lifecycle assumptions not visible in PGlite integration.
+
+### US020-T009A - Prove Real-Provider Processing Stores Draft Materials Locally
+
+**Implementation Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6, AC8
+**Primary Skill / Focus:** Backend integration focus
+**Additional Concerns:** real provider gates, privacy, cost cap, fixture handling, redacted operational records
+**Context / Area:** local real-provider worker, `ffmpeg`, Voxtral, Mistral Small 4, Session Processing providers, Campaign Record material storage
+**Release-readiness Impact:** Proves real path
+**Evidence Status:** Release-advanced
+**Story Evidence:** Advances AC1 through AC6 and AC8 by proving real provider output becomes reviewable draft materials in the local container target.
+**Release Evidence:** Approved bounded fixture/sample runs through local worker, `ffmpeg` chunking/remuxing where needed, Voxtral transcription/diarization, transcript reconstruction, Mistral Small 4 `campaign_log.v1` generation, draft material storage, and redacted usage/cost records.
+**Remaining Release Gap:** Better Auth member/non-member reads for real-provider-produced materials remain in US020-T009B; full-recording quality remains blocked unless explicitly run inside the approved envelope.
+**Release-risk Review:** Touches provider, chunking, worker runtime, storage, cost, and privacy; split from container queue foundation and access-control reads to keep the proof bounded.
+**Real-path Evidence:** Environment-gated and cost-capped local real-provider run stores draft transcript and structured campaign-log materials and records provider/model/minutes/tokens/cost/correlation/status metadata without content.
+**Fake/local-only Remainder:** Member-gated route/browser reads, full-recording quality if not run, Hetzner, and Cloudflare remain unproven.
+
+**Goal:**
+Prove real Voxtral/Mistral processing can produce stored Campaign Record draft materials in the local container target.
+
+**Scope:**
+
+- Use only the approved fixture/sample set from US020-T001.
+- Before expanding beyond the scoped pre-authorization envelope in [REAL_PROVIDER_VALIDATION_CONTRACT.md](REAL_PROVIDER_VALIDATION_CONTRACT.md), ask again.
+- Process the accepted recording/sample through local worker, `ffmpeg` chunking/remuxing where required, Voxtral transcription/diarization, transcript reconstruction, Mistral Small 4 campaign-log generation, and Campaign Record draft material storage.
+- Verify generated campaign log has all accepted MVP sections and appropriate uncertainties/low-confidence notes where evidence is weak.
+- Verify operational records include provider/model/processed minutes/tokens/cost/retry/status/failure/correlation/timestamp metadata without private content.
+
+**Non-goals:**
+
+- Publishing private fixture content.
+- Running uncapped provider calls.
+- Verifying member/non-member browser or route reads.
+- Production deployment.
+- Recording transcript excerpts or generated campaign-log content in docs.
+
+**Dependencies:**
+
+- US020-T009.
+- Approved fixture handling and cost cap from US020-T001.
+
+**Implementation Notes:**
+
+- Evidence should use identifiers, timestamps, counts, statuses, durations, cost estimates, and validation outcomes, not content.
 - If the full real session is too costly or sensitive, use the approved excerpt/sample strategy and explicitly record what remains unproven.
 
 **Validation:**
 
 - Gated real-provider acceptance run with environment flags and cost caps.
-- Focused browser or route E2E validation for invited-member access and non-member denial using real-provider-produced materials, with no content leakage in test output.
 - Operational record inspection using redacted metadata only.
 - `npm run validate` in default fake/no-provider mode after real-provider validation.
 - `git diff --check`.
 
 **Definition of Done:**
 
-- US-020 AC1-AC8 have concrete evidence.
+- Real provider output is stored as draft transcript and `campaign_log.v1` materials in the local target.
 - Evidence is privacy-safe and cost-capped.
 - Default validation still passes without real providers.
-- Hetzner and Cloudflare remain explicitly deferred.
+- Remaining access-control and browser/route proof is owned by US020-T009B.
 
 **Risks / Assumptions:**
 
 - Real provider quality may be insufficient. If so, record failure against benchmark thresholds and keep M001 release readiness blocked.
 
+### US020-T009B - Verify Better Auth Member-Gated Reads For Real-Provider Materials
+
+**Implementation Status:** Planned
+**Linked User Story:** US-020
+**Acceptance Criteria Covered:** AC3, AC5, AC7, AC8
+**Primary Skill / Focus:** Backend/SvelteKit integration focus
+**Additional Concerns:** Better Auth, access control, route/browser validation, privacy, release-readiness evidence
+**Context / Area:** Better Auth-aware SvelteKit routes/remotes, Campaign Record member reads, real-provider-produced materials
+**Release-readiness Impact:** Proves real path
+**Evidence Status:** Release-proven
+**Story Evidence:** Proves invited table members can open reviewable draft materials and denied callers cannot access private materials.
+**Release Evidence:** Better Auth-aware local route or browser checks read real-provider-produced draft transcript and campaign-log metadata/content for an invited member while unauthenticated and non-member navigation, direct links, and listing paths remain denied or absent.
+**Remaining Release Gap:** None for local member-gated read access if this Task passes; Hetzner and Cloudflare remain deferred cloud-target gates.
+**Release-risk Review:** Touches auth, browser/access-control, privacy, and stored materials; split from provider execution to avoid hiding access proof inside provider validation.
+**Real-path Evidence:** Local Better Auth session handling reaches the existing Campaign Record/Membership and Access caller contract for real-provider-produced materials, with denied reads proven through route or browser evidence and no content leakage in output.
+**Fake/local-only Remainder:** Cloud deployment and production operations remain unproven.
+
+**Goal:**
+Prove real-provider-produced materials remain available only through member-gated local application reads.
+
+**Scope:**
+
+- Use the material output from US020-T009A.
+- Verify an invited member can open the session and see reviewable draft transcript and campaign-log materials.
+- Verify non-member and unauthenticated access remains denied through navigation, direct links, and listing paths.
+- Preserve privacy-safe evidence: no transcript excerpts, generated campaign-log content, private URLs, provider payloads, or secrets in committed docs or logs.
+
+**Non-goals:**
+
+- Re-running provider processing unless needed to create missing material evidence.
+- Choosing or proving Hetzner or Cloudflare deployment.
+- Publishing private fixture content.
+
+**Dependencies:**
+
+- US020-T009A.
+- US020-T008.
+
+**Implementation Notes:**
+
+- Prefer route-level checks when browser automation would expose private content in screenshots or traces.
+- Browser evidence, if used, must be metadata-safe and avoid committed screenshots containing private transcript or campaign-log text.
+
+**Validation:**
+
+- Focused browser or route E2E validation for invited-member access and non-member/unauthenticated denial using real-provider-produced materials, with no content leakage in test output.
+- Redaction scan for test output and docs touched by the Task.
+- `npm run validate` in default fake/no-provider mode.
+- `git diff --check`.
+
+**Definition of Done:**
+
+- Invited-member read path and denied direct/listing paths are evidenced against real-provider-produced materials.
+- Evidence is privacy-safe.
+- Default validation still passes without real providers.
+
+**Risks / Assumptions:**
+
+- Browser tooling may need content-safe assertions rather than screenshots for private material views.
+
 ### US020-T010 - Remediate Npm Audit Findings Without Breaking The App
 
-**Status:** Planned
+**Implementation Status:** Planned
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC5, AC8
 **Primary Skill / Focus:** Dependency/security maintenance
 **Additional Concerns:** npm audit, dependency upgrades, lockfile hygiene, SvelteKit Node adapter, Drizzle Kit, browser validation, container runtime validation
 **Context / Area:** `package.json`, `package-lock.json`, SvelteKit Node adapter dependency, Drizzle Kit, validation docs
 **Release-readiness Impact:** Reduces known dependency security risk before final US-020 readiness evidence.
+**Evidence Status:** Release-advanced
+**Story Evidence:** Supports AC5 and AC8 by making dependency risk visible before local release-readiness evidence is accepted.
+**Release Evidence:** Dependency audit posture is triaged and remediated where safe without breaking default validation or the local container runtime.
+**Remaining Release Gap:** Any residual dependency risk must be documented with severity, rationale, and next review trigger before US020-T011 can accept US-020 evidence.
+**Release-risk Review:** Touches dependency security and broad validation surfaces but does not prove provider, auth, queue, storage, or access behavior.
 **Real-path Evidence:** Dependency audit posture is triaged and remediated where safe without breaking local/default validation or local container runtime.
 **Fake/local-only Remainder:** This Task does not prove provider behavior or real-session processing.
 
@@ -1281,15 +1425,20 @@ Remediate current `npm audit` findings when the fix is compatible with the app a
 
 ### US020-T011 - Add US-020 Acceptance, Security, And Release-Readiness Evidence
 
-**Status:** Planned
+**Implementation Status:** Planned
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8
 **Primary Skill / Focus:** Validation and security evidence
 **Additional Concerns:** final acceptance, no-real-provider default validation, redaction, import boundaries, review, handoff, lifecycle state
 **Context / Area:** `docs/work/M001-US-020/TASKS.md`, `docs/STATE.md`, `docs/product/milestones/M001/**`, validation commands
-**Release-readiness Impact:** Proves real path or records blocker
+**Release-readiness Impact:** Summarizes evidence
+**Evidence Status:** Release-proven
+**Story Evidence:** Maps US-020 AC1-AC8 to the evidence recorded by US020-T001 through US020-T010.
+**Release Evidence:** Summarizes earlier local real-provider runtime, provider, material-storage, Better Auth access, audit, default-validation, and redaction evidence; records blocker instead if any required proof fails.
+**Remaining Release Gap:** None for local real-provider release-readiness if US020-T009, US020-T009A, US020-T009B, and US020-T010 pass; Hetzner and Cloudflare remain later gates.
+**Release-risk Review:** Final evidence task aggregates existing proof only and must not introduce first proof of provider, auth, queue, storage, runtime, or access behavior.
 **Real-path Evidence:** Final US-020 evidence summarizes the local real-provider validation outcome and remaining cloud deferrals.
-**Fake/local-only Remainder:** None for local real-provider release-readiness if US020-T009 passes; Hetzner/Cloudflare remain later gates.
+**Fake/local-only Remainder:** None for local real-provider release-readiness if US020-T009B passes; Hetzner/Cloudflare remain later gates.
 
 **Goal:**
 Collect final US-020 acceptance evidence, run required default validation, complete review/handoff, and update lifecycle state.
@@ -1313,12 +1462,12 @@ Collect final US-020 acceptance evidence, run required default validation, compl
 
 **Dependencies:**
 
-- US020-T009.
+- US020-T009B.
 - US020-T010.
 
 **Implementation Notes:**
 
-- If US020-T009 fails quality/cost/provider-limit thresholds, or US020-T010 leaves unacceptable dependency risk, mark US-020 blocked or failed with evidence and route to `architecture-direction` or `milestone-planner` only if scope or architecture must change.
+- If US020-T009A or US020-T009B fails quality/cost/provider-limit/access-control thresholds, or US020-T010 leaves unacceptable dependency risk, mark US-020 blocked or failed with evidence and route to `architecture-direction` or `milestone-planner` only if scope or architecture must change.
 - Do not call post-hoc tests TDD.
 
 **Validation:**
