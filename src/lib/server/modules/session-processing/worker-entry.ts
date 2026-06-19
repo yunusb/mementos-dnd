@@ -21,6 +21,7 @@ import {
 	type RuntimeTargetConfig
 } from '$lib/server/runtime-target-config';
 import { createLocalContainerQueueWorker } from '$lib/server/modules/session-processing/worker-runtime';
+import type { RunQueuedProcessingResult } from '$lib/modules/session-processing/core/queue';
 import { DrizzleProcessingQueueRepository } from '$lib/server/modules/session-processing/infra/repo-processing-queue-drizzle';
 import { DrizzleProcessingStatusRepository } from '$lib/server/modules/session-processing/infra/repo-processing-status-drizzle';
 
@@ -85,7 +86,7 @@ async function main(): Promise<void> {
 				await assertRuntimeSmokeResult(connection.db, result.claimed);
 			}
 			if (args.has('--real-fixture-runtime')) {
-				await assertRealFixtureRuntimeResult(connection.db, result.claimed);
+				await assertRealFixtureRuntimeResult(connection.db, result);
 			}
 			return;
 		}
@@ -305,9 +306,9 @@ async function assertRuntimeSmokeResult(db: Us001DrizzleDatabase, claimed: boole
 
 async function assertRealFixtureRuntimeResult(
 	db: Us001DrizzleDatabase,
-	claimed: boolean
+	result: RunQueuedProcessingResult
 ): Promise<void> {
-	if (!claimed) {
+	if (!result.claimed) {
 		throw new Error('Real fixture runtime did not claim the seeded queue job.');
 	}
 
@@ -366,6 +367,10 @@ async function assertRealFixtureRuntimeResult(
 			)
 		);
 
+	if (result.outcome !== 'completed') {
+		const failure = await readRealFixtureFailureEvidence(db, sessionId, String(result.jobId));
+		throw new Error(`Real fixture runtime finished with ${result.outcome}: ${failure}`);
+	}
 	if (transcriptSegments.length < 1 || campaignLogSections.length !== 9) {
 		throw new Error('Real fixture runtime did not store expected draft material metadata.');
 	}
@@ -418,6 +423,82 @@ async function assertRealFixtureRuntimeResult(
 		summaryModel: 'mistral-small-2603',
 		contentLoggingDisabled: true,
 		target: 'local-container'
+	});
+}
+
+async function readRealFixtureFailureEvidence(
+	db: Us001DrizzleDatabase,
+	sessionId: string,
+	jobId: string
+): Promise<string> {
+	const [status] = await db
+		.select({
+			status: schema.sessionProcessingJobs.status,
+			failedStep: schema.sessionProcessingJobs.failedStep,
+			failureClass: schema.sessionProcessingJobs.failureClass,
+			failureReason: schema.sessionProcessingJobs.failureReason
+		})
+		.from(schema.sessionProcessingJobs)
+		.where(
+			and(
+				eq(schema.sessionProcessingJobs.campaignId, 'campaign-m001'),
+				eq(schema.sessionProcessingJobs.sessionId, sessionId)
+			)
+		)
+		.limit(1);
+	const [queue] = await db
+		.select({
+			state: schema.sessionProcessingQueueJobs.state,
+			lastFailureClass: schema.sessionProcessingQueueJobs.lastFailureClass,
+			lastFailureReason: schema.sessionProcessingQueueJobs.lastFailureReason
+		})
+		.from(schema.sessionProcessingQueueJobs)
+		.where(eq(schema.sessionProcessingQueueJobs.jobId, jobId))
+		.limit(1);
+	const [attempt] = await db
+		.select({
+			outcome: schema.sessionProcessingQueueAttempts.outcome,
+			failureClass: schema.sessionProcessingQueueAttempts.failureClass,
+			failureReason: schema.sessionProcessingQueueAttempts.failureReason
+		})
+		.from(schema.sessionProcessingQueueAttempts)
+		.where(eq(schema.sessionProcessingQueueAttempts.jobId, jobId))
+		.limit(1);
+	const audioChunks = await db
+		.select({
+			chunkIndex: schema.sessionProcessingAudioChunks.chunkIndex,
+			status: schema.sessionProcessingAudioChunks.status,
+			failureClass: schema.sessionProcessingAudioChunks.failureClass,
+			failureReason: schema.sessionProcessingAudioChunks.failureReason
+		})
+		.from(schema.sessionProcessingAudioChunks)
+		.where(
+			and(
+				eq(schema.sessionProcessingAudioChunks.campaignId, 'campaign-m001'),
+				eq(schema.sessionProcessingAudioChunks.sessionId, sessionId)
+			)
+		);
+	const campaignLogAttempts = await db
+		.select({
+			attemptNumber: schema.sessionProcessingCampaignLogGenerationAttempts.attemptNumber,
+			status: schema.sessionProcessingCampaignLogGenerationAttempts.status,
+			failureClass: schema.sessionProcessingCampaignLogGenerationAttempts.failureClass,
+			failureReason: schema.sessionProcessingCampaignLogGenerationAttempts.failureReason
+		})
+		.from(schema.sessionProcessingCampaignLogGenerationAttempts)
+		.where(
+			and(
+				eq(schema.sessionProcessingCampaignLogGenerationAttempts.campaignId, 'campaign-m001'),
+				eq(schema.sessionProcessingCampaignLogGenerationAttempts.sessionId, sessionId)
+			)
+		);
+
+	return JSON.stringify({
+		status,
+		queue,
+		attempt,
+		audioChunks,
+		campaignLogAttempts
 	});
 }
 

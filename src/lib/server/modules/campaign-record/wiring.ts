@@ -245,6 +245,12 @@ export function createFakeUs002CampaignRecordServiceApi(
 		campaignId: 'campaign-m001',
 		sessionId: 'session-001',
 		title: 'Session 1',
+		emptySessions: [
+			{
+				sessionId: 'session-mvp-e2e',
+				title: 'MVP generated-material session'
+			}
+		],
 		unpublishedSessionId: 'session-unpublished',
 		unpublishedTitle: 'Unpublished draft session',
 		activeProcessingSessionId: 'session-processing-delete',

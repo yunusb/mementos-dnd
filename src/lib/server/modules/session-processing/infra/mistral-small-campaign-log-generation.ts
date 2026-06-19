@@ -88,7 +88,10 @@ export class MistralSmallCampaignLogProviderRequestError extends Error {
 }
 
 export class MistralSmallCampaignLogProviderResponseError extends Error {
-	constructor(readonly providerCorrelationId?: string) {
+	constructor(
+		readonly providerCorrelationId?: string,
+		readonly validationDetail?: string
+	) {
 		super('Real Mistral campaign-log generation provider response was invalid.');
 		this.name = 'MistralSmallCampaignLogProviderResponseError';
 	}
@@ -259,7 +262,7 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 				{
 					role: 'system',
 					content:
-						'Generate a French-first DnD campaign log as JSON. Use only transcript evidence, mark weak evidence as uncertainty, and keep all campaign_log.v1 sections explicit even when empty.'
+						'Generate a French-first DnD campaign log as JSON. Use only transcript evidence, mark weak evidence as uncertainty, keep all campaign_log.v1 sections explicit even when empty, never use empty strings, and every source reference must include a transcriptSegmentId from the transcript.'
 				},
 				{
 					role: 'user',
@@ -291,25 +294,36 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 		try {
 			body = await response.json();
 		} catch {
-			throw new MistralSmallCampaignLogProviderResponseError(providerCorrelationId);
+			throw new MistralSmallCampaignLogProviderResponseError(
+				providerCorrelationId,
+				'provider_response_json_parse_failed'
+			);
 		}
 
 		if (!isProviderChatResponse(body)) {
-			throw new MistralSmallCampaignLogProviderResponseError(providerCorrelationId);
+			throw new MistralSmallCampaignLogProviderResponseError(
+				providerCorrelationId,
+				'provider_chat_response_shape'
+			);
 		}
 		const content = body.choices[0]?.message.content;
-		if (typeof content !== 'string') {
-			throw new MistralSmallCampaignLogProviderResponseError(providerCorrelationId);
-		}
 
 		let contentPayload: unknown;
-		try {
-			contentPayload = JSON.parse(content);
-		} catch {
-			throw new MistralSmallCampaignLogProviderResponseError(providerCorrelationId);
+		if (typeof content === 'string') {
+			contentPayload = parseStructuredContent(content, providerCorrelationId);
+		} else if (isRecord(content)) {
+			contentPayload = content;
+		} else {
+			throw new MistralSmallCampaignLogProviderResponseError(
+				providerCorrelationId,
+				`provider_message_content_${typeof content}`
+			);
 		}
 		if (!isProviderCampaignLogPayload(contentPayload)) {
-			throw new MistralSmallCampaignLogProviderResponseError(providerCorrelationId);
+			throw new MistralSmallCampaignLogProviderResponseError(
+				providerCorrelationId,
+				'provider_campaign_log_payload_shape'
+			);
 		}
 
 		return {
@@ -341,12 +355,80 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 			});
 		} catch (error) {
 			if (error instanceof InvalidSessionProcessingValueError) {
-				throw new MistralSmallCampaignLogProviderResponseError(providerCorrelationId);
+				throw new MistralSmallCampaignLogProviderResponseError(
+					providerCorrelationId,
+					error.message
+				);
 			}
 
 			throw error;
 		}
 	}
+}
+
+function parseStructuredContent(content: string, providerCorrelationId?: string): unknown {
+	try {
+		return JSON.parse(content);
+	} catch {
+		const extracted = extractFirstJsonObject(content);
+		if (extracted !== null) {
+			try {
+				return JSON.parse(extracted);
+			} catch {
+				// Fall through to the redacted parser error below.
+			}
+		}
+	}
+
+	throw new MistralSmallCampaignLogProviderResponseError(
+		providerCorrelationId,
+		'provider_message_content_json_parse_failed'
+	);
+}
+
+function extractFirstJsonObject(content: string): string | null {
+	const start = content.indexOf('{');
+	if (start < 0) {
+		return null;
+	}
+
+	let depth = 0;
+	let inString = false;
+	let escaping = false;
+
+	for (let index = start; index < content.length; index += 1) {
+		const character = content[index];
+
+		if (inString) {
+			if (escaping) {
+				escaping = false;
+			} else if (character === '\\') {
+				escaping = true;
+			} else if (character === '"') {
+				inString = false;
+			}
+			continue;
+		}
+
+		if (character === '"') {
+			inString = true;
+			continue;
+		}
+
+		if (character === '{') {
+			depth += 1;
+			continue;
+		}
+
+		if (character === '}') {
+			depth -= 1;
+			if (depth === 0) {
+				return content.slice(start, index + 1);
+			}
+		}
+	}
+
+	return null;
 }
 
 interface ProviderChatResponse {
@@ -432,7 +514,10 @@ function failureFromError(error: unknown): {
 	if (error instanceof MistralSmallCampaignLogProviderResponseError) {
 		return {
 			failureClass: FAILURE_INVALID_STRUCTURED_OUTPUT,
-			failureReason: 'Provider response did not validate against campaign_log.v1.',
+			failureReason:
+				error.validationDetail === undefined
+					? 'Provider response did not validate against campaign_log.v1.'
+					: `Provider response did not validate against campaign_log.v1: ${error.validationDetail}.`,
 			providerCorrelationId: error.providerCorrelationId
 		};
 	}
@@ -498,22 +583,24 @@ function campaignLogJsonSchema() {
 	const sourceReferenceSchema = {
 		type: 'object',
 		additionalProperties: false,
+		required: ['transcriptSegmentId'],
 		properties: {
-			transcriptSegmentId: { type: 'string' },
+			transcriptSegmentId: { type: 'string', minLength: 1 },
 			startOffsetSeconds: { type: 'number' },
 			endOffsetSeconds: { type: 'number' }
 		}
 	};
 	const confidenceSchema = { type: 'string', enum: ['low', 'medium', 'high'] };
+	const nonEmptyStringSchema = { type: 'string', minLength: 1 };
 	const itemSchema = {
 		type: 'object',
 		additionalProperties: false,
 		required: ['description'],
 		properties: {
-			title: { type: 'string' },
-			name: { type: 'string' },
-			description: { type: 'string' },
-			involvedNames: { type: 'array', items: { type: 'string' } },
+			title: nonEmptyStringSchema,
+			name: nonEmptyStringSchema,
+			description: nonEmptyStringSchema,
+			involvedNames: { type: 'array', items: nonEmptyStringSchema },
 			confidence: confidenceSchema,
 			sourceReferences: { type: 'array', items: sourceReferenceSchema }
 		}
@@ -523,8 +610,8 @@ function campaignLogJsonSchema() {
 		additionalProperties: false,
 		required: ['description'],
 		properties: {
-			title: { type: 'string' },
-			description: { type: 'string' },
+			title: nonEmptyStringSchema,
+			description: nonEmptyStringSchema,
 			confidence: confidenceSchema,
 			sourceReferences: { type: 'array', items: sourceReferenceSchema }
 		}
@@ -536,7 +623,7 @@ function campaignLogJsonSchema() {
 		required: ['schemaVersion', 'language', 'sections', 'uncertainties'],
 		properties: {
 			schemaVersion: { const: 'campaign_log.v1' },
-			language: { type: 'string' },
+			language: nonEmptyStringSchema,
 			sections: {
 				type: 'object',
 				additionalProperties: false,

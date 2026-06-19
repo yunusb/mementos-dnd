@@ -142,6 +142,10 @@ export class FakeCampaignSessionMaterialRepository
 		campaignId: string;
 		sessionId: string;
 		title: string;
+		emptySessions?: readonly {
+			sessionId: string;
+			title: string;
+		}[];
 		unpublishedSessionId: string;
 		unpublishedTitle: string;
 		activeProcessingSessionId?: string;
@@ -160,6 +164,12 @@ export class FakeCampaignSessionMaterialRepository
 			campaignId: campaignId(input.campaignId),
 			sessionId: campaignSessionId(input.unpublishedSessionId)
 		};
+		const emptySessionSeeds = (input.emptySessions ?? []).map((session) => ({
+			campaignId: campaignId(input.campaignId),
+			sessionId: campaignSessionId(session.sessionId),
+			title: session.title,
+			materials: []
+		}));
 		const activeProcessingSeeds = [
 			...(input.activeProcessingSessionId === undefined
 				? []
@@ -204,6 +214,7 @@ export class FakeCampaignSessionMaterialRepository
 					title: input.title,
 					materials: defaultMaterials(latestPublishedRecord)
 				},
+				...emptySessionSeeds,
 				{
 					...unpublishedIds,
 					title: input.unpublishedTitle,

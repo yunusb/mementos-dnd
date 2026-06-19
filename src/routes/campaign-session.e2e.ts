@@ -264,6 +264,72 @@ test.describe('US-002 member-facing upload UI', () => {
 });
 
 test.describe('US-005 member-facing processing status UI', () => {
+	test('MVP happy path links accepted upload processing to reviewable generated materials', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-mvp-e2e');
+
+		const sessionUrl = `${appUrl}/campaigns/campaign-m001/sessions/session-mvp-e2e`;
+		await page.goto(sessionUrl);
+
+		await expect(
+			page.getByRole('heading', { name: 'MVP generated-material session' })
+		).toBeVisible();
+		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
+		await expect(page.getByText('Return to the chapel')).not.toBeVisible();
+
+		await completeFakeUpload(page, 'mvp-happy-path.webm');
+		await expectNoPrivateUploadLeak(page);
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001`);
+		const sessionListItem = page
+			.locator('li')
+			.filter({ has: page.getByRole('link', { name: 'MVP generated-material session' }) });
+		await expect(sessionListItem.getByText('Ready for Review')).toBeVisible();
+		await sessionListItem.getByRole('link', { name: /Open session/ }).click();
+
+		const statusRegion = page.getByRole('region', { name: 'Processing status' });
+		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(statusRegion.getByText('Draft transcript and draft campaign log')).toBeVisible();
+
+		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
+		await expect(transcriptSection.getByText('A draft transcript for the table.')).toBeVisible();
+		await expect(transcriptSection.getByText('Speaker 1')).toBeVisible();
+		await expect(
+			transcriptSection.getByRole('button', { name: 'Correct transcript' })
+		).toBeVisible();
+
+		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Recap' })).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Key events' })).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'NPCs encountered' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Locations visited' })
+		).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Quest updates' })).toBeVisible();
+		await expect(campaignLogSection.getByRole('heading', { name: 'Loot / rewards' })).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Character moments' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Unresolved questions' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
+		).toBeVisible();
+		await expect(
+			campaignLogSection
+				.getByRole('region', { name: 'Recap' })
+				.getByRole('textbox', { name: 'Recap' })
+		).toHaveValue(/The party crossed the old bridge/);
+		await expect(campaignLogSection.getByText('Return to the chapel')).toBeVisible();
+		await expectNoPrivateUploadLeak(page);
+	});
+
 	test('an invited table member sees durable ready-for-review status after accepted upload and revisit', async ({
 		context,
 		page
@@ -274,7 +340,10 @@ test.describe('US-005 member-facing processing status UI', () => {
 		await completeFakeUpload(page, 'processing-status.webm');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
-		await expect(page.getByText('Ready for Review')).toBeVisible();
+		const sessionOneListItem = page
+			.locator('li')
+			.filter({ has: page.getByRole('link', { name: /Session 1/ }) });
+		await expect(sessionOneListItem.getByText('Ready for Review')).toBeVisible();
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);

@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+implemented
 
 ## Story
 
@@ -37,7 +37,7 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 - US-013 through US-015 provide saved draft and publication behavior if the real-generated campaign log is taken through final M001 acceptance.
 - ADR-018 defines the local container real-provider target and cloud-target deferrals.
 - ADR-019 replaces WorkOS/AuthKit with Better Auth for authenticated identity.
-- Candidate user-provided real-session fixture: https://drive.google.com/file/d/1U6KfnKRl810ymtxlGsGeIZegxcCF5hpz/view?usp=drivesdk. Treat it as sensitive campaign material; do not download, transcribe, summarize, commit, or log its contents outside explicit US-020 gated validation.
+- Candidate user-provided real-session fixture: a private Google Drive recording link supplied for explicit US-020 gated validation. Treat it as sensitive campaign material; do not record the stable private URL, download, transcribe, summarize, commit, or log its contents outside explicit US-020 gated validation.
 - For validation setup, seeded campaign membership and representative audio fixtures are acceptable. Fake transcription, fake campaign-log generation, fake queue execution, and fake connector calls are not acceptable as US-020 acceptance evidence.
 
 ## Non-goals
@@ -50,9 +50,10 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 - New member-facing processing controls beyond existing upload, status, retry, review, and publication flows.
 - Billing, payment, or account-level plan management.
 
-## Open Questions / Preflight Blockers
+## Open Questions / Follow-up Risks
 
-- Blocking before real-provider fixture execution: confirm access, consent/authority, duration/format metadata, current provider pricing, and cost estimate for the user-provided real-session fixture and any additional representative French DnD audio samples used to accept real transcription, diarization, and campaign-log quality.
+- Resolved for accepted US-020 validation: access, consent/authority, private handling, local fixture path, Mistral provider gates, and cost caps were confirmed for the bounded local real-provider fixture used by `US020-T011`.
+- Follow-up risk: full-recording quality remains unproven. The accepted US-020 evidence proves the local Docker/OCI bounded-fixture real-provider path, not the entire private recording or every long-session provider-output shape.
 - Non-blocking for story planning: Should processing use latest vocabulary hints, a snapshot at processing start, or a snapshot at retry start?
 - Non-blocking for story planning: Should Hetzner or Cloudflare be selected first after local real-provider evidence exists?
 
@@ -76,7 +77,8 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 - `US020-T009A` completed and reviewed on 2026-06-19 with bounded local-container real-provider material production: `ffmpeg`, Voxtral, Mistral Small 4, Campaign Record draft material storage, and redacted cost/usage metadata against the approved excerpt.
 - `US020-T009B` completed and reviewed on 2026-06-19 with Better Auth local container member-gated route/browser reads against real-provider-produced materials, non-member and unauthenticated direct/listing concealment, redaction scan, and full default validation.
 - `US020-T010` completed and reviewed on 2026-06-19 with npm audit remediation from 11 findings to 4 moderate residual Drizzle Kit-chain findings, safe SvelteKit/cookie and `tsx`/esbuild lockfile changes, default/browser/container validation, and a residual-risk record for `US020-T011`.
-- Route next to implementation of `US020-T011`.
+- `US020-T011` completed and reviewed on 2026-06-19 with AC1-AC8 evidence mapping, default fake/local MVP E2E coverage, gated real-provider MVP E2E coverage through `npm run validate:mvp`, accepted residual Drizzle Kit-chain audit risk for local MVP release-readiness, redaction/runtime cleanup evidence, and explicit Hetzner/Cloudflare deferrals.
+- Route next through `workflow-router` to choose the next lifecycle step.
 
 ## Source
 
