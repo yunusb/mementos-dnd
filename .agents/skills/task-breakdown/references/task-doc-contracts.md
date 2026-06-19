@@ -67,7 +67,7 @@ Recommended structure:
 **Fake/local-only Remainder:** <none, or what remains unproven by this Task>
 **Substitution Used:** <none, or the seeded/fake/mock/local-only/sanitized stand-in>
 **Real-path Owner:** <same Task, nearby Task/Technical Story, or explicit deferred gate>
-**Product Surface Evidence:** <not applicable, or screenshot/rendered-screen evidence required with sanitization/redaction notes>
+**Product Surface Evidence:** <not applicable, or docs/work/<story>/evidence/ screenshot/rendered-screen evidence required with sanitization/redaction notes>
 
 **Goal:**
 <one outcome>
@@ -167,7 +167,7 @@ Recommended body sections:
 - Use `references/release-evidence-contract.md` for release evidence definitions, evidence status values, release-risk axes, and final-evidence task rules.
 - Use the Validation Substitution Ledger when any story or Task relies on seeded/fake/mock/local-only/sanitized evidence. Every substitution needs an owner.
 - Do not invent frontend design inside Task docs. Link the per-story `DESIGN.md`, or state that design is not applicable.
-- For meaningful UI work, require durable desktop/mobile screenshot or rendered-screen evidence mapped to product/design direction; use sanitized or redacted artifacts for private material.
+- For meaningful UI work, require durable desktop/mobile screenshot or rendered-screen evidence under `docs/work/<story>/evidence/`, mapped to product/design direction; use sanitized or redacted artifacts for private material.
 - Do not duplicate architecture direction; copy only constraints that directly affect Tasks.
 - Mark assumptions explicitly.
 - Record unresolved decisions as blockers, not hidden implementation notes.

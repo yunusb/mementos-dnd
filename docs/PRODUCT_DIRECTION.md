@@ -157,7 +157,7 @@ Story-specific UI direction lives in `docs/work/<milestone-story>/DESIGN.md`.
 - Private DM notes and spoiler controls.
 - Fine-grained permissions.
 - Partial live transcript/results during processing.
-- Processing cancellation.
+- Full user-visible processing cancellation outside active-draft deletion.
 - Deletion controls for published session records.
 
 ## Readiness

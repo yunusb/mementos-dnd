@@ -6,6 +6,8 @@ const root = process.cwd();
 const skillsRoot = path.join(root, '.agents', 'skills');
 const errors = [];
 const warnings = [];
+const skillMaxLines = 220;
+const descriptionMaxChars = 400;
 
 function readText(file) {
 	return readFileSync(file, 'utf8');
@@ -31,6 +33,15 @@ function listMarkdownFiles(dir) {
 	}
 
 	return files;
+}
+
+function requireText(file, label) {
+	if (!existsSync(file)) {
+		errors.push(`Missing ${label}: ${rel(file)}`);
+		return '';
+	}
+
+	return readText(file);
 }
 
 function parseFrontmatter(file, text) {
@@ -100,6 +111,10 @@ if (!existsSync(skillsRoot)) {
 		if (!existsSync(skillFile)) {
 			if (listMarkdownFiles(skillDir).length > 0) {
 				warnings.push(`${rel(skillDir)} has markdown resources but no SKILL.md and is ignored`);
+			} else {
+				warnings.push(
+					`${rel(skillDir)} has no SKILL.md and is empty; remove stale skill directory`
+				);
 			}
 			continue;
 		}
@@ -108,6 +123,14 @@ if (!existsSync(skillsRoot)) {
 		const skillText = readText(skillFile);
 		const fields = parseFrontmatter(skillFile, skillText);
 		const folderName = path.basename(skillDir);
+
+		if (lineCount(skillText) > skillMaxLines) {
+			errors.push(
+				`${rel(skillFile)} has ${lineCount(
+					skillText
+				)} lines; keep SKILL.md under ${skillMaxLines} lines and move detail to references`
+			);
+		}
 
 		if (fields) {
 			const name = fields.get('name');
@@ -125,6 +148,10 @@ if (!existsSync(skillsRoot)) {
 
 			if (!description) {
 				errors.push(`${rel(skillFile)} frontmatter is missing description`);
+			} else if (description.length > descriptionMaxChars) {
+				errors.push(
+					`${rel(skillFile)} description is ${description.length} characters; keep it under ${descriptionMaxChars} and front-load trigger terms`
+				);
 			}
 		}
 
@@ -133,11 +160,22 @@ if (!existsSync(skillsRoot)) {
 		referenceCount += references.length;
 
 		for (const reference of references) {
-			const basename = path.basename(reference);
+			const relativeReference = path.relative(referencesDir, reference);
+			const normalizedRelativeReference = relativeReference.split(path.sep).join('/');
 			const referenceText = readText(reference);
 
-			if (!skillText.includes(basename)) {
-				errors.push(`${rel(reference)} is not directly referenced from ${rel(skillFile)}`);
+			if (relativeReference.includes(path.sep)) {
+				errors.push(
+					`${rel(reference)} is nested below references/; keep skill references one level deep`
+				);
+			}
+
+			if (!skillText.includes(`references/${normalizedRelativeReference}`)) {
+				errors.push(
+					`${rel(reference)} must be directly referenced as references/${normalizedRelativeReference} from ${rel(
+						skillFile
+					)}`
+				);
 			}
 
 			if (lineCount(referenceText) > 100 && !hasContentsNearTop(referenceText)) {
@@ -151,11 +189,10 @@ if (!existsSync(skillsRoot)) {
 	const allSkillMarkdown = listMarkdownFiles(skillsRoot);
 
 	const forbiddenCurrentStatePatterns = [
-		/docs\/HANDOFF\.md`?\s+[—-]\s+current state/i,
-		/docs\/WORKFLOW_STATE\.md`?\s+[—-]\s+lifecycle stage/i,
+		/docs\/HANDOFF\.md/i,
+		/docs\/WORKFLOW_STATE\.md/i,
 		/Purpose:\s+current active work state/i,
-		/Purpose:\s+machine-readable-ish lifecycle state/i,
-		/docs\/WORKFLOW_STATE\.md`?\s+when lifecycle state changes/i
+		/Purpose:\s+machine-readable-ish lifecycle state/i
 	];
 
 	for (const file of allSkillMarkdown) {
@@ -168,8 +205,9 @@ if (!existsSync(skillsRoot)) {
 		}
 	}
 
-	const taskContract = readText(
-		path.join(skillsRoot, 'task-breakdown', 'references', 'task-doc-contracts.md')
+	const taskContract = requireText(
+		path.join(skillsRoot, 'task-breakdown', 'references', 'task-doc-contracts.md'),
+		'required task documentation contract'
 	);
 	for (const required of [
 		'Release-readiness Impact',
@@ -183,7 +221,7 @@ if (!existsSync(skillsRoot)) {
 		'Real-path Owner',
 		'Product Surface Evidence'
 	]) {
-		if (!taskContract.includes(required)) {
+		if (taskContract && !taskContract.includes(required)) {
 			errors.push(`task-doc-contracts.md must include "${required}"`);
 		}
 	}
@@ -217,7 +255,8 @@ if (!existsSync(skillsRoot)) {
 		[path.join(skillsRoot, 'tdd', 'SKILL.md'), 'release readiness'],
 		[path.join(skillsRoot, 'sveltekit', 'SKILL.md'), 'release-readiness gap']
 	]) {
-		if (!readText(file).toLowerCase().includes(phrase.toLowerCase())) {
+		const text = requireText(file, 'required skill file');
+		if (text && !text.toLowerCase().includes(phrase.toLowerCase())) {
 			errors.push(`${rel(file)} must mention "${phrase}"`);
 		}
 	}

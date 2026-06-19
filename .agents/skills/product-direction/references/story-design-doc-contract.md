@@ -39,6 +39,8 @@ For backend-only stories, explicitly record "Design not applicable" in task brea
 ## Readiness
 ```
 
+For meaningful UI work, `Validation Plan` must name durable desktop and mobile rendered evidence under `docs/work/<milestone-story>/evidence/`. Use sanitized fixtures or redacted artifacts when private campaign material is involved. Text assertions, no-overflow checks, or temporary screenshots are not enough to claim product-surface readiness.
+
 ## Library Boundary
 
 Keep per-story design mostly library-neutral. Use words such as "primary action", "panel", "empty state", "table", "list", "inline validation", and "dialog".
@@ -54,5 +56,5 @@ Frontend task breakdown is ready only when:
 - relevant states are listed;
 - mobile behavior is considered;
 - visual notes reference `docs/DESIGN.md` when relevant;
-- validation expectations are stated;
+- validation expectations name durable rendered evidence for meaningful UI work;
 - open UX questions are either resolved or marked non-blocking.

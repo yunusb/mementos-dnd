@@ -78,7 +78,7 @@ discovering | proposed | accepted | in-progress | paused | completed | supersede
 
 Use `references/user-story-template.md` in the `milestone-planner` skill for new stories. Store detailed acceptance criteria in individual files under `user-stories/`.
 
-| ID | Title | Actor | File | Status |
+| ID | Title | Actor / Type | File | Status |
 |---|---|---|---|---|
 | US-001 | ... | ... | [US-001](user-stories/US-001-<slug>.md) | proposed |
 

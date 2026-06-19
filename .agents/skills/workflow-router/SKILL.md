@@ -1,6 +1,6 @@
 ---
 name: workflow-router
-description: Route Codex work through collaborative product direction first and disciplined engineering second. Use at the start of repository/product work to decide whether to run product-direction, architecture-direction, milestone-planner, task-breakdown, implementation skills, review, retrospective, or handoff-writer. Do not use for pure explanations, isolated syntax questions, or already-scoped mechanical edits.
+description: Use at the start of repository/product work to route to product-direction, architecture-direction, milestone-planner, task-breakdown, implementation skills, review, retrospective, or handoff-writer. Do not use for pure explanations, isolated syntax questions, or already-scoped mechanical edits.
 ---
 
 # Workflow Router
@@ -24,7 +24,7 @@ Choose the next workflow. Do not create milestones, user stories, tasks, archite
 Inspect only what is needed to route:
 
 1. Repo instructions: `AGENTS.md`, nested `AGENTS.md`, and equivalent local guidance if present.
-2. Canonical work state: `docs/STATE.md` first. Compatibility pointers such as `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` are secondary unless they contain newer concrete state.
+2. Canonical work state: `docs/STATE.md` first.
 3. Work state when the request may change the repo: `docs/MILESTONES.md`, `docs/product/milestones/**` if present.
 4. Direction docs only when needed: `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, ADRs.
 5. For milestone continuation or "next story" requests, compare the active story against Milestone outcome/success signals, planning risks, architecture task-breakdown constraints, ADRs, and completed work. If a promised MVP capability is still only fake/seeded/mocked, or if the real-path owner is missing, treat that as a `release-readiness gap`.

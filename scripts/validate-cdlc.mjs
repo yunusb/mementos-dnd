@@ -5,6 +5,8 @@ import process from 'node:process';
 const root = process.cwd();
 const errors = [];
 const warnings = [];
+const stateMaxLines = 120;
+let checkedWorkDocs = 0;
 
 function readText(file) {
 	return readFileSync(file, 'utf8');
@@ -69,7 +71,17 @@ function taskLooksUiRelevant(task) {
 }
 
 function releaseAxes(task) {
-	const text = `${task.title}\n${task.block}`;
+	const text = [
+		task.title,
+		field(task.block, 'Additional Concerns'),
+		field(task.block, 'Context / Area'),
+		field(task.block, 'Release-readiness Impact'),
+		field(task.block, 'Release Evidence'),
+		field(task.block, 'Real-path Evidence'),
+		field(task.block, 'Remaining Release Gap')
+	]
+		.filter(Boolean)
+		.join('\n');
 	const axes = [
 		['provider', /\b(voxtral|mistral|provider|real-provider|real provider)\b/i],
 		['auth', /\b(better auth|auth|member-gated|member gated|non-member|unauthenticated)\b/i],
@@ -195,11 +207,36 @@ if (!existsSync(contract)) {
 	errors.push(`Missing release evidence contract: ${rel(contract)}`);
 }
 
+for (const legacyPointer of ['docs/HANDOFF.md', 'docs/WORKFLOW_STATE.md']) {
+	const legacyFile = path.join(root, legacyPointer);
+	if (existsSync(legacyFile)) {
+		errors.push(`${legacyPointer} is deprecated; keep lifecycle state in docs/STATE.md`);
+	}
+}
+
 const stateFile = path.join(root, 'docs', 'STATE.md');
 if (!existsSync(stateFile)) {
 	errors.push(`Missing canonical state file: ${rel(stateFile)}`);
 } else {
 	const stateText = readText(stateFile);
+	if (stateText.split('\n').length > stateMaxLines) {
+		errors.push(
+			`${rel(stateFile)} has ${stateText.split('\n').length} lines; keep canonical state under ${stateMaxLines} lines and move history to durable docs`
+		);
+	}
+
+	for (const requiredSection of [
+		'## Current Focus',
+		'## Stable Facts',
+		'## Validation Status',
+		'## Release-Readiness Gaps',
+		'## Next Action'
+	]) {
+		if (!stateText.includes(requiredSection)) {
+			errors.push(`${rel(stateFile)} is missing "${requiredSection}"`);
+		}
+	}
+
 	const activeMilestone = parseFrontmatterValue(stateText, 'active_milestone');
 	const activeUserStory = parseFrontmatterValue(stateText, 'active_user_story');
 
@@ -217,6 +254,7 @@ if (!existsSync(stateFile)) {
 		);
 		const result = validateActiveWorkDoc(activeWorkDoc);
 		if (result) {
+			checkedWorkDocs += 1;
 			console.log(
 				`Checked ${result.currentTasks} active/planned Tasks and ${result.releaseRelevant} release-relevant Tasks in ${rel(
 					activeWorkDoc
@@ -237,4 +275,8 @@ if (errors.length > 0) {
 	process.exit(1);
 }
 
-console.log('Validated CDLC release evidence structure.');
+if (checkedWorkDocs === 0) {
+	console.log('Validated CDLC state and release-evidence contracts; no active work doc checked.');
+} else {
+	console.log('Validated CDLC state, release-evidence contracts, and active work docs.');
+}

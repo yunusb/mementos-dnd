@@ -13,7 +13,6 @@ This repository uses a Custom Development Life Cycle (CDLC) for product, archite
 - Context map: `docs/CONTEXT_MAP.md`
 - Milestones and User Stories: `docs/product/milestones/`
 - Accepted decisions: `docs/decisions/`
-- Compatibility pointers: `docs/HANDOFF.md`, `docs/WORKFLOW_STATE.md`
 
 Do not rely on chat history when these docs answer the question. If docs and chat conflict, surface the conflict and route to the appropriate lifecycle skill.
 
@@ -21,7 +20,7 @@ Do not rely on chat history when these docs answer the question. If docs and cha
 
 - Use `workflow-router` first for ambiguous, product, domain, architecture, workflow, or multi-step repository work.
 - Use `product-direction` when actors, product outcome, domain terms, business rules, bounded-context ownership, UX direction, information hierarchy, responsive behavior, state design, visual design context, or story-level UI design need to be defined.
-- Keep `docs/PRODUCT_DIRECTION.md` implementation-agnostic: do not put UI component libraries, frameworks, route structure, providers, or file paths there. Keep concrete visual-system context in `docs/DESIGN.md`.
+- Keep `docs/PRODUCT_DIRECTION.md` implementation-agnostic: do not put UI component libraries, frameworks, route structure, providers, or implementation file paths there. Keep concrete visual-system context in `docs/DESIGN.md`.
 - Use `architecture-direction` after product direction is stable enough for technical direction, boundaries, deployment, persistence, integrations, cost, security, and ADRs.
 - Use `milestone-planner` for Milestones, User Stories, and acceptance criteria.
 - Use `task-breakdown` only after Milestone/User Stories, relevant product direction or story design, and architecture constraints are stable enough.
@@ -50,7 +49,7 @@ Keep the project language from the context docs. Do not rename domain concepts c
 
 - SvelteKit full-stack TypeScript application.
 - Svelte 5, Tailwind v4, and shadcn-svelte as the UI foundation.
-- Container-first local real-provider release-readiness path is the first post-US-019 target.
+- Container-first local real-provider release-readiness path is the first proven M001 release-readiness target, bounded by the accepted US-020 evidence.
 - Local real-provider target uses Docker/OCI containers for the app, Session Processing worker with `ffmpeg`, Postgres, and private raw-audio storage behind an adapter.
 - Local and Hetzner prototype targets may use Postgres as both application database and durable processing queue; Redis is not baseline unless a later architecture decision justifies it.
 - Potential cloud targets are Hetzner Docker Compose on a VPS or Cloudflare Workers/Pages plus R2, Queues, external Postgres, and Containers.
@@ -119,7 +118,7 @@ Expected checks once implementation exists:
 - integration tests for adapters, repositories, migrations, remote-function adapters, and local Postgres behavior when relevant
 - component tests for app-owned Svelte/shadcn presentation behavior when relevant
 - Playwright E2E tests for critical browser journeys and security-sensitive acceptance paths
-- design/product-surface review evidence for meaningful frontend work, including durable mobile and desktop screenshots or equivalent rendered-screen artifacts plus empty, denied, loading, unavailable, validation, and success states when relevant
+- design/product-surface review evidence for meaningful frontend work, including durable mobile and desktop screenshots or equivalent rendered-screen artifacts under the relevant `docs/work/<story>/evidence/` folder plus empty, denied, loading, unavailable, validation, and success states when relevant
 - import-boundary checks
 - migration checks when schema changes
 - build/deployment checks when runtime configuration changes

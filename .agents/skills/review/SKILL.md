@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review and critique product direction, architecture direction, Milestone/User Story plans, Task breakdowns, implementation diffs, validation evidence, rendered product surfaces, and lifecycle consistency. Use before implementation when a plan needs critique and after implementation before handoff or commit. Do not create plans, tasks, architecture decisions, retrospectives, production code, or handoff records.
+description: Use to critique product/design/architecture plans, Milestone/User Story plans, Task breakdowns, implementation diffs, validation evidence, rendered product surfaces, or lifecycle drift. Produces findings and next workflow; does not fix work or create plans/docs/code.
 ---
 
 # Review

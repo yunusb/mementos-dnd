@@ -9,6 +9,10 @@ Use this template when creating individual User Story files under `docs/product/
 
 proposed | accepted | in-progress | completed | superseded
 
+## Story Type
+
+Product User Story | Technical Story / Enabler
+
 ## Story
 
 As a `<actor>`, I want <behavior>, so that <impact>.

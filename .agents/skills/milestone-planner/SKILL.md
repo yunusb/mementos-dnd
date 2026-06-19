@@ -1,6 +1,6 @@
 ---
 name: milestone-planner
-description: Convert stabilized product direction and architecture direction into outcome-based Milestones and User Stories with acceptance criteria. Use when goals, actors, domain language, product-surface direction, architecture constraints, and major open questions are clear enough to plan product outcomes. Do not create product direction, architecture decisions, technical Tasks, code, schemas, or deployment plans; route those to product-direction, architecture-direction, or task-breakdown.
+description: Use when product and architecture direction are stable enough to plan outcome-based Milestones, User Stories, acceptance criteria, and Technical Stories / Enablers. Do not create product or architecture direction, technical Tasks, code, schemas, or deployment plans.
 ---
 
 # Milestone Planner
@@ -25,7 +25,7 @@ Plan **what outcome should be delivered**, not **how to implement it**.
 ## First actions
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
-2. Inspect only relevant memory: `docs/STATE.md`, compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` only when they contain more than a pointer, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/contexts/**/DECISIONS.md`, and `docs/ARCHITECTURE_DIRECTION.md`.
+2. Inspect only relevant memory: `docs/STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**/CONTEXT.md`, `docs/contexts/**/DECISIONS.md`, and `docs/ARCHITECTURE_DIRECTION.md`.
 3. Find the active candidate Milestone and latest `discovery/CHECKPOINT.md`.
 4. Check planning readiness.
 5. Produce the smallest useful plan.

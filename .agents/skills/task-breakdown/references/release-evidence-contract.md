@@ -10,7 +10,7 @@ Use this reference when a Milestone, User Story, Task, review, or handoff touche
 - `Release-readiness Gap`: a promised Milestone capability or accepted architecture constraint that is still fake/local/seeded/mocked only, blocked, unvalidated, or intentionally deferred.
 - `Validation Substitution`: seeded data, fake/local adapters, mocked providers, local-only runtime, sanitized UI data, or manual setup used in place of the real product path for story independence or safe validation.
 - `Technical Story / Enabler`: outcome/evidence-oriented work that proves architecture, integration, runtime, compliance, or product-surface capability needed by product User Stories. It is planned near the product story it enables and is not a technical Task list.
-- `Product Surface Evidence`: durable screenshots or equivalent rendered-screen artifacts proving meaningful UI surfaces against product/design direction, using sanitized or redacted data when private material is involved.
+- `Product Surface Evidence`: durable screenshots or equivalent rendered-screen artifacts proving meaningful UI surfaces against product/design direction, stored under the relevant `docs/work/<story>/evidence/` folder and sanitized or redacted when private material is involved.
 
 ## Evidence Status Values
 
@@ -50,7 +50,7 @@ Major release axes include provider, auth, durable database/persistence, queue, 
 6. Final acceptance or evidence Tasks summarize evidence that earlier Tasks produced. They must not be the first proof of provider, auth, queue, storage, runtime, deployment, product-surface quality, or security-sensitive access behavior.
 7. If the release target is local-only, name cloud targets as deferred and do not imply Hetzner, Cloudflare, production backup, TLS, or production operations readiness.
 8. For private or paid-provider validation, evidence must be opt-in, cost-capped, redacted, and content-safe.
-9. For meaningful UI work, product-surface evidence must include durable desktop/mobile screenshots or equivalent rendered-screen artifacts mapped to product/design direction. Use sanitized fixtures or redaction; do not substitute text assertions or no-overflow checks for visual acceptance.
+9. For meaningful UI work, product-surface evidence must include durable desktop/mobile screenshots or equivalent rendered-screen artifacts mapped to product/design direction. Store them under `docs/work/<story>/evidence/`. Use sanitized fixtures or redaction; do not substitute text assertions, no-overflow checks, or temporary screenshots for visual acceptance.
 
 ## Role Responsibilities
 

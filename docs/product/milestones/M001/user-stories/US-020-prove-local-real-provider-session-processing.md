@@ -4,9 +4,13 @@
 
 implemented
 
+## Story Type
+
+Technical Story / Enabler (release-readiness)
+
 ## Story
 
-As an `Invited Table Member`, I want an accepted long session recording to produce reviewable materials through the real local provider path, so that M001 release readiness is based on actual transcription and campaign-log generation instead of fake processors.
+For `Invited Table Member` release readiness, an accepted long session recording should produce reviewable materials through the real local provider path, so that M001 release readiness is based on actual transcription and campaign-log generation instead of fake processors.
 
 ## Acceptance Criteria
 

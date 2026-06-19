@@ -42,7 +42,7 @@ Run a follow-up realignment after the current implementation task boundary is sa
 
 1. Review all milestone and user-story docs for repeated product-direction summaries and replace long repeats with links to `PRODUCT_DIRECTION.md`.
 2. Review story `DESIGN.md` files for repeated global UX/visual guidance and keep only story-specific state, surface, and validation decisions.
-3. Update `docs/MILESTONES.md`, milestone overview docs, and compatibility pointers only if they contain stale current workflow wording.
+3. Update `docs/MILESTONES.md`, milestone overview docs, and `docs/STATE.md` only if they contain stale current workflow wording.
 4. Add a lightweight lifecycle review checklist for future skill/doc refactors.
 5. Run `review` in lifecycle-drift mode against the consolidated workflow before the next large planning phase.
 6. Commit the first wave before continuing `US007-T002`.

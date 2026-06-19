@@ -1,6 +1,6 @@
 ---
 name: task-breakdown
-description: Convert accepted Milestones, User Stories, acceptance criteria, relevant product direction, story design, and architecture constraints into concrete executable Tasks. Use after milestone-planner, product-direction when UI is involved, and architecture-direction when product intent, story design, and technical direction are stable enough to plan sequencing, dependencies, validation, and specialist-skill routing. Do not write code, create Milestones/User Stories, make product or architecture decisions, run migrations, deploy, or perform review.
+description: Use after accepted Milestones/User Stories, product/story design, and architecture constraints are ready to create executable Tasks, sequencing, dependencies, validation, and skill routing. Do not write code, create stories, make decisions, run migrations, deploy, or review.
 ---
 
 # Task Breakdown
@@ -28,7 +28,7 @@ This skill creates the execution plan. It does not execute the plan.
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
 2. Read `docs/STATE.md` first; it is the canonical current lifecycle state and next action.
-3. Inspect only relevant memory: `docs/STATE.md`, compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` only when they contain more than a pointer, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, relevant ADRs, and relevant `docs/work/**/DESIGN.md`.
+3. Inspect only relevant memory: `docs/STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/milestones/**`, `docs/contexts/**/CONTEXT.md`, `docs/ARCHITECTURE_DIRECTION.md`, relevant ADRs, and relevant `docs/work/**/DESIGN.md`.
 4. Identify the accepted Milestone, target User Story or Stories, acceptance criteria, affected bounded contexts, design constraints, architecture constraints, and validation expectations.
 5. Inspect code topology only when needed to assign Tasks to realistic modules, packages, file areas, or specialist skills.
 6. Read `references/release-evidence-contract.md` when the work touches provider, auth, queue, storage, deployment, worker runtime, cost, privacy, fake/seeded/mock substitutions, UI product-surface evidence, or other release-readiness evidence.

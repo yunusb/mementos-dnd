@@ -5,7 +5,6 @@ Use these contracts when creating or substantially updating continuity docs. Pre
 ## Contents
 
 - `docs/STATE.md`
-- Compatibility pointers: `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md`
 - `docs/product/milestones/<milestone>.md`
 - `docs/contexts/<context>/CONTEXT.md`
 - `docs/PRODUCT_DIRECTION.md`
@@ -84,35 +83,6 @@ Rules:
 - Put durable details in context, milestone, architecture, decision, or work docs; link or reference them here.
 - Never bury blockers below long history.
 - Keep release-readiness gaps visible until closed or explicitly deferred.
-
-## Compatibility Pointers: `docs/HANDOFF.md` And `docs/WORKFLOW_STATE.md`
-
-Purpose: compatibility for older lifecycle hooks. They must point to `docs/STATE.md`, not duplicate current state.
-
-Recommended `docs/HANDOFF.md`:
-
-```markdown
-# Handoff
-
-This file is retained as a compatibility pointer for existing lifecycle hooks.
-
-Canonical current state lives in [STATE.md](STATE.md).
-```
-
-Recommended `docs/WORKFLOW_STATE.md`:
-
-```markdown
-# Workflow State
-
-This file is retained as a compatibility pointer for existing lifecycle hooks.
-
-Canonical lifecycle state lives in [STATE.md](STATE.md).
-```
-
-Rules:
-
-- Do not add lifecycle fields, blockers, next actions, validation evidence, or release-readiness gaps here.
-- If either pointer contains real current state, move it to `docs/STATE.md` or the relevant durable doc and restore the pointer.
 
 ## `docs/product/milestones/<milestone>.md`
 

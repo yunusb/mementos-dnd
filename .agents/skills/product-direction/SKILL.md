@@ -1,6 +1,6 @@
 ---
 name: product-direction
-description: Define or update product, domain, UX, and visual direction before architecture, milestone planning, task breakdown, or frontend implementation. Use for strategic product context, product discovery, actors, outcomes, domain language, bounded-context discovery, product-surface direction, information architecture, state design, responsive behavior, visual design context, moodboards, color and typography direction, imagegen-backed examples, PRODUCT_DIRECTION.md, DESIGN.md, and per-story DESIGN.md docs. Do not create architecture decisions, Milestones, User Stories, technical Tasks, production code, schemas, migrations, or deployment changes.
+description: Use when defining or updating product, domain, UX, visual, or story-design direction before architecture, milestone planning, task breakdown, or frontend implementation. Covers PRODUCT_DIRECTION.md, DESIGN.md, and per-story DESIGN.md. Do not create architecture, stories, tasks, or code.
 ---
 
 # Product Direction
@@ -20,7 +20,7 @@ Use progressive disclosure. Load only the reference needed for the selected mode
 ## First Actions
 
 1. Read `AGENTS.md` and `docs/STATE.md`.
-2. Inspect only relevant context: `docs/STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` only when they contain more than a pointer, `docs/MILESTONES.md`, `docs/product/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**`, and current direction docs.
+2. Inspect only relevant context: `docs/STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/**`, `docs/CONTEXT_MAP.md`, `docs/contexts/**`, and current direction docs.
 3. Decide the mode:
    - strategic product context: create or update `docs/PRODUCT_DIRECTION.md`;
    - domain discovery: update discovery/context docs and product direction from stabilized facts;

@@ -1,6 +1,6 @@
 ---
 name: handoff-writer
-description: Preserve continuity after product direction, milestone planning, architecture direction, task breakdown, implementation, review, or retrospective. Use when accepted decisions, docs, plans, tasks, code changes, validation results, risks, or next actions must be recorded for future Codex sessions. Update STATE/domain/work docs from accepted facts only, leaving HANDOFF/WORKFLOW_STATE as compatibility pointers unless explicitly migrated. Do not discover, plan, review, make product or architecture decisions, create tasks, or write production code.
+description: Use when accepted decisions, docs, plans, tasks, code changes, validation, risks, or next actions must be preserved for future sessions. Update STATE/domain/work docs from accepted facts only. Do not discover, plan, review, create tasks, or write code.
 ---
 
 # Handoff Writer
@@ -29,7 +29,7 @@ This skill writes continuity. It does not create new product, architecture, task
 
 1. Read repo instructions: `AGENTS.md`, nested `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, or equivalents.
 2. Identify the source event: product-direction checkpoint, accepted Milestone/User Stories, architecture direction, Task breakdown, implementation result, review report, retrospective, incident, or user decision.
-3. Inspect only relevant memory: `docs/STATE.md`, compatibility pointers `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` only when they contain more than a pointer, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/**`, `docs/contexts/**`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/decisions/**`, `docs/work/**`, `docs/reviews/**`, and `docs/retrospectives/**`.
+3. Inspect only relevant memory: `docs/STATE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/DESIGN.md`, `docs/MILESTONES.md`, `docs/product/**`, `docs/contexts/**`, `docs/ARCHITECTURE_DIRECTION.md`, `docs/decisions/**`, `docs/work/**`, `docs/reviews/**`, and `docs/retrospectives/**`.
 4. Inspect changed files, diffs, tests, command output, or validation artifacts only when implementation or validation occurred.
 5. Choose the smallest doc update that preserves continuity.
 
@@ -54,7 +54,7 @@ Use exact project language. Keep names stable across docs. If terminology confli
 
 ## Canonical lifecycle state
 
-`docs/STATE.md` is the canonical source for current lifecycle stage, readiness flags, recommended next skill, open blockers, and next action. Compatibility files such as `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` may point to it, but they should not become a competing source of current truth.
+`docs/STATE.md` is the canonical source for current lifecycle stage, readiness flags, recommended next skill, open blockers, and next action. Do not recreate legacy lifecycle pointer files or competing current-state docs.
 
 When writing handoff after a stage transition or accepted decision, run a lifecycle consistency sweep:
 
@@ -84,7 +84,6 @@ Read `references/handoff-doc-contracts.md` when creating or significantly changi
 ## Default document responsibilities
 
 - `docs/STATE.md` — canonical current lifecycle stage, readiness flags, active Milestone/User Story/Task, blockers, release-readiness gaps, next action, and recommended next skill.
-- `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` — compatibility pointers to `docs/STATE.md` unless a deliberate migration reintroduces them as active documents.
 - `docs/MILESTONES.md` — milestone index only.
 - `docs/product/milestones/**` — accepted Milestone/User Story state.
 - `docs/contexts/<context>/CONTEXT.md` — stable ubiquitous language, rules, events, boundaries, invariants.
@@ -152,7 +151,6 @@ When one Task finishes and the next Task is ready:
 - update `docs/STATE.md` with the next `active_task` only after review and validation evidence exist;
 - update the relevant work doc task status and validation notes;
 - update milestone/story task pointers if they have current-looking next-task text;
-- leave `docs/HANDOFF.md` and `docs/WORKFLOW_STATE.md` as compatibility pointers unless they contain real current state;
 - explicitly state that a commit must be created before starting the next Task when the Task changed files;
 - confirm local dev servers, preview servers, watch processes, and temporary task artifacts are stopped or intentionally documented.
 
