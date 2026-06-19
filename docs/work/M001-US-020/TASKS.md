@@ -42,7 +42,7 @@
 | US020-T009 | Prove local container worker queue and material-storage path    | Backend integration focus           | Complete | US020-T003 through US020-T008 | Worker/Postgres/private-storage runtime evidence, no paid provider proof |
 | US020-T009A | Prove real-provider processing stores draft materials locally   | Backend integration focus           | Complete | US020-T009                    | Gated real-provider run, redacted cost/usage/material-storage evidence   |
 | US020-T009B | Verify Better Auth member-gated reads for real-provider materials | Backend/SvelteKit integration focus | Complete | US020-T009A, US020-T008       | Member/non-member route or browser evidence without content leakage      |
-| US020-T010 | Remediate npm audit findings without breaking the app           | Dependency/security maintenance     | Planned  | US020-T003                    | Audit triage, safe upgrades, full validation, residual-risk record       |
+| US020-T010 | Remediate npm audit findings without breaking the app           | Dependency/security maintenance     | Complete | US020-T003                    | Audit triage, safe upgrades, full validation, residual-risk record       |
 | US020-T011 | Add US-020 acceptance, security, and release-readiness evidence | Validation and security evidence    | Planned  | US020-T009B, US020-T010       | Focused validation, full default validation, release-readiness record    |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
@@ -1547,12 +1547,12 @@ Prove real-provider-produced materials remain available only through member-gate
 - Validation status: passed focused TDD integration, adjacent auth/material remote integration, typecheck, lint, import-boundary checks, metadata-only real-material query, local container app Better Auth route/browser smoke, redaction scan, container config/build, full `npm run validate`, full `npm run validate:browser`, and `git diff --check`.
 - Open risk: local real-provider release readiness still requires dependency audit remediation or residual-risk record in `US020-T010`, and final AC/security/release-readiness evidence in `US020-T011`. Full-recording quality remains unproven unless explicitly run inside a later approved envelope.
 - Runtime cleanup: no local app/Postgres/worker compose service, dev server, preview server, watcher, provider process, auth test user, or temporary validation membership remains running or persisted. Docker volumes and ignored local private fixture/runtime artifacts remain for continuity.
-- Commit status: implementation changes and lifecycle updates still need to be committed before starting `US020-T010`.
+- Commit status: satisfied by commit `a82745d` before `US020-T010` changes started.
 - Recommended next skill: `workflow-router`, then dependency/security maintenance for `US020-T010`.
 
 ### US020-T010 - Remediate Npm Audit Findings Without Breaking The App
 
-**Implementation Status:** Planned
+**Implementation Status:** Done
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC5, AC8
 **Primary Skill / Focus:** Dependency/security maintenance
@@ -1614,6 +1614,90 @@ Remediate current `npm audit` findings when the fix is compatible with the app a
 **Risks / Assumptions:**
 
 - Some findings may require upstream package updates or npm audit database corrections. Do not destabilize the app for a forced fix without review.
+
+**TDD Evidence (2026-06-19):**
+
+- Not applicable: this Task changed dependency metadata and lockfile resolution only. It did not add or change application behavior, domain/application logic, provider adapters, runtime policies, Svelte components, schemas, or migrations.
+
+**Implementation Evidence (2026-06-19):**
+
+- Baseline `npm audit --audit-level=low --json` exited with findings as expected: 11 total findings, 7 low and 4 moderate, with 0 high and 0 critical.
+- Baseline finding clusters:
+  - SvelteKit/cookie path: `@sveltejs/kit`, `@sveltejs/adapter-node`, `better-auth`, `bits-ui`, `runed`, `svelte-toolbelt`, and `cookie` were reported through `cookie <0.7.0`.
+  - `tsx` path: nested `esbuild@0.28.0` was reported for the low Windows dev-server arbitrary-file-read advisory.
+  - Drizzle Kit path: `drizzle-kit@0.31.10` still includes `@esbuild-kit/esm-loader@2.6.5`, `@esbuild-kit/core-utils@3.3.2`, and nested `esbuild@0.18.20`, producing the remaining moderate esbuild dev-server advisory.
+- Updated `package.json` and `package-lock.json` only:
+  - raised the direct SvelteKit range to the already validated `^2.63.0` line;
+  - added a narrow npm override so SvelteKit resolves `cookie@0.7.2`;
+  - added a narrow npm override so `tsx` resolves `esbuild@0.28.1`.
+- Explored but rejected unsafe or invalid remediations:
+  - `@sveltejs/kit@2.66.0` and `@sveltejs/adapter-node@5.5.5` were attempted first, but `npm run validate:browser` failed because the Playwright web server could not start the built Node adapter app; Node exited 13 after an unsettled top-level await in the built server. The direct bump was reverted to the previously working SvelteKit 2.63 / adapter 5.5 path.
+  - An npm override forcing `@esbuild-kit/core-utils` to `esbuild@0.25.12` was attempted but npm marked the tree invalid because it crosses `@esbuild-kit/core-utils`' declared `~0.18.20` dependency range. The invalid override was removed.
+  - `npm audit fix --force` was not run. npm's only remaining offered fix is a semver-major downgrade to `drizzle-kit@0.18.1`, which would move away from the accepted current Drizzle Kit baseline and Better Auth peer expectation.
+- Final package tree:
+  - `@sveltejs/kit@2.63.0` with `cookie@0.7.2` overridden.
+  - `@sveltejs/adapter-node@5.5.4`.
+  - `tsx@4.22.4` with `esbuild@0.28.1`.
+  - `drizzle-kit@0.31.10` remains, with residual `@esbuild-kit/esm-loader` / `@esbuild-kit/core-utils` / `esbuild@0.18.20` findings.
+- Final `npm audit --audit-level=low --json` exits with 4 moderate residual findings, 0 low, 0 high, and 0 critical. The residual findings are `drizzle-kit`, `@esbuild-kit/esm-loader`, `@esbuild-kit/core-utils`, and nested `esbuild`.
+- `npm run db:generate` successfully exercised Drizzle Kit after the dependency changes. Because the repo does not commit Drizzle Kit snapshot metadata, it generated a new full migration and `meta/` artifacts; those generated artifacts were removed and are not part of T010.
+
+**Residual Risk Record (2026-06-19):**
+
+- Residual finding: `esbuild` advisory `GHSA-67mh-4wv8-2f99`, moderate severity, through `@esbuild-kit/core-utils@3.3.2` and nested `esbuild@0.18.20`.
+- Affected audit chain: `drizzle-kit@0.31.10` -> `@esbuild-kit/esm-loader@2.6.5` -> `@esbuild-kit/core-utils@3.3.2` -> `esbuild@0.18.20`.
+- Why not remediated now: latest stable `drizzle-kit@0.31.10` still carries the deprecated `@esbuild-kit` loader chain, npm's offered fix is a semver-major downgrade to `drizzle-kit@0.18.1`, and a direct esbuild override across `@esbuild-kit/core-utils`' declared range produced an invalid npm tree.
+- Runtime impact assessment: the residual package is a build/migration tool chain dependency and the underlying advisory concerns esbuild development-server exposure. The app does not run an esbuild dev server as part of the accepted local real-provider runtime. The finding still appears in npm audit and container `npm ci` output because `drizzle-kit` is present in the lock graph and also satisfies Better Auth's optional peer expectation.
+- Next review trigger: revisit before final US-020 acceptance in `US020-T011`, whenever Drizzle Kit publishes a stable replacement that removes the `@esbuild-kit` chain, or before claiming production security sign-off beyond local release-readiness.
+
+**Validation (2026-06-19):**
+
+- Passed: `npm ls @sveltejs/kit @sveltejs/adapter-node cookie drizzle-kit esbuild tsx @esbuild-kit/core-utils @esbuild-kit/esm-loader bits-ui runed svelte-toolbelt --depth=6`; final tree is valid and shows `cookie@0.7.2` plus `tsx`/Vite `esbuild@0.28.1`.
+- Passed with expected residual findings: `npm audit --audit-level=low --json`; 4 moderate, 0 low, 0 high, 0 critical.
+- Passed with expected residual findings: `npm audit --omit=dev --audit-level=low --json`; same 4 moderate findings.
+- Passed with expected residual findings: `npm audit --omit=dev --omit=peer --audit-level=low --json`; same 4 moderate findings.
+- Passed: focused Better Auth integration after package changes: `npm run test:integration -- src/lib/server/auth/us020-better-auth-route.integration.spec.ts src/lib/server/auth/us020-better-auth.integration.spec.ts` - 2 files / 6 tests.
+- Passed: `npm run db:generate`; generated Drizzle artifacts were removed because T010 has no schema change.
+- Passed: final `npm run validate` - typecheck, lint, import boundaries, skill validation, CDLC validation, unit coverage, integration tests, and production build.
+- Passed: final `npm run validate:browser` - component tests 5 files / 87 tests, Playwright E2E 31 tests.
+- Failed during remediation exploration, then reverted: `npm run validate:browser` with `@sveltejs/kit@2.66.0` / `@sveltejs/adapter-node@5.5.5`; Playwright web server exited 13 with an unsettled top-level await in the built Node adapter server.
+- Passed: `npm run build:local-container`.
+- Passed: `npm run container:local:config`; real Better Auth remains disabled by default in compose and explicit gates remain visible.
+- Failed during Docker workaround exploration, then retried safely: an empty temporary `DOCKER_CONFIG` hid the Compose CLI plugin and `docker compose` failed before build startup.
+- Interrupted safely: normal `npm run container:local:build` stalled at Docker metadata resolution for `node:24-bookworm-slim`, matching the known Docker Desktop credential-helper issue.
+- Passed: `npm run container:local:build` with a temporary Docker config that symlinked Compose/Buildx CLI plugins and Docker contexts while omitting `credsStore`; app and worker images built, `npm ci` ran in production and full dependency stages, and the worker image installed `ffmpeg`.
+- Passed: `git diff --check`.
+- Runtime cleanup: no dev server, preview server, watcher, compose service, provider process, or generated Drizzle migration artifact remains running or staged. The temporary Docker config was removed by shell trap.
+
+**Implementation Review (2026-06-19):**
+
+- Review target: `US020-T010` dependency audit remediation diff and validation evidence.
+- Review mode: mixed implementation, validation, and release evidence.
+- Source intent: US-020 AC5 and AC8; T010 Definition of Done; ADR-018 local container-first release path; ADR-019 Better Auth; and the US-020 task breakdown.
+- Verdict: pass.
+- Findings: no blocking findings.
+- Traceability:
+  - Audit findings are reduced from 11 to 4 by safe lockfile/package metadata changes.
+  - Remaining findings are documented with severity, package chain, rationale, runtime impact, and next review trigger.
+  - SvelteKit/Node adapter compatibility is preserved by reverting the failed 2.66 attempt and validating the final 2.63/5.5 path.
+  - Default validation, browser validation, package-manager checks, and local container build/config checks pass.
+  - T010 does not claim provider behavior, real-session processing, auth access, queue, storage, or final release readiness.
+- Missing evidence: none for T010. Final US-020 AC/security/release-readiness mapping remains `US020-T011`.
+- Risks / assumptions:
+  - The 4 moderate Drizzle Kit audit findings remain and must be explicitly accepted or block final evidence in `US020-T011`.
+  - Future SvelteKit updates should not move to 2.66.0 without investigating the Node adapter top-level-await web-server failure observed during T010.
+- Recommended next step: start `US020-T011 - Add US-020 Acceptance, Security, And Release-Readiness Evidence`.
+
+**Handoff / Lifecycle Evidence (2026-06-19):**
+
+- Source event: implementation and review of `US020-T010`.
+- Docs updated: this task file, M001 task index, US-020 story status, and [STATE.md](../../STATE.md).
+- Current state: `US020-T010` is implemented and reviewed; `US020-T011` is the active Task.
+- Validation status: passed package tree validation, final audit with documented residual findings, focused auth integration, Drizzle Kit execution check, full default validation, browser validation, local-container build/config, compose image build with credential-helper bypass, and `git diff --check`.
+- Open risk: final US-020 evidence must explicitly accept or block on the 4 moderate residual Drizzle Kit audit findings; full-recording quality remains unproven unless explicitly run inside a later approved envelope.
+- Runtime cleanup: no app/Postgres/worker compose service, dev server, preview server, watcher, provider process, generated Drizzle migration artifact, or temporary Docker config remains running or staged.
+- Commit status: satisfied by the `US020-T010` audit remediation commit before `US020-T011` changes start.
+- Recommended next skill: `workflow-router`, then validation/security evidence for `US020-T011`.
 
 ### US020-T011 - Add US-020 Acceptance, Security, And Release-Readiness Evidence
 

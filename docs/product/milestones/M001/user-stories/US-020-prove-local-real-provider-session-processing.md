@@ -75,7 +75,8 @@ As an `Invited Table Member`, I want an accepted long session recording to produ
 - `US020-T009` completed and reviewed on 2026-06-19 with local app/worker/Postgres/private-storage container runtime proof, Postgres queue polling, material-storage writes, and no paid-provider execution.
 - `US020-T009A` completed and reviewed on 2026-06-19 with bounded local-container real-provider material production: `ffmpeg`, Voxtral, Mistral Small 4, Campaign Record draft material storage, and redacted cost/usage metadata against the approved excerpt.
 - `US020-T009B` completed and reviewed on 2026-06-19 with Better Auth local container member-gated route/browser reads against real-provider-produced materials, non-member and unauthenticated direct/listing concealment, redaction scan, and full default validation.
-- Route next to implementation of `US020-T010`.
+- `US020-T010` completed and reviewed on 2026-06-19 with npm audit remediation from 11 findings to 4 moderate residual Drizzle Kit-chain findings, safe SvelteKit/cookie and `tsx`/esbuild lockfile changes, default/browser/container validation, and a residual-risk record for `US020-T011`.
+- Route next to implementation of `US020-T011`.
 
 ## Source
 
