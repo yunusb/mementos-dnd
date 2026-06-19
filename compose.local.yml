@@ -29,9 +29,10 @@ services:
       ORIGIN: http://localhost:${MEMENTOS_APP_PORT:-56003}
       BODY_SIZE_LIMIT: Infinity
       DATABASE_URL: postgres://mementos@postgres:5432/mementos
-      APP_TARGET_MODE: fake_local
+      APP_TARGET_MODE: local_real_provider
       SESSION_PROCESSING_WORKER_ENABLED: 'false'
-      SESSION_PROCESSING_QUEUE_ADAPTER: fake_local
+      SESSION_PROCESSING_QUEUE_ADAPTER: postgres
+      SESSION_PROCESSING_QUEUE_MAX_ATTEMPTS: '3'
       CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER: private_local
       CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT: /var/lib/mementos/private-storage
       US020_CONTENT_LOGGING_DISABLED: 'true'
@@ -50,11 +51,17 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://mementos@postgres:5432/mementos
-      APP_TARGET_MODE: fake_local
+      APP_TARGET_MODE: local_real_provider
       SESSION_PROCESSING_WORKER_ENABLED: 'true'
-      SESSION_PROCESSING_QUEUE_ADAPTER: fake_local
+      SESSION_PROCESSING_QUEUE_ADAPTER: postgres
+      SESSION_PROCESSING_QUEUE_MAX_ATTEMPTS: '3'
+      SESSION_PROCESSING_QUEUE_LEASE_SECONDS: '30'
+      SESSION_PROCESSING_QUEUE_RETRY_DELAY_SECONDS: '60'
+      SESSION_PROCESSING_WORKER_POLL_INTERVAL_MILLIS: '1000'
       CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER: private_local
       CAMPAIGN_RECORD_PRIVATE_STORAGE_ROOT: /var/lib/mementos/private-storage
+      DB_MIGRATIONS_DIR: /app/migrations
+      US020_APPLY_MIGRATIONS_ON_START: 'true'
       US020_CONTENT_LOGGING_DISABLED: 'true'
     volumes:
       - private-storage:/var/lib/mementos/private-storage

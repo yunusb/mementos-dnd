@@ -12,15 +12,16 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"check:boundaries": "depcruise --config .dependency-cruiser.cjs src",
-		"build:local-container": "vite build",
-		"worker:local": "node scripts/local-session-processing-worker.mjs",
-		"worker:local:smoke": "node scripts/local-session-processing-worker.mjs --smoke",
+		"build:local-container": "vite build && vite build --config vite.worker.config.ts",
+		"worker:local": "node build-worker/worker-entry.js",
+		"worker:local:smoke": "node build-worker/worker-entry.js --smoke",
+		"worker:local:smoke-runtime": "node build-worker/worker-entry.js --smoke-runtime",
 		"container:local:config": "docker compose -f compose.local.yml config",
 		"container:local:build": "docker compose -f compose.local.yml build app worker",
 		"container:local:ffmpeg": "docker compose -f compose.local.yml run --rm --no-deps worker ffmpeg -version",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate:check": "vitest --project integration --run src/lib/server/modules/us001-persistence.integration.spec.ts",
-		"lint": "prettier --check .dependency-cruiser.cjs components.json drizzle.config.ts eslint.config.js package.json playwright.config.ts scripts/local-session-processing-worker.mjs scripts/validate-cdlc.mjs scripts/validate-skills.mjs svelte.config.js tsconfig.json vite.config.ts src && eslint .",
+		"lint": "prettier --check .dependency-cruiser.cjs components.json drizzle.config.ts eslint.config.js package.json playwright.config.ts scripts/local-session-processing-worker.mjs scripts/validate-cdlc.mjs scripts/validate-skills.mjs svelte.config.js tsconfig.json vite.config.ts vite.worker.config.ts src && eslint .",
 		"format": "prettier --write .",
 		"test:unit": "vitest --project unit --run",
 		"test:coverage": "vitest --project unit --run --coverage",
@@ -45,6 +46,7 @@
 		"@sveltejs/vite-plugin-svelte": "^7.0.0",
 		"@tailwindcss/vite": "^4.2.2",
 		"@types/node": "^24",
+		"@types/pg": "^8.20.0",
 		"@vitest/browser-playwright": "^4.1.3",
 		"@vitest/coverage-v8": "^4.1.8",
 		"bits-ui": "^2.18.1",
@@ -76,6 +78,7 @@
 		"@better-auth/drizzle-adapter": "^1.6.19",
 		"@electric-sql/pglite": "^0.5.1",
 		"better-auth": "^1.6.19",
-		"drizzle-orm": "^0.45.2"
+		"drizzle-orm": "^0.45.2",
+		"pg": "^8.22.0"
 	}
 }

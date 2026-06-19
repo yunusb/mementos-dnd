@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 FROM node:24-bookworm-slim AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -36,8 +34,9 @@ USER root
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends ffmpeg tini \
 	&& rm -rf /var/lib/apt/lists/*
-COPY scripts/local-session-processing-worker.mjs ./scripts/local-session-processing-worker.mjs
-RUN chown -R node:node /app/scripts /var/lib/mementos
+COPY --from=build /app/build-worker ./build-worker
+COPY --from=build /app/src/lib/server/db/migrations ./migrations
+RUN chown -R node:node /app/build-worker /app/migrations /var/lib/mementos
 USER node
 ENTRYPOINT ["tini", "--"]
-CMD ["node", "scripts/local-session-processing-worker.mjs"]
+CMD ["node", "build-worker/worker-entry.js"]

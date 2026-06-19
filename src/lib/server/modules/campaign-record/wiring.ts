@@ -39,7 +39,9 @@ import type {
 import type { RuntimeEnvironment } from '$lib/server/runtime-target-config';
 import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
 import type { Us001DrizzleDatabase } from '$lib/server/db/types';
+import { createPostgresDrizzleConnection } from '$lib/server/db/postgres';
 import { createFakeLocalSessionProcessingRuntime } from '$lib/server/modules/session-processing/wiring';
+import { createSessionProcessingServiceApi } from '$lib/modules/session-processing/core/service';
 
 import { FakeCampaignSessionMaterialRepository } from './infra/fake-session-material-repository';
 import { FakeMediaValidationAdapter } from './infra/media-validation-fake';
@@ -54,6 +56,9 @@ import { DrizzleCampaignVocabularyHintRepository } from './infra/repo-vocabulary
 import { SessionProcessingServiceStatusReader } from './infra/session-processing-status-reader';
 import { SessionProcessingServiceAbandonmentPort } from './infra/session-processing-abandonment-port';
 import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/repo-drizzle';
+import { DrizzleProcessingQueueRepository } from '$lib/server/modules/session-processing/infra/repo-processing-queue-drizzle';
+import { DrizzleProcessingStatusRepository } from '$lib/server/modules/session-processing/infra/repo-processing-status-drizzle';
+import { SessionProcessingQueueStartPort } from '$lib/server/modules/session-processing/infra/session-processing-queue-start-port';
 
 export interface FakeUs001CampaignRecordServiceOptions {
 	membershipAndAccess?: MembershipAndAccessServiceApi;
@@ -410,16 +415,17 @@ export function createFakeUs002CampaignRecordRuntime(
 export function createCampaignRecordUploadRuntime(
 	options: CampaignRecordUploadRuntimeOptions = {}
 ): CampaignRecordUploadRuntime {
+	const env = options.env ?? process.env;
 	const objectStorage =
-		options.objectStorage ??
-		createConfiguredUploadObjectStorage(options.env ?? process.env, options.clock?.now);
+		options.objectStorage ?? createConfiguredUploadObjectStorage(env, options.clock?.now);
 	const localPartUploader = requireLocalPartUploader(objectStorage);
 
 	return {
 		campaignRecord:
 			options.campaignRecord ??
-			createFakeUs002CampaignRecordServiceApi({
+			createConfiguredCampaignRecordServiceApi({
 				...options,
+				env,
 				objectStorage
 			}),
 		localPartUploader
@@ -470,6 +476,49 @@ function createConfiguredUploadObjectStorage(
 	);
 }
 
+function createConfiguredCampaignRecordServiceApi(
+	options: CampaignRecordUploadRuntimeOptions & {
+		env: RuntimeEnvironment;
+		objectStorage: MultipartObjectStoragePort;
+	}
+): CampaignRecordServiceApi {
+	const queueAdapter = readTrimmed(options.env, 'SESSION_PROCESSING_QUEUE_ADAPTER') ?? 'fake_local';
+	if (queueAdapter !== 'postgres') {
+		return createFakeUs002CampaignRecordServiceApi(options);
+	}
+
+	const databaseUrl = readTrimmed(options.env, 'DATABASE_URL');
+	if (databaseUrl === undefined) {
+		throw new Error('DATABASE_URL is required when SESSION_PROCESSING_QUEUE_ADAPTER=postgres.');
+	}
+
+	const connection = createPostgresDrizzleConnection(databaseUrl);
+	const statuses = new DrizzleProcessingStatusRepository(connection.db, {
+		now: options.clock?.now
+	});
+	const queue = new DrizzleProcessingQueueRepository(connection.db, {
+		now: options.clock?.now
+	});
+	const sessionProcessing = createSessionProcessingServiceApi({
+		statuses,
+		clock: options.clock
+	});
+
+	return createDrizzleCampaignRecordServiceApi(connection.db, {
+		...options,
+		objectStorage: options.objectStorage,
+		mediaValidation: options.mediaValidation ?? new FakeMediaValidationAdapter(),
+		sessionProcessing: new SessionProcessingQueueStartPort({
+			queue,
+			sessionProcessing,
+			clock: options.clock,
+			maxAttempts: readPositiveInteger(options.env, 'SESSION_PROCESSING_QUEUE_MAX_ATTEMPTS', 3)
+		}),
+		processingStatuses:
+			options.processingStatuses ?? new SessionProcessingServiceStatusReader(sessionProcessing)
+	});
+}
+
 function requireLocalPartUploader(
 	objectStorage: MultipartObjectStoragePort
 ): LocalMultipartPartUploader {
@@ -485,6 +534,19 @@ function requireLocalPartUploader(
 function readTrimmed(env: RuntimeEnvironment, variable: string): string | undefined {
 	const value = env[variable]?.trim();
 	return value === '' ? undefined : value;
+}
+
+function readPositiveInteger(env: RuntimeEnvironment, variable: string, fallback: number): number {
+	const raw = readTrimmed(env, variable);
+	if (raw === undefined) {
+		return fallback;
+	}
+
+	const value = Number(raw);
+	if (!Number.isSafeInteger(value) || value <= 0) {
+		throw new Error(`${variable} must be a positive integer.`);
+	}
+	return value;
 }
 
 function createSequentialVocabularyHintId(): () => CampaignVocabularyHintId {

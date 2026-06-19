@@ -39,7 +39,7 @@
 | US020-T006 | Add real Voxtral transcription and diarization adapter          | Backend integration focus           | Complete | US020-T002, US020-T005        | Adapter contract tests and gated real-provider benchmark                 |
 | US020-T007 | Add real Mistral Small 4 campaign-log generation adapter        | Backend integration focus           | Complete | US020-T002, US020-T006        | Schema validation, retry/repair, usage/cost, gated real-provider test    |
 | US020-T008 | Validate Better Auth connector path for local real-provider     | Backend/SvelteKit integration focus | Complete | US020-T002, US020-T003        | Gated auth connector validation and fake-auth regression                 |
-| US020-T009 | Prove local container worker queue and material-storage path    | Backend integration focus           | Active   | US020-T003 through US020-T008 | Worker/Postgres/private-storage runtime evidence, no paid provider proof |
+| US020-T009 | Prove local container worker queue and material-storage path    | Backend integration focus           | Complete | US020-T003 through US020-T008 | Worker/Postgres/private-storage runtime evidence, no paid provider proof |
 | US020-T009A | Prove real-provider processing stores draft materials locally   | Backend integration focus           | Planned  | US020-T009                    | Gated real-provider run, redacted cost/usage/material-storage evidence   |
 | US020-T009B | Verify Better Auth member-gated reads for real-provider materials | Backend/SvelteKit integration focus | Planned | US020-T009A, US020-T008       | Member/non-member route or browser evidence without content leakage      |
 | US020-T010 | Remediate npm audit findings without breaking the app           | Dependency/security maintenance     | Planned  | US020-T003                    | Audit triage, safe upgrades, full validation, residual-risk record       |
@@ -1170,7 +1170,7 @@ Validate the deployable identity connector path for local real-provider mode whi
 
 ### US020-T009 - Prove Local Container Worker Queue And Material-Storage Path
 
-**Implementation Status:** Active
+**Implementation Status:** Complete
 **Linked User Story:** US-020
 **Acceptance Criteria Covered:** AC1, AC3, AC5, AC6, AC8
 **Primary Skill / Focus:** Backend integration focus
@@ -1233,6 +1233,69 @@ Prove the local container worker runtime can consume durable processing jobs and
 **Risks / Assumptions:**
 
 - Local container process wiring may expose configuration or lifecycle assumptions not visible in PGlite integration.
+
+**Implementation Evidence (2026-06-19):**
+
+- Added a node-postgres Drizzle connector and migration-ledger helper for the local Postgres runtime path in `src/lib/server/db/postgres.ts`; widened the shared Drizzle database type from PGlite-only to the common Drizzle Postgres database type.
+- Added server-only material-storage provider wrappers so the queued worker path can store `DraftTranscriptOutcome` and `DraftCampaignLogOutcome` through Campaign Record `DraftTranscriptMaterialWriter` and `DraftCampaignLogMaterialWriter` adapters without moving Campaign Record concepts into Session Processing core.
+- Added a bundled Session Processing worker entrypoint at `src/lib/server/modules/session-processing/worker-entry.ts` with `ffmpeg` preflight, sanitized runtime-config logging, required Postgres queue/private-storage/content-redaction assertions, migration application, `runOnce`/polling modes, and a `--smoke-runtime` seed/check mode that reports metadata counts only.
+- Added `vite.worker.config.ts` and changed `build:local-container` to build both the SvelteKit Node app and `build-worker/worker-entry.js`; `build-worker/` is ignored as generated output.
+- Updated the worker Docker target to copy the bundled worker and SQL migrations, then run `node build-worker/worker-entry.js`; removed the optional Dockerfile frontend directive after Docker stalled resolving it.
+- Updated `compose.local.yml` so the local app and worker use `APP_TARGET_MODE=local_real_provider`, `SESSION_PROCESSING_QUEUE_ADAPTER=postgres`, private local storage, and redacted content logging while leaving real provider gates absent.
+- Updated Campaign Record upload runtime wiring so `SESSION_PROCESSING_QUEUE_ADAPTER=postgres` composes Drizzle Campaign Record persistence, Drizzle Session Processing status/queue repositories, and `SessionProcessingQueueStartPort`; fake/local remains the default when the queue adapter is not `postgres`.
+- Added the direct runtime `pg` dependency and `@types/pg`.
+
+**TDD / Test-First Evidence (2026-06-19):**
+
+- Red: `npx vitest --project integration --run src/lib/server/modules/us020-worker-material-storage.integration.spec.ts` failed because `$lib/server/modules/session-processing/infra/material-storage-providers` did not exist.
+- Green: after adding the material-storage provider wrappers, the same focused integration command passed with 1 test.
+- Broader validation then exercised the app/worker runtime composition, import boundaries, full integration suite, coverage thresholds, and build.
+
+**Validation Evidence (2026-06-19):**
+
+- Passed: `npx vitest --project integration --run src/lib/server/modules/us020-worker-material-storage.integration.spec.ts`.
+- Passed: `npm run check`.
+- Passed: `npm run lint`.
+- Passed: `npm run check:boundaries`.
+- Passed: `npm run test:integration` with 35 files passed, 2 skipped, 221 tests passed, 2 skipped.
+- Passed: `npm run validate`; included typecheck, lint, import-boundaries, skill validation, CDLC validation, unit coverage, integration, and SvelteKit build.
+- Passed: `npm run build:local-container`; emitted `build-worker/worker-entry.js`.
+- Passed: `npm run worker:local:smoke`; worker bundle reported sanitized fake-local config only.
+- Passed: `npm run container:local:config`; compose rendered app/worker/Postgres/private-storage local target with Postgres queue and no real provider gates.
+- Passed: local real-Postgres worker runtime smoke using ignored private storage under `test-results/us020-private/private-storage`: first run applied 19 migrations through `0019_us020_better_auth_identity.sql`, claimed one queued job, completed it, stored 1 draft transcript segment and 9 draft campaign-log sections, recorded metadata-only operational evidence, and wrote a 1-byte private raw-audio object. A second run after rebuilding the worker bundle applied 0 migrations and again completed one queued job with metadata-only evidence.
+- Passed: Docker base image existence and platform check confirmed `node:24-bookworm-slim` exists for `linux/arm64/v8`; the earlier local stall was Docker Desktop credential-helper resolution on the MacBook Pro M4, not a missing ARM64 image.
+- Passed: with a temporary Docker config that bypassed the credential helper, `docker compose -f compose.local.yml build app worker` resolved `node:24-bookworm-slim`, pulled ARM64 layers, ran `npm run build:local-container` inside the build, and exported the app and worker images.
+- Passed: with the same temporary Docker config, `docker compose -f compose.local.yml up -d postgres app` started a healthy Postgres container and the app container on the local compose target.
+- Passed: `docker compose -f compose.local.yml run --rm worker node build-worker/worker-entry.js --smoke-runtime`; the worker container preflighted `ffmpeg`, logged sanitized config, claimed and completed one queued job, stored 1 draft transcript segment and 9 draft campaign-log sections, recorded 1 queue attempt and 9 metadata-only operational records, wrote a 1-byte private raw-audio object, and reported `contentLoggingDisabled: true`.
+- Passed: `git diff --check`.
+- Runtime cleanup: `docker compose -f compose.local.yml down` stopped and removed the app/Postgres containers and network. Docker volumes were left intact rather than deleting possible local data. Sensitive smoke artifacts are under ignored `test-results/`.
+
+**Implementation Review (2026-06-19):**
+
+- Review target: `US020-T009` implementation diff and validation evidence.
+- Review mode: mixed implementation, validation, and release evidence.
+- Verdict: pass.
+- Findings: no blocking findings after the app/worker image build and in-container worker smoke passed.
+- Traceability:
+  - AC1 is advanced by Postgres queue app wiring, standalone worker entrypoint, worker run-once/polling composition, local real-Postgres worker smoke, and in-container worker smoke without paid provider gates.
+  - AC3 is advanced by worker-path draft transcript and `campaign_log.v1` material storage through Campaign Record Drizzle writers.
+  - AC5 is preserved by explicit local target config and absent real-provider gates in default/local smoke validation.
+  - AC6 is advanced by queue attempts, processing status operational records, and metadata-only smoke evidence.
+  - AC8 is preserved by recording this as local-only runtime foundation evidence and not claiming Hetzner or Cloudflare readiness.
+- Missing evidence: none for `US020-T009`; real Voxtral/Mistral material production remains intentionally owned by `US020-T009A`, and Better Auth member/non-member reads remain intentionally owned by `US020-T009B`.
+- Risk / assumption: the local Docker Desktop credential helper can stall base-image metadata resolution on this MacBook Pro M4; using a temporary Docker config bypassed the helper and proved the ARM64 image/build path. If the stall recurs for normal developer commands, fix the workstation Docker credential configuration separately.
+- Recommended next step: commit the `US020-T009` implementation and lifecycle updates, then start `US020-T009A - Prove Real-Provider Processing Stores Draft Materials Locally`.
+
+**Handoff / Lifecycle Evidence (2026-06-19):**
+
+- Source event: implementation, validation, and review of `US020-T009`.
+- Docs updated: this task file and [STATE.md](../../STATE.md).
+- Current state: `US020-T009` is implemented, reviewed, and complete for the local container worker queue/material-storage path. It proves app/worker/Postgres/private-storage local container runtime with Postgres queue polling, Campaign Record draft material storage, and metadata-only operational records, without paid provider execution.
+- Validation status: passed focused integration, full integration, default `npm run validate`, local-container app/worker bundle build, local worker smoke, compose config, local real-Postgres worker runtime smoke, Docker app/worker image build, in-container worker smoke, and `git diff --check`.
+- Open risk: normal Docker Desktop credential-helper resolution stalled on this workstation, but a temporary Docker config proved the `node:24-bookworm-slim` ARM64 image and compose build/run path. This is a local Docker configuration issue, not a missing image or application release blocker.
+- Runtime cleanup: no dev server, preview server, watcher, worker poller, or compose container remains running; Docker volumes and ignored local smoke artifacts remain.
+- Commit status: implementation changes are uncommitted.
+- Recommended next skill: `workflow-router`, then backend integration focus for `US020-T009A`.
 
 ### US020-T009A - Prove Real-Provider Processing Stores Draft Materials Locally
 
