@@ -2,6 +2,10 @@
 
 Use for screenshots, browser reviews, route/page/component surfaces, or frontend Tasks.
 
+## Final Readiness Gate
+
+For UI-facing story, milestone, MVP, or release-readiness reviews, produce a verdict against `docs/DESIGN.md`, the relevant story `DESIGN.md`, and durable desktop/mobile evidence. Critical or High findings block readiness. Screenshots, no-overflow checks, and passing E2E runs are supporting evidence only.
+
 ## Checks
 
 - Durable desktop and mobile screenshots or equivalent rendered-screen artifacts exist for meaningful UI work under the relevant `docs/work/<story>/evidence/` folder. If private content makes screenshots unsafe, a sanitized fixture or redacted artifact is required.
