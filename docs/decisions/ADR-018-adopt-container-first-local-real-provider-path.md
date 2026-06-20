@@ -5,7 +5,7 @@
 **Related Milestone/User Stories:** M001, post-US-019 real-provider release-readiness gate
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing, Transcription System, Summary System
 
-**Amended by:** [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md). ADR-018 remains accepted for container-first sequencing; ADR-019 replaces the WorkOS/AuthKit identity provider with Better Auth.
+**Amended by:** [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md) and [ADR-020: Defer Cloud Deployment Until After Local MVP Readiness](ADR-020-defer-cloud-deployment-until-after-local-mvp-readiness.md). ADR-018 remains accepted for container-first sequencing; ADR-019 replaces the WorkOS/AuthKit identity provider with Better Auth; ADR-020 defers cloud deployment planning until M003 or later.
 
 ## Context
 
@@ -27,7 +27,7 @@ M001 will use a container-first local real-provider path as the first release-re
 - Raw-audio storage must stay behind a Campaign Record object-storage SPI. Local development may use a private local filesystem or local object-storage adapter; deployable targets should use private object storage rather than stable unauthenticated URLs.
 - The same app and worker container images should be usable locally and on a VPS-style deployment target, with cloud-specific adapters selected through explicit configuration.
 
-Two cloud targets remain valid after the local real-provider path is proven:
+Two cloud targets remain valid for M003 or later after the local real-provider path and local MVP product-readiness work are good enough:
 
 - **Hetzner target:** a low-cost Docker Compose deployment on a Hetzner VPS, using Caddy or Nginx for TLS/reverse proxy, app and worker containers, Postgres with persistent volume and backups, Postgres-backed durable queue for M001, Hetzner Object Storage or another S3-compatible private object store for retained raw audio, Better Auth on the app Postgres/Drizzle path, Mistral APIs, and deployment secrets outside the repository.
 - **Cloudflare target:** SvelteKit on Workers/Pages, Cloudflare R2 for private raw-audio storage, Cloudflare Queues for orchestration, external managed Postgres such as Neon reached through Hyperdrive when useful, Cloudflare Containers for `ffmpeg`/audio chunking if native processing is required, Better Auth on external Postgres, Mistral APIs, and Cloudflare-managed secrets.
@@ -83,4 +83,4 @@ Task breakdown and implementation must include:
 - `ffmpeg` execution inside the worker container for provider-limit-aware chunking or remuxing, preferring segment/remux without re-encoding when possible;
 - storage adapter evidence for private raw-audio retention without stable unauthenticated URLs;
 - usage/cost operational records for transcription, summary generation, retries, and failures without logging raw audio, transcript, prompts, provider responses, or campaign-log content;
-- a later deployment-readiness decision or task set comparing Hetzner and Cloudflare after local real-provider evidence exists.
+- a later M003-or-after deployment-readiness decision or task set comparing Hetzner and Cloudflare after local real-provider evidence and local MVP product-readiness evidence exist.

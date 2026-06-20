@@ -4,7 +4,7 @@
 
 - **ID:** M001
 - **Name:** Table publishes a session record from a long recording
-- **Status:** proposed
+- **Status:** in-progress
 - **Source discovery:** [M001 discovery checkpoint](product/milestones/M001/discovery/CHECKPOINT.md), [M001 discovery decisions](product/milestones/M001/discovery/DECISIONS.md)
 - **Milestone doc:** [M001](product/milestones/M001/M001.md)
 
@@ -12,4 +12,4 @@
 
 | ID | Current name | Status | Folder | Main contexts | Notes |
 |---|---|---|---|---|---|
-| M001 | Table publishes a session record from a long recording | proposed | [product/milestones/M001](product/milestones/M001/M001.md) | Campaign Record, Membership and Access, Session Processing | Stable folder ID; name can evolve without changing links. US-020 task breakdown is reviewed; current next action lives in `STATE.md`. |
+| M001 | Table publishes a session record from a long recording | in-progress | [product/milestones/M001](product/milestones/M001/M001.md) | Campaign Record, Membership and Access, Session Processing | Stable folder ID; name can evolve without changing links. M001 remains open through US-021 local MVP product-readiness validation; current next action lives in `STATE.md`. |

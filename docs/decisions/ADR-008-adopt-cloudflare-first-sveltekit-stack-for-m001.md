@@ -5,7 +5,7 @@
 **Related Milestone/User Stories:** M001, especially US-001, US-002, US-005, US-006, US-007, US-008
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing, Transcription System, Summary System
 
-**Amended by:** [ADR-018: Adopt Container-First Local Real-Provider Path](ADR-018-adopt-container-first-local-real-provider-path.md) and [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md). ADR-008 remains accepted for the Cloudflare cloud target rationale, but Cloudflare is no longer the first release-readiness target and Better Auth replaces the original WorkOS/AuthKit identity-provider choice.
+**Amended by:** [ADR-018: Adopt Container-First Local Real-Provider Path](ADR-018-adopt-container-first-local-real-provider-path.md), [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md), and [ADR-020: Defer Cloud Deployment Until After Local MVP Readiness](ADR-020-defer-cloud-deployment-until-after-local-mvp-readiness.md). ADR-008 remains accepted for the Cloudflare cloud target rationale, but Cloudflare is no longer the first release-readiness target, Better Auth replaces the original WorkOS/AuthKit identity-provider choice, and cloud deployment planning is deferred until M003 or later.
 
 ## Context
 

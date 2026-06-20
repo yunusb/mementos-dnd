@@ -1,0 +1,424 @@
+# Tasks - US-021 Prove Local MVP Product Readiness
+
+## Source
+
+- Milestone: [M001](../../product/milestones/M001/M001.md)
+- User Story: [US-021 - Prove Local MVP Product Readiness](../../product/milestones/M001/user-stories/US-021-prove-local-mvp-product-readiness.md)
+- Product Direction: [Product Direction](../../PRODUCT_DIRECTION.md); [Design](../../DESIGN.md); story design: [US-021 Design](DESIGN.md)
+- Architecture Direction: [Architecture Direction](../../ARCHITECTURE_DIRECTION.md)
+- ADRs: [ADR-014](../../decisions/ADR-014-define-default-validation-gates.md), [ADR-018](../../decisions/ADR-018-adopt-container-first-local-real-provider-path.md), [ADR-019](../../decisions/ADR-019-adopt-better-auth-for-m001-identity.md), [ADR-020](../../decisions/ADR-020-defer-cloud-deployment-until-after-local-mvp-readiness.md)
+
+## Acceptance Criteria Map
+
+- `AC1`: Critical local browser journey works through the accepted local stack without static/demo UI readiness claims.
+- `AC2`: Every fake, seeded, mocked, sanitized, or local-only substitution used in readiness evidence has a named real product path and owner.
+- `AC3`: Durable desktop/mobile rendered evidence proves product-surface hierarchy, access state, material state, primary action, state coverage, readability, and no private-content leakage.
+- `AC4`: A longer approved real-provider fixture or accepted representative substitute validates transcript, diarization, reconstruction, and `campaign_log.v1` usefulness beyond the 30-second US-020 smoke path.
+- `AC5`: Non-member and unauthenticated browser paths deny or hide private materials without leakage.
+- `AC6`: Final M001 completion evidence includes default validation, critical Playwright journeys, durable screenshots, redacted real-provider/local-stack evidence, remaining gaps, and explicit cloud deferral.
+
+## Review Status
+
+- Task breakdown drafted on 2026-06-20.
+- Task breakdown reviewed on 2026-06-20.
+- Task breakdown verdict: pass.
+- Recommended next step: start `US021-T001`.
+
+## Task Overview
+
+| ID | Task | Primary Skill / Focus | Implementation Status | Depends On | Validation |
+|---|---|---|---|---|---|
+| US021-T001 | Define the local MVP readiness contract and fixture gate | Validation and privacy focus | Complete | US-021, DESIGN, ADR-020 | Contract review, no-content scan, cost/redaction gate |
+| US021-T002 | Run local product-surface and browser-flow audit | browser / review focus | Complete | US021-T001 | Local app run, Playwright/browser screenshots, blocker list |
+| US021-T003 | Repair critical product-surface blockers found by the audit | svelte-5 / shadcn-svelte | Planned | US021-T002 | Component/browser validation and desktop/mobile evidence |
+| US021-T004 | Harden critical Playwright journeys and screenshot evidence | sveltekit / browser validation focus | Planned | US021-T002, US021-T003 | Critical journeys, access paths, durable artifacts |
+| US021-T005 | Execute longer-fixture local real-provider quality gate | Backend integration validation focus | Planned | US021-T001, US021-T004 | Gated real-provider run, redacted quality/cost evidence |
+| US021-T006 | Record final M001 MVP readiness evidence and remaining gaps | review / handoff-writer | Planned | US021-T004, US021-T005 | Full validation summary, substitution ledger, cloud deferral |
+
+Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
+
+Each implementation Task should finish with implementation review, task/state documentation updates, a commit, and cleanup of any required local runtime before advancing `docs/STATE.md` to the next Task.
+
+US-021 must not add Hetzner, Cloudflare, TLS, production backups, cloud object storage, cloud queues, or production operations. Cloud deployment remains deferred until M003 or later.
+
+## Task Breakdown Review (2026-06-20)
+
+**Verdict:** Pass.
+
+**Scope reviewed:** US-021 acceptance-criteria traceability, story design, ADR-020 cloud deferral, release-evidence contract coverage, product-surface evidence requirements, fixture/privacy/cost gating, Playwright/browser validation, substitution ownership, and final M001 completion boundaries.
+
+**Findings:** No blocking findings.
+
+**Traceability:**
+
+- `AC1` is covered by local audit in `US021-T002`, targeted repair in `US021-T003`, repeatable browser journeys in `US021-T004`, and final evidence in `US021-T006`.
+- `AC2` is covered by substitution rules in `US021-T001`, seeded/sanitized data ownership in `US021-T004`, provider-substitute handling in `US021-T005`, and final ledger aggregation in `US021-T006`.
+- `AC3` is covered by design constraints in `DESIGN.md`, baseline evidence in `US021-T002`, repaired surface evidence in `US021-T003`, screenshot artifacts in `US021-T004`, and final evidence in `US021-T006`.
+- `AC4` is covered by fixture/cost/redaction gating in `US021-T001`, provider-quality execution in `US021-T005`, and final claim wording in `US021-T006`.
+- `AC5` is covered by browser audit in `US021-T002`, access-state repairs in `US021-T003`, repeatable Playwright paths in `US021-T004`, and final privacy evidence in `US021-T006`.
+- `AC6` is covered by every Task and summarized in `US021-T006`.
+
+**Release-readiness review:**
+
+- The Task set keeps M001 open and treats US-020 as bounded real-provider evidence, not final MVP completion.
+- Product-surface evidence is explicit and durable under `docs/work/M001-US-021/evidence/`.
+- The longer-fixture/provider-quality gate is not hidden in final evidence; it has a dedicated Task and must be cost-capped and redacted.
+- Cloud deployment, TLS, production backups, cloud storage, and cloud queues remain deferred until M003 or later.
+
+**Residual risks / assumptions:**
+
+- `US021-T003` is intentionally bounded by the audit. If `US021-T002` finds broad domain, persistence, provider, architecture, or more than three independent implementation tracks, pause and re-break down instead of using T003 as a catch-all.
+- `US021-T005` cannot run until `US021-T001` accepts the fixture scope, handling rules, and cost cap.
+- Passing this Task breakdown review does not prove M001 readiness; it only makes the plan safe to start.
+
+## Release Evidence Ledger
+
+| Capability | Story Evidence | Release Evidence | Status | Remaining Gap | Owner Task |
+|---|---|---|---|---|---|
+| Local MVP readiness contract | US-021 acceptance criteria mapped to concrete gates | Fixture, cost, redaction, substitution, screenshot, and validation contract for local MVP completion | Release-advanced | Execution pending in US021-T002 through US021-T006 | US021-T001 |
+| Product-surface truth | Browser audit shows current app behavior and blockers | Durable baseline screenshots and blocker list over the local app, using sanitized/redacted materials | Release-advanced | Critical UI blockers remain and are owned by US021-T003 | US021-T002 |
+| Product-surface repair | Critical user-facing blockers are fixed or explicitly split | Desktop/mobile rendered evidence for repaired surfaces under `docs/work/M001-US-021/evidence/` | Planned | Session hierarchy, mobile disclosure, campaign identity, and access-state clarity blockers found by US021-T002 remain unfixed | US021-T003 |
+| Critical browser journeys | Playwright proves local member, non-member, unauthenticated, and direct-link journeys | Repeatable browser validation plus durable screenshot or rendered-screen artifacts | Planned | Existing coverage may not include every readiness path | US021-T004 |
+| Longer-fixture provider quality | Approved longer fixture or representative substitute produces useful transcript/log evidence | Local real-provider path exercises Mistral/Voxtral, chunking/reconstruction, `campaign_log.v1`, usage/cost records, and redaction beyond 30 seconds | Planned | Fixture and cost gate must be accepted first | US021-T005 |
+| Final M001 completion evidence | AC1-AC6 are mapped to recorded evidence | Final readiness record aggregates earlier proof, default validation, substitutions, remaining gaps, and cloud deferral | Planned | Cannot complete until earlier Tasks pass | US021-T006 |
+
+## Tasks
+
+### US021-T001 - Define The Local MVP Readiness Contract And Fixture Gate
+
+**Implementation Status:** Complete
+**Linked User Story:** US-021
+**Acceptance Criteria Covered:** AC2, AC4, AC6
+**Primary Skill / Focus:** Validation and privacy focus
+**Relevant Installed Skills:** review, handoff-writer
+**Additional Concerns:** private fixture handling, cost cap, redaction, validation substitution ledger, no-content evidence
+**Context / Area:** `docs/work/M001-US-021/**`, `docs/STATE.md`, existing validation scripts if needed
+**Release-readiness Impact:** Tracks and defines the remaining local MVP readiness gap.
+**Evidence Status:** Release-advanced
+**Story Evidence:** Defines pass/fail gates for US-021 before execution.
+**Release Evidence:** Establishes the local MVP readiness contract, including fixture scope, cost cap, redaction policy, accepted substitutions, screenshot artifact paths, and final evidence requirements.
+**Remaining Release Gap:** Local MVP readiness remains unproven until US021-T002 through US021-T006 pass.
+**Real-path Evidence:** Names the intended real path: local app/worker/Postgres/private-storage stack, Better Auth path where applicable, Mistral Voxtral/Mistral Small 4 gates, Playwright browser journeys, and durable redacted screenshots.
+**Fake/local-only Remainder:** No local MVP readiness execution happens in this Task.
+**Substitution Used:** Contract may allow sanitized/seeded state fixtures and an approved representative audio substitute.
+**Real-path Owner:** US021-T004 owns browser journey proof; US021-T005 owns longer-fixture or representative real-provider proof; US021-T006 owns final evidence aggregation.
+**Product Surface Evidence:** Defines the required evidence matrix and artifact paths; actual screenshots are owned by US021-T002 through US021-T004.
+**Release-risk Review:** Required in implementation review because the Task defines provider, auth, storage, browser-access, cost, privacy, and product-surface evidence gates.
+
+**Goal:**
+Create the concrete US-021 readiness contract before running private fixtures, paid providers, or broad screenshot capture.
+
+**Scope:**
+
+- Define the critical local MVP browser journeys that must pass before M001 completion.
+- Define the exact longer fixture or approved representative substitute for the provider-quality gate.
+- Define cost caps, duration limits, retry limits, provider gates, and cleanup rules.
+- Define redaction and no-content rules for screenshots, logs, provider outputs, and committed evidence.
+- Define which seeded/sanitized state fixtures are allowed and the real path each stands in for.
+- Define final M001 completion wording: local MVP only, cloud deferred.
+
+**Non-goals:**
+
+- Running provider calls.
+- Fixing UI.
+- Adding cloud deployment or cloud adapters.
+
+**Validation:**
+
+- Manual review of the readiness contract against US-021 AC1-AC6.
+- No-content scan against committed evidence files for raw transcript, campaign-log content, provider payloads, prompts, private URLs, and secrets.
+- `git diff --check`.
+
+**Definition of Done:**
+
+- US-021 readiness contract exists and is linked from this task doc.
+- Fixture/cost/redaction gates are clear enough for US021-T005 to execute without improvising.
+- Evidence matrix is clear enough for US021-T002 through US021-T004.
+- No private campaign content or secrets are committed.
+
+**Implementation Evidence (2026-06-20):**
+
+- Added [LOCAL_MVP_READINESS_CONTRACT.md](LOCAL_MVP_READINESS_CONTRACT.md).
+- Defined the M001 local MVP claim boundary and repeated that cloud deployment, production operations, and full six-hour quality remain out of scope unless separately proven.
+- Defined a no-dead-artifacts rule: no committed tests, scripts, fixtures, or helper files unless they are directly used by an existing validation command, focused task command, browser evidence path, gated real-provider check, or final evidence aggregation.
+- Defined critical browser journeys, expected evidence paths, browser/product-surface fixture rules, real-provider fixture rules, cost cap, duration cap, retry limit, redaction rules, stop conditions, and final completion wording.
+- Selected the default US021-T005 real-provider gate as the first 120 seconds of the user-provided private recording, selected by timestamp rather than content, stored only in an ignored local runtime path, capped at 3 cumulative processed minutes and EUR 2.00 unless the user explicitly raises the cap.
+- Recorded that an owned/generated representative substitute may be proposed only if the private fixture is unavailable or unsafe; it cannot silently replace the private fixture or support a full-recording claim.
+- No production code, tests, validation scripts, provider calls, private fixture downloads, screenshot capture, or local runtime execution were added or run in this Task.
+- TDD not applicable: this Task creates a validation/privacy contract only and does not change executable behavior.
+- Implementation review: pass. The contract is specific enough for US021-T002 through US021-T005 and keeps dead artifacts, private content, paid providers, and cloud work out of scope.
+- Validation:
+  - No private URL / credential scan on `docs/work/M001-US-021/**`: passed.
+  - `npm run validate:cdlc`: passed.
+  - `npm run validate:skills`: passed.
+  - `git diff --check`: passed.
+
+### US021-T002 - Run Local Product-Surface And Browser-Flow Audit
+
+**Implementation Status:** Complete
+**Linked User Story:** US-021
+**Acceptance Criteria Covered:** AC1, AC3, AC5
+**Primary Skill / Focus:** browser / review focus
+**Relevant Installed Skills:** browser, review
+**Additional Concerns:** local app run, product-surface audit, desktop/mobile screenshots, access states, no private leakage
+**Context / Area:** `src/routes/**`, `docs/work/M001-US-021/evidence/**`, current local validation commands
+**Release-readiness Impact:** Advances local MVP product-surface evidence and identifies blockers.
+**Evidence Status:** Release-advanced
+**Story Evidence:** Browser audit demonstrates which critical M001 flows currently work or fail from the user's perspective.
+**Release Evidence:** Produces a durable baseline over the local app with desktop/mobile screenshots or rendered artifacts, plus a blocker list mapped to US-021 AC1, AC3, and AC5.
+**Remaining Release Gap:** Product-surface readiness remains blocked until critical findings are fixed or explicitly split/deferred.
+**Real-path Evidence:** Local app/browser navigation over the accepted local target or closest available local mode, with any fake/seeded setup named.
+**Fake/local-only Remainder:** Provider output and private full-recording quality are not proven by this Task.
+**Substitution Used:** Sanitized or seeded campaign/session data may be used to cover private-material states safely.
+**Real-path Owner:** US021-T004 owns repeatable critical browser journey validation; US021-T005 owns provider-quality proof.
+**Product Surface Evidence:** Stores baseline desktop/mobile screenshots or rendered-screen artifacts under `docs/work/M001-US-021/evidence/`.
+**Release-risk Review:** Required because this Task touches browser-access, privacy, product-surface evidence, fake/seeded data, and local runtime readiness.
+
+**Goal:**
+Run the current app and inspect the critical M001 surfaces before deciding which fixes are required.
+
+**Scope:**
+
+- Start the appropriate local app/runtime without cloud providers.
+- Exercise campaign workspace, upload, processing, draft transcript, draft campaign log, save, publish, version history, correction, retry/failure, deletion, and denied paths where available.
+- Capture desktop and mobile evidence using sanitized/redacted materials.
+- Record blockers by acceptance criterion and severity.
+- Stop and route back to task breakdown if the audit finds broad missing product behavior, unresolved architecture decisions, or more than three independent implementation tracks.
+
+**Non-goals:**
+
+- Fixing the UI during the audit.
+- Running paid provider calls.
+- Cloud deployment.
+
+**Validation:**
+
+- Browser screenshots or rendered artifacts exist for inspected critical states.
+- Blocker list maps to US-021 acceptance criteria.
+- Evidence contains no private content, secrets, prompts, provider payloads, or private URLs.
+
+**Definition of Done:**
+
+- Current product-surface state is known from actual local app inspection.
+- Critical blockers are recorded clearly enough for US021-T003 or a revised task breakdown.
+- Local servers or preview processes are stopped or documented.
+
+**Implementation Evidence (2026-06-20):**
+
+- Added [US021-T002-product-surface-audit.md](evidence/US021-T002-product-surface-audit.md).
+- Captured durable desktop/mobile evidence under `docs/work/M001-US-021/evidence/` for campaign workspace, session workspace, non-member denial, unauthenticated denial, non-member campaign listing, invalid upload, unpublished deletion, and active-processing deletion states.
+- Used one-off Playwright automation from the shell because the Browser plugin control surface was unavailable in this session. No reusable audit script, test file, fixture file, private audio, or provider helper was committed.
+- Used seeded/sanitized local data and local test personas. These substitutions prove product-surface and access-state behavior only; they do not prove provider quality.
+- Playwright checks reported no horizontal overflow for the captured states.
+- Privacy/access observation: non-member and unauthenticated direct-link states did not expose private transcript or campaign-log content in the captured screenshots.
+- Product-surface review verdict: pass with follow-ups. The audit is sufficient to continue, but M001 remains open because the current UI is not product-ready.
+- Blockers owned by US021-T003:
+  - session workspace is too operational and form-heavy to present the campaign record as the primary product object;
+  - mobile session view is non-overflowing but too long and lacks progressive disclosure;
+  - campaign identity and access-state clarity are too generic/sparse.
+- TDD not applicable: this Task produced review/evidence only and did not change executable behavior.
+- Review finding: no more than three independent implementation tracks were found, so the existing US021-T003 repair Task remains the correct next implementation path.
+
+### US021-T003 - Repair Critical Product-Surface Blockers Found By The Audit
+
+**Implementation Status:** Planned
+**Linked User Story:** US-021
+**Acceptance Criteria Covered:** AC1, AC3, AC5
+**Primary Skill / Focus:** svelte-5 / shadcn-svelte
+**Relevant Installed Skills:** svelte-5, sveltekit, shadcn-svelte, tdd
+**Additional Concerns:** responsive layout, accessibility, state clarity, privacy-safe UI, no nested cards, screenshot evidence
+**Context / Area:** `src/routes/**`, `src/lib/components/**`, product presentation modules identified by US021-T002
+**Release-readiness Impact:** Advances local MVP product-surface readiness by fixing critical blockers only.
+**Evidence Status:** Release-advanced
+**Story Evidence:** Critical UI/state blockers from US021-T002 are fixed or split into narrower follow-up Tasks before M001 completion.
+**Release Evidence:** Repaired surfaces are validated in local browser/component checks with durable desktop/mobile evidence mapped to `DESIGN.md` and US-021 design.
+**Remaining Release Gap:** Local MVP readiness remains incomplete until browser journeys and final evidence pass.
+**Real-path Evidence:** Local app browser validation over repaired routes/states.
+**Fake/local-only Remainder:** Longer-fixture real-provider quality remains owned by US021-T005.
+**Substitution Used:** Sanitized/seeded state data may be used for UI states that would otherwise expose private content.
+**Real-path Owner:** US021-T004 proves repeatable browser journeys; US021-T006 records final substitution ownership.
+**Product Surface Evidence:** Must update or add desktop/mobile evidence under `docs/work/M001-US-021/evidence/` for every repaired critical surface.
+**Release-risk Review:** Required if implementation touches more than presentation/state rendering or exposes new access-control behavior.
+
+**Goal:**
+Fix only the critical product-surface blockers that prevent M001 from being credible as a local MVP.
+
+**Scope:**
+
+- Improve hierarchy, state labels, primary actions, long-text readability, responsive behavior, and access/denied states identified by US021-T002.
+- Preserve the accepted visual register from `docs/DESIGN.md`.
+- Keep campaign log primary and transcript/raw audio/processing details supporting.
+- Add focused component or browser tests for important state/access behavior when practical.
+- Stop and re-breakdown if findings require broad domain, persistence, provider, or architecture changes.
+
+**Non-goals:**
+
+- Cosmetic restyling outside critical MVP readiness.
+- New product scope such as public sharing, private DM notes, fine permissions, or published-record deletion.
+- Cloud deployment work.
+
+**Validation:**
+
+- Focused component/browser tests for fixed behavior where applicable.
+- `npm run check`, `npm run lint`, relevant Playwright/browser validation.
+- Updated durable screenshot evidence for repaired surfaces.
+
+**Definition of Done:**
+
+- Critical product-surface blockers from US021-T002 are closed or explicitly split.
+- Desktop/mobile evidence shows no incoherent overlap and acceptable state hierarchy.
+- No private campaign material leaks through UI or committed artifacts.
+
+### US021-T004 - Harden Critical Playwright Journeys And Screenshot Evidence
+
+**Implementation Status:** Planned
+**Linked User Story:** US-021
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC5, AC6
+**Primary Skill / Focus:** sveltekit / browser validation focus
+**Relevant Installed Skills:** sveltekit, browser
+**Additional Concerns:** Playwright E2E, local stack mode, access control, screenshot artifacts, validation substitutions
+**Context / Area:** `src/routes/*.e2e.ts`, Playwright configuration, `docs/work/M001-US-021/evidence/**`
+**Release-readiness Impact:** Proves repeatable critical browser journeys for local MVP readiness.
+**Evidence Status:** Release-advanced
+**Story Evidence:** Critical member, non-member, unauthenticated, direct-link, success, failed, denied, and unavailable journeys are automated or explicitly recorded when automation is impractical.
+**Release Evidence:** `npm run validate:mvp` or a named validation command includes critical Playwright journeys and durable screenshot/rendered-screen evidence without paid providers by default.
+**Remaining Release Gap:** Longer-fixture provider quality remains owned by US021-T005; final M001 completion remains owned by US021-T006.
+**Real-path Evidence:** Local SvelteKit app/Node runtime with persisted/fake-local data as configured, using normal browser navigation and direct links.
+**Fake/local-only Remainder:** Default browser validation does not call paid providers or process private full recordings.
+**Substitution Used:** Seeded/sanitized data for stable browser states; fake/local providers by default.
+**Real-path Owner:** US020 proved bounded real-provider processing; US021-T005 proves longer-fixture quality; US021-T006 records final readiness scope.
+**Product Surface Evidence:** Stores durable desktop/mobile screenshots or rendered artifacts for the critical happy path and highest-risk access/failure states.
+**Release-risk Review:** Required because this Task touches browser-access, auth/access states, privacy, seeded data, product-surface evidence, and validation gates.
+
+**Goal:**
+Make the critical browser journeys repeatable and evidence-producing so M001 completion is not based on ad hoc manual inspection.
+
+**Scope:**
+
+- Extend or add Playwright coverage for the critical M001 local MVP journeys.
+- Include member, non-member, unauthenticated, listing, direct-link, and denied states.
+- Include desktop and mobile screenshot or rendered-screen evidence.
+- Keep default validation fake/local and no-paid-provider.
+- Name every seeded/sanitized data substitution and the owner of the real path it represents.
+
+**Non-goals:**
+
+- Paid provider calls in default validation.
+- Cloud browser tests.
+- Full visual regression infrastructure unless already practical.
+
+**Validation:**
+
+- Focused Playwright command for US-021 journeys.
+- `npm run validate:mvp` once the journeys are wired into the MVP validation path.
+- Evidence artifact review for redaction and design traceability.
+
+**Definition of Done:**
+
+- Critical browser journeys are automated or explicitly justified where manual evidence remains necessary.
+- Durable screenshots are committed only when sanitized/redacted.
+- Default validation remains no-real-provider unless explicit gated flags are set.
+
+### US021-T005 - Execute Longer-Fixture Local Real-Provider Quality Gate
+
+**Implementation Status:** Planned
+**Linked User Story:** US-021
+**Acceptance Criteria Covered:** AC2, AC4, AC6
+**Primary Skill / Focus:** Backend integration validation focus
+**Relevant Installed Skills:** tdd
+**Additional Concerns:** provider gate, fixture privacy, cost cap, transcript usefulness, diarization usefulness, chunk reconstruction, structured output, redaction
+**Context / Area:** local real-provider validation scripts/config, `docs/work/M001-US-021/evidence/**`, private uncommitted runtime artifacts
+**Release-readiness Impact:** Proves real provider/local stack quality beyond the 30-second US-020 smoke path.
+**Evidence Status:** Release-proven
+**Story Evidence:** Approved longer fixture or representative substitute produces reviewable draft transcript and `campaign_log.v1` materials with acceptable quality metadata.
+**Release Evidence:** Gated local real-provider run exercises local app/worker/Postgres/private-storage path, `ffmpeg`, Mistral Voxtral, Mistral Small 4, chunk reconstruction, usage/cost records, and redacted operational evidence beyond the accepted 30-second smoke path.
+**Remaining Release Gap:** Full six-hour quality remains unclaimed unless the accepted fixture is the full recording and passes.
+**Real-path Evidence:** Exact command, target mode, fixture class, provider models, processed duration, chunk counts, status, cost metadata, failure class if any, and redacted artifact references.
+**Fake/local-only Remainder:** Cloud deployment, cloud storage, cloud queues, production backups, TLS, and production operations remain deferred.
+**Substitution Used:** An approved representative substitute may stand in for the full private recording if explicitly accepted by the readiness contract.
+**Real-path Owner:** US021-T005 owns this provider-quality path; US021-T006 owns final claim wording and remaining gaps.
+**Product Surface Evidence:** If generated materials are opened in the UI, screenshots must be redacted/sanitized and stored under `docs/work/M001-US-021/evidence/`; otherwise evidence remains metadata-only.
+**Release-risk Review:** Required because this Task touches provider, auth/local target mode, database, queue, worker-runtime, storage, browser-access if inspected, cost-ops, chunking, deployment target mode, and privacy.
+
+**Goal:**
+Prove or explicitly bound the real-provider quality claim needed for M001 local MVP readiness.
+
+**Scope:**
+
+- Use only the fixture, cost, duration, retry, and redaction envelope accepted in US021-T001.
+- Run the local real-provider path with explicit gates and no committed private content.
+- Validate transcript structure, diarization usefulness, deterministic reconstruction, `campaign_log.v1` schema validity, campaign-log usefulness, usage/cost records, and redacted operational facts.
+- Record only metadata, aggregate quality findings, and redacted evidence allowed by the contract.
+- If the gate fails, record the failure as a blocker or narrow the M001 completion claim explicitly; do not hide it behind final evidence.
+
+**Non-goals:**
+
+- Processing private audio outside the accepted envelope.
+- Provider fallback selection beyond existing Mistral baseline.
+- Cloud execution.
+
+**Validation:**
+
+- Gated real-provider command with explicit environment flags and cost caps.
+- Redaction/no-content scan on committed evidence.
+- Focused adapter or validation tests when implementation changes are needed.
+- Default validation after any code/config changes.
+
+**Definition of Done:**
+
+- Longer-fixture/representative quality result is recorded as passed, failed, or explicitly narrowed.
+- No raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets are committed.
+- Any remaining full-recording gap is explicit and not confused with local MVP readiness.
+
+### US021-T006 - Record Final M001 MVP Readiness Evidence And Remaining Gaps
+
+**Implementation Status:** Planned
+**Linked User Story:** US-021
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
+**Primary Skill / Focus:** review / handoff-writer
+**Relevant Installed Skills:** review, handoff-writer
+**Additional Concerns:** final evidence, validation summary, substitution ledger, cloud deferral, state update, commit readiness
+**Context / Area:** `docs/work/M001-US-021/**`, `docs/product/milestones/M001/M001.md`, `docs/STATE.md`
+**Release-readiness Impact:** Aggregates and records local MVP readiness evidence; does not create first proof of any real path.
+**Evidence Status:** Release-advanced
+**Story Evidence:** US-021 AC1-AC6 are mapped to passed validation or explicit blockers.
+**Release Evidence:** Summarizes evidence produced by US021-T001 through US021-T005, records blockers if any, updates the M001 completion claim, and repeats that cloud deployment remains deferred.
+**Remaining Release Gap:** None only if all US-021 evidence passes; otherwise name exact remaining blockers and do not mark M001 complete.
+**Real-path Evidence:** Aggregates exact local validation commands, Playwright journeys, screenshot artifacts, provider-quality metadata, substitution ledger, and cloud deferral statement from earlier Tasks.
+**Fake/local-only Remainder:** Cloud deployment, cloud storage, cloud queues, production backups, TLS, and production operations remain deferred until M003 or later.
+**Substitution Used:** Aggregates all substitutions used by earlier Tasks.
+**Real-path Owner:** Earlier Tasks own first proof; US021-T006 owns final recording and handoff only.
+**Product Surface Evidence:** References durable desktop/mobile evidence under `docs/work/M001-US-021/evidence/` and records any missing evidence as a blocker.
+**Release-risk Review:** Required because final readiness touches all release axes through aggregation and must not overstate the claim.
+
+**Goal:**
+Record whether M001 is complete as a local MVP, based on fresh evidence rather than optimistic interpretation.
+
+**Scope:**
+
+- Map US-021 acceptance criteria to evidence.
+- Run or summarize final validation commands.
+- Update state/milestone/work docs with passed evidence or blockers.
+- Record validation substitutions and owners.
+- Record remaining gaps, especially cloud deployment and any full-recording limitation.
+- Prepare the handoff and commit boundary after review.
+
+**Non-goals:**
+
+- Creating first real-provider proof.
+- Fixing new blockers discovered during final review.
+- Cloud deployment planning.
+
+**Validation:**
+
+- `npm run validate:mvp`.
+- `npm run validate:cdlc`.
+- `npm run validate:skills`.
+- `git diff --check`.
+- Review pass before M001 completion is recorded.
+
+**Definition of Done:**
+
+- M001 is marked complete only if evidence supports it.
+- If evidence fails or remains incomplete, `docs/STATE.md` records the exact blocker and next Task/workflow.
+- Handoff records the local MVP claim boundaries and cloud deferral.
