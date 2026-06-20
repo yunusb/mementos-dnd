@@ -9,7 +9,9 @@ import { authenticatedPerson as campaignRecordPerson } from '$lib/modules/campai
 import {
 	authenticatedPersonId as campaignRecordPersonId,
 	campaignId as campaignRecordCampaignId,
-	campaignSessionId as campaignRecordSessionId
+	campaignSessionId as campaignRecordSessionId,
+	campaignVocabularyHintId,
+	sessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/core/service';
 import { authenticatedPerson } from '$lib/modules/membership-and-access/core/domain/entities';
@@ -20,6 +22,7 @@ import {
 } from '$lib/modules/membership-and-access/core/domain/value-objects';
 import { createMembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/service';
 import * as schema from '$lib/server/db/schema';
+import { MembershipAndAccessCampaignCreatorMembershipPort } from '$lib/server/modules/campaign-record/infra/campaign-creator-membership-port';
 import { FakeCampaignSessionMaterialRepository } from '$lib/server/modules/campaign-record/infra/fake-session-material-repository';
 import { MembershipAndAccessCampaignRecordAccessPort } from '$lib/server/modules/campaign-record/infra/membership-access-port';
 import { DrizzleCampaignRecordObservabilitySink } from '$lib/server/modules/campaign-record/infra/observability-drizzle';
@@ -180,6 +183,101 @@ describe('US-001 persistence adapters', () => {
 			'draft_campaign_log',
 			'published_session_record'
 		]);
+	});
+
+	it('persists campaign creation, creator membership, and session creation for the local start flow', async () => {
+		expect.hasAssertions();
+
+		const { db } = await createMigratedDatabase();
+		const membershipRepository = new DrizzleCampaignMembershipReader(db);
+		const membershipApi = createMembershipAndAccessServiceApi({
+			campaignMemberships: membershipRepository,
+			campaignMembershipWrites: membershipRepository
+		});
+		const campaignRepository = new DrizzleCampaignSessionMaterialRepository(db);
+		const campaignRecordApi = createCampaignRecordServiceApi({
+			access: new MembershipAndAccessCampaignRecordAccessPort(membershipApi),
+			campaignStarts: campaignRepository,
+			creatorMemberships: new MembershipAndAccessCampaignCreatorMembershipPort(membershipApi),
+			sessionMaterials: campaignRepository,
+			publishedRecords: campaignRepository,
+			clock: {
+				now: () => '2026-06-20T10:00:00.000Z'
+			},
+			ids: {
+				nextCampaignId: () => campaignRecordCampaignId('campaign-start-flow'),
+				nextCampaignSessionId: () => campaignRecordSessionId('session-start-flow'),
+				nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-unused'),
+				nextCampaignVocabularyHintId: () => campaignVocabularyHintId('hint-unused')
+			}
+		});
+
+		const createdCampaign = await campaignRecordApi.createCampaign({
+			person: campaignRecordPerson(campaignRecordPersonId('person-local-creator')),
+			title: '  Ashen Coast  '
+		});
+
+		expect(createdCampaign).toStrictEqual({
+			ok: true,
+			campaign: {
+				campaignId: campaignRecordCampaignId('campaign-start-flow'),
+				title: 'Ashen Coast'
+			}
+		});
+		await expect(
+			membershipRepository.findCampaignMembership({
+				personId: authenticatedPersonId('person-local-creator'),
+				campaignId: campaignId('campaign-start-flow')
+			})
+		).resolves.toMatchObject({
+			personId: authenticatedPersonId('person-local-creator'),
+			campaignId: campaignId('campaign-start-flow'),
+			status: 'active'
+		});
+
+		await expect(
+			campaignRecordApi.listVisibleCampaigns({
+				person: campaignRecordPerson(campaignRecordPersonId('person-local-creator'))
+			})
+		).resolves.toStrictEqual({
+			campaigns: [
+				{
+					campaignId: campaignRecordCampaignId('campaign-start-flow'),
+					title: 'Ashen Coast'
+				}
+			]
+		});
+
+		const createdSession = await campaignRecordApi.createCampaignSession({
+			person: campaignRecordPerson(campaignRecordPersonId('person-local-creator')),
+			campaignId: campaignRecordCampaignId('campaign-start-flow'),
+			title: 'Session zero'
+		});
+
+		expect(createdSession).toStrictEqual({
+			ok: true,
+			session: {
+				campaignId: campaignRecordCampaignId('campaign-start-flow'),
+				sessionId: campaignRecordSessionId('session-start-flow'),
+				title: 'Session zero'
+			}
+		});
+		await expect(
+			campaignRecordApi.openCampaignSession({
+				person: campaignRecordPerson(campaignRecordPersonId('person-local-creator')),
+				campaignId: campaignRecordCampaignId('campaign-start-flow'),
+				sessionId: campaignRecordSessionId('session-start-flow')
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			session: {
+				campaignId: campaignRecordCampaignId('campaign-start-flow'),
+				sessionId: campaignRecordSessionId('session-start-flow'),
+				title: 'Session zero',
+				materials: [],
+				processingStatus: null
+			}
+		});
 	});
 
 	it('records redacted access-denial operational records in Postgres', async () => {

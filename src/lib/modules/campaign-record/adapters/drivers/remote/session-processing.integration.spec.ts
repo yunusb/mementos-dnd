@@ -279,6 +279,9 @@ function unimplementedCorrectedPublicationMethods(
 	scope: string
 ): Pick<
 	CampaignRecordServiceApi,
+	| 'createCampaign'
+	| 'createCampaignSession'
+	| 'listVisibleCampaigns'
 	| 'readSessionCorrectedPublicationReadiness'
 	| 'publishCorrectedSessionRecord'
 	| 'readSessionRecordVersionHistory'
@@ -286,6 +289,15 @@ function unimplementedCorrectedPublicationMethods(
 	| 'deleteUnpublishedSessionDraft'
 > {
 	return {
+		createCampaign: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		createCampaignSession: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		listVisibleCampaigns: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
 		readSessionCorrectedPublicationReadiness: async () => {
 			throw new Error(`Not implemented for ${scope}`);
 		},

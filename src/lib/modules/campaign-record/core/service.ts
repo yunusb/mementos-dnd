@@ -31,6 +31,8 @@ import type {
 	AddCampaignVocabularyHintCommand,
 	CompleteSessionAudioUploadCommand,
 	CorrectDraftTranscriptTextCommand,
+	CreateCampaignCommand,
+	CreateCampaignSessionCommand,
 	DeleteUnpublishedSessionDraftCommand,
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
@@ -46,6 +48,7 @@ import type {
 } from './commands';
 import type {
 	ListCampaignVocabularyHintsQuery,
+	ListVisibleCampaignsQuery,
 	ListVisibleCampaignSessionsQuery,
 	OpenCampaignSessionQuery,
 	ReadLatestCampaignLogDraftRevisionQuery,
@@ -64,10 +67,13 @@ import type {
 	CampaignRecordAccessDeniedResult,
 	CompleteSessionAudioUploadResult,
 	CorrectDraftTranscriptTextResult,
+	CreateCampaignResult,
+	CreateCampaignSessionResult,
 	DeleteUnpublishedSessionDraftResult,
 	EditCampaignVocabularyHintResult,
 	InitiateSessionAudioUploadResult,
 	ListCampaignVocabularyHintsResult,
+	ListVisibleCampaignsResult,
 	ListVisibleCampaignSessionsResult,
 	MapDraftTranscriptSpeakerLabelsResult,
 	OpenCampaignSessionResult,
@@ -96,6 +102,7 @@ import type {
 	CampaignRecordAccessDeniedDecision,
 	CampaignRecordAccessDecision,
 	CampaignRecordSpi,
+	CampaignStartRepository,
 	ClockPort,
 	CampaignVocabularyHintRepository,
 	DraftCampaignLogRevisionReadRecord,
@@ -129,6 +136,7 @@ import type {
 import {
 	denyAllCampaignRecordSpi,
 	deterministicCampaignRecordIdPort,
+	emptyCampaignStartRepository,
 	emptyCampaignVocabularyHintRepository,
 	emptyDraftCampaignLogRevisionRepository,
 	emptyDraftTranscriptCorrectionRepository,
@@ -145,6 +153,7 @@ import {
 	noopDraftTranscriptMaterialWriter,
 	noopDraftCampaignLogMaterialWriter,
 	noopCampaignRecordObservabilityPort,
+	noopCampaignRecordCreatorMembershipPort,
 	noopCampaignRecordUploadObservabilityPort,
 	noopSessionProcessingAbandonmentPort,
 	noopSessionProcessingStartPort,
@@ -158,6 +167,7 @@ import type {
 	CampaignLogDraftRevisionMetadataView,
 	CampaignLogDraftRevisionView,
 	CampaignVocabularyHintView,
+	VisibleCampaignView,
 	CampaignSessionProcessingStatusView,
 	CampaignSessionMaterialView,
 	CorrectedPublishedSessionRecordVersionView,
@@ -183,6 +193,9 @@ export function createCampaignRecordServiceApi(
 	spi: CampaignRecordSpi = denyAllCampaignRecordSpi
 ): CampaignRecordServiceApi {
 	return {
+		createCampaign: async (command) => createCampaign(spi, command),
+		createCampaignSession: async (command) => createCampaignSession(spi, command),
+		listVisibleCampaigns: async (query) => listVisibleCampaigns(spi, query),
 		openCampaignSession: async (query) => openCampaignSession(spi, query),
 		listVisibleCampaignSessions: async (query) => listVisibleCampaignSessions(spi, query),
 		readLatestPublishedSessionRecord: async (query) => readLatestPublishedSessionRecord(spi, query),
@@ -216,6 +229,104 @@ export function createCampaignRecordServiceApi(
 		mapDraftTranscriptSpeakerLabels: async (command) =>
 			mapDraftTranscriptSpeakerLabels(spi, command),
 		storeDraftCampaignLog: async (command) => storeDraftCampaignLog(spi, command)
+	};
+}
+
+async function createCampaign(
+	spi: CampaignRecordSpi,
+	command: CreateCampaignCommand
+): Promise<CreateCampaignResult> {
+	const title = normalizeStartFlowTitle(command.title);
+	if (title === null) {
+		return {
+			ok: false,
+			reason: 'invalid_campaign_title'
+		};
+	}
+
+	const actorPersonId = authenticatedPersonIdOrDenied(command.person);
+	if (actorPersonId === null) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+
+	const campaign = await campaignStartRepository(spi).createCampaign({
+		campaignId: (spi.ids?.nextCampaignId ?? deterministicCampaignRecordIdPort.nextCampaignId!)(),
+		title,
+		createdAt: (spi.clock ?? systemClock).now()
+	});
+
+	await (spi.creatorMemberships ?? noopCampaignRecordCreatorMembershipPort).grantCreatorMembership({
+		personId: actorPersonId,
+		campaignId: campaign.campaignId
+	});
+
+	return {
+		ok: true,
+		campaign: toVisibleCampaignView(campaign)
+	};
+}
+
+async function createCampaignSession(
+	spi: CampaignRecordSpi,
+	command: CreateCampaignSessionCommand
+): Promise<CreateCampaignSessionResult> {
+	const title = normalizeStartFlowTitle(command.title);
+	if (title === null) {
+		return {
+			ok: false,
+			reason: 'invalid_campaign_session_title'
+		};
+	}
+
+	const decision = await authorizeCampaignSessions(spi, {
+		person: command.person,
+		campaignId: command.campaignId,
+		action: 'maintain'
+	});
+
+	if (!decision.allowed) {
+		return accessDeniedResult(decision);
+	}
+
+	const session = await campaignStartRepository(spi).createCampaignSession({
+		campaignId: command.campaignId,
+		sessionId: (
+			spi.ids?.nextCampaignSessionId ?? deterministicCampaignRecordIdPort.nextCampaignSessionId!
+		)(),
+		title,
+		createdAt: (spi.clock ?? systemClock).now()
+	});
+
+	if (session === null) {
+		return notFoundResult();
+	}
+
+	return {
+		ok: true,
+		session: {
+			campaignId: session.campaignId,
+			sessionId: session.sessionId,
+			title: session.title
+		}
+	};
+}
+
+async function listVisibleCampaigns(
+	spi: CampaignRecordSpi,
+	query: ListVisibleCampaignsQuery
+): Promise<ListVisibleCampaignsResult> {
+	const campaigns = await campaignStartRepository(spi).listCampaigns();
+	const visible = await (spi.access.filterVisibleCampaigns?.({
+		person: query.person,
+		campaigns
+	}) ?? Promise.resolve({ visibleCampaigns: [] }));
+
+	return {
+		campaigns: visible.visibleCampaigns.map(toVisibleCampaignView)
 	};
 }
 
@@ -2075,6 +2186,11 @@ function isNonEmptyString(value: unknown): value is string {
 	return typeof value === 'string' && value.trim().length > 0;
 }
 
+function normalizeStartFlowTitle(value: string): string | null {
+	const normalized = value.trim();
+	return normalized.length === 0 ? null : normalized;
+}
+
 function normalizeCorrectedTranscriptSegmentTexts(
 	segments: CorrectDraftTranscriptTextCommand['correctedSegments']
 ): string[] | null {
@@ -2310,6 +2426,23 @@ async function authorizeCampaignVocabularyHints(
 			denialBehavior: 'conceal_resource'
 		}
 	);
+}
+
+async function authorizeCampaignSessions(
+	spi: CampaignRecordSpi,
+	query: Parameters<NonNullable<CampaignRecordSpi['access']['authorizeCampaignSessions']>>[0]
+): Promise<CampaignRecordAccessDecision> {
+	return (
+		(await spi.access.authorizeCampaignSessions?.(query)) ?? {
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		}
+	);
+}
+
+function campaignStartRepository(spi: CampaignRecordSpi): CampaignStartRepository {
+	return spi.campaignStarts ?? emptyCampaignStartRepository;
 }
 
 function uploadRepository(spi: CampaignRecordSpi): SessionAudioUploadRepository {
@@ -2703,6 +2836,16 @@ function toRequiredOfficialPublishedRecordSummary(
 		title: record.title,
 		publishedAt: record.publishedAt,
 		isOfficial: true
+	};
+}
+
+function toVisibleCampaignView(campaign: {
+	campaignId: VisibleCampaignView['campaignId'];
+	title: string;
+}): VisibleCampaignView {
+	return {
+		campaignId: campaign.campaignId,
+		title: campaign.title
 	};
 }
 

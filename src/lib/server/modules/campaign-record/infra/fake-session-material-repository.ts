@@ -3,6 +3,7 @@ import {
 	type CampaignLogDraftRevision,
 	type CampaignLogDraftRevisionMetadata,
 	type CampaignRecordMaterial,
+	type CampaignSummary,
 	type CampaignSessionMaterials,
 	type CampaignSessionSummary,
 	type DraftCampaignLogMaterialWrite,
@@ -32,6 +33,9 @@ import type {
 	DraftTranscriptSearchReader,
 	DraftTranscriptSearchRecord,
 	CampaignSessionsLookup,
+	CampaignStartRepository,
+	CreateCampaignRequest,
+	CreateCampaignSessionRequest,
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
 	PublishCorrectedSessionRecordRequest,
@@ -67,6 +71,7 @@ import {
 
 export class FakeCampaignSessionMaterialRepository
 	implements
+		CampaignStartRepository,
 		SessionMaterialReader,
 		LatestPublishedSessionRecordReader,
 		DraftTranscriptMaterialWriter,
@@ -80,6 +85,7 @@ export class FakeCampaignSessionMaterialRepository
 		SessionCorrectedPublicationRepository,
 		SessionUnpublishedDraftDeletionRepository
 {
+	private readonly campaigns: CampaignSummary[];
 	private readonly sessions: CampaignSessionMaterials[];
 	private readonly draftCampaignLogRevisions: CampaignLogDraftRevision[] = [];
 	private readonly publishedRecords: PublishedSessionRecord[];
@@ -96,7 +102,43 @@ export class FakeCampaignSessionMaterialRepository
 			...session,
 			materials: [...session.materials]
 		}));
+		this.campaigns = uniqueCampaigns(this.sessions);
 		this.publishedRecords = publishedRecords.map((record) => ({ ...record }));
+	}
+
+	async listCampaigns(): Promise<CampaignSummary[]> {
+		return [...this.campaigns];
+	}
+
+	async createCampaign(request: CreateCampaignRequest): Promise<CampaignSummary> {
+		const campaign = {
+			campaignId: request.campaignId,
+			title: request.title
+		};
+		this.campaigns.push(campaign);
+		return campaign;
+	}
+
+	async createCampaignSession(
+		request: CreateCampaignSessionRequest
+	): Promise<CampaignSessionSummary | null> {
+		if (!this.campaigns.some((campaign) => campaign.campaignId === request.campaignId)) {
+			return null;
+		}
+
+		const session = {
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			title: request.title,
+			materials: []
+		};
+		this.sessions.push(session);
+
+		return {
+			campaignId: session.campaignId,
+			sessionId: session.sessionId,
+			title: session.title
+		};
 	}
 
 	static withSeededSession(input: {
@@ -1404,6 +1446,25 @@ function defaultMaterials(latestPublishedRecord: PublishedSessionRecord): Campai
 			publishedRecord: latestPublishedRecord
 		}
 	];
+}
+
+function uniqueCampaigns(sessions: readonly CampaignSessionMaterials[]): CampaignSummary[] {
+	const campaigns = new Map<string, CampaignSummary>();
+	for (const session of sessions) {
+		const key = String(session.campaignId);
+		if (!campaigns.has(key)) {
+			campaigns.set(key, {
+				campaignId: session.campaignId,
+				title: campaignTitleFromId(key)
+			});
+		}
+	}
+	return [...campaigns.values()];
+}
+
+function campaignTitleFromId(id: string): string {
+	const suffix = id.replace(/^campaign-/, '').trim();
+	return suffix.length === 0 ? 'Campaign Record' : `Campaign ${suffix.toUpperCase()}`;
 }
 
 function unpublishedDraftMaterials(sessionId: string): CampaignRecordMaterial[] {

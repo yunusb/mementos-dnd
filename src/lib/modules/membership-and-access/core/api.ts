@@ -1,9 +1,16 @@
 import type {
 	AuthorizeCampaignMaterialAccessQuery,
 	AuthorizeCampaignScopedMaterialAccessQuery,
+	FilterVisibleCampaignsQuery,
 	FilterVisibleCampaignSessionsQuery
 } from './queries';
-import type { AccessDecisionResult, VisibleCampaignSessionsResult } from './results';
+import type {
+	AccessDecisionResult,
+	GrantCampaignCreatorMembershipResult,
+	VisibleCampaignsResult,
+	VisibleCampaignSessionsResult
+} from './results';
+import type { GrantCampaignCreatorMembershipCommand } from './commands';
 
 export const membershipAndAccessContextName = 'membership-and-access' as const;
 
@@ -17,6 +24,10 @@ export interface MembershipAndAccessServiceApi {
 	filterVisibleCampaignSessions(
 		query: FilterVisibleCampaignSessionsQuery
 	): Promise<VisibleCampaignSessionsResult>;
+	filterVisibleCampaigns(query: FilterVisibleCampaignsQuery): Promise<VisibleCampaignsResult>;
+	grantCampaignCreatorMembership(
+		command: GrantCampaignCreatorMembershipCommand
+	): Promise<GrantCampaignCreatorMembershipResult>;
 }
 
 export type {
@@ -24,6 +35,7 @@ export type {
 	CampaignMaterialAction,
 	CampaignMaterialReference,
 	CampaignMaterialType,
+	CampaignReference,
 	CampaignScopedMaterialAction,
 	CampaignScopedMaterialReference,
 	CampaignScopedMaterialType,

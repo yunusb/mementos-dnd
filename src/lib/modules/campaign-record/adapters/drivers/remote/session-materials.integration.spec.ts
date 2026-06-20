@@ -62,6 +62,9 @@ import {
 	type RemoteCampaignSessionMaterial
 } from './session-materials.adapter';
 import {
+	createCampaign,
+	createCampaignSession,
+	listVisibleCampaigns,
 	listVisibleCampaignSessions,
 	openCampaignSession,
 	readLatestPublishedSessionRecord,
@@ -86,7 +89,10 @@ describe('Campaign Record remote driver adapter', () => {
 		expect.hasAssertions();
 
 		expect(remoteTypeOf(openCampaignSession)).toBe('query');
+		expect(remoteTypeOf(listVisibleCampaigns)).toBe('query');
 		expect(remoteTypeOf(listVisibleCampaignSessions)).toBe('query');
+		expect(remoteTypeOf(createCampaign)).toBe('command');
+		expect(remoteTypeOf(createCampaignSession)).toBe('command');
 		expect(remoteTypeOf(readLatestPublishedSessionRecord)).toBe('query');
 		expect(remoteTypeOf(searchDraftTranscript)).toBe('query');
 		expect(remoteTypeOf(readSessionPublicationReadiness)).toBe('query');
@@ -122,6 +128,16 @@ describe('Campaign Record remote driver adapter', () => {
 			ok: false,
 			code: 'INVALID_INPUT'
 		});
+		await expect(handlers.createCampaign({ title: '   ' })).resolves.toStrictEqual({
+			ok: false,
+			code: 'INVALID_INPUT'
+		});
+		await expect(
+			handlers.createCampaignSession({ campaignId: 'campaign-m001', title: '   ' })
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'INVALID_INPUT'
+		});
 		await expect(
 			handlers.readUnpublishedSessionDeletionReadiness({
 				campaignId: 'campaign-m001',
@@ -141,6 +157,66 @@ describe('Campaign Record remote driver adapter', () => {
 			code: 'INVALID_INPUT'
 		});
 		expect(callerExtractions).toBe(0);
+	});
+
+	it('creates a campaign, grants creator visibility, creates a session, and opens the upload handoff', async () => {
+		expect.hasAssertions();
+
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi({
+				nextCampaignId: () => campaignId('campaign-start-flow'),
+				nextCampaignSessionId: () => campaignSessionId('session-start-flow')
+			}),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		await expect(handlers.createCampaign({ title: '  Ashen Coast  ' })).resolves.toStrictEqual({
+			ok: true,
+			campaign: {
+				campaignId: 'campaign-start-flow',
+				title: 'Ashen Coast'
+			}
+		});
+
+		await expect(handlers.listVisibleCampaigns({})).resolves.toMatchObject({
+			ok: true,
+			campaigns: expect.arrayContaining([
+				{
+					campaignId: 'campaign-start-flow',
+					title: 'Ashen Coast'
+				}
+			])
+		});
+
+		await expect(
+			handlers.createCampaignSession({
+				campaignId: 'campaign-start-flow',
+				title: '  Session zero  '
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			session: {
+				campaignId: 'campaign-start-flow',
+				sessionId: 'session-start-flow',
+				title: 'Session zero'
+			}
+		});
+
+		await expect(
+			handlers.openCampaignSession({
+				campaignId: 'campaign-start-flow',
+				sessionId: 'session-start-flow'
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			session: {
+				campaignId: 'campaign-start-flow',
+				sessionId: 'session-start-flow',
+				title: 'Session zero',
+				materials: [],
+				processingStatus: null
+			}
+		});
 	});
 
 	it('rejects blank publication source input before extracting the caller', async () => {
@@ -2730,6 +2806,9 @@ function unimplementedCorrectedPublicationMethods(
 	scope: string
 ): Pick<
 	CampaignRecordServiceApi,
+	| 'createCampaign'
+	| 'createCampaignSession'
+	| 'listVisibleCampaigns'
 	| 'readSessionCorrectedPublicationReadiness'
 	| 'publishCorrectedSessionRecord'
 	| 'readSessionRecordVersionHistory'
@@ -2737,6 +2816,15 @@ function unimplementedCorrectedPublicationMethods(
 	| 'deleteUnpublishedSessionDraft'
 > {
 	return {
+		createCampaign: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		createCampaignSession: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		listVisibleCampaigns: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
 		readSessionCorrectedPublicationReadiness: async () => {
 			throw new Error(`Not implemented for ${scope}`);
 		},
@@ -3416,6 +3504,15 @@ function createCorrectedPublicationOnlyCampaignRecordServiceApi(input: {
 					reason: 'not_found'
 				}
 			);
+		},
+		createCampaign: async () => {
+			throw new Error('Not implemented for corrected publication remote tests');
+		},
+		createCampaignSession: async () => {
+			throw new Error('Not implemented for corrected publication remote tests');
+		},
+		listVisibleCampaigns: async () => {
+			throw new Error('Not implemented for corrected publication remote tests');
 		},
 		openCampaignSession: async () => {
 			throw new Error('Not implemented for corrected publication remote tests');

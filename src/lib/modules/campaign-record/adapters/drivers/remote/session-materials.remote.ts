@@ -10,6 +10,18 @@ const defaultHandlers = createCampaignRecordRemoteHandlers({
 	getCaller: () => getAuthenticatedCallerForRuntimeTarget(getRequestEvent())
 });
 
+export const createCampaign = command('unchecked', (input: unknown) =>
+	defaultHandlers.createCampaign(input)
+);
+
+export const createCampaignSession = command('unchecked', (input: unknown) =>
+	defaultHandlers.createCampaignSession(input)
+);
+
+export const listVisibleCampaigns = query('unchecked', (input: unknown) =>
+	defaultHandlers.listVisibleCampaigns(input)
+);
+
 export const openCampaignSession = query('unchecked', (input: unknown) =>
 	defaultHandlers.openCampaignSession(input)
 );

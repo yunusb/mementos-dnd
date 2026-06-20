@@ -5,6 +5,34 @@ import { expect, test, type BrowserContext, type Locator, type Page } from '@pla
 const appUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:56001';
 
 test.describe('US-001 member-facing campaign/session views', () => {
+	test('an authenticated local member can create a campaign and session from the workspace', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-start-flow');
+
+		await page.goto(appUrl);
+
+		await expect(page.getByRole('heading', { name: 'Start a campaign record' })).toBeVisible();
+		await page.getByLabel('Campaign name').fill('Ashen Coast');
+		await page.getByRole('button', { name: 'Create campaign' }).click();
+
+		await expect(page).toHaveURL(/\/campaigns\/campaign-local-\d+$/);
+		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
+		await expect(page.getByText('Ashen Coast', { exact: true })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Create the first session' })).toBeVisible();
+
+		await page.getByLabel('Session title').fill('Session zero');
+		await page.getByRole('button', { name: 'Create session' }).click();
+
+		await expect(page).toHaveURL(/\/campaigns\/campaign-local-\d+\/sessions\/session-local-\d+$/);
+		await expect(page.getByText('Ashen Coast / Campaign session')).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Session zero' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Session audio upload' })).toBeVisible();
+		await expect(page.getByText('Upload is the next step.')).toBeVisible();
+		await expectNoPrivateUploadLeak(page);
+	});
+
 	test('an invited table member can navigate from campaign sessions to all session materials', async ({
 		context,
 		page

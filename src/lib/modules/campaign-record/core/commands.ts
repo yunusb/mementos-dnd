@@ -24,6 +24,17 @@ export interface InitiateSessionAudioUploadCommand {
 	file: SessionAudioFileCandidate;
 }
 
+export interface CreateCampaignCommand {
+	person: AuthenticatedPerson | null;
+	title: string;
+}
+
+export interface CreateCampaignSessionCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	title: string;
+}
+
 export interface CompleteSessionAudioUploadCommand {
 	actor: CampaignRecordUploadActor;
 	campaignId: CampaignId;
@@ -146,6 +157,8 @@ export interface DeleteUnpublishedSessionDraftCommand {
 }
 
 export type CampaignRecordCommand =
+	| CreateCampaignCommand
+	| CreateCampaignSessionCommand
 	| InitiateSessionAudioUploadCommand
 	| CompleteSessionAudioUploadCommand
 	| AbortSessionAudioUploadCommand

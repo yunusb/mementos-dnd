@@ -4,12 +4,16 @@
 	import SessionUnavailableState from '$lib/components/campaign-record/session-unavailable-state.svelte';
 	import RouteLoadingState from '$lib/components/common/route-loading-state.svelte';
 	import RouteMessageCard from '$lib/components/common/route-message-card.svelte';
-	import { openCampaignSession } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
+	import {
+		listVisibleCampaigns,
+		openCampaignSession
+	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
 
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
+	const campaignsQuery = $derived(listVisibleCampaigns({ campaignId: data.campaignId }));
 	const sessionQuery = $derived(
 		openCampaignSession({
 			campaignId: data.campaignId,
@@ -23,19 +27,26 @@
 </svelte:head>
 
 <PageShell maxWidth="6xl">
-	{#if sessionQuery.loading && !sessionQuery.ready}
+	{#if (campaignsQuery.loading && !campaignsQuery.ready) || (sessionQuery.loading && !sessionQuery.ready)}
 		<RouteLoadingState label="Loading session" size="md" />
-	{:else if sessionQuery.error}
+	{:else if campaignsQuery.error || sessionQuery.error}
 		<RouteMessageCard
 			title="Session unavailable"
 			description="The session could not be opened for the current member."
 			headingLevel={1}
 			maxWidth="narrow"
 		/>
-	{:else if sessionQuery.ready}
+	{:else if campaignsQuery.ready && sessionQuery.ready}
+		{@const visibleCampaign = campaignsQuery.current.campaigns.find(
+			(campaign) => campaign.campaignId === data.campaignId
+		)}
 		{@const result = sessionQuery.current}
 		{#if result.ok}
-			<SessionMaterials session={result.session} onSessionRefresh={() => sessionQuery.refresh()} />
+			<SessionMaterials
+				session={result.session}
+				campaignTitle={visibleCampaign?.title}
+				onSessionRefresh={() => sessionQuery.refresh()}
+			/>
 		{:else}
 			<SessionUnavailableState campaignId={data.campaignId} />
 		{/if}

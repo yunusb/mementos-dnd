@@ -11,6 +11,10 @@ export interface OpenCampaignSessionQuery {
 	sessionId: CampaignSessionId;
 }
 
+export interface ListVisibleCampaignsQuery {
+	person: AuthenticatedPerson | null;
+}
+
 export interface ListVisibleCampaignSessionsQuery {
 	person: AuthenticatedPerson | null;
 	campaignId: CampaignId;
@@ -79,6 +83,7 @@ export interface ListCampaignVocabularyHintsQuery {
 
 export type CampaignRecordQuery =
 	| OpenCampaignSessionQuery
+	| ListVisibleCampaignsQuery
 	| ListVisibleCampaignSessionsQuery
 	| ReadLatestPublishedSessionRecordQuery
 	| ReadSessionAudioUploadStateQuery

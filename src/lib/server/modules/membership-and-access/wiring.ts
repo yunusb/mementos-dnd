@@ -8,39 +8,42 @@ import {
 import { FakeCampaignMembershipReader } from './infra/fake-membership-reader';
 
 export function createFakeUs001MembershipAndAccessServiceApi(): MembershipAndAccessServiceApi {
+	const campaignMemberships = new FakeCampaignMembershipReader([
+		{
+			personId: authenticatedPersonId('person-member'),
+			campaignId: campaignId('campaign-m001'),
+			status: 'active'
+		},
+		{
+			personId: authenticatedPersonId('person-guardrail'),
+			campaignId: campaignId('campaign-m001'),
+			status: 'active'
+		},
+		{
+			personId: authenticatedPersonId('person-cancel'),
+			campaignId: campaignId('campaign-m001'),
+			status: 'active'
+		},
+		{
+			personId: authenticatedPersonId('person-mvp-e2e'),
+			campaignId: campaignId('campaign-m001'),
+			status: 'active'
+		},
+		{
+			personId: authenticatedPersonId('person-retry-transcription'),
+			campaignId: campaignId('campaign-m001'),
+			status: 'active'
+		},
+		{
+			personId: authenticatedPersonId('person-retry-campaign-log'),
+			campaignId: campaignId('campaign-m001'),
+			status: 'active'
+		}
+	]);
+
 	return createMembershipAndAccessServiceApi({
-		campaignMemberships: new FakeCampaignMembershipReader([
-			{
-				personId: authenticatedPersonId('person-member'),
-				campaignId: campaignId('campaign-m001'),
-				status: 'active'
-			},
-			{
-				personId: authenticatedPersonId('person-guardrail'),
-				campaignId: campaignId('campaign-m001'),
-				status: 'active'
-			},
-			{
-				personId: authenticatedPersonId('person-cancel'),
-				campaignId: campaignId('campaign-m001'),
-				status: 'active'
-			},
-			{
-				personId: authenticatedPersonId('person-mvp-e2e'),
-				campaignId: campaignId('campaign-m001'),
-				status: 'active'
-			},
-			{
-				personId: authenticatedPersonId('person-retry-transcription'),
-				campaignId: campaignId('campaign-m001'),
-				status: 'active'
-			},
-			{
-				personId: authenticatedPersonId('person-retry-campaign-log'),
-				campaignId: campaignId('campaign-m001'),
-				status: 'active'
-			}
-		])
+		campaignMemberships,
+		campaignMembershipWrites: campaignMemberships
 	});
 }
 

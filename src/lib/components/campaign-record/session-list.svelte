@@ -1,21 +1,45 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ArrowRight, BadgeCheck, BookOpen, Users } from '@lucide/svelte';
+	import { ArrowRight, BadgeCheck, BookOpen, Plus, Users } from '@lucide/svelte';
 
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
 	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
-	import type { RemoteVisibleCampaignSessionView } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import type {
+		CreateCampaignSessionRemoteResult,
+		RemoteCreatedCampaignSessionView,
+		RemoteVisibleCampaignSessionView
+	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 	interface Props {
 		campaignId: string;
+		campaignTitle?: string;
 		sessions: RemoteVisibleCampaignSessionView[];
+		createCampaignSession?: (input: {
+			campaignId: string;
+			title: string;
+		}) => Promise<CreateCampaignSessionRemoteResult>;
+		onSessionCreated?: (session: RemoteCreatedCampaignSessionView) => void | Promise<void>;
+		canCreateSession?: boolean;
 	}
 
-	let { campaignId, sessions }: Props = $props();
-	const campaignName = $derived(campaignDisplayName(campaignId));
+	let {
+		campaignId,
+		campaignTitle,
+		sessions,
+		createCampaignSession,
+		onSessionCreated,
+		canCreateSession = true
+	}: Props = $props();
+	let sessionTitle = $state('');
+	let createError = $state<string | null>(null);
+	let createPending = $state(false);
+
+	const campaignName = $derived(campaignTitle ?? campaignDisplayName(campaignId));
 	const officialSessionCount = $derived(
 		sessions.filter((session) => session.latestPublishedRecord !== null).length
 	);
@@ -32,6 +56,37 @@
 
 	function shouldShowProcessingCue(session: RemoteVisibleCampaignSessionView) {
 		return session.processingStatus !== null || session.latestPublishedRecord === null;
+	}
+
+	async function submitSession(event: SubmitEvent) {
+		event.preventDefault();
+		const title = sessionTitle.trim();
+		if (title.length === 0) {
+			createError = 'Session title is required.';
+			return;
+		}
+
+		if (createCampaignSession === undefined) {
+			createError = 'Session creation is unavailable.';
+			return;
+		}
+
+		createPending = true;
+		createError = null;
+		try {
+			const result = await createCampaignSession({ campaignId, title });
+			if (result.ok) {
+				sessionTitle = '';
+				await onSessionCreated?.(result.session);
+				return;
+			}
+			createError =
+				result.code === 'ACCESS_DENIED'
+					? 'Session creation is unavailable for the current member.'
+					: 'Enter a session title.';
+		} finally {
+			createPending = false;
+		}
 	}
 </script>
 
@@ -71,7 +126,45 @@
 		<Button href="/" variant="outline">Workspace</Button>
 	</div>
 
-	{#if sessions.length === 0}
+	{#if sessions.length === 0 && canCreateSession}
+		<Card class="border border-dashed border-border bg-muted/35 shadow-none ring-0">
+			<CardContent>
+				<div class="space-y-4">
+					<div class="flex items-start gap-3">
+						<BookOpen class="mt-0.5 size-5 text-muted-foreground" aria-hidden="true" />
+						<div class="space-y-1">
+							<h2 class="text-base font-medium">Create the first session</h2>
+							<p class="text-sm leading-6 text-muted-foreground">
+								Start a session record for {campaignName}; upload is the next step after creation.
+							</p>
+						</div>
+					</div>
+					<form class="max-w-xl space-y-3" onsubmit={submitSession}>
+						<div class="space-y-2">
+							<Label for="session-title">Session title</Label>
+							<Input
+								id="session-title"
+								value={sessionTitle}
+								oninput={(event) => {
+									sessionTitle = event.currentTarget.value;
+								}}
+								aria-invalid={createError !== null}
+								aria-describedby={createError === null ? undefined : 'session-title-error'}
+								placeholder="Session zero"
+							/>
+						</div>
+						{#if createError !== null}
+							<p id="session-title-error" class="text-sm text-destructive">{createError}</p>
+						{/if}
+						<Button type="submit" disabled={createPending}>
+							<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
+							<span>{createPending ? 'Creating session' : 'Create session'}</span>
+						</Button>
+					</form>
+				</div>
+			</CardContent>
+		</Card>
+	{:else if sessions.length === 0}
 		<Card class="border border-dashed border-border bg-muted/35 shadow-none ring-0">
 			<CardContent>
 				<div class="flex items-start gap-3">

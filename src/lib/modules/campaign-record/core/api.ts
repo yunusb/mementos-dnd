@@ -2,6 +2,8 @@ import type {
 	AbortSessionAudioUploadCommand,
 	AddCampaignVocabularyHintCommand,
 	CompleteSessionAudioUploadCommand,
+	CreateCampaignCommand,
+	CreateCampaignSessionCommand,
 	DeleteUnpublishedSessionDraftCommand,
 	EditCampaignVocabularyHintCommand,
 	InitiateSessionAudioUploadCommand,
@@ -18,6 +20,7 @@ import type {
 } from './commands';
 import type {
 	ListCampaignVocabularyHintsQuery,
+	ListVisibleCampaignsQuery,
 	ListVisibleCampaignSessionsQuery,
 	OpenCampaignSessionQuery,
 	ReadLatestCampaignLogDraftRevisionQuery,
@@ -34,10 +37,13 @@ import type {
 	AbortSessionAudioUploadResult,
 	AddCampaignVocabularyHintResult,
 	CompleteSessionAudioUploadResult,
+	CreateCampaignResult,
+	CreateCampaignSessionResult,
 	EditCampaignVocabularyHintResult,
 	DeleteUnpublishedSessionDraftResult,
 	InitiateSessionAudioUploadResult,
 	ListCampaignVocabularyHintsResult,
+	ListVisibleCampaignsResult,
 	ListVisibleCampaignSessionsResult,
 	MapDraftTranscriptSpeakerLabelsResult,
 	OpenCampaignSessionResult,
@@ -64,6 +70,11 @@ import type {
 export const campaignRecordContextName = 'campaign-record' as const;
 
 export interface CampaignRecordServiceApi {
+	createCampaign(command: CreateCampaignCommand): Promise<CreateCampaignResult>;
+	createCampaignSession(
+		command: CreateCampaignSessionCommand
+	): Promise<CreateCampaignSessionResult>;
+	listVisibleCampaigns(query: ListVisibleCampaignsQuery): Promise<ListVisibleCampaignsResult>;
 	openCampaignSession(query: OpenCampaignSessionQuery): Promise<OpenCampaignSessionResult>;
 	listVisibleCampaignSessions(
 		query: ListVisibleCampaignSessionsQuery
@@ -149,6 +160,7 @@ export type {
 	CampaignRecordMaterial,
 	CampaignRecordMaterialAction,
 	CampaignRecordMaterialType,
+	CampaignSummary,
 	CampaignRecordProcessingFailedStep,
 	CampaignRecordUploadActor,
 	CampaignVocabularyHint,

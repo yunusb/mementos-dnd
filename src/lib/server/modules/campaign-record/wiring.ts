@@ -4,11 +4,15 @@ import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core
 import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/core/service';
 import {
 	campaignLogDraftRevisionId,
+	campaignId,
 	campaignVocabularyHintId,
+	campaignSessionId,
 	publishedSessionRecordId,
 	sessionAudioUploadAttemptId,
+	type CampaignId,
 	type CampaignLogDraftRevisionId,
 	type CampaignVocabularyHintId,
+	type CampaignSessionId,
 	type PublishedSessionRecordId,
 	type SessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
@@ -59,6 +63,7 @@ import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-
 import { DrizzleProcessingQueueRepository } from '$lib/server/modules/session-processing/infra/repo-processing-queue-drizzle';
 import { DrizzleProcessingStatusRepository } from '$lib/server/modules/session-processing/infra/repo-processing-status-drizzle';
 import { SessionProcessingQueueStartPort } from '$lib/server/modules/session-processing/infra/session-processing-queue-start-port';
+import { MembershipAndAccessCampaignCreatorMembershipPort } from './infra/campaign-creator-membership-port';
 
 export interface FakeUs001CampaignRecordServiceOptions {
 	membershipAndAccess?: MembershipAndAccessServiceApi;
@@ -72,6 +77,8 @@ export interface FakeUs001CampaignRecordServiceOptions {
 	sessionCorrectedPublications?: SessionCorrectedPublicationRepository;
 	nextCampaignLogDraftRevisionId?: () => CampaignLogDraftRevisionId;
 	nextPublishedSessionRecordId?: () => PublishedSessionRecordId;
+	nextCampaignId?: () => CampaignId;
+	nextCampaignSessionId?: () => CampaignSessionId;
 }
 
 export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001CampaignRecordServiceOptions {
@@ -90,6 +97,8 @@ export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001Campaign
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
 	nextCampaignLogDraftRevisionId?: () => CampaignLogDraftRevisionId;
 	nextPublishedSessionRecordId?: () => PublishedSessionRecordId;
+	nextCampaignId?: () => CampaignId;
+	nextCampaignSessionId?: () => CampaignSessionId;
 }
 
 export interface DrizzleCampaignRecordServiceOptions {
@@ -114,6 +123,8 @@ export interface DrizzleCampaignRecordServiceOptions {
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
 	nextCampaignLogDraftRevisionId?: () => CampaignLogDraftRevisionId;
 	nextPublishedSessionRecordId?: () => PublishedSessionRecordId;
+	nextCampaignId?: () => CampaignId;
+	nextCampaignSessionId?: () => CampaignSessionId;
 	createUploadOperationalRecordId?: () => string;
 }
 
@@ -158,6 +169,8 @@ export function createFakeUs001CampaignRecordServiceApi(
 
 	return createCampaignRecordServiceApi({
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
+		campaignStarts: materials,
+		creatorMemberships: new MembershipAndAccessCampaignCreatorMembershipPort(membershipAndAccess),
 		sessionMaterials: materials,
 		publishedRecords: materials,
 		draftTranscriptSearch: options.draftTranscriptSearch ?? materials,
@@ -171,6 +184,8 @@ export function createFakeUs001CampaignRecordServiceApi(
 		processingStatuses: options.processingStatuses,
 		observability: options.observability,
 		ids: {
+			nextCampaignId: options.nextCampaignId ?? createSequentialCampaignId(),
+			nextCampaignSessionId: options.nextCampaignSessionId ?? createSequentialCampaignSessionId(),
 			nextSessionAudioUploadAttemptId: createSequentialUploadId(),
 			nextCampaignVocabularyHintId: createSequentialVocabularyHintId(),
 			nextCampaignLogDraftRevisionId:
@@ -293,6 +308,8 @@ export function createFakeUs002CampaignRecordServiceApi(
 
 	return createCampaignRecordServiceApi({
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
+		campaignStarts: materials,
+		creatorMemberships: new MembershipAndAccessCampaignCreatorMembershipPort(membershipAndAccess),
 		sessionMaterials: materials,
 		publishedRecords: materials,
 		draftTranscriptSearch: options.draftTranscriptSearch ?? materials,
@@ -326,6 +343,8 @@ export function createFakeUs002CampaignRecordServiceApi(
 		sessionProcessing: options.sessionProcessing ?? defaultSessionProcessing?.startPort,
 		clock,
 		ids: {
+			nextCampaignId: options.nextCampaignId ?? createSequentialCampaignId(),
+			nextCampaignSessionId: options.nextCampaignSessionId ?? createSequentialCampaignSessionId(),
 			nextSessionAudioUploadAttemptId: options.nextUploadAttemptId ?? createSequentialUploadId(),
 			nextCampaignVocabularyHintId:
 				options.nextVocabularyHintId ?? createSequentialVocabularyHintId(),
@@ -359,6 +378,8 @@ export function createDrizzleCampaignRecordServiceApi(
 
 	return createCampaignRecordServiceApi({
 		access: new MembershipAndAccessCampaignRecordAccessPort(membershipAndAccess),
+		campaignStarts: materials,
+		creatorMemberships: new MembershipAndAccessCampaignCreatorMembershipPort(membershipAndAccess),
 		sessionMaterials: materials,
 		publishedRecords: materials,
 		draftTranscriptSearch: options.draftTranscriptSearch ?? materials,
@@ -384,6 +405,9 @@ export function createDrizzleCampaignRecordServiceApi(
 		sessionProcessing: options.sessionProcessing,
 		clock,
 		ids: {
+			nextCampaignId: options.nextCampaignId ?? (() => campaignId(crypto.randomUUID())),
+			nextCampaignSessionId:
+				options.nextCampaignSessionId ?? (() => campaignSessionId(crypto.randomUUID())),
 			nextSessionAudioUploadAttemptId:
 				options.nextUploadAttemptId ?? (() => sessionAudioUploadAttemptId(crypto.randomUUID())),
 			nextCampaignVocabularyHintId:
@@ -457,6 +481,18 @@ function createSequentialUploadId(): () => SessionAudioUploadAttemptId {
 	let nextId = 1;
 
 	return () => sessionAudioUploadAttemptId(`upload-attempt-${String(nextId++).padStart(3, '0')}`);
+}
+
+function createSequentialCampaignId(): () => CampaignId {
+	let nextId = 1;
+
+	return () => campaignId(`campaign-local-${String(nextId++).padStart(3, '0')}`);
+}
+
+function createSequentialCampaignSessionId(): () => CampaignSessionId {
+	let nextId = 1;
+
+	return () => campaignSessionId(`session-local-${String(nextId++).padStart(3, '0')}`);
 }
 
 function createConfiguredUploadObjectStorage(

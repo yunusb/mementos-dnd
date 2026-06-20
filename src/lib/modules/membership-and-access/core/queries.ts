@@ -1,5 +1,6 @@
 import type {
 	AuthenticatedPerson,
+	CampaignReference,
 	CampaignMaterialAction,
 	CampaignMaterialReference,
 	CampaignScopedMaterialAction,
@@ -26,7 +27,13 @@ export interface FilterVisibleCampaignSessionsQuery {
 	sessions: readonly CampaignSessionReference[];
 }
 
+export interface FilterVisibleCampaignsQuery {
+	person: AuthenticatedPerson | null;
+	campaigns: readonly CampaignReference[];
+}
+
 export type MembershipAndAccessQuery =
 	| AuthorizeCampaignMaterialAccessQuery
 	| AuthorizeCampaignScopedMaterialAccessQuery
-	| FilterVisibleCampaignSessionsQuery;
+	| FilterVisibleCampaignSessionsQuery
+	| FilterVisibleCampaignsQuery;

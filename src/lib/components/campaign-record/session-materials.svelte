@@ -184,6 +184,7 @@
 
 	interface Props {
 		session: RemoteCampaignSessionView;
+		campaignTitle?: string;
 		retryProcessingStep?: RetryProcessingStep;
 		searchTranscript?: SearchTranscript;
 		correctTranscript?: CorrectTranscript;
@@ -204,6 +205,7 @@
 
 	let {
 		session,
+		campaignTitle,
 		retryProcessingStep = retryFailedProcessingStep,
 		searchTranscript = searchDraftTranscript,
 		correctTranscript = correctDraftTranscriptText,
@@ -247,7 +249,7 @@
 			publishedRecordOverride ??
 			session.materials.find((material) => material.materialType === 'published_session_record')
 	});
-	const campaignName = $derived(campaignDisplayName(session.campaignId));
+	const campaignName = $derived(campaignTitle ?? campaignDisplayName(session.campaignId));
 	const hasReviewableMaterials = $derived(
 		materials.transcript?.materialType === 'draft_transcript' ||
 			materials.campaignLog?.materialType === 'draft_campaign_log' ||

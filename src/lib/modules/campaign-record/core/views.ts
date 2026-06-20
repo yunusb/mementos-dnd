@@ -208,6 +208,11 @@ export interface CampaignSessionView {
 	processingStatus: CampaignSessionProcessingStatusView | null;
 }
 
+export interface VisibleCampaignView {
+	campaignId: CampaignId;
+	title: string;
+}
+
 export interface VisibleCampaignSessionView {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
@@ -242,6 +247,7 @@ export type CampaignRecordView =
 	| CampaignSessionView
 	| CampaignSessionMaterialView
 	| CampaignSessionProcessingStatusView
+	| VisibleCampaignView
 	| VisibleCampaignSessionView
 	| DraftTranscriptSearchView
 	| CampaignLogDraftRevisionView

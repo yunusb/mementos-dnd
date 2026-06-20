@@ -22,6 +22,7 @@ import type {
 	SessionUnpublishedDraftDeletionReadinessView,
 	SessionPublicationReadinessView,
 	UnpublishedSessionDeletionView,
+	VisibleCampaignView,
 	VisibleCampaignSessionView
 } from './views';
 
@@ -48,6 +49,41 @@ export type OpenCampaignSessionResult =
 	| OpenCampaignSessionSuccessResult
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
+
+export interface CreateCampaignSuccessResult {
+	ok: true;
+	campaign: VisibleCampaignView;
+}
+
+export interface CreateCampaignSessionSuccessResult {
+	ok: true;
+	session: Pick<CampaignSessionView, 'campaignId' | 'sessionId' | 'title'>;
+}
+
+export interface InvalidCampaignTitleResult {
+	ok: false;
+	reason: 'invalid_campaign_title';
+}
+
+export interface InvalidCampaignSessionTitleResult {
+	ok: false;
+	reason: 'invalid_campaign_session_title';
+}
+
+export type CreateCampaignResult =
+	| CreateCampaignSuccessResult
+	| InvalidCampaignTitleResult
+	| CampaignRecordAccessDeniedResult;
+
+export type CreateCampaignSessionResult =
+	| CreateCampaignSessionSuccessResult
+	| InvalidCampaignSessionTitleResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
+export interface ListVisibleCampaignsResult {
+	campaigns: VisibleCampaignView[];
+}
 
 export interface ListVisibleCampaignSessionsResult {
 	sessions: VisibleCampaignSessionView[];

@@ -7,11 +7,14 @@ import type {
 	CampaignMaterialReadAuthorization,
 	CampaignRecordAccessDecision,
 	CampaignRecordAccessPort,
+	CampaignSessionsMaintainAuthorization,
 	CampaignSessionReadAuthorization,
 	CampaignSessionUploadAuthorization,
 	CampaignVocabularyHintsAuthorization,
+	VisibleCampaignsAuthorization,
 	VisibleCampaignSessionsAuthorization
 } from '$lib/modules/campaign-record/core/spi';
+import type { CampaignSummary } from '$lib/modules/campaign-record/core/domain/entities';
 import type { MembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/api';
 import {
 	authenticatedPerson as membershipPerson,
@@ -96,6 +99,32 @@ export class MembershipAndAccessCampaignRecordAccessPort implements CampaignReco
 		};
 	}
 
+	async authorizeCampaignSessions(
+		query: CampaignSessionsMaintainAuthorization
+	): Promise<CampaignRecordAccessDecision> {
+		const decision = await this.membershipAndAccess.authorizeCampaignScopedMaterialAccess({
+			person: toMembershipPerson(query.person),
+			material: campaignScopedMaterial({
+				campaignId: campaignId(String(query.campaignId)),
+				materialType: 'campaign_sessions'
+			}),
+			action: query.action
+		});
+
+		if (decision.allowed) {
+			return {
+				allowed: true,
+				reason: 'campaign_member'
+			};
+		}
+
+		return {
+			allowed: false,
+			reason: decision.reason,
+			denialBehavior: decision.denialBehavior
+		};
+	}
+
 	async authorizeSessionUpload(
 		query: CampaignSessionUploadAuthorization
 	): Promise<CampaignRecordAccessDecision> {
@@ -132,6 +161,26 @@ export class MembershipAndAccessCampaignRecordAccessPort implements CampaignReco
 		return {
 			visibleSessions: query.sessions.filter((session) =>
 				visibleKeys.has(`${String(session.campaignId)}:${String(session.sessionId)}`)
+			)
+		};
+	}
+
+	async filterVisibleCampaigns(
+		query: VisibleCampaignsAuthorization
+	): Promise<{ visibleCampaigns: CampaignSummary[] }> {
+		const visible = await this.membershipAndAccess.filterVisibleCampaigns({
+			person: toMembershipPerson(query.person),
+			campaigns: query.campaigns.map((campaign) => ({
+				campaignId: campaignId(String(campaign.campaignId))
+			}))
+		});
+		const visibleIds = new Set(
+			visible.visibleCampaigns.map((campaign) => String(campaign.campaignId))
+		);
+
+		return {
+			visibleCampaigns: query.campaigns.filter((campaign) =>
+				visibleIds.has(String(campaign.campaignId))
 			)
 		};
 	}

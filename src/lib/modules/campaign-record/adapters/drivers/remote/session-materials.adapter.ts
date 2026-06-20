@@ -2,6 +2,8 @@ import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core
 import type {
 	CampaignRecordAccessDeniedResult,
 	CorrectDraftTranscriptTextResult,
+	CreateCampaignResult,
+	CreateCampaignSessionResult,
 	DeleteUnpublishedSessionDraftResult,
 	MapDraftTranscriptSpeakerLabelsResult,
 	OpenCampaignSessionResult,
@@ -47,6 +49,7 @@ import type {
 	SessionPublicationReadinessView,
 	SessionUnpublishedDraftDeletionReadinessView,
 	UnpublishedSessionDeletionView,
+	VisibleCampaignView,
 	VisibleCampaignSessionView
 } from '$lib/modules/campaign-record/core/views';
 import { InvalidCampaignRecordValueError } from '$lib/modules/campaign-record/core/domain/errors';
@@ -415,6 +418,17 @@ export interface RemoteCampaignSessionView {
 	processingStatus: RemoteCampaignSessionProcessingStatus | null;
 }
 
+export interface RemoteVisibleCampaignView {
+	campaignId: string;
+	title: string;
+}
+
+export interface RemoteCreatedCampaignSessionView {
+	campaignId: string;
+	sessionId: string;
+	title: string;
+}
+
 export interface RemoteVisibleCampaignSessionView {
 	campaignId: string;
 	sessionId: string;
@@ -437,6 +451,28 @@ export type OpenCampaignSessionRemoteResult =
 			session: RemoteCampaignSessionView;
 	  }
 	| CampaignRecordRemoteFailure;
+
+export type CreateCampaignRemoteResult =
+	| {
+			ok: true;
+			campaign: RemoteVisibleCampaignView;
+	  }
+	| CampaignRecordRemoteAccessDenied
+	| CampaignRecordRemoteInvalidInput;
+
+export type CreateCampaignSessionRemoteResult =
+	| {
+			ok: true;
+			session: RemoteCreatedCampaignSessionView;
+	  }
+	| CampaignRecordRemoteAccessDenied
+	| CampaignRecordRemoteInvalidInput
+	| CampaignRecordRemoteSessionNotFound;
+
+export type ListVisibleCampaignsRemoteResult = {
+	ok: true;
+	campaigns: RemoteVisibleCampaignView[];
+};
 
 export type ListVisibleCampaignSessionsRemoteResult =
 	| {
@@ -592,6 +628,9 @@ export type MapDraftTranscriptSpeakerLabelsRemoteResult =
 	| CampaignRecordRemoteFailure;
 
 export interface CampaignRecordRemoteHandlers {
+	createCampaign(input: unknown): Promise<CreateCampaignRemoteResult>;
+	createCampaignSession(input: unknown): Promise<CreateCampaignSessionRemoteResult>;
+	listVisibleCampaigns(input: unknown): Promise<ListVisibleCampaignsRemoteResult>;
 	openCampaignSession(input: unknown): Promise<OpenCampaignSessionRemoteResult>;
 	listVisibleCampaignSessions(input: unknown): Promise<ListVisibleCampaignSessionsRemoteResult>;
 	readLatestPublishedSessionRecord(
@@ -636,6 +675,44 @@ export function createCampaignRecordRemoteHandlers(
 	dependencies: CampaignRecordRemoteHandlerDependencies
 ): CampaignRecordRemoteHandlers {
 	return {
+		createCampaign: async (input) => {
+			const parsed = parseTitleInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.createCampaign({
+				person,
+				title: parsed.title
+			});
+
+			return mapCreateCampaignResult(result);
+		},
+		createCampaignSession: async (input) => {
+			const parsed = parseCampaignSessionStartInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.createCampaignSession({
+				person,
+				campaignId: campaignId(parsed.campaignId),
+				title: parsed.title
+			});
+
+			return mapCreateCampaignSessionResult(result);
+		},
+		listVisibleCampaigns: async () => {
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await dependencies.campaignRecord.listVisibleCampaigns({ person });
+
+			return {
+				ok: true,
+				campaigns: result.campaigns.map(mapVisibleCampaign)
+			};
+		},
 		openCampaignSession: async (input) => {
 			const parsed = parseSessionInput(input);
 			if (parsed === null) {
@@ -958,6 +1035,34 @@ function parseStartSessionCorrectionDraftInput(input: unknown): {
 
 	const sourcePublishedRecordId = nonEmptyString(input.sourcePublishedRecordId);
 	return sourcePublishedRecordId === null ? null : { ...session, sourcePublishedRecordId };
+}
+
+function parseTitleInput(input: unknown): { title: string } | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const title = nonEmptyString(input.title);
+	return title === null ? null : { title };
+}
+
+function parseCampaignSessionStartInput(input: unknown): {
+	campaignId: string;
+	title: string;
+} | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+
+	const campaignIdValue = nonEmptyString(input.campaignId);
+	const title = nonEmptyString(input.title);
+
+	return campaignIdValue === null || title === null
+		? null
+		: {
+				campaignId: campaignIdValue,
+				title
+			};
 }
 
 function parseCampaignInput(input: unknown): { campaignId: string } | null {
@@ -1386,6 +1491,48 @@ function callerToPerson(caller: AuthenticatedCaller | null) {
 		}
 
 		throw error;
+	}
+}
+
+function mapCreateCampaignResult(result: CreateCampaignResult): CreateCampaignRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			campaign: mapVisibleCampaign(result.campaign)
+		};
+	}
+
+	if (result.reason === 'invalid_campaign_title') {
+		return invalidInput();
+	}
+
+	return accessDenied(result);
+}
+
+function mapCreateCampaignSessionResult(
+	result: CreateCampaignSessionResult
+): CreateCampaignSessionRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			session: {
+				campaignId: String(result.session.campaignId),
+				sessionId: String(result.session.sessionId),
+				title: result.session.title
+			}
+		};
+	}
+
+	switch (result.reason) {
+		case 'invalid_campaign_session_title':
+			return invalidInput();
+		case 'not_found':
+			return {
+				ok: false,
+				code: 'SESSION_NOT_FOUND'
+			};
+		case 'access_denied':
+			return accessDenied(result);
 	}
 }
 
@@ -1991,6 +2138,13 @@ function mapSession(session: CampaignSessionView): RemoteCampaignSessionView {
 		materials: session.materials.map(mapMaterial),
 		processingStatus:
 			session.processingStatus === null ? null : mapProcessingStatus(session.processingStatus)
+	};
+}
+
+function mapVisibleCampaign(campaign: VisibleCampaignView): RemoteVisibleCampaignView {
+	return {
+		campaignId: String(campaign.campaignId),
+		title: campaign.title
 	};
 }
 

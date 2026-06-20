@@ -7,6 +7,7 @@ import type {
 	CampaignRecordProcessingFailedStep,
 	CampaignLogDraftRevision,
 	CampaignLogDraftRevisionMetadata,
+	CampaignSummary,
 	CampaignVocabularyHint,
 	CampaignVocabularyHintsAction,
 	DraftTranscriptMaterialWrite,
@@ -74,6 +75,17 @@ export interface VisibleCampaignSessionsAuthorization {
 	sessions: readonly CampaignSessionSummary[];
 }
 
+export interface VisibleCampaignsAuthorization {
+	person: AuthenticatedPerson | null;
+	campaigns: readonly CampaignSummary[];
+}
+
+export interface CampaignSessionsMaintainAuthorization {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	action: 'maintain';
+}
+
 export interface CampaignRecordAccessAllowedDecision {
 	allowed: true;
 	reason: 'campaign_member';
@@ -96,6 +108,9 @@ export interface CampaignRecordAccessPort {
 	authorizeMaterialRead(
 		query: CampaignMaterialReadAuthorization
 	): Promise<CampaignRecordAccessDecision>;
+	authorizeCampaignSessions?(
+		query: CampaignSessionsMaintainAuthorization
+	): Promise<CampaignRecordAccessDecision>;
 	authorizeSessionUpload?(
 		query: CampaignSessionUploadAuthorization
 	): Promise<CampaignRecordAccessDecision>;
@@ -105,6 +120,9 @@ export interface CampaignRecordAccessPort {
 	filterVisibleSessions(
 		query: VisibleCampaignSessionsAuthorization
 	): Promise<{ visibleSessions: CampaignSessionSummary[] }>;
+	filterVisibleCampaigns?(
+		query: VisibleCampaignsAuthorization
+	): Promise<{ visibleCampaigns: CampaignSummary[] }>;
 }
 
 export interface SessionMaterialsLookup {
@@ -114,6 +132,33 @@ export interface SessionMaterialsLookup {
 
 export interface CampaignSessionsLookup {
 	campaignId: CampaignId;
+}
+
+export interface CreateCampaignRequest {
+	campaignId: CampaignId;
+	title: string;
+	createdAt: string;
+}
+
+export interface CreateCampaignSessionRequest extends CampaignSessionsLookup {
+	sessionId: CampaignSessionId;
+	title: string;
+	createdAt: string;
+}
+
+export interface CampaignStartRepository {
+	listCampaigns(): Promise<CampaignSummary[]>;
+	createCampaign(request: CreateCampaignRequest): Promise<CampaignSummary>;
+	createCampaignSession(
+		request: CreateCampaignSessionRequest
+	): Promise<CampaignSessionSummary | null>;
+}
+
+export interface CampaignRecordCreatorMembershipPort {
+	grantCreatorMembership(input: {
+		personId: AuthenticatedPersonId;
+		campaignId: CampaignId;
+	}): Promise<void>;
 }
 
 export interface SessionMaterialReader {
@@ -699,6 +744,8 @@ export interface ClockPort {
 }
 
 export interface CampaignRecordIdPort {
+	nextCampaignId?(): CampaignId;
+	nextCampaignSessionId?(): CampaignSessionId;
 	nextSessionAudioUploadAttemptId(): SessionAudioUploadAttemptId;
 	nextCampaignVocabularyHintId(): CampaignVocabularyHintId;
 	nextCampaignLogDraftRevisionId?(): CampaignLogDraftRevisionId;
@@ -744,6 +791,8 @@ export interface CampaignRecordUploadObservabilityPort {
 
 export interface CampaignRecordSpi {
 	access: CampaignRecordAccessPort;
+	campaignStarts?: CampaignStartRepository;
+	creatorMemberships?: CampaignRecordCreatorMembershipPort;
 	sessionMaterials: SessionMaterialReader;
 	publishedRecords: LatestPublishedSessionRecordReader;
 	processingStatuses?: SessionProcessingStatusReader;
@@ -782,9 +831,24 @@ const denyAllDecision: CampaignRecordAccessDeniedDecision = {
 export const denyAllCampaignRecordAccessPort: CampaignRecordAccessPort = {
 	authorizeSessionRead: async () => denyAllDecision,
 	authorizeMaterialRead: async () => denyAllDecision,
+	authorizeCampaignSessions: async () => denyAllDecision,
 	authorizeSessionUpload: async () => denyAllDecision,
 	authorizeCampaignVocabularyHints: async () => denyAllDecision,
-	filterVisibleSessions: async () => ({ visibleSessions: [] })
+	filterVisibleSessions: async () => ({ visibleSessions: [] }),
+	filterVisibleCampaigns: async () => ({ visibleCampaigns: [] })
+};
+
+export const emptyCampaignStartRepository: CampaignStartRepository = {
+	listCampaigns: async () => [],
+	createCampaign: async (request) => ({
+		campaignId: request.campaignId,
+		title: request.title
+	}),
+	createCampaignSession: async () => null
+};
+
+export const noopCampaignRecordCreatorMembershipPort: CampaignRecordCreatorMembershipPort = {
+	grantCreatorMembership: async () => {}
 };
 
 export const emptySessionMaterialReader: SessionMaterialReader = {
@@ -922,6 +986,8 @@ export const systemClock: ClockPort = {
 };
 
 export const deterministicCampaignRecordIdPort: CampaignRecordIdPort = {
+	nextCampaignId: () => 'campaign-unconfigured' as CampaignId,
+	nextCampaignSessionId: () => 'session-unconfigured' as CampaignSessionId,
 	nextSessionAudioUploadAttemptId: () =>
 		'upload-attempt-unconfigured' as SessionAudioUploadAttemptId,
 	nextCampaignVocabularyHintId: () => 'vocabulary-hint-unconfigured' as CampaignVocabularyHintId,
@@ -933,6 +999,8 @@ export const deterministicCampaignRecordIdPort: CampaignRecordIdPort = {
 
 export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	access: denyAllCampaignRecordAccessPort,
+	campaignStarts: emptyCampaignStartRepository,
+	creatorMemberships: noopCampaignRecordCreatorMembershipPort,
 	sessionMaterials: emptySessionMaterialReader,
 	publishedRecords: emptyLatestPublishedSessionRecordReader,
 	processingStatuses: emptySessionProcessingStatusReader,

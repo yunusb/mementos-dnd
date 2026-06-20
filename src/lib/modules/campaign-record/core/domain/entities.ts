@@ -36,6 +36,11 @@ export interface CampaignRecordUploadActor {
 	uploadLimitExempt: boolean;
 }
 
+export interface CampaignSummary {
+	campaignId: CampaignId;
+	title: string;
+}
+
 export interface CampaignSessionReference {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
@@ -355,6 +360,13 @@ export function campaignSession(input: {
 	};
 }
 
+export function campaignSummary(input: { campaignId: CampaignId; title: string }): CampaignSummary {
+	return {
+		campaignId: input.campaignId,
+		title: input.title
+	};
+}
+
 export function campaignMaterial(input: {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
@@ -372,6 +384,7 @@ export type CampaignRecordEntity =
 	| CampaignSessionReference
 	| CampaignMaterialReference
 	| CampaignRecordUploadActor
+	| CampaignSummary
 	| CampaignSessionSummary
 	| CampaignVocabularyHint
 	| CampaignSessionMaterials

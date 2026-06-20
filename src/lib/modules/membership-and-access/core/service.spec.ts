@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	activeCampaignMembership,
 	authenticatedPerson,
+	campaignReference,
 	campaignMaterial,
 	campaignMaterialTypes,
 	campaignScopedMaterial,
@@ -13,7 +14,11 @@ import {
 import { authenticatedPersonId, campaignId, campaignSessionId } from './domain/value-objects';
 import { InvalidMembershipAndAccessValueError } from './domain/errors';
 import { createMembershipAndAccessServiceApi } from './service';
-import type { CampaignMembershipLookup, CampaignMembershipReader } from './spi';
+import type {
+	CampaignMembershipLookup,
+	CampaignMembershipReader,
+	CampaignMembershipWriter
+} from './spi';
 
 class FakeCampaignMembershipReader implements CampaignMembershipReader {
 	constructor(private readonly memberships: readonly CampaignMembership[] = []) {}
@@ -27,6 +32,45 @@ class FakeCampaignMembershipReader implements CampaignMembershipReader {
 					membership.personId === query.personId && membership.campaignId === query.campaignId
 			) ?? null
 		);
+	}
+}
+
+class FakeCampaignMembershipRepository
+	extends FakeCampaignMembershipReader
+	implements CampaignMembershipWriter
+{
+	readonly savedMemberships: CampaignMembership[] = [];
+
+	constructor(memberships: readonly CampaignMembership[] = []) {
+		super(memberships);
+		this.savedMemberships = [...memberships];
+	}
+
+	override async findCampaignMembership(
+		query: CampaignMembershipLookup
+	): Promise<CampaignMembership | null> {
+		return (
+			this.savedMemberships.find(
+				(membership) =>
+					membership.personId === query.personId &&
+					membership.campaignId === query.campaignId &&
+					membership.status === 'active'
+			) ?? null
+		);
+	}
+
+	async saveCampaignMembership(membership: CampaignMembership): Promise<void> {
+		const existingIndex = this.savedMemberships.findIndex(
+			(saved) =>
+				saved.personId === membership.personId && saved.campaignId === membership.campaignId
+		);
+
+		if (existingIndex === -1) {
+			this.savedMemberships.push(membership);
+			return;
+		}
+
+		this.savedMemberships[existingIndex] = membership;
 	}
 }
 
@@ -259,6 +303,86 @@ describe('Membership and Access authorization core', () => {
 		});
 
 		expect(result.visibleSessions).toStrictEqual([visibleSession]);
+	});
+
+	it('filters visible campaigns through campaign membership', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const otherCampaignId = campaignId('campaign-other');
+		const visibleCampaign = campaignReference({ campaignId: ids.campaignId });
+		const hiddenCampaign = campaignReference({ campaignId: otherCampaignId });
+		const service = createMembershipAndAccessServiceApi({
+			campaignMemberships: new FakeCampaignMembershipReader([
+				activeCampaignMembership({ personId: ids.memberId, campaignId: ids.campaignId })
+			])
+		});
+
+		const result = await service.filterVisibleCampaigns({
+			person: authenticatedPerson(ids.memberId),
+			campaigns: [visibleCampaign, hiddenCampaign]
+		});
+
+		expect(result.visibleCampaigns).toStrictEqual([visibleCampaign]);
+	});
+
+	it('grants creator membership to an authenticated person for a new campaign', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const memberships = new FakeCampaignMembershipRepository();
+		const service = createMembershipAndAccessServiceApi({
+			campaignMemberships: memberships,
+			campaignMembershipWrites: memberships
+		});
+
+		const result = await service.grantCampaignCreatorMembership({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId
+		});
+
+		expect(result).toStrictEqual({
+			ok: true,
+			membership: activeCampaignMembership({
+				personId: ids.memberId,
+				campaignId: ids.campaignId
+			})
+		});
+		await expect(
+			memberships.findCampaignMembership({
+				personId: ids.memberId,
+				campaignId: ids.campaignId
+			})
+		).resolves.toStrictEqual(
+			activeCampaignMembership({
+				personId: ids.memberId,
+				campaignId: ids.campaignId
+			})
+		);
+	});
+
+	it('denies creator membership for unauthenticated callers without writing membership', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const memberships = new FakeCampaignMembershipRepository();
+		const service = createMembershipAndAccessServiceApi({
+			campaignMemberships: memberships,
+			campaignMembershipWrites: memberships
+		});
+
+		const result = await service.grantCampaignCreatorMembership({
+			person: null,
+			campaignId: ids.campaignId
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'access_denied',
+			accessReason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(memberships.savedMemberships).toStrictEqual([]);
 	});
 
 	it('returns no visible sessions for non-members', async () => {

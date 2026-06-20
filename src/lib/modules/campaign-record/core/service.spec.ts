@@ -5,6 +5,7 @@ import {
 	campaignSession,
 	campaignMaterialTypes,
 	draftCampaignLogMaterial,
+	type CampaignSummary,
 	type CampaignRecordMaterial,
 	type DraftCampaignLogSections,
 	type CampaignSessionMaterials,
@@ -18,6 +19,9 @@ import {
 	campaignRecordVersionNumber,
 	campaignSessionId,
 	publishedSessionRecordId,
+	sessionAudioUploadAttemptId,
+	campaignVocabularyHintId,
+	type CampaignId,
 	type CampaignSessionId
 } from './domain/value-objects';
 import { createCampaignRecordServiceApi } from './service';
@@ -27,8 +31,13 @@ import type {
 	CampaignRecordAccessDecision,
 	CampaignRecordAccessPort,
 	CampaignRecordObservabilityPort,
+	CampaignRecordCreatorMembershipPort,
+	CampaignStartRepository,
 	CampaignSessionReadAuthorization,
+	CampaignSessionsMaintainAuthorization,
 	CampaignSessionsLookup,
+	CreateCampaignRequest,
+	CreateCampaignSessionRequest,
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
 	SessionProcessingStatusLookup,
@@ -36,14 +45,17 @@ import type {
 	SessionProcessingStatusSnapshot,
 	SessionMaterialReader,
 	SessionMaterialsLookup,
+	VisibleCampaignsAuthorization,
 	VisibleCampaignSessionsAuthorization
 } from './spi';
 import { emptyLatestPublishedSessionRecordReader, emptySessionMaterialReader } from './spi';
 
 class FakeCampaignRecordAccessPort implements CampaignRecordAccessPort {
+	readonly campaignChecks: CampaignSessionsMaintainAuthorization[] = [];
 	readonly materialChecks: CampaignMaterialReadAuthorization[] = [];
 	readonly sessionChecks: CampaignSessionReadAuthorization[] = [];
 
+	private readonly visibleCampaignIds: ReadonlySet<CampaignId> | null;
 	private readonly visibleSessionIds: ReadonlySet<CampaignSessionId> | null;
 
 	constructor(
@@ -52,8 +64,11 @@ class FakeCampaignRecordAccessPort implements CampaignRecordAccessPort {
 			reason: 'campaign_member'
 		},
 		visibleSessionIds: readonly CampaignSessionId[] | null = null,
-		private readonly materialDecision: CampaignRecordAccessDecision = sessionDecision
+		private readonly materialDecision: CampaignRecordAccessDecision = sessionDecision,
+		visibleCampaignIds: readonly CampaignId[] | null = null,
+		private readonly campaignDecision: CampaignRecordAccessDecision = sessionDecision
 	) {
+		this.visibleCampaignIds = visibleCampaignIds === null ? null : new Set(visibleCampaignIds);
 		this.visibleSessionIds = visibleSessionIds === null ? null : new Set(visibleSessionIds);
 	}
 
@@ -71,6 +86,29 @@ class FakeCampaignRecordAccessPort implements CampaignRecordAccessPort {
 		return this.materialDecision;
 	}
 
+	async authorizeCampaignSessions(
+		query: CampaignSessionsMaintainAuthorization
+	): Promise<CampaignRecordAccessDecision> {
+		this.campaignChecks.push(query);
+		return this.campaignDecision;
+	}
+
+	async filterVisibleCampaigns(
+		query: VisibleCampaignsAuthorization
+	): Promise<{ visibleCampaigns: CampaignSummary[] }> {
+		if (this.visibleCampaignIds === null) {
+			return this.sessionDecision.allowed
+				? { visibleCampaigns: [...query.campaigns] }
+				: { visibleCampaigns: [] };
+		}
+
+		return {
+			visibleCampaigns: query.campaigns.filter((campaign) =>
+				this.visibleCampaignIds?.has(campaign.campaignId)
+			)
+		};
+	}
+
 	async filterVisibleSessions(
 		query: VisibleCampaignSessionsAuthorization
 	): Promise<{ visibleSessions: CampaignSessionSummary[] }> {
@@ -85,6 +123,91 @@ class FakeCampaignRecordAccessPort implements CampaignRecordAccessPort {
 				this.visibleSessionIds?.has(session.sessionId)
 			)
 		};
+	}
+}
+
+class FakeCampaignStartRepository implements CampaignStartRepository, SessionMaterialReader {
+	readonly campaigns: CampaignSummary[];
+	readonly sessions: CampaignSessionMaterials[];
+
+	constructor(
+		input: {
+			campaigns?: readonly CampaignSummary[];
+			sessions?: readonly CampaignSessionMaterials[];
+		} = {}
+	) {
+		this.campaigns = [...(input.campaigns ?? [])];
+		this.sessions =
+			input.sessions?.map((session) => ({ ...session, materials: [...session.materials] })) ?? [];
+	}
+
+	async listCampaigns(): Promise<CampaignSummary[]> {
+		return [...this.campaigns];
+	}
+
+	async createCampaign(request: CreateCampaignRequest): Promise<CampaignSummary> {
+		const campaign = {
+			campaignId: request.campaignId,
+			title: request.title
+		};
+		this.campaigns.push(campaign);
+		return campaign;
+	}
+
+	async createCampaignSession(
+		request: CreateCampaignSessionRequest
+	): Promise<CampaignSessionSummary | null> {
+		if (!this.campaigns.some((campaign) => campaign.campaignId === request.campaignId)) {
+			return null;
+		}
+
+		const session = {
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			title: request.title,
+			materials: []
+		};
+		this.sessions.push(session);
+		return {
+			campaignId: session.campaignId,
+			sessionId: session.sessionId,
+			title: session.title
+		};
+	}
+
+	async getSessionMaterials(
+		lookup: SessionMaterialsLookup
+	): Promise<CampaignSessionMaterials | null> {
+		return (
+			this.sessions.find(
+				(session) =>
+					session.campaignId === lookup.campaignId && session.sessionId === lookup.sessionId
+			) ?? null
+		);
+	}
+
+	async listCampaignSessions(lookup: CampaignSessionsLookup): Promise<CampaignSessionSummary[]> {
+		return this.sessions
+			.filter((session) => session.campaignId === lookup.campaignId)
+			.map((session) => ({
+				campaignId: session.campaignId,
+				sessionId: session.sessionId,
+				title: session.title
+			}));
+	}
+}
+
+class FakeCampaignRecordCreatorMembershipPort implements CampaignRecordCreatorMembershipPort {
+	readonly grants: { personId: string; campaignId: string }[] = [];
+
+	async grantCreatorMembership(input: {
+		personId: ReturnType<typeof authenticatedPersonId>;
+		campaignId: CampaignId;
+	}): Promise<void> {
+		this.grants.push({
+			personId: input.personId,
+			campaignId: input.campaignId
+		});
 	}
 }
 
@@ -665,6 +788,205 @@ describe('Campaign Record access-gated query core', () => {
 		});
 	});
 
+	it('creates a campaign and grants creator membership without seeded campaign prerequisites', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const starts = new FakeCampaignStartRepository();
+		const creatorMemberships = new FakeCampaignRecordCreatorMembershipPort();
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: starts,
+			publishedRecords: emptyLatestPublishedSessionRecordReader,
+			campaignStarts: starts,
+			creatorMemberships,
+			ids: deterministicStartIds(ids)
+		});
+
+		const result = await service.createCampaign({
+			person: authenticatedPerson(ids.memberId),
+			title: '  Ashen Coast  '
+		});
+
+		expect(result).toStrictEqual({
+			ok: true,
+			campaign: {
+				campaignId: ids.campaignId,
+				title: 'Ashen Coast'
+			}
+		});
+		expect(creatorMemberships.grants).toStrictEqual([
+			{
+				personId: ids.memberId,
+				campaignId: ids.campaignId
+			}
+		]);
+
+		await expect(
+			service.listVisibleCampaigns({
+				person: authenticatedPerson(ids.memberId)
+			})
+		).resolves.toStrictEqual({
+			campaigns: [
+				{
+					campaignId: ids.campaignId,
+					title: 'Ashen Coast'
+				}
+			]
+		});
+	});
+
+	it('denies campaign creation for unauthenticated callers without creating private records', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const starts = new FakeCampaignStartRepository();
+		const creatorMemberships = new FakeCampaignRecordCreatorMembershipPort();
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: starts,
+			publishedRecords: emptyLatestPublishedSessionRecordReader,
+			campaignStarts: starts,
+			creatorMemberships,
+			ids: deterministicStartIds(ids)
+		});
+
+		const result = await service.createCampaign({
+			person: null,
+			title: 'Ashen Coast'
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'access_denied',
+			accessReason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(starts.campaigns).toStrictEqual([]);
+		expect(creatorMemberships.grants).toStrictEqual([]);
+	});
+
+	it('lists only campaigns visible to the current member', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const otherCampaignId = campaignId('campaign-hidden');
+		const starts = new FakeCampaignStartRepository({
+			campaigns: [
+				{ campaignId: ids.campaignId, title: 'Ashen Coast' },
+				{ campaignId: otherCampaignId, title: 'Hidden campaign' }
+			]
+		});
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(
+				{ allowed: true, reason: 'campaign_member' },
+				null,
+				{ allowed: true, reason: 'campaign_member' },
+				[ids.campaignId]
+			),
+			sessionMaterials: starts,
+			publishedRecords: emptyLatestPublishedSessionRecordReader,
+			campaignStarts: starts,
+			ids: deterministicStartIds(ids)
+		});
+
+		const result = await service.listVisibleCampaigns({
+			person: authenticatedPerson(ids.memberId)
+		});
+
+		expect(result).toStrictEqual({
+			campaigns: [{ campaignId: ids.campaignId, title: 'Ashen Coast' }]
+		});
+	});
+
+	it('creates a campaign session for a member and makes the upload surface reachable', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const starts = new FakeCampaignStartRepository({
+			campaigns: [{ campaignId: ids.campaignId, title: 'Ashen Coast' }]
+		});
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: starts,
+			publishedRecords: emptyLatestPublishedSessionRecordReader,
+			campaignStarts: starts,
+			ids: deterministicStartIds(ids)
+		});
+
+		const created = await service.createCampaignSession({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			title: '  Session zero  '
+		});
+
+		expect(created).toStrictEqual({
+			ok: true,
+			session: {
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				title: 'Session zero'
+			}
+		});
+
+		const opened = await service.openCampaignSession({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(opened).toStrictEqual({
+			ok: true,
+			session: {
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				title: 'Session zero',
+				materials: [],
+				processingStatus: null
+			}
+		});
+	});
+
+	it('denies campaign session creation for non-members without revealing campaign details', async () => {
+		expect.hasAssertions();
+
+		const ids = testIds();
+		const starts = new FakeCampaignStartRepository({
+			campaigns: [{ campaignId: ids.campaignId, title: 'Ashen Coast' }]
+		});
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(
+				{ allowed: true, reason: 'campaign_member' },
+				null,
+				{ allowed: true, reason: 'campaign_member' },
+				null,
+				{
+					allowed: false,
+					reason: 'not_campaign_member',
+					denialBehavior: 'conceal_resource'
+				}
+			),
+			sessionMaterials: starts,
+			publishedRecords: emptyLatestPublishedSessionRecordReader,
+			campaignStarts: starts,
+			ids: deterministicStartIds(ids)
+		});
+
+		const result = await service.createCampaignSession({
+			person: authenticatedPerson(ids.nonMemberId),
+			campaignId: ids.campaignId,
+			title: 'Session zero'
+		});
+
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'access_denied',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
+		expect(starts.sessions).toStrictEqual([]);
+	});
+
 	it('rejects invalid campaign record value objects', () => {
 		expect.hasAssertions();
 
@@ -679,6 +1001,15 @@ function testIds() {
 		nonMemberId: authenticatedPersonId('person-non-member'),
 		campaignId: campaignId('campaign-m001'),
 		sessionId: campaignSessionId('session-001')
+	};
+}
+
+function deterministicStartIds(ids: ReturnType<typeof testIds>) {
+	return {
+		nextCampaignId: () => ids.campaignId,
+		nextCampaignSessionId: () => ids.sessionId,
+		nextSessionAudioUploadAttemptId: () => sessionAudioUploadAttemptId('upload-attempt-unused'),
+		nextCampaignVocabularyHintId: () => campaignVocabularyHintId('vocabulary-hint-unused')
 	};
 }
 

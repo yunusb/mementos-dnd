@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
-import type { RemoteVisibleCampaignSessionView } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+import type {
+	CreateCampaignSessionRemoteResult,
+	RemoteVisibleCampaignSessionView
+} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 import SessionList from './session-list.svelte';
 
@@ -48,6 +51,72 @@ describe('SessionList', () => {
 
 		await expect.element(screen.getByText('No processing yet')).toBeVisible();
 		await expect.element(screen.getByText('No official record yet')).toBeVisible();
+	});
+
+	it('lets an empty campaign create a session and report the upload handoff target', async () => {
+		expect.hasAssertions();
+
+		const createdSession = {
+			campaignId: 'campaign-m001',
+			sessionId: 'session-start-flow',
+			title: 'Session zero'
+		};
+		const createCampaignSession = vi.fn(
+			async (): Promise<CreateCampaignSessionRemoteResult> => ({
+				ok: true,
+				session: createdSession
+			})
+		);
+		const onSessionCreated = vi.fn();
+		const screen = await render(SessionList, {
+			campaignId: 'campaign-m001',
+			sessions: [],
+			createCampaignSession,
+			onSessionCreated
+		});
+
+		await expect
+			.element(screen.getByRole('heading', { name: 'Create the first session' }))
+			.toBeVisible();
+		await screen.getByLabelText('Session title').fill('  Session zero  ');
+		await screen.getByRole('button', { name: 'Create session' }).click();
+
+		expect(createCampaignSession).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			title: 'Session zero'
+		});
+		expect(onSessionCreated).toHaveBeenCalledWith(createdSession);
+	});
+
+	it('uses the campaign title when the route provides one for the start flow', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionList, {
+			campaignId: 'campaign-m001',
+			campaignTitle: 'Ashen Coast',
+			sessions: []
+		});
+
+		await expect.element(screen.getByText('Ashen Coast', { exact: true })).toBeVisible();
+		await expect.element(screen.getByText('Campaign M001')).not.toBeInTheDocument();
+	});
+
+	it('keeps session creation hidden when the current member cannot maintain the campaign', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionList, {
+			campaignId: 'campaign-m001',
+			sessions: [],
+			canCreateSession: false
+		});
+
+		await expect
+			.element(screen.getByRole('heading', { name: 'No visible sessions' }))
+			.toBeVisible();
+		await expect.element(screen.getByLabelText('Session title')).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('button', { name: 'Create session' }))
+			.not.toBeInTheDocument();
 	});
 });
 

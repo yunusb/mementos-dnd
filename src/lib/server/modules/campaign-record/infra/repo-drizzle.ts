@@ -18,6 +18,9 @@ import type {
 	DraftTranscriptSearchMatch,
 	DraftTranscriptSearchReader,
 	DraftTranscriptSearchRecord,
+	CampaignStartRepository,
+	CreateCampaignRequest,
+	CreateCampaignSessionRequest,
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
 	PublishCorrectedSessionRecordRequest,
@@ -44,6 +47,7 @@ import type {
 import type {
 	CampaignLogDraftRevision,
 	CampaignLogDraftRevisionMetadata,
+	CampaignSummary,
 	CampaignSessionMaterials,
 	CampaignSessionSummary,
 	DraftCampaignLogMaterialWrite,
@@ -82,6 +86,7 @@ import {
 	campaignRecordCampaignLogDraftRevisionSections,
 	campaignRecordCampaignLogDraftRevisions,
 	campaignRecordRawAudioCleanupIntents,
+	campaignRecordCampaigns,
 	campaignRecordPublishedSessionRecords,
 	campaignRecordPublishedSessionRecordSectionItems,
 	campaignRecordPublishedSessionRecordSections,
@@ -126,6 +131,7 @@ type CampaignLogItemSectionDefinition = Exclude<
 
 export class DrizzleCampaignSessionMaterialRepository
 	implements
+		CampaignStartRepository,
 		SessionMaterialReader,
 		LatestPublishedSessionRecordReader,
 		DraftTranscriptMaterialWriter,
@@ -143,6 +149,58 @@ export class DrizzleCampaignSessionMaterialRepository
 		private readonly db: Us001DrizzleDatabase,
 		private readonly options: { processingStatuses?: SessionProcessingStatusReader } = {}
 	) {}
+
+	async listCampaigns(): Promise<CampaignSummary[]> {
+		const records = await this.db
+			.select()
+			.from(campaignRecordCampaigns)
+			.orderBy(asc(campaignRecordCampaigns.title), asc(campaignRecordCampaigns.id));
+
+		return records.map((record) => ({
+			campaignId: campaignId(record.id),
+			title: record.title
+		}));
+	}
+
+	async createCampaign(request: CreateCampaignRequest): Promise<CampaignSummary> {
+		await this.db.insert(campaignRecordCampaigns).values({
+			id: request.campaignId,
+			title: request.title,
+			createdAt: request.createdAt
+		});
+
+		return {
+			campaignId: request.campaignId,
+			title: request.title
+		};
+	}
+
+	async createCampaignSession(
+		request: CreateCampaignSessionRequest
+	): Promise<CampaignSessionSummary | null> {
+		const [campaign] = await this.db
+			.select({ id: campaignRecordCampaigns.id })
+			.from(campaignRecordCampaigns)
+			.where(eq(campaignRecordCampaigns.id, request.campaignId))
+			.limit(1);
+
+		if (campaign === undefined) {
+			return null;
+		}
+
+		await this.db.insert(campaignRecordSessions).values({
+			campaignId: request.campaignId,
+			id: request.sessionId,
+			title: request.title,
+			createdAt: request.createdAt
+		});
+
+		return {
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			title: request.title
+		};
+	}
 
 	async getSessionMaterials(
 		lookup: SessionMaterialsLookup
