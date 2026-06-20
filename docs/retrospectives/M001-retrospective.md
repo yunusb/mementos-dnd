@@ -69,4 +69,4 @@ M001 is implemented through US-020 but remains open after the 2026-06-20 correct
 
 `workflow-router`
 
-Continue from `docs/STATE.md`. At the time of the latest update, `US021-T001` and `US021-T002` are complete; the next active Task is `US021-T003`.
+Continue from `docs/STATE.md`. At the time of the latest update, `US021-T001` through `US021-T003` are complete; the next active Task is `US021-T004`.

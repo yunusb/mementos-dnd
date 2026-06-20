@@ -30,7 +30,7 @@
 |---|---|---|---|---|---|
 | US021-T001 | Define the local MVP readiness contract and fixture gate | Validation and privacy focus | Complete | US-021, DESIGN, ADR-020 | Contract review, no-content scan, cost/redaction gate |
 | US021-T002 | Run local product-surface and browser-flow audit | browser / review focus | Complete | US021-T001 | Local app run, Playwright/browser screenshots, blocker list |
-| US021-T003 | Repair critical product-surface blockers found by the audit | svelte-5 / shadcn-svelte | Planned | US021-T002 | Component/browser validation and desktop/mobile evidence |
+| US021-T003 | Repair critical product-surface blockers found by the audit | svelte-5 / shadcn-svelte | Complete | US021-T002 | Component/browser validation and desktop/mobile evidence |
 | US021-T004 | Harden critical Playwright journeys and screenshot evidence | sveltekit / browser validation focus | Planned | US021-T002, US021-T003 | Critical journeys, access paths, durable artifacts |
 | US021-T005 | Execute longer-fixture local real-provider quality gate | Backend integration validation focus | Planned | US021-T001, US021-T004 | Gated real-provider run, redacted quality/cost evidence |
 | US021-T006 | Record final M001 MVP readiness evidence and remaining gaps | review / handoff-writer | Planned | US021-T004, US021-T005 | Full validation summary, substitution ledger, cloud deferral |
@@ -77,7 +77,7 @@ US-021 must not add Hetzner, Cloudflare, TLS, production backups, cloud object s
 |---|---|---|---|---|---|
 | Local MVP readiness contract | US-021 acceptance criteria mapped to concrete gates | Fixture, cost, redaction, substitution, screenshot, and validation contract for local MVP completion | Release-advanced | Execution pending in US021-T002 through US021-T006 | US021-T001 |
 | Product-surface truth | Browser audit shows current app behavior and blockers | Durable baseline screenshots and blocker list over the local app, using sanitized/redacted materials | Release-advanced | Critical UI blockers remain and are owned by US021-T003 | US021-T002 |
-| Product-surface repair | Critical user-facing blockers are fixed or explicitly split | Desktop/mobile rendered evidence for repaired surfaces under `docs/work/M001-US-021/evidence/` | Planned | Session hierarchy, mobile disclosure, campaign identity, and access-state clarity blockers found by US021-T002 remain unfixed | US021-T003 |
+| Product-surface repair | Critical user-facing blockers are fixed or explicitly split | Desktop/mobile rendered evidence for repaired surfaces under `docs/work/M001-US-021/evidence/` | Release-advanced | Repeatable screenshot/browser evidence remains owned by US021-T004; final readiness remains owned by US021-T006 | US021-T003 |
 | Critical browser journeys | Playwright proves local member, non-member, unauthenticated, and direct-link journeys | Repeatable browser validation plus durable screenshot or rendered-screen artifacts | Planned | Existing coverage may not include every readiness path | US021-T004 |
 | Longer-fixture provider quality | Approved longer fixture or representative substitute produces useful transcript/log evidence | Local real-provider path exercises Mistral/Voxtral, chunking/reconstruction, `campaign_log.v1`, usage/cost records, and redaction beyond 30 seconds | Planned | Fixture and cost gate must be accepted first | US021-T005 |
 | Final M001 completion evidence | AC1-AC6 are mapped to recorded evidence | Final readiness record aggregates earlier proof, default validation, substitutions, remaining gaps, and cloud deferral | Planned | Cannot complete until earlier Tasks pass | US021-T006 |
@@ -221,7 +221,7 @@ Run the current app and inspect the critical M001 surfaces before deciding which
 
 ### US021-T003 - Repair Critical Product-Surface Blockers Found By The Audit
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-021
 **Acceptance Criteria Covered:** AC1, AC3, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -268,6 +268,31 @@ Fix only the critical product-surface blockers that prevent M001 from being cred
 - Critical product-surface blockers from US021-T002 are closed or explicitly split.
 - Desktop/mobile evidence shows no incoherent overlap and acceptable state hierarchy.
 - No private campaign material leaks through UI or committed artifacts.
+
+**Implementation Evidence (2026-06-20):**
+
+- Added [US021-T003-product-surface-repair.md](evidence/US021-T003-product-surface-repair.md).
+- Changed presentation-layer files only:
+  - `src/lib/components/campaign-record/display-labels.ts`;
+  - `src/lib/components/campaign-record/session-list.svelte`;
+  - `src/lib/components/campaign-record/session-materials.svelte`;
+  - `src/lib/components/campaign-record/session-unavailable-state.svelte`;
+  - focused component specs for session list and session materials.
+- Improved campaign workspace first-screen identity by showing concrete campaign identity and state counts for visible sessions, official records, and active processing.
+- Improved session workspace first-screen hierarchy by showing campaign identity, member context, current record state, supporting material state, and primary action before processing/upload/publication/transcript controls.
+- Improved denied direct-link state copy while keeping private materials concealed.
+- Captured repaired desktop/mobile evidence under `docs/work/M001-US-021/evidence/` for campaign workspace, session workspace, and non-member direct-link denial.
+- Screenshot capture used one-off Playwright automation from the shell. No reusable screenshot script, private fixture, provider helper, or dead test harness was committed.
+- TDD not applicable as strict red-green-refactor: this was a presentation hierarchy repair, not framework-free domain/application behavior. Existing component tests were updated to protect the new visible behavior.
+- Product-surface review verdict: pass with follow-ups. The worst T002 blockers are repaired enough to proceed, but the lower session workspace remains a long editor/control surface and is not a final product-excellence claim.
+- Validation:
+  - `npx vitest --project component --run src/lib/components/campaign-record/session-list.svelte.spec.ts src/lib/components/campaign-record/session-materials.svelte.spec.ts`: passed.
+  - `npm run check`: passed.
+  - `npm run lint`: passed.
+  - `npm run test:component`: passed.
+  - `npm run test:e2e:local`: passed with the real-provider E2E skipped by its default gate.
+  - `npm run check:boundaries`: passed.
+  - T003 screenshot overflow check: passed for repaired desktop/mobile campaign workspace, desktop/mobile session workspace, and desktop non-member denial.
 
 ### US021-T004 - Harden Critical Playwright Journeys And Screenshot Evidence
 

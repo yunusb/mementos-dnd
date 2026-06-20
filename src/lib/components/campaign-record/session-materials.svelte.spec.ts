@@ -42,9 +42,43 @@ describe('SessionMaterials retry UI', () => {
 			.toBeVisible();
 		await expect.element(screen.getByText('Upload is the next step.')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Draft, not official')).toBeVisible();
-		await expect.element(screen.getByText('Official v2', { exact: true })).toBeVisible();
+		await expect
+			.element(
+				screen
+					.getByRole('region', { name: 'Official session record' })
+					.getByText('Official v2', { exact: true })
+			)
+			.toBeVisible();
 		await expect.element(screen.getByText('Retained private recording')).toBeVisible();
 		await expect.element(screen.getByText('Stable published version')).toBeVisible();
+	});
+
+	it('shows campaign identity, current record state, and primary action before operational panels', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		const overview = screen.getByRole('region', { name: 'Session review overview' });
+		await expect.element(screen.getByText('Campaign M001 / Campaign session')).toBeVisible();
+		await expect.element(screen.getByRole('heading', { name: 'The old bridge' })).toBeVisible();
+		await expect.element(overview.getByText('Current record', { exact: true })).toBeVisible();
+		await expect.element(overview.getByText('Supporting material', { exact: true })).toBeVisible();
+		await expect.element(overview.getByText('Primary action', { exact: true })).toBeVisible();
+		await expect
+			.element(
+				screen.getByText('The table-visible record is stable; draft changes need publication.')
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('link', { name: 'Review draft campaign log' }))
+			.toBeVisible();
+
+		const bodyText = document.body.textContent ?? '';
+		expect(bodyText.indexOf('Current record')).toBeLessThan(bodyText.indexOf('Processing status'));
 	});
 
 	it('publishes the latest saved draft after explicit confirmation and updates the latest official record', async () => {
@@ -91,7 +125,7 @@ describe('SessionMaterials retry UI', () => {
 		});
 		const officialRecord = screen.getByRole('region', { name: 'Official session record' });
 		await expect.element(screen.getByText('Official version 3 published.')).toBeVisible();
-		await expect.element(screen.getByText('Official v3')).toBeVisible();
+		await expect.element(officialRecord.getByText('Official v3')).toBeVisible();
 		await expect.element(screen.getByText('Published remote record.')).toBeVisible();
 		await expect
 			.element(officialRecord.getByText('Latest official account.'))
@@ -357,7 +391,13 @@ describe('SessionMaterials retry UI', () => {
 			await expect
 				.element(screen.getByText('Late processing results will not recreate the draft.'))
 				.toBeVisible();
-			await expect.element(screen.getByText(activeStepLabel, { exact: true })).toBeVisible();
+			await expect
+				.element(
+					screen
+						.getByRole('region', { name: 'Processing status' })
+						.getByText(activeStepLabel, { exact: true })
+				)
+				.toBeVisible();
 
 			await screen.getByRole('button', { name: 'Delete in-progress draft' }).click();
 			await expect

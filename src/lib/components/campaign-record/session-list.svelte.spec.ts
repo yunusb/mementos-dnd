@@ -30,6 +30,12 @@ describe('SessionList', () => {
 		await expect.element(screen.getByRole('link', { name: 'Session 1' })).toBeVisible();
 		await expect.element(screen.getByText('Official v2')).toBeVisible();
 		await expect.element(screen.getByText('No processing yet')).not.toBeInTheDocument();
+
+		const bodyText = document.body.textContent ?? '';
+		expect(bodyText).toContain('Campaign M001');
+		expect(bodyText).toContain('Visible sessions');
+		expect(bodyText).toContain('Official records');
+		expect(bodyText).toContain('Processing now');
 	});
 
 	it('keeps the no-processing cue for sessions without draft or official state', async () => {

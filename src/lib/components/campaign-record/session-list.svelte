@@ -5,6 +5,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
+	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type { RemoteVisibleCampaignSessionView } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
@@ -14,6 +15,13 @@
 	}
 
 	let { campaignId, sessions }: Props = $props();
+	const campaignName = $derived(campaignDisplayName(campaignId));
+	const officialSessionCount = $derived(
+		sessions.filter((session) => session.latestPublishedRecord !== null).length
+	);
+	const activeProcessingCount = $derived(
+		sessions.filter((session) => session.processingStatus !== null).length
+	);
 
 	function sessionHref(sessionId: string) {
 		return resolve('/campaigns/[campaignId]/sessions/[sessionId]', {
@@ -32,16 +40,33 @@
 		class="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between"
 	>
 		<div class="space-y-2">
-			<div class="flex items-center gap-2 text-sm font-medium text-emerald-700">
+			<div class="flex flex-wrap items-center gap-2 text-sm font-medium text-emerald-700">
 				<Users class="size-4" aria-hidden="true" />
 				<span>Invited table access</span>
+				<span aria-hidden="true" class="text-muted-foreground">/</span>
+				<span class="text-foreground">{campaignName}</span>
 			</div>
 			<h1 id="campaign-sessions-heading" class="text-3xl font-semibold tracking-normal">
 				Campaign Record
 			</h1>
 			<p class="max-w-2xl text-sm leading-6 text-muted-foreground">
-				Shared session materials visible to this campaign member.
+				Shared session materials for {campaignName}. Drafts remain review material until the table
+				publishes an official version.
 			</p>
+			<dl class="grid gap-2 text-sm sm:grid-cols-3">
+				<div class="rounded-md border border-border bg-muted/25 px-3 py-2">
+					<dt class="text-xs font-medium text-muted-foreground">Visible sessions</dt>
+					<dd class="mt-1 font-semibold text-foreground">{sessions.length}</dd>
+				</div>
+				<div class="rounded-md border border-border bg-muted/25 px-3 py-2">
+					<dt class="text-xs font-medium text-muted-foreground">Official records</dt>
+					<dd class="mt-1 font-semibold text-foreground">{officialSessionCount}</dd>
+				</div>
+				<div class="rounded-md border border-border bg-muted/25 px-3 py-2">
+					<dt class="text-xs font-medium text-muted-foreground">Processing now</dt>
+					<dd class="mt-1 font-semibold text-foreground">{activeProcessingCount}</dd>
+				</div>
+			</dl>
 		</div>
 		<Button href="/" variant="outline">Workspace</Button>
 	</div>
@@ -67,6 +92,9 @@
 					<Card>
 						<CardContent class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 							<div class="min-w-0 space-y-2">
+								<p class="text-xs font-medium tracking-normal text-muted-foreground">
+									{campaignName}
+								</p>
 								<a
 									href={sessionHref(session.sessionId)}
 									class="block text-lg font-medium underline-offset-4 hover:underline"

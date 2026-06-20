@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ArrowLeft, BadgeCheck, Mic } from '@lucide/svelte';
+	import {
+		ArrowLeft,
+		BadgeCheck,
+		FileAudio,
+		FileText,
+		Mic,
+		ScrollText,
+		ShieldCheck
+	} from '@lucide/svelte';
 
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -11,6 +19,7 @@
 		CardHeader,
 		CardTitle
 	} from '$lib/components/ui/card';
+	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
 	import SessionCorrectionDraftPanel from '$lib/components/campaign-record/session-correction-draft-panel.svelte';
 	import SessionCorrectedPublicationPanel from '$lib/components/campaign-record/session-corrected-publication-panel.svelte';
@@ -80,6 +89,17 @@
 	interface RetryFeedback {
 		tone: 'status' | 'success' | 'error';
 		message: string;
+	}
+	interface SessionOverviewItem {
+		label: string;
+		value: string;
+		description: string;
+		tone: 'official' | 'draft' | 'processing' | 'supporting' | 'blocked';
+	}
+	interface PrimarySessionAction {
+		href: string;
+		label: string;
+		description: string;
 	}
 
 	type RetryProcessingStep = (input: {
@@ -227,11 +247,15 @@
 			publishedRecordOverride ??
 			session.materials.find((material) => material.materialType === 'published_session_record')
 	});
+	const campaignName = $derived(campaignDisplayName(session.campaignId));
 	const hasReviewableMaterials = $derived(
 		materials.transcript?.materialType === 'draft_transcript' ||
 			materials.campaignLog?.materialType === 'draft_campaign_log' ||
 			materials.publishedRecord?.materialType === 'published_session_record'
 	);
+	const recordOverview = $derived(describeRecordOverview());
+	const supportOverview = $derived(describeSupportOverview());
+	const primarySessionAction = $derived(describePrimarySessionAction());
 	const sessionKey = $derived(`${session.campaignId}:${session.sessionId}`);
 
 	$effect(() => {
@@ -453,6 +477,159 @@
 				return '';
 		}
 	}
+
+	function describeRecordOverview(): SessionOverviewItem {
+		if (unpublishedSessionDeleted) {
+			return {
+				label: 'Current record',
+				value: 'Draft deleted',
+				description: 'This workspace no longer exposes draft materials for the table.',
+				tone: 'blocked'
+			};
+		}
+
+		if (activeCorrectionDraft !== null) {
+			return {
+				label: 'Current record',
+				value: 'Correction draft active',
+				description: 'The official record stays stable until this correction is published.',
+				tone: 'draft'
+			};
+		}
+
+		if (materials.publishedRecord?.materialType === 'published_session_record') {
+			return {
+				label: 'Current record',
+				value: `Official v${materials.publishedRecord.publishedRecord.versionNumber}`,
+				description: 'The table-visible record is stable; draft changes need publication.',
+				tone: 'official'
+			};
+		}
+
+		if (materials.campaignLog?.materialType === 'draft_campaign_log') {
+			return {
+				label: 'Current record',
+				value: 'Draft ready for review',
+				description: 'Review and save the campaign log before creating an official version.',
+				tone: 'draft'
+			};
+		}
+
+		if (session.processingStatus !== null) {
+			return {
+				label: 'Current record',
+				value: session.processingStatus.label,
+				description: 'Processing is building the draft campaign record.',
+				tone: session.processingStatus.status === 'failed' ? 'blocked' : 'processing'
+			};
+		}
+
+		return {
+			label: 'Current record',
+			value: 'No draft yet',
+			description: 'Upload compressed session audio to start the campaign record.',
+			tone: 'supporting'
+		};
+	}
+
+	function describeSupportOverview(): SessionOverviewItem {
+		if (materials.transcript?.materialType === 'draft_transcript') {
+			return {
+				label: 'Supporting material',
+				value: 'Draft transcript available',
+				description: 'Transcript search, correction, and speaker labels support record review.',
+				tone: 'supporting'
+			};
+		}
+
+		if (materials.rawAudio?.materialType === 'raw_audio') {
+			return {
+				label: 'Supporting material',
+				value: 'Raw audio retained',
+				description: 'Private audio is retained for processing and retry paths.',
+				tone: 'supporting'
+			};
+		}
+
+		return {
+			label: 'Supporting material',
+			value: 'Awaiting upload',
+			description: 'No transcript or retained audio is visible for this session yet.',
+			tone: 'supporting'
+		};
+	}
+
+	function describePrimarySessionAction(): PrimarySessionAction {
+		if (unpublishedSessionDeleted) {
+			return {
+				href: '#session-heading',
+				label: 'Review deleted state',
+				description: 'This session should stay unavailable after deletion.'
+			};
+		}
+
+		if (activeCorrectionDraft !== null) {
+			return {
+				href: '#draft-campaign-log-heading',
+				label: 'Review correction draft',
+				description: 'Finish the correction draft before publishing a new version.'
+			};
+		}
+
+		if (materials.campaignLog?.materialType === 'draft_campaign_log') {
+			return {
+				href: '#draft-campaign-log-heading',
+				label: 'Review draft campaign log',
+				description: 'Campaign log review is the primary table workflow.'
+			};
+		}
+
+		if (session.processingStatus?.status === 'failed') {
+			return {
+				href: '#session-processing-status-heading',
+				label: 'Review recovery action',
+				description: 'Retry is available only from supported failed processing states.'
+			};
+		}
+
+		if (materials.transcript?.materialType === 'draft_transcript') {
+			return {
+				href: '#draft-transcript-heading',
+				label: 'Review draft transcript',
+				description:
+					'Transcript material is ready, while campaign-log generation may still be pending.'
+			};
+		}
+
+		if (session.processingStatus !== null) {
+			return {
+				href: '#session-processing-status-heading',
+				label: 'Check processing status',
+				description: 'Processing status is durable; you can return later.'
+			};
+		}
+
+		return {
+			href: '#upload-heading',
+			label: 'Upload session audio',
+			description: 'Use one compressed recording to start the local MVP flow.'
+		};
+	}
+
+	function overviewToneClass(tone: SessionOverviewItem['tone']): string {
+		switch (tone) {
+			case 'official':
+				return 'border-emerald-200 bg-emerald-50/70';
+			case 'draft':
+				return 'border-amber-200 bg-amber-50/70';
+			case 'processing':
+				return 'border-sky-200 bg-sky-50/70';
+			case 'supporting':
+				return 'border-slate-200 bg-slate-50/70';
+			case 'blocked':
+				return 'border-red-200 bg-red-50/70';
+		}
+	}
 </script>
 
 <section class="space-y-6" aria-labelledby="session-heading">
@@ -460,20 +637,81 @@
 		class="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between"
 	>
 		<div class="space-y-2">
-			<p class="text-sm font-medium text-emerald-700">Campaign session</p>
+			<p class="text-sm font-medium text-emerald-700">
+				{campaignName} / Campaign session
+			</p>
 			<h1 id="session-heading" class="text-3xl font-semibold tracking-normal">{session.title}</h1>
 			<p class="text-sm leading-6 text-muted-foreground">
-				Raw audio, draft materials, and the current official session record.
+				The campaign log is the table record. Transcript, raw audio, processing, correction, and
+				deletion controls stay supporting.
 			</p>
+			<div class="flex flex-wrap gap-2">
+				<Badge variant="outline" class="border-emerald-200 bg-emerald-50 text-emerald-800">
+					<ShieldCheck class="size-3.5" aria-hidden="true" />
+					<span>Invited table member</span>
+				</Badge>
+				<Badge
+					variant="outline"
+					class={['max-w-full whitespace-normal', overviewToneClass(recordOverview.tone)]}
+				>
+					{recordOverview.value}
+				</Badge>
+				<Badge
+					variant="outline"
+					class={['max-w-full whitespace-normal', overviewToneClass(supportOverview.tone)]}
+				>
+					{supportOverview.value}
+				</Badge>
+			</div>
 		</div>
 		<Button
 			href={resolve('/campaigns/[campaignId]', { campaignId: session.campaignId })}
 			variant="outline"
 		>
 			<ArrowLeft data-icon="inline-start" class="size-4" aria-hidden="true" />
-			<span>Campaign</span>
+			<span>{campaignName}</span>
 		</Button>
 	</div>
+
+	<section
+		aria-labelledby="session-overview-heading"
+		class="grid gap-3 rounded-lg border border-border bg-muted/20 p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+	>
+		<h2 id="session-overview-heading" class="sr-only">Session review overview</h2>
+		<div class={['min-w-0 rounded-md border px-3 py-3', overviewToneClass(recordOverview.tone)]}>
+			<div class="flex items-start gap-3">
+				<ScrollText class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+				<div class="min-w-0 space-y-1">
+					<p class="text-xs font-medium text-muted-foreground">{recordOverview.label}</p>
+					<p class="font-semibold break-words text-foreground">{recordOverview.value}</p>
+					<p class="text-sm leading-6 text-muted-foreground">{recordOverview.description}</p>
+				</div>
+			</div>
+		</div>
+		<div class={['min-w-0 rounded-md border px-3 py-3', overviewToneClass(supportOverview.tone)]}>
+			<div class="flex items-start gap-3">
+				{#if materials.transcript?.materialType === 'draft_transcript'}
+					<FileText class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+				{:else}
+					<FileAudio class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+				{/if}
+				<div class="min-w-0 space-y-1">
+					<p class="text-xs font-medium text-muted-foreground">{supportOverview.label}</p>
+					<p class="font-semibold break-words text-foreground">{supportOverview.value}</p>
+					<p class="text-sm leading-6 text-muted-foreground">{supportOverview.description}</p>
+				</div>
+			</div>
+		</div>
+		<div
+			class="flex min-w-48 flex-col justify-center gap-2 rounded-md border border-border bg-background px-3 py-3"
+		>
+			<p class="text-xs font-medium text-muted-foreground">Primary action</p>
+			<Button href={primarySessionAction.href}>
+				<span>{primarySessionAction.label}</span>
+			</Button>
+			<p class="text-sm leading-6 text-muted-foreground">{primarySessionAction.description}</p>
+		</div>
+	</section>
 
 	<SessionProcessingStatus
 		status={session.processingStatus}
