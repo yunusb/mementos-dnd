@@ -36,7 +36,7 @@ Accepted correction on 2026-06-20: the local product-excellence/readiness work b
 - US-020 release-readiness evidence: [US-020 Tasks](work/M001-US-020/TASKS.md)
 - US-021 local MVP readiness story: [US-021](product/milestones/M001/user-stories/US-021-prove-local-mvp-product-readiness.md)
 - US-021 story design: [M001-US-021 Design](work/M001-US-021/DESIGN.md)
-- US-021 accepted task breakdown: [M001-US-021 Tasks](work/M001-US-021/TASKS.md)
+- US-021 accepted task breakdown: [M001-US-021 Tasks](work/M001-US-021/TASKS.md). Updated on 2026-06-20 to add `US021-T005A`, a final product-surface review gate against `docs/DESIGN.md` and the US-021 story design before final M001 readiness can be recorded.
 - M001 retrospective: [M001-retrospective.md](retrospectives/M001-retrospective.md)
 - ADR-018 sets the first release-readiness target as local Docker/OCI real-provider validation before cloud deployment readiness.
 - ADR-019 uses Better Auth backed by the app's Postgres/Drizzle persistence path.
@@ -55,7 +55,8 @@ Accepted correction on 2026-06-20: the local product-excellence/readiness work b
 ## Release-Readiness Gaps
 
 - Full-recording quality remains unproven. The accepted real-provider E2E used a bounded 30-second excerpt; a longer 120-second excerpt exposed a redacted structured-output failure before adapter hardening.
-- M001 product-surface readiness remains unproven. US021-T002 produced baseline desktop/mobile evidence, US021-T003 repaired the critical first-screen hierarchy/access-state blockers, US021-T004A implemented the empty-local-stack campaign/session start flow, and US021-T004 owns repeatable browser evidence using that path.
+- M001 product-surface readiness remains unproven. US021-T002 produced baseline desktop/mobile evidence, US021-T003 repaired the critical first-screen hierarchy/access-state blockers, US021-T004A implemented the empty-local-stack campaign/session start flow, US021-T004 owns repeatable browser evidence using that path, and US021-T005A owns the final product-surface review against `docs/DESIGN.md` and US-021 design.
+- Final product-surface review is now an explicit M001 readiness gate. US021-T006 must not mark M001 complete while US021-T005A has unresolved Critical or High findings about visual design direction, product register, hierarchy, mobile usability, accessibility basics, state clarity, or privacy-safe rendered evidence.
 - Empty-local-stack local MVP start flow is implemented and locally evidenced by US021-T004A. Repeatable critical journey hardening remains required before final M001 readiness; owner: US021-T004.
 - Full-recording or longer-fixture readiness is owned by US-021. The first gated real-provider quality check is defined in the US-021 local MVP readiness contract and remains unexecuted until US021-T005.
 - Hetzner deployment readiness is deferred until M003 or later.
@@ -80,4 +81,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-Start `US021-T004`: harden critical Playwright journeys and screenshot evidence now that the local campaign/session start flow exists. Create the US021-T004A commit before beginning the next implementation task.
+Start `US021-T004`: harden critical Playwright journeys and screenshot evidence now that the local campaign/session start flow exists. Keep the evidence matrix complete enough for `US021-T005A` to perform the final product-surface review against `docs/DESIGN.md` and US-021 design.
