@@ -161,6 +161,7 @@ async function exerciseStartAndCaptureBaseline(
 		await expect(page.getByRole('heading', { name: 'Session audio upload' })).toBeVisible();
 		await captureEvidence(page, `capture-upload-ready-${options.evidencePrefix}.png`);
 
+		await expectUnsupportedUpload(page, `capture-upload-validation-${options.evidencePrefix}.png`);
 		await completeFakeUpload(page, `us022-${options.evidencePrefix}.webm`);
 		await expect(page.getByText('Upload accepted')).toBeVisible();
 		await captureEvidence(page, `capture-upload-accepted-${options.evidencePrefix}.png`);
@@ -187,6 +188,20 @@ async function createCampaignSessionForEvidence(
 	await expect(page.getByRole('heading', { name: input.sessionTitle })).toBeVisible();
 
 	return page.url();
+}
+
+async function expectUnsupportedUpload(page: Page, evidenceFileName: string) {
+	await page.getByLabel('Session audio file').setInputFiles({
+		name: 'unsupported-session.wav',
+		mimeType: 'audio/wav',
+		buffer: Buffer.alloc(1024)
+	});
+	await page.getByRole('button', { name: 'Start upload' }).click();
+	await expect(page.getByText('Upload needs attention')).toBeVisible();
+	await expect(
+		page.getByText('Unsupported audio format. Use MP3, M4A, WebM, or Ogg.')
+	).toBeVisible();
+	await captureEvidence(page, evidenceFileName);
 }
 
 async function completeFakeUpload(page: Page, fileName: string) {

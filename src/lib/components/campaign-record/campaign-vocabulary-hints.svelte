@@ -12,6 +12,8 @@
 	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
+	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import {
 		addCampaignVocabularyHint,
 		editCampaignVocabularyHint,
@@ -192,13 +194,11 @@
 </script>
 
 {#if hintsQuery.loading && !hintsQuery.ready}
-	<Card aria-labelledby="vocabulary-hints-heading">
+	<Card aria-labelledby="vocabulary-hints-heading" class="campaign-surface shadow-none ring-0">
 		<CardHeader class="flex flex-row items-center gap-2">
-			<span
-				class="inline-flex size-8 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-700"
-			>
+			<CampaignIconToken tone="processing">
 				<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
-			</span>
+			</CampaignIconToken>
 			<div>
 				<CardTitle id="vocabulary-hints-heading" role="heading" aria-level={2}>
 					Vocabulary hints
@@ -208,7 +208,10 @@
 		</CardHeader>
 	</Card>
 {:else if hintsQuery.error}
-	<Card aria-labelledby="vocabulary-hints-failed-heading">
+	<Card
+		aria-labelledby="vocabulary-hints-failed-heading"
+		class="campaign-surface shadow-none ring-0"
+	>
 		<CardHeader>
 			<CardTitle id="vocabulary-hints-failed-heading" role="heading" aria-level={2}>
 				Vocabulary hints unavailable
@@ -219,24 +222,36 @@
 {:else if hintsQuery.ready}
 	{@const result = hintsQuery.current}
 	{#if canRenderHints(result)}
-		<Card aria-labelledby="vocabulary-hints-heading">
+		<Card aria-labelledby="vocabulary-hints-heading" class="campaign-surface shadow-none ring-0">
 			<CardHeader class="flex flex-row items-start gap-3">
-				<span
-					class="inline-flex size-8 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-700"
-				>
+				<CampaignIconToken tone="processing">
 					<BookText class="size-4" aria-hidden="true" />
-				</span>
-				<div class="min-w-0">
+				</CampaignIconToken>
+				<div class="min-w-0 space-y-2">
 					<CardTitle id="vocabulary-hints-heading" role="heading" aria-level={2}>
 						Vocabulary hints
 					</CardTitle>
 					<CardDescription>
-						Campaign names and terms that help future session processing.
+						Names, places, and table-specific terms that help future session processing.
 					</CardDescription>
+					<div class="flex flex-wrap gap-2">
+						<CampaignStatusBadge tone="supporting">
+							{result.hints.length} saved {result.hints.length === 1 ? 'hint' : 'hints'}
+						</CampaignStatusBadge>
+						<CampaignStatusBadge tone="processing">Processing support</CampaignStatusBadge>
+					</div>
 				</div>
 			</CardHeader>
 
 			<CardContent class="space-y-4">
+				<div class="campaign-field-note p-3">
+					<p class="text-sm font-medium">Table vocabulary</p>
+					<p class="mt-1 text-sm leading-6 text-muted-foreground">
+						Add character names, locations, factions, spells, or house terms before processing a
+						recording.
+					</p>
+				</div>
+
 				<form class="space-y-3" onsubmit={addHint}>
 					<div class="space-y-1.5">
 						<Label for="campaign-vocabulary-hint">Vocabulary hint</Label>
@@ -270,9 +285,9 @@
 					<Alert
 						variant={feedback.tone === 'error' ? 'destructive' : 'default'}
 						class={feedback.tone === 'success'
-							? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+							? 'campaign-tone-official'
 							: feedback.tone === 'status'
-								? 'bg-muted/35'
+								? 'campaign-tone-processing'
 								: undefined}
 						role={feedback.tone === 'error' ? 'alert' : 'status'}
 					>
@@ -284,16 +299,16 @@
 				{/if}
 
 				{#if result.hints.length === 0}
-					<div class="rounded-lg border border-dashed border-border bg-muted/35 p-4">
+					<div class="campaign-surface-dashed p-4">
 						<h3 class="text-sm font-medium">No vocabulary hints yet</h3>
 						<p class="mt-1 text-sm leading-6 text-muted-foreground">
-							The campaign remains usable without hints.
+							The campaign remains usable without hints; add names before a lore-heavy session.
 						</p>
 					</div>
 				{:else}
 					<ul class="space-y-3">
 						{#each result.hints as hint (hint.hintId)}
-							<li class="rounded-lg border border-border p-3">
+							<li class="campaign-field-note p-3">
 								<form
 									class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"
 									onsubmit={(event) => {
@@ -362,7 +377,10 @@
 			</CardContent>
 		</Card>
 	{:else}
-		<Card aria-labelledby="vocabulary-hints-denied-heading">
+		<Card
+			aria-labelledby="vocabulary-hints-denied-heading"
+			class="campaign-surface shadow-none ring-0"
+		>
 			<CardHeader>
 				<CardTitle id="vocabulary-hints-denied-heading" role="heading" aria-level={2}>
 					Vocabulary hints unavailable

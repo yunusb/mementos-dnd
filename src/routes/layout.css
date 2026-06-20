@@ -313,6 +313,56 @@
 			auto;
 	}
 
+	.campaign-ledger-row {
+		position: relative;
+		border: 1px solid var(--campaign-archive-line) !important;
+		border-radius: var(--radius);
+		background:
+			linear-gradient(90deg, var(--campaign-field-soft), transparent 0.42rem),
+			var(--campaign-archive-surface) !important;
+		box-shadow: none !important;
+	}
+
+	.campaign-ledger-row::before {
+		content: '';
+		position: absolute;
+		inset: 0.75rem auto 0.75rem 0.45rem;
+		width: 1px;
+		border-radius: 999px;
+		background: color-mix(in oklch, var(--campaign-field) 56%, transparent);
+	}
+
+	.campaign-entry-panel {
+		border: 1px solid var(--campaign-archive-line) !important;
+		border-radius: var(--radius);
+		background:
+			linear-gradient(
+				135deg,
+				color-mix(in oklch, var(--campaign-brass-soft) 35%, transparent),
+				transparent 44%
+			),
+			var(--campaign-archive-surface) !important;
+	}
+
+	.campaign-field-note {
+		border: 1px dashed var(--campaign-archive-line);
+		border-radius: var(--radius);
+		background: color-mix(in oklch, var(--campaign-archive-canvas) 82%, transparent);
+	}
+
+	.campaign-step-marker {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		border-radius: 999px;
+		border: 1px solid var(--campaign-archive-line);
+		background: color-mix(in oklch, var(--campaign-archive-surface) 84%, transparent);
+		padding: 0.25rem 0.5rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--campaign-archive-ink);
+	}
+
 	.campaign-tone-official {
 		border-color: var(--campaign-official-border) !important;
 		background: var(--campaign-official-bg) !important;

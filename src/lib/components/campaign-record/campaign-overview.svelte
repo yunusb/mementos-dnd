@@ -38,7 +38,7 @@
 	}
 </script>
 
-<div class="space-y-6">
+<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.42fr)] lg:items-start">
 	<SessionList
 		{campaignId}
 		{campaignTitle}
@@ -47,5 +47,7 @@
 		{canCreateSession}
 		onSessionCreated={openCreatedSession}
 	/>
-	<CampaignVocabularyHints {campaignId} />
+	<aside aria-label="Campaign processing support">
+		<CampaignVocabularyHints {campaignId} />
+	</aside>
 </div>

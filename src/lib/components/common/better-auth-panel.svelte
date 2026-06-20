@@ -195,24 +195,24 @@
 </script>
 
 {#if status === 'checking'}
-	<Card class="border border-dashed border-border bg-muted/35 shadow-none ring-0">
+	<Card class="campaign-surface-dashed shadow-none ring-0">
 		<CardContent>
 			<p class="text-sm text-muted-foreground">Checking table member identity</p>
 		</CardContent>
 	</Card>
 {:else if status === 'authenticated'}
-	<div
-		class="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
-	>
-		Signed in{sessionEmail === null ? '' : ` as ${sessionEmail}`}
+	<div class="campaign-tone-official rounded-md border px-3 py-2 text-sm">
+		<span class="font-medium">Table member signed in</span>{sessionEmail === null
+			? ''
+			: ` as ${sessionEmail}`}
 	</div>
 {:else if status === 'unauthenticated' || status === 'error'}
-	<Card class="border-border shadow-none ring-0">
+	<Card class="campaign-entry-panel shadow-none ring-0">
 		<CardContent class="space-y-4">
 			<div class="space-y-1">
 				<h2 class="text-base font-medium">Table member identity</h2>
 				<p class="text-sm leading-6 text-muted-foreground">
-					Use a local account before creating private campaign records.
+					Sign in before creating or opening private campaign records for the table.
 				</p>
 			</div>
 

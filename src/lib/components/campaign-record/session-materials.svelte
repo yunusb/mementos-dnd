@@ -257,6 +257,9 @@
 			materials.campaignLog?.materialType === 'draft_campaign_log' ||
 			materials.publishedRecord?.materialType === 'published_session_record'
 	);
+	const shouldPrioritizeCapture = $derived(
+		!hasReviewableMaterials && !unpublishedSessionDeleted && session.processingStatus === null
+	);
 	const recordOverview = $derived(describeRecordOverview());
 	const supportOverview = $derived(describeSupportOverview());
 	const primarySessionAction = $derived(describePrimarySessionAction());
@@ -712,6 +715,14 @@
 		</div>
 	</section>
 
+	{#if shouldPrioritizeCapture}
+		<SessionAudioUpload
+			campaignId={session.campaignId}
+			sessionId={session.sessionId}
+			onUploadAccepted={onSessionRefresh}
+		/>
+	{/if}
+
 	<SessionProcessingStatus
 		status={session.processingStatus}
 		idleMode={hasReviewableMaterials ? 'materials_available' : 'awaiting_upload'}
@@ -819,11 +830,13 @@
 			</div>
 
 			<div class="space-y-4">
-				<SessionAudioUpload
-					campaignId={session.campaignId}
-					sessionId={session.sessionId}
-					onUploadAccepted={onSessionRefresh}
-				/>
+				{#if !shouldPrioritizeCapture}
+					<SessionAudioUpload
+						campaignId={session.campaignId}
+						sessionId={session.sessionId}
+						onUploadAccepted={onSessionRefresh}
+					/>
+				{/if}
 
 				{#if materials.rawAudio?.materialType === 'raw_audio'}
 					{@render MaterialSection({

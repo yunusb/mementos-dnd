@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-022
-active_task: US022-T003
+active_task: US022-T004
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -69,13 +69,14 @@ The new active product-surface bar is that M001 should feel more DnD-native whil
 - US022 task breakdown on 2026-06-21: Tasks US022-T001 through US022-T008 were planned.
 - US022-T001 baseline audit on 2026-06-21 passed as product-surface baseline evidence: focused fake-local Playwright screenshots, no-overflow checks, private-runtime leak checks, and a skeptical review report are recorded in [US022-T001 Baseline Audit](work/M001-US-022/evidence/US022-T001-baseline-audit.md). This completed the audit only; US-022 readiness remained blocked by High findings for member-facing internal identifiers, weak DnD product signal, and mobile long-review ergonomics.
 - US022-T002 visual foundation on 2026-06-21 passed with follow-ups: DnD-native light/dark CSS-variable theme roles, atomic campaign-record atoms/molecules/organism shell, and rendered light/dark desktop/mobile evidence are recorded in [US022-T002 Visual Foundation](work/M001-US-022/evidence/US022-T002-visual-foundation.md). Validation passed: `npm run check`, `npm run lint`, `npm run test:component`, `git diff --check`, and focused Playwright rendered evidence for both themes. This completes only the shared foundation; entry/capture, state, review, publication, final feature-flow evidence, and final product-surface review remain open.
+- US022-T003 entry/capture UX on 2026-06-21 passed with follow-ups: campaign entry, session ledger, upload-ready, unsupported-format validation, accepted-upload, Better Auth orientation, and vocabulary support surfaces were hardened with light/dark desktop/mobile evidence recorded in [US022-T003 Entry, Capture, And Vocabulary UX](work/M001-US-022/evidence/US022-T003-entry-capture-ux.md). Validation passed: `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run validate:cdlc`, `git diff --check`, and focused light/dark Playwright evidence runs. This completes only the entry/capture/vocabulary slice; state-heavy rare states, review, publication, final feature-flow evidence, and final product-surface review remain open.
 - Real-provider evidence is metadata-only. Do not commit or log raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets.
 - M001 interim retrospective is a documentation/process artifact; it does not change runtime behavior.
 
 ## Release-Readiness Gaps
 
 - Full-recording quality remains unproven. US021-T005/T006 passed the accepted 120-second local real-provider gate, and one 2026-06-20 long-recording retry completed through transcription, campaign-log generation, and `ready_for_review`; no full five-hour/six-hour content-quality claim is made until the resulting transcript and campaign log are reviewed safely.
-- M001 product-surface review under US-021 had no Critical or High blockers, but user feedback raised the UI/UX bar for broader use. US-022 now owns DnD-leaning visual identity, clean mobile review ergonomics, journey-level coverage, internal-looking identifiers in member surfaces, very long mobile session review, and rare waiting/abandoned/stale/retry state evidence. T002 improved the shared DnD visual foundation with light/dark campaign archive theming, but internal member-facing IDs, mobile long-review ergonomics, entry/capture hierarchy, rare state coverage, and final evidence remain blockers for final US-022 readiness until T003-T008 address and review them.
+- M001 product-surface review under US-021 had no Critical or High blockers, but user feedback raised the UI/UX bar for broader use. US-022 now owns DnD-leaning visual identity, clean mobile review ergonomics, journey-level coverage, internal-looking identifiers in member surfaces, very long mobile session review, and rare waiting/abandoned/stale/retry state evidence. T002 improved the shared DnD visual foundation with light/dark campaign archive theming, and T003 improved entry/capture/vocabulary hierarchy with upload validation evidence. Internal member-facing IDs, mobile long-review ergonomics, state-heavy rare-state coverage, publication/history quality, final dynamic E2E, and final evidence remain blockers for final US-022 readiness until T004-T008 address and review them.
 - Docker-backed dynamic E2E was blocked during US022-T001 by a local Docker CLI/daemon hang while bringing up Postgres. Host-only fake-local evidence was acceptable for the baseline audit, but T007 must revisit the dynamic harness before final US-022 evidence.
 - Fast default E2E still uses fake-local auth cookies; real Better Auth is covered by gated/local real-provider paths rather than every fast feature-flow spec.
 - Hetzner deployment readiness is deferred until M003 or later.
@@ -101,4 +102,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-Run `US022-T003`: harden campaign entry, session ledger, capture, and vocabulary UX using the T002 DnD-native visual foundation, then capture desktop/mobile rendered evidence and run review before advancing.
+Run `US022-T004`: harden processing, retry, deletion, and denied-state UX using the T002/T003 surface patterns, then capture rare-state desktop/mobile rendered evidence and run review before advancing.

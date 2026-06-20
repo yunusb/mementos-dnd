@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ArrowRight, BookOpen, Plus, Users } from '@lucide/svelte';
+	import { ArrowRight, BookOpen, Map, Plus, ScrollText, Users } from '@lucide/svelte';
 
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
+	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import CampaignContextHeader from '$lib/components/campaign-record/molecules/campaign-context-header.svelte';
 	import type {
 		CreateCampaignRemoteResult,
@@ -75,39 +77,60 @@
 	</CampaignContextHeader>
 
 	{#if hasCampaigns}
-		<ul class="grid gap-3">
+		<ul class="grid gap-3" aria-label="Visible campaign records">
 			{#each campaigns as campaign (campaign.campaignId)}
-				<li>
-					<Card class="campaign-ledger-card ring-0">
-						<CardContent class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-							<div class="min-w-0 space-y-1">
-								<p class="text-xs font-medium text-muted-foreground">Visible campaign</p>
-								<a
-									href={campaignHref(campaign.campaignId)}
-									class="block text-lg font-medium underline-offset-4 hover:underline"
-								>
-									{campaign.title}
-								</a>
+				<li class="campaign-ledger-row overflow-hidden">
+					<div class="grid gap-3 p-3 pl-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
+						<CampaignIconToken tone="draft" size="lg" class="hidden sm:inline-flex">
+							<Map class="size-5" aria-hidden="true" />
+						</CampaignIconToken>
+						<div class="min-w-0 space-y-2">
+							<div class="flex flex-wrap items-center gap-2">
+								<span class="campaign-step-marker">Campaign archive</span>
+								<CampaignStatusBadge tone="official">Visible to this member</CampaignStatusBadge>
 							</div>
-							<Button href={campaignHref(campaign.campaignId)} variant="outline">
-								<span>Open campaign</span>
-								<ArrowRight data-icon="inline-end" class="size-4" aria-hidden="true" />
-							</Button>
-						</CardContent>
-					</Card>
+							<a
+								href={campaignHref(campaign.campaignId)}
+								class="block text-lg font-semibold text-foreground underline-offset-4 hover:underline"
+							>
+								{campaign.title}
+							</a>
+							<p class="text-sm leading-6 text-muted-foreground">
+								Open the table record to add sessions, vocabulary, and generated materials.
+							</p>
+						</div>
+						<Button
+							href={campaignHref(campaign.campaignId)}
+							variant="outline"
+							class="w-full sm:w-auto"
+						>
+							<span>Open campaign</span>
+							<ArrowRight data-icon="inline-end" class="size-4" aria-hidden="true" />
+						</Button>
+					</div>
 				</li>
 			{/each}
 		</ul>
 	{:else}
-		<Card class="campaign-surface-dashed shadow-none ring-0">
+		<Card class="campaign-entry-panel shadow-none ring-0">
 			<CardContent>
-				<div class="flex items-start gap-3">
-					<BookOpen class="mt-0.5 size-5 text-campaign-brass" aria-hidden="true" />
-					<div class="space-y-1">
-						<h2 class="text-base font-medium">No campaign records yet</h2>
-						<p class="text-sm leading-6 text-muted-foreground">
-							Create the first campaign record for this local table member.
-						</p>
+				<div class="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)]">
+					<CampaignIconToken tone="draft" size="lg">
+						<BookOpen class="size-5" aria-hidden="true" />
+					</CampaignIconToken>
+					<div class="space-y-3">
+						<div class="space-y-1">
+							<h2 class="text-base font-semibold">No campaign records yet</h2>
+							<p class="text-sm leading-6 text-muted-foreground">
+								Create the shared archive before adding session recordings, draft logs, and official
+								versions.
+							</p>
+						</div>
+						<div class="grid gap-2 text-sm sm:grid-cols-3">
+							<span class="campaign-step-marker">1. Name the campaign</span>
+							<span class="campaign-step-marker">2. Create a session</span>
+							<span class="campaign-step-marker">3. Upload audio</span>
+						</div>
 					</div>
 				</div>
 			</CardContent>
@@ -132,7 +155,11 @@
 			<p id="campaign-title-error" class="text-sm text-destructive">{error}</p>
 		{/if}
 		<Button type="submit" disabled={pending}>
-			<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
+			{#if hasCampaigns}
+				<ScrollText data-icon="inline-start" class="size-4" aria-hidden="true" />
+			{:else}
+				<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
+			{/if}
 			<span>{pending ? 'Creating campaign' : 'Create campaign'}</span>
 		</Button>
 	</form>

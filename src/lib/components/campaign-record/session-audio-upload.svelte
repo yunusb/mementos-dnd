@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { AlertCircle, CheckCircle2, UploadCloud } from '@lucide/svelte';
+	import { AlertCircle, CheckCircle2, FileAudio, ShieldCheck, UploadCloud } from '@lucide/svelte';
 
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
@@ -14,6 +14,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
+	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import {
 		completeSessionAudioUpload,
 		initiateSessionAudioUpload,
@@ -312,18 +313,38 @@
 	}
 </script>
 
-<Card aria-labelledby="upload-heading">
-	<CardHeader class="flex flex-row items-center gap-2">
+<Card aria-labelledby="upload-heading" class="campaign-surface shadow-none ring-0">
+	<CardHeader class="flex flex-row items-start gap-3">
 		<CampaignIconToken tone="processing">
 			<UploadCloud class="size-4" aria-hidden="true" />
 		</CampaignIconToken>
-		<div>
+		<div class="min-w-0 space-y-2">
 			<CardTitle id="upload-heading" role="heading" aria-level={2}>Session audio upload</CardTitle>
-			<CardDescription class="text-xs">MP3, M4A, WebM, or Ogg. 6h and 1 GB max.</CardDescription>
+			<CardDescription>
+				Capture one table recording for transcription and campaign-log generation.
+			</CardDescription>
+			<div class="flex flex-wrap gap-2">
+				<CampaignStatusBadge tone="supporting">
+					<FileAudio class="size-3.5" aria-hidden="true" />
+					<span>MP3, M4A, WebM, or Ogg</span>
+				</CampaignStatusBadge>
+				<CampaignStatusBadge tone="supporting">
+					<ShieldCheck class="size-3.5" aria-hidden="true" />
+					<span>Private raw audio</span>
+				</CampaignStatusBadge>
+			</div>
 		</div>
 	</CardHeader>
 
-	<CardContent>
+	<CardContent class="space-y-4">
+		<div class="campaign-field-note p-3">
+			<p class="text-sm font-medium">Capture step</p>
+			<p class="mt-1 text-sm leading-6 text-muted-foreground">
+				Use one compressed recording up to 6 hours and 1 GB. The table can leave and return after
+				upload is accepted.
+			</p>
+		</div>
+
 		<form class="space-y-3" onsubmit={startUpload}>
 			<div class="space-y-1.5">
 				<Label for="session-audio-file">Session audio file</Label>
@@ -341,6 +362,18 @@
 				</p>
 			</div>
 
+			{#if selectedFile !== null}
+				<div class="campaign-field-note flex flex-wrap items-center justify-between gap-2 p-3">
+					<div class="min-w-0">
+						<p class="text-sm font-medium">Selected recording</p>
+						<p class="truncate text-sm text-muted-foreground">
+							{selectedFile.name} · {formatBytes(selectedFile.size)}
+						</p>
+					</div>
+					<CampaignStatusBadge tone="draft">Ready to upload</CampaignStatusBadge>
+				</div>
+			{/if}
+
 			<div class="flex flex-wrap gap-2">
 				<Button type="submit" disabled={selectedFile === null || isBusy}>
 					<UploadCloud data-icon="inline-start" class="size-4" aria-hidden="true" />
@@ -350,30 +383,32 @@
 		</form>
 
 		{#if status === 'starting' || status === 'uploading' || status === 'restoring'}
-			<Alert class="mt-4 bg-muted/35" role="status">
+			<Alert class="campaign-tone-processing" role="status">
 				<AlertDescription>{message ?? 'Preparing upload.'}</AlertDescription>
 			</Alert>
 		{:else if status === 'accepted' && upload?.state === 'uploaded'}
-			<Alert class="mt-4 border-emerald-200 bg-emerald-50 text-emerald-900" role="status">
-				<CheckCircle2 class="mt-0.5 size-4 text-emerald-700" aria-hidden="true" />
+			<Alert class="campaign-tone-official" role="status">
+				<CheckCircle2 class="mt-0.5 size-4" aria-hidden="true" />
 				<AlertTitle>Upload accepted</AlertTitle>
-				<AlertDescription class="space-y-2 text-emerald-800">
-					<span class="block text-xs font-medium text-emerald-900">
-						Latest accepted upload attempt
-					</span>
+				<AlertDescription class="space-y-2">
+					<span class="block text-xs font-medium"> Latest accepted upload attempt </span>
 					<span>{message}</span>
-					<span class="block text-emerald-900">
+					<span class="block font-medium">
 						{upload.rawAudio.fileName} · {formatBytes(upload.rawAudio.sizeBytes)}
+					</span>
+					<span class="block text-sm">
+						Next step: processing builds draft transcript and campaign log for review.
 					</span>
 				</AlertDescription>
 			</Alert>
 		{:else if status === 'failed' && message !== null}
-			<Alert class="mt-4" variant="destructive">
+			<Alert variant="destructive">
 				<AlertCircle class="mt-0.5 size-4" aria-hidden="true" />
+				<AlertTitle>Upload needs attention</AlertTitle>
 				<AlertDescription>{message}</AlertDescription>
 			</Alert>
 		{:else if status === 'aborted' && message !== null}
-			<Alert class="mt-4 bg-muted/35" role="status">
+			<Alert class="campaign-tone-supporting" role="status">
 				<AlertDescription>{message}</AlertDescription>
 			</Alert>
 		{/if}

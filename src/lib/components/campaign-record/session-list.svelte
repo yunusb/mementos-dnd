@@ -1,15 +1,14 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { ArrowRight, BadgeCheck, BookOpen, Plus, Users } from '@lucide/svelte';
+	import { BookOpen, Plus, ScrollText, Sparkles, Users } from '@lucide/svelte';
 
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
+	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import CampaignContextHeader from '$lib/components/campaign-record/molecules/campaign-context-header.svelte';
+	import SessionLedgerRow from '$lib/components/campaign-record/molecules/session-ledger-row.svelte';
 	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
-	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type {
 		CreateCampaignSessionRemoteResult,
 		RemoteCreatedCampaignSessionView,
@@ -53,17 +52,17 @@
 	const activeProcessingCount = $derived(
 		sessions.filter((session) => session.processingStatus !== null).length
 	);
-
-	function sessionHref(sessionId: string) {
-		return resolve('/campaigns/[campaignId]/sessions/[sessionId]', {
-			campaignId,
-			sessionId
-		});
-	}
-
-	function shouldShowProcessingCue(session: RemoteVisibleCampaignSessionView) {
-		return session.processingStatus !== null || session.latestPublishedRecord === null;
-	}
+	const reviewReadyCount = $derived(
+		sessions.filter((session) => session.processingStatus?.status === 'ready_for_review').length
+	);
+	const sessionFormHeading = $derived(
+		sessions.length === 0 ? 'Create the first session' : 'Log the next session'
+	);
+	const sessionFormDescription = $derived(
+		sessions.length === 0
+			? `Start a session record for ${campaignName}; upload is the next step after creation.`
+			: 'Add the next table night to the archive, then upload the recording from the session workspace.'
+	);
 
 	async function submitSession(event: SubmitEvent) {
 		event.preventDefault();
@@ -135,48 +134,14 @@
 	</CampaignContextHeader>
 
 	{#if sessions.length === 0 && canCreateSession}
-		<Card class="campaign-surface-dashed shadow-none ring-0">
-			<CardContent>
-				<div class="space-y-4">
-					<div class="flex items-start gap-3">
-						<BookOpen class="mt-0.5 size-5 text-campaign-brass" aria-hidden="true" />
-						<div class="space-y-1">
-							<h2 class="text-base font-medium">Create the first session</h2>
-							<p class="text-sm leading-6 text-muted-foreground">
-								Start a session record for {campaignName}; upload is the next step after creation.
-							</p>
-						</div>
-					</div>
-					<form class="max-w-xl space-y-3" onsubmit={submitSession}>
-						<div class="space-y-2">
-							<Label for="session-title">Session title</Label>
-							<Input
-								id="session-title"
-								value={sessionTitle}
-								oninput={(event) => {
-									sessionTitle = event.currentTarget.value;
-								}}
-								aria-invalid={createError !== null}
-								aria-describedby={createError === null ? undefined : 'session-title-error'}
-								placeholder="Session zero"
-							/>
-						</div>
-						{#if createError !== null}
-							<p id="session-title-error" class="text-sm text-destructive">{createError}</p>
-						{/if}
-						<Button type="submit" disabled={createPending}>
-							<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
-							<span>{createPending ? 'Creating session' : 'Create session'}</span>
-						</Button>
-					</form>
-				</div>
-			</CardContent>
-		</Card>
+		{@render SessionCapturePanel()}
 	{:else if sessions.length === 0}
 		<Card class="campaign-surface-dashed shadow-none ring-0">
 			<CardContent>
 				<div class="flex items-start gap-3">
-					<BookOpen class="mt-0.5 size-5 text-campaign-brass" aria-hidden="true" />
+					<CampaignIconToken tone="supporting" class="mt-0.5">
+						<BookOpen class="size-4" aria-hidden="true" />
+					</CampaignIconToken>
 					<div class="space-y-1">
 						<h2 class="text-base font-medium">No visible sessions</h2>
 						<p class="text-sm leading-6 text-muted-foreground">
@@ -187,43 +152,85 @@
 			</CardContent>
 		</Card>
 	{:else}
-		<ul class="grid gap-3">
-			{#each sessions as session (session.sessionId)}
-				<li>
-					<Card class="campaign-ledger-card ring-0">
-						<CardContent class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-							<div class="min-w-0 space-y-2">
-								<p class="text-xs font-medium tracking-normal text-muted-foreground">
-									{campaignName}
-								</p>
-								<a
-									href={sessionHref(session.sessionId)}
-									class="block text-lg font-medium underline-offset-4 hover:underline"
-								>
-									{session.title}
-								</a>
-								<div class="flex flex-wrap items-center gap-2">
-									{#if shouldShowProcessingCue(session)}
-										<SessionProcessingStatus status={session.processingStatus} variant="compact" />
-									{/if}
-									{#if session.latestPublishedRecord}
-										<CampaignStatusBadge tone="official">
-											<BadgeCheck class="size-3.5" aria-hidden="true" />
-											<span>Official v{session.latestPublishedRecord.versionNumber}</span>
-										</CampaignStatusBadge>
-									{:else}
-										<span class="text-sm text-muted-foreground">No official record yet</span>
-									{/if}
-								</div>
-							</div>
-							<Button href={sessionHref(session.sessionId)} variant="outline">
-								<span>Open session</span>
-								<ArrowRight data-icon="inline-end" class="size-4" aria-hidden="true" />
-							</Button>
-						</CardContent>
-					</Card>
-				</li>
-			{/each}
-		</ul>
+		{#if canCreateSession}
+			{@render SessionCapturePanel()}
+		{/if}
+
+		<section aria-labelledby="session-ledger-heading" class="space-y-3">
+			<div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+				<div class="space-y-1">
+					<p class="campaign-kicker">
+						<ScrollText class="size-4" aria-hidden="true" />
+						<span>Session ledger</span>
+					</p>
+					<h2 id="session-ledger-heading" class="text-xl font-semibold">Table record timeline</h2>
+				</div>
+				{#if reviewReadyCount > 0}
+					<p class="text-sm font-medium text-campaign-field">
+						{reviewReadyCount} ready for table review
+					</p>
+				{/if}
+			</div>
+
+			<ul class="grid gap-3">
+				{#each sessions as session (session.sessionId)}
+					<SessionLedgerRow {campaignId} {session} />
+				{/each}
+			</ul>
+		</section>
 	{/if}
 </section>
+
+{#snippet SessionCapturePanel()}
+	<Card class="campaign-entry-panel shadow-none ring-0">
+		<CardContent>
+			<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)] lg:items-start">
+				<div class="flex items-start gap-3">
+					<CampaignIconToken tone={sessions.length === 0 ? 'draft' : 'processing'} class="mt-0.5">
+						{#if sessions.length === 0}
+							<BookOpen class="size-4" aria-hidden="true" />
+						{:else}
+							<Sparkles class="size-4" aria-hidden="true" />
+						{/if}
+					</CampaignIconToken>
+					<div class="space-y-2">
+						<div class="space-y-1">
+							<h2 class="text-base font-semibold">{sessionFormHeading}</h2>
+							<p class="text-sm leading-6 text-muted-foreground">
+								{sessionFormDescription}
+							</p>
+						</div>
+						<div class="flex flex-wrap gap-2">
+							<span class="campaign-step-marker">Session brief</span>
+							<span class="campaign-step-marker">Compressed audio</span>
+							<span class="campaign-step-marker">Draft campaign log</span>
+						</div>
+					</div>
+				</div>
+
+				<form class="space-y-3" onsubmit={submitSession}>
+					<div class="space-y-2">
+						<Label for="session-title">Session title</Label>
+						<Input
+							id="session-title"
+							value={sessionTitle}
+							oninput={(event) => {
+								sessionTitle = event.currentTarget.value;
+							}}
+							aria-invalid={createError !== null}
+							aria-describedby={createError === null ? undefined : 'session-title-error'}
+							placeholder="Session zero"
+						/>
+					</div>
+					{#if createError !== null}
+						<p id="session-title-error" class="text-sm text-destructive">{createError}</p>
+					{/if}
+					<Button type="submit" disabled={createPending} class="w-full sm:w-auto">
+						<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
+						<span>{createPending ? 'Creating session' : 'Create session'}</span>
+					</Button>
+				</form>
+			</div>
+		</CardContent>
+	</Card>
+{/snippet}

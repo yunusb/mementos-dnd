@@ -26,6 +26,7 @@
 - Task breakdown review verdict: pass after adding explicit per-Task TDD expectations.
 - US022-T001 baseline audit completed on 2026-06-21 with focused Playwright evidence, desktop/mobile screenshots, privacy leak checks, and owner-mapped product-surface findings recorded in [US022-T001 Baseline Audit](evidence/US022-T001-baseline-audit.md).
 - US022-T002 visual foundation completed on 2026-06-21 with DnD-native light/dark theme tokens, atomic campaign-record presentation components, focused rendered evidence, and product-surface review recorded in [US022-T002 Visual Foundation](evidence/US022-T002-visual-foundation.md).
+- US022-T003 entry/capture UX completed on 2026-06-21 with hardened campaign entry, session ledger, upload validation, accepted-upload, vocabulary support, light/dark desktop/mobile evidence, and product-surface review recorded in [US022-T003 Entry, Capture, And Vocabulary UX](evidence/US022-T003-entry-capture-ux.md).
 
 ## Task Breakdown Review (2026-06-21)
 
@@ -47,8 +48,8 @@
 | ---------- | --------------------------------------------------------------------- | ---------------------------- | -------- | --------------- | -------------------------------------------------- |
 | US022-T001 | Audit current M001 UX surfaces against the US-022 journey matrix      | review / browser audit focus | Complete | US-022          | Baseline screenshots, finding ledger, no-leak scan |
 | US022-T002 | Establish DnD-leaning visual foundation and reusable surface patterns | svelte-5 / shadcn-svelte     | Complete | US022-T001      | Component tests, desktop/mobile screenshots        |
-| US022-T003 | Harden campaign entry, session ledger, capture, and vocabulary UX     | svelte-5 / shadcn-svelte     | Active   | US022-T002      | Component + Playwright journey checks              |
-| US022-T004 | Harden processing, retry, deletion, and denied-state UX               | svelte-5 / shadcn-svelte     | Planned  | US022-T002      | Component + Playwright rare-state checks           |
+| US022-T003 | Harden campaign entry, session ledger, capture, and vocabulary UX     | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + Playwright journey checks              |
+| US022-T004 | Harden processing, retry, deletion, and denied-state UX               | svelte-5 / shadcn-svelte     | Active   | US022-T002      | Component + Playwright rare-state checks           |
 | US022-T005 | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Planned  | US022-T002      | Component + mobile long-review evidence            |
 | US022-T006 | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Planned  | US022-T005      | Component + Playwright publication checks          |
 | US022-T007 | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Planned  | US022-T003-T006 | Feature-flow E2E, evidence ledger, privacy scan    |
@@ -222,7 +223,7 @@ Create a restrained DnD-native visual foundation that later surface Tasks can re
 
 ### US022-T003 - Harden Campaign Entry, Session Ledger, Capture, And Vocabulary UX
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC4, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -242,6 +243,8 @@ Create a restrained DnD-native visual foundation that later surface Tasks can re
 **Substitution Used:** Fake-local auth and fake local storage/provider may be used in fast validation.
 **Real-path Owner:** Existing US-021 evidence owns Better Auth and local runtime path; T007 records any remaining fake-auth substitution.
 **Product Surface Evidence:** Desktop/mobile screenshots for first-run campaign, campaign ledger, create session, upload-ready, upload accepted, upload validation failure, and vocabulary support.
+**Completion Evidence:** [US022-T003 Entry, Capture, And Vocabulary UX](evidence/US022-T003-entry-capture-ux.md)
+**Validation Status:** Passed. `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run validate:cdlc`, `git diff --check`, and focused light/dark Playwright evidence runs passed against a host-only fake-local Vite runtime. Strict TDD was not applicable because the task changed presentation hierarchy and browser evidence coverage, not core/domain behavior.
 
 **Goal:**
 Make the entry and capture journeys feel like a DnD campaign workspace, not a generic CRUD dashboard.
@@ -283,10 +286,11 @@ Make the entry and capture journeys feel like a DnD campaign workspace, not a ge
 **Risks / Assumptions:**
 
 - Better Auth identity UX may need targeted polish, but full auth redesign is out of scope.
+- T003 does not close state-heavy processing/retry/deletion/denial surfaces, long review, publication/version history, final dynamic E2E, or final US-022 product-surface readiness.
 
 ### US022-T004 - Harden Processing, Retry, Deletion, And Denied-State UX
 
-**Implementation Status:** Planned
+**Implementation Status:** Active
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC5, AC6
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
