@@ -14,7 +14,7 @@ This contract defines what must be proven before M001 can be called locally MVP-
 
 If US-021 passes, M001 may claim:
 
-> M001 is locally MVP-ready for the local Docker/OCI target: critical campaign-record browser journeys work through the local stack, private materials remain access-controlled, product surfaces have durable desktop/mobile evidence, and a gated real-provider quality check has passed within the accepted privacy and cost envelope.
+> M001 is locally MVP-ready for the local Docker/OCI target: a fresh local stack can reach upload through campaign/session creation, critical campaign-record browser journeys work through the local stack, private materials remain access-controlled, product surfaces have durable desktop/mobile evidence, and a gated real-provider quality check has passed within the accepted privacy and cost envelope.
 
 US-021 must not claim:
 
@@ -38,10 +38,11 @@ One-off local commands should stay as command evidence, not committed scripts. P
 
 ## Critical Browser Journeys
 
-US021-T002 and US021-T004 must cover these journeys through normal app navigation and direct links where access matters:
+US021-T002, US021-T004A, and US021-T004 must cover these journeys through normal app navigation and direct links where access matters:
 
 | Journey | Required states | Evidence |
 |---|---|---|
+| First-run campaign/session start | empty campaign list, create/select campaign, automatic creator membership, empty session list, create session, upload handoff | Desktop and mobile rendered evidence without seeded campaign/session prerequisites |
 | Campaign workspace | visible campaign context, membership/access context, session list, review/publication cues | Desktop and mobile rendered evidence |
 | Upload and retained audio state | accepted upload, rejected/invalid upload, no usable session yet | Browser evidence or recorded blocker |
 | Processing visibility | waiting, transcribing, generating campaign log, failed, retry, deleted, abandoned | Browser evidence or recorded blocker |
@@ -64,6 +65,8 @@ Expected artifact names:
 - `US021-T002-desktop-<state>.png`
 - `US021-T002-mobile-<state>.png`
 - `US021-T004-playwright-evidence.md`
+- `US021-T004A-desktop-start-flow.png`
+- `US021-T004A-mobile-start-flow.png`
 - `US021-T004-desktop-<journey>.png`
 - `US021-T004-mobile-<journey>.png`
 - `US021-T005-real-provider-quality.md`
@@ -91,6 +94,7 @@ Not allowed:
 - secrets.
 
 These fixtures prove product-surface behavior only. They do not prove real-provider quality.
+They also do not prove the first-run start-flow claim; that claim requires creating or selecting a campaign and creating a session through the local app without seeded campaign/session prerequisites.
 
 ### Real-Provider Quality Fixture
 
@@ -128,7 +132,7 @@ Quality evidence may describe aggregate usefulness, structure, section presence,
 
 | Substitution | Real product path | Owner | Allowed claim |
 |---|---|---|---|
-| Seeded/sanitized browser materials | Member-facing local app over persisted campaign materials produced by upload, processing, review, publication, correction, and deletion workflows | US021-T004 and US021-T006 | Product-surface and access-state behavior only |
+| Seeded/sanitized browser materials | Member-facing local app over persisted campaign materials produced by the first-run start flow, upload, processing, review, publication, correction, and deletion workflows | US021-T004A for start flow; US021-T004 and US021-T006 for repeatable browser evidence and final scope | Product-surface and access-state behavior only; not empty-local-stack readiness |
 | Fake/local providers in default browser validation | Gated local real-provider path with Voxtral, Mistral Small 4, worker, queue, storage, and usage/cost records | US021-T005 | Browser journey readiness, not provider quality |
 | First 120 seconds of the private recording | Full private long recording | US021-T005 and US021-T006 | Local MVP quality confidence beyond the 30-second smoke path; not full six-hour quality |
 | Metadata-only provider evidence | Full private transcript, generated campaign log, prompts, and provider payloads inspected locally | US021-T005 and US021-T006 | Privacy-safe readiness evidence only |

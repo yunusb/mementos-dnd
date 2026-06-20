@@ -10,7 +10,7 @@
 
 ## Acceptance Criteria Map
 
-- `AC1`: Critical local browser journey works through the accepted local stack without static/demo UI readiness claims.
+- `AC1`: Critical local browser journey works through the accepted local stack, including a fresh-stack create/select campaign and create-session path, without static/demo UI readiness claims or URL editing.
 - `AC2`: Every fake, seeded, mocked, sanitized, or local-only substitution used in readiness evidence has a named real product path and owner.
 - `AC3`: Durable desktop/mobile rendered evidence proves product-surface hierarchy, access state, material state, primary action, state coverage, readability, and no private-content leakage.
 - `AC4`: A longer approved real-provider fixture or accepted representative substitute validates transcript, diarization, reconstruction, and `campaign_log.v1` usefulness beyond the 30-second US-020 smoke path.
@@ -20,9 +20,10 @@
 ## Review Status
 
 - Task breakdown drafted on 2026-06-20.
-- Task breakdown reviewed on 2026-06-20.
-- Task breakdown verdict: pass.
-- Recommended next step: start `US021-T001`.
+- Original task breakdown reviewed on 2026-06-20.
+- Original task breakdown verdict: pass.
+- Task breakdown revised on 2026-06-20 after local stack inspection found no empty-stack campaign/session start path.
+- Recommended next step: start `US021-T004A`.
 
 ## Task Overview
 
@@ -31,7 +32,8 @@
 | US021-T001 | Define the local MVP readiness contract and fixture gate | Validation and privacy focus | Complete | US-021, DESIGN, ADR-020 | Contract review, no-content scan, cost/redaction gate |
 | US021-T002 | Run local product-surface and browser-flow audit | browser / review focus | Complete | US021-T001 | Local app run, Playwright/browser screenshots, blocker list |
 | US021-T003 | Repair critical product-surface blockers found by the audit | svelte-5 / shadcn-svelte | Complete | US021-T002 | Component/browser validation and desktop/mobile evidence |
-| US021-T004 | Harden critical Playwright journeys and screenshot evidence | sveltekit / browser validation focus | Planned | US021-T002, US021-T003 | Critical journeys, access paths, durable artifacts |
+| US021-T004A | Implement local campaign and session start flow | tdd / sveltekit / svelte-5 | Planned | US021-T003 | Empty-stack campaign/session creation, upload reachability, desktop/mobile evidence |
+| US021-T004 | Harden critical Playwright journeys and screenshot evidence | sveltekit / browser validation focus | Planned | US021-T002, US021-T003, US021-T004A | Critical journeys, access paths, durable artifacts |
 | US021-T005 | Execute longer-fixture local real-provider quality gate | Backend integration validation focus | Planned | US021-T001, US021-T004 | Gated real-provider run, redacted quality/cost evidence |
 | US021-T006 | Record final M001 MVP readiness evidence and remaining gaps | review / handoff-writer | Planned | US021-T004, US021-T005 | Full validation summary, substitution ledger, cloud deferral |
 
@@ -45,17 +47,19 @@ US-021 must not add Hetzner, Cloudflare, TLS, production backups, cloud object s
 
 **Verdict:** Pass.
 
+**Revision note:** This review covered the original US-021 task set before `US021-T004A` was added. The 2026-06-20 revision preserves the original gates but inserts the missing local campaign/session start-flow task before Playwright hardening.
+
 **Scope reviewed:** US-021 acceptance-criteria traceability, story design, ADR-020 cloud deferral, release-evidence contract coverage, product-surface evidence requirements, fixture/privacy/cost gating, Playwright/browser validation, substitution ownership, and final M001 completion boundaries.
 
 **Findings:** No blocking findings.
 
 **Traceability:**
 
-- `AC1` is covered by local audit in `US021-T002`, targeted repair in `US021-T003`, repeatable browser journeys in `US021-T004`, and final evidence in `US021-T006`.
-- `AC2` is covered by substitution rules in `US021-T001`, seeded/sanitized data ownership in `US021-T004`, provider-substitute handling in `US021-T005`, and final ledger aggregation in `US021-T006`.
-- `AC3` is covered by design constraints in `DESIGN.md`, baseline evidence in `US021-T002`, repaired surface evidence in `US021-T003`, screenshot artifacts in `US021-T004`, and final evidence in `US021-T006`.
+- `AC1` is covered by local audit in `US021-T002`, targeted repair in `US021-T003`, empty-stack start-flow implementation in `US021-T004A`, repeatable browser journeys in `US021-T004`, and final evidence in `US021-T006`.
+- `AC2` is covered by substitution rules in `US021-T001`, start-flow substitution closure in `US021-T004A`, seeded/sanitized data ownership in `US021-T004`, provider-substitute handling in `US021-T005`, and final ledger aggregation in `US021-T006`.
+- `AC3` is covered by design constraints in `DESIGN.md`, baseline evidence in `US021-T002`, repaired surface evidence in `US021-T003`, first-run surface evidence in `US021-T004A`, screenshot artifacts in `US021-T004`, and final evidence in `US021-T006`.
 - `AC4` is covered by fixture/cost/redaction gating in `US021-T001`, provider-quality execution in `US021-T005`, and final claim wording in `US021-T006`.
-- `AC5` is covered by browser audit in `US021-T002`, access-state repairs in `US021-T003`, repeatable Playwright paths in `US021-T004`, and final privacy evidence in `US021-T006`.
+- `AC5` is covered by browser audit in `US021-T002`, access-state repairs in `US021-T003`, start-flow membership/access checks in `US021-T004A`, repeatable Playwright paths in `US021-T004`, and final privacy evidence in `US021-T006`.
 - `AC6` is covered by every Task and summarized in `US021-T006`.
 
 **Release-readiness review:**
@@ -77,8 +81,9 @@ US-021 must not add Hetzner, Cloudflare, TLS, production backups, cloud object s
 |---|---|---|---|---|---|
 | Local MVP readiness contract | US-021 acceptance criteria mapped to concrete gates | Fixture, cost, redaction, substitution, screenshot, and validation contract for local MVP completion | Release-advanced | Execution pending in US021-T002 through US021-T006 | US021-T001 |
 | Product-surface truth | Browser audit shows current app behavior and blockers | Durable baseline screenshots and blocker list over the local app, using sanitized/redacted materials | Release-advanced | Critical UI blockers remain and are owned by US021-T003 | US021-T002 |
-| Product-surface repair | Critical user-facing blockers are fixed or explicitly split | Desktop/mobile rendered evidence for repaired surfaces under `docs/work/M001-US-021/evidence/` | Release-advanced | Repeatable screenshot/browser evidence remains owned by US021-T004; final readiness remains owned by US021-T006 | US021-T003 |
-| Critical browser journeys | Playwright proves local member, non-member, unauthenticated, and direct-link journeys | Repeatable browser validation plus durable screenshot or rendered-screen artifacts | Planned | Existing coverage may not include every readiness path | US021-T004 |
+| Product-surface repair | Critical user-facing blockers are fixed or explicitly split | Desktop/mobile rendered evidence for repaired surfaces under `docs/work/M001-US-021/evidence/` | Release-advanced | Empty-stack start flow remains owned by US021-T004A; repeatable screenshot/browser evidence remains owned by US021-T004; final readiness remains owned by US021-T006 | US021-T003 |
+| Local start flow | Fresh local stack can create/select a campaign, create a session, and reach upload through normal navigation | Persisted local Campaign Record and Membership path creates creator membership/session without seeded campaign/session prerequisites | Planned | Current local stack can dead-end at no visible sessions; repeatable browser evidence remains owned by US021-T004 | US021-T004A |
+| Critical browser journeys | Playwright proves local member, non-member, unauthenticated, and direct-link journeys | Repeatable browser validation plus durable screenshot or rendered-screen artifacts | Planned | Depends on US021-T004A for the unseeded happy path; seeded data may only cover state matrix evidence | US021-T004 |
 | Longer-fixture provider quality | Approved longer fixture or representative substitute produces useful transcript/log evidence | Local real-provider path exercises Mistral/Voxtral, chunking/reconstruction, `campaign_log.v1`, usage/cost records, and redaction beyond 30 seconds | Planned | Fixture and cost gate must be accepted first | US021-T005 |
 | Final M001 completion evidence | AC1-AC6 are mapped to recorded evidence | Final readiness record aggregates earlier proof, default validation, substitutions, remaining gaps, and cloud deferral | Planned | Cannot complete until earlier Tasks pass | US021-T006 |
 
@@ -101,8 +106,8 @@ US-021 must not add Hetzner, Cloudflare, TLS, production backups, cloud object s
 **Real-path Evidence:** Names the intended real path: local app/worker/Postgres/private-storage stack, Better Auth path where applicable, Mistral Voxtral/Mistral Small 4 gates, Playwright browser journeys, and durable redacted screenshots.
 **Fake/local-only Remainder:** No local MVP readiness execution happens in this Task.
 **Substitution Used:** Contract may allow sanitized/seeded state fixtures and an approved representative audio substitute.
-**Real-path Owner:** US021-T004 owns browser journey proof; US021-T005 owns longer-fixture or representative real-provider proof; US021-T006 owns final evidence aggregation.
-**Product Surface Evidence:** Defines the required evidence matrix and artifact paths; actual screenshots are owned by US021-T002 through US021-T004.
+**Real-path Owner:** US021-T004A owns the empty-stack start flow; US021-T004 owns repeatable browser journey proof; US021-T005 owns longer-fixture or representative real-provider proof; US021-T006 owns final evidence aggregation.
+**Product Surface Evidence:** Defines the required evidence matrix and artifact paths; actual screenshots are owned by US021-T002 through US021-T004A and US021-T004.
 **Release-risk Review:** Required in implementation review because the Task defines provider, auth, storage, browser-access, cost, privacy, and product-surface evidence gates.
 
 **Goal:**
@@ -170,7 +175,7 @@ Create the concrete US-021 readiness contract before running private fixtures, p
 **Real-path Evidence:** Local app/browser navigation over the accepted local target or closest available local mode, with any fake/seeded setup named.
 **Fake/local-only Remainder:** Provider output and private full-recording quality are not proven by this Task.
 **Substitution Used:** Sanitized or seeded campaign/session data may be used to cover private-material states safely.
-**Real-path Owner:** US021-T004 owns repeatable critical browser journey validation; US021-T005 owns provider-quality proof.
+**Real-path Owner:** US021-T004A owns the start-flow proof; US021-T004 owns repeatable critical browser journey validation; US021-T005 owns provider-quality proof.
 **Product Surface Evidence:** Stores baseline desktop/mobile screenshots or rendered-screen artifacts under `docs/work/M001-US-021/evidence/`.
 **Release-risk Review:** Required because this Task touches browser-access, privacy, product-surface evidence, fake/seeded data, and local runtime readiness.
 
@@ -236,7 +241,7 @@ Run the current app and inspect the critical M001 surfaces before deciding which
 **Real-path Evidence:** Local app browser validation over repaired routes/states.
 **Fake/local-only Remainder:** Longer-fixture real-provider quality remains owned by US021-T005.
 **Substitution Used:** Sanitized/seeded state data may be used for UI states that would otherwise expose private content.
-**Real-path Owner:** US021-T004 proves repeatable browser journeys; US021-T006 records final substitution ownership.
+**Real-path Owner:** US021-T004A proves the start flow; US021-T004 proves repeatable browser journeys; US021-T006 records final substitution ownership.
 **Product Surface Evidence:** Must update or add desktop/mobile evidence under `docs/work/M001-US-021/evidence/` for every repaired critical surface.
 **Release-risk Review:** Required if implementation touches more than presentation/state rendering or exposes new access-control behavior.
 
@@ -294,6 +299,83 @@ Fix only the critical product-surface blockers that prevent M001 from being cred
   - `npm run check:boundaries`: passed.
   - T003 screenshot overflow check: passed for repaired desktop/mobile campaign workspace, desktop/mobile session workspace, and desktop non-member denial.
 
+### US021-T004A - Implement Local Campaign And Session Start Flow
+
+**Implementation Status:** Planned
+**Linked User Story:** US-021
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC5, AC6
+**Primary Skill / Focus:** tdd / sveltekit / svelte-5
+**Relevant Installed Skills:** tdd, sveltekit, svelte-5, shadcn-svelte, browser
+**Additional Concerns:** local persisted start path, creator membership, access control, migration checks if schema changes, responsive first-run UI, privacy-safe screenshots
+**Context / Area:** `Campaign Record`, `Membership and Access`, `src/lib/modules/**/core`, `src/lib/modules/**/adapters/drivers/remote`, `src/lib/server/modules/**`, `src/routes/**`, `docs/work/M001-US-021/evidence/**`
+**Release-readiness Impact:** Proves the local start path needed before seeded state fixtures can support the remaining browser evidence.
+**Evidence Status:** Release-advanced
+**Story Evidence:** An authenticated local table member can create or select a campaign, create a session, and reach audio upload through normal navigation from a fresh local stack.
+**Release Evidence:** Local SvelteKit/Node runtime plus Postgres-backed persistence and membership access path create durable campaign/session records without seeded campaign/session prerequisites.
+**Remaining Release Gap:** Repeatable end-to-end browser journey evidence remains owned by US021-T004; provider quality remains owned by US021-T005; final readiness remains owned by US021-T006.
+**Real-path Evidence:** Local app and Postgres path using normal browser navigation, remote drivers, server wiring, and persisted Campaign Record/Membership data; no paid providers required.
+**Fake/local-only Remainder:** Default processing providers remain fake/local until the gated real-provider task; cloud deployment remains deferred.
+**Substitution Used:** None for the start-flow happy path. Seeded/sanitized data may still be used for non-happy-path state coverage only.
+**Real-path Owner:** US021-T004A owns the local start flow; US021-T004 owns repeatable Playwright evidence using that flow; US021-T006 owns final claim wording.
+**Product Surface Evidence:** Add desktop and mobile rendered evidence for first-run campaign creation/selection, empty campaign/session states, created session state, and upload handoff under `docs/work/M001-US-021/evidence/`.
+**Release-risk Review:** Required because this Task touches auth/membership, durable persistence, remote drivers, browser-access behavior, and product-surface evidence. Split before implementation if schema/access scope expands beyond the minimal start flow.
+
+**Goal:**
+Make the local MVP usable from an empty local database state instead of requiring seeded campaign/session IDs.
+
+**Scope:**
+
+- Add the minimum product path for authenticated local table members to create a campaign or select an existing campaign.
+- Grant local creator membership for newly created campaigns through the accepted Membership and Access model.
+- Add the minimum product path to create a campaign session inside a selected campaign.
+- Ensure the created session reaches the existing audio upload path through normal UI navigation.
+- Preserve campaign/session identity, primary action clarity, empty states, validation errors, denied states, and mobile behavior from `DESIGN.md`.
+- Add or adjust remote drivers and server wiring only as needed for the start flow.
+- Add persistence and migration changes only if the existing schema cannot support the start flow safely.
+
+**Non-goals:**
+
+- Full invitation management, billing/admin controls, public sharing, private DM notes, fine-grained permissions, or published-record deletion.
+- Provider processing, longer-fixture validation, or paid-provider calls.
+- Cloud deployment, production backups, TLS, cloud storage, or cloud queues.
+- Replacing US021-T004 repeatable Playwright coverage; this Task creates the path and focused evidence.
+
+**Dependencies:**
+
+- US021-T003 repaired the first-screen hierarchy and access-state presentation enough to add the start flow.
+- Existing Campaign Record, Membership and Access, upload, and local persistence architecture.
+- Story design in [DESIGN.md](DESIGN.md), including the first-screen contract.
+
+**Implementation Notes:**
+
+- Keep the flow narrow: campaign name/title, session title/date only if already supported or product-essential, and a direct handoff to upload.
+- Use core-owned request/result types; do not let SvelteKit events, Drizzle rows, or provider payloads enter core APIs.
+- Keep denied and unavailable states private; do not reveal campaign/session labels to non-members through direct links.
+- If implementing this safely requires broader product decisions, route back to `product-direction` or `milestone-planner` instead of expanding scope silently.
+
+**Validation:**
+
+- TDD required for framework-free core/application policy and access behavior, including creator membership and denied creation/session access cases.
+- Repository/integration tests for persisted campaign/session creation and membership visibility, with migration verification if schema changes.
+- Remote-driver/server-wiring tests for create/select campaign and create-session commands.
+- Component tests for first-run empty states, validation errors, campaign/session identity, and upload handoff.
+- Focused Playwright/browser check from fresh local state to created session upload reachability, with desktop/mobile screenshots under `docs/work/M001-US-021/evidence/`.
+- `npm run check`, `npm run lint`, relevant unit/integration/component tests, `npm run check:boundaries`, and `git diff --check`.
+
+**Definition of Done:**
+
+- A fresh local stack no longer dead-ends at an empty/no-session surface.
+- Authenticated local members can create/select a campaign, create a session, and reach upload through normal navigation.
+- Seeded campaign/session prerequisites are no longer used to prove the start-flow happy path.
+- Private campaign material remains hidden from denied/unauthenticated paths.
+- Desktop/mobile rendered evidence is durable, sanitized, and mapped to US-021 design.
+- Remaining release-readiness gaps are still tracked in US021-T004 through US021-T006.
+
+**Risks / Assumptions:**
+
+- Assumption: automatic creator membership is acceptable for local MVP readiness and does not imply full invitation management.
+- Risk: if the existing data model lacks a clean persisted campaign/session creation path, implementation may need a narrower backend Task before UI work continues.
+
 ### US021-T004 - Harden Critical Playwright Journeys And Screenshot Evidence
 
 **Implementation Status:** Planned
@@ -305,13 +387,13 @@ Fix only the critical product-surface blockers that prevent M001 from being cred
 **Context / Area:** `src/routes/*.e2e.ts`, Playwright configuration, `docs/work/M001-US-021/evidence/**`
 **Release-readiness Impact:** Proves repeatable critical browser journeys for local MVP readiness.
 **Evidence Status:** Release-advanced
-**Story Evidence:** Critical member, non-member, unauthenticated, direct-link, success, failed, denied, and unavailable journeys are automated or explicitly recorded when automation is impractical.
+**Story Evidence:** Critical member, non-member, unauthenticated, direct-link, success, failed, denied, and unavailable journeys are automated or explicitly recorded when automation is impractical, including the start flow created by US021-T004A.
 **Release Evidence:** `npm run validate:mvp` or a named validation command includes critical Playwright journeys and durable screenshot/rendered-screen evidence without paid providers by default.
 **Remaining Release Gap:** Longer-fixture provider quality remains owned by US021-T005; final M001 completion remains owned by US021-T006.
-**Real-path Evidence:** Local SvelteKit app/Node runtime with persisted/fake-local data as configured, using normal browser navigation and direct links.
+**Real-path Evidence:** Local SvelteKit app/Node runtime using normal browser navigation and direct links; the happy path starts from the US021-T004A local campaign/session creation flow, not seeded campaign/session IDs.
 **Fake/local-only Remainder:** Default browser validation does not call paid providers or process private full recordings.
-**Substitution Used:** Seeded/sanitized data for stable browser states; fake/local providers by default.
-**Real-path Owner:** US020 proved bounded real-provider processing; US021-T005 proves longer-fixture quality; US021-T006 records final readiness scope.
+**Substitution Used:** Seeded/sanitized data for stable browser states; fake/local providers by default. Seeded campaign/session prerequisites are not allowed for the start-flow happy path.
+**Real-path Owner:** US021-T004A owns the local start flow; US020 proved bounded real-provider processing; US021-T005 proves longer-fixture quality; US021-T006 records final readiness scope.
 **Product Surface Evidence:** Stores durable desktop/mobile screenshots or rendered artifacts for the critical happy path and highest-risk access/failure states.
 **Release-risk Review:** Required because this Task touches browser-access, auth/access states, privacy, seeded data, product-surface evidence, and validation gates.
 
@@ -320,17 +402,19 @@ Make the critical browser journeys repeatable and evidence-producing so M001 com
 
 **Scope:**
 
-- Extend or add Playwright coverage for the critical M001 local MVP journeys.
+- Extend or add Playwright coverage for the critical M001 local MVP journeys, including the US021-T004A start flow.
 - Include member, non-member, unauthenticated, listing, direct-link, and denied states.
 - Include desktop and mobile screenshot or rendered-screen evidence.
 - Keep default validation fake/local and no-paid-provider.
 - Name every seeded/sanitized data substitution and the owner of the real path it represents.
+- Use seeded campaign/session data only for state matrix coverage after the unseeded start-flow happy path is covered.
 
 **Non-goals:**
 
 - Paid provider calls in default validation.
 - Cloud browser tests.
 - Full visual regression infrastructure unless already practical.
+- Implementing campaign/session creation; that is owned by US021-T004A.
 
 **Validation:**
 
@@ -343,6 +427,7 @@ Make the critical browser journeys repeatable and evidence-producing so M001 com
 - Critical browser journeys are automated or explicitly justified where manual evidence remains necessary.
 - Durable screenshots are committed only when sanitized/redacted.
 - Default validation remains no-real-provider unless explicit gated flags are set.
+- Seeded campaign/session fixtures do not substitute for the first-run happy path.
 
 ### US021-T005 - Execute Longer-Fixture Local Real-Provider Quality Gate
 

@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-021
-active_task: US021-T004
+active_task: US021-T004A
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -53,7 +53,8 @@ Accepted correction on 2026-06-20: the local product-excellence/readiness work b
 ## Release-Readiness Gaps
 
 - Full-recording quality remains unproven. The accepted real-provider E2E used a bounded 30-second excerpt; a longer 120-second excerpt exposed a redacted structured-output failure before adapter hardening.
-- M001 product-surface readiness remains unproven. US021-T002 produced baseline desktop/mobile evidence, US021-T003 repaired the critical first-screen hierarchy/access-state blockers, and US021-T004 owns repeatable browser evidence before final readiness can be claimed.
+- M001 product-surface readiness remains unproven. US021-T002 produced baseline desktop/mobile evidence, US021-T003 repaired the critical first-screen hierarchy/access-state blockers, US021-T004A now owns the missing empty-local-stack campaign/session start flow, and US021-T004 owns repeatable browser evidence after that path exists.
+- Empty-local-stack local MVP start flow is unproven. Current local stack can render an empty/no-session state without a create/select campaign and create-session path. Seeded campaign/session data cannot satisfy this start-flow claim; owner: US021-T004A.
 - Full-recording or longer-fixture readiness is owned by US-021. The first gated real-provider quality check is defined in the US-021 local MVP readiness contract and remains unexecuted until US021-T005.
 - Hetzner deployment readiness is deferred until M003 or later.
 - Cloudflare deployment readiness, R2, Queues, Containers, production backups, TLS, and production operations are deferred until M003 or later.
@@ -77,4 +78,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-Start `US021-T004`: harden the critical Playwright journeys and screenshot evidence for US-021. Use the repaired local product surface, keep default validation fake/local, and do not add committed scripts/tests unless they are directly used by the named validation path.
+Start `US021-T004A`: implement the local campaign/session start flow so a fresh local stack can create or select a campaign, create a session, and reach upload through normal navigation before `US021-T004` hardens repeatable Playwright evidence.

@@ -14,6 +14,7 @@ US-021 proves that M001 is a usable local MVP, not only a set of implemented beh
 ## Product-Surface Quality Bar
 
 - The user can tell which campaign and session they are viewing without relying on the URL.
+- A fresh local stack gives the authenticated local table member a clear path to create or select a campaign, create a session, and reach upload without seeded prerequisites.
 - The surface makes identity/access state explicit enough for invited member, non-member, unauthenticated, and local test persona paths.
 - The current material state is visible: no session, uploaded, waiting, transcribing, generating campaign log, failed, ready for review, draft saved, published, corrected version, deleted, or abandoned.
 - The primary action is obvious and safe for the current state.
@@ -25,6 +26,8 @@ US-021 proves that M001 is a usable local MVP, not only a set of implemented beh
 
 ## Critical Screens / Flows
 
+- First-run campaign start surface: empty campaign list, create-campaign form, existing-campaign selection, and automatic creator-membership orientation.
+- Campaign session start surface: empty session list, create-session form, created-session success state, and upload handoff.
 - Campaign workspace with session list, visible membership/access context, and review/publication cues.
 - Session upload and accepted/rejected upload states.
 - Processing status, retry, failed step, deleted, and abandoned states.
@@ -35,10 +38,27 @@ US-021 proves that M001 is a usable local MVP, not only a set of implemented beh
 - Unpublished deletion confirmation and post-delete unavailable state.
 - Non-member, unauthenticated, direct-link, and listing denial paths.
 
+## First-Screen Contract
+
+- When no campaign exists for the authenticated local table member, the first screen must explain the empty state in product language and expose a single primary create-campaign action.
+- When campaigns exist, the first screen must support selecting a campaign and creating another campaign without making the URL the navigation model.
+- Within a campaign with no sessions, the workspace must expose a primary create-session action before upload and processing controls.
+- After session creation, the next visible step must be audio upload for that session, with campaign and session identity still visible.
+- Denied, unauthenticated, and non-member states must not reveal campaign names, session titles, transcript text, campaign-log content, raw-audio references, private URLs, provider payloads, or secrets.
+
+## State Matrix Additions
+
+- Authenticated with no campaigns: show empty first-run state and create-campaign action.
+- Authenticated with campaigns but no sessions in the selected campaign: show campaign identity, empty session state, and create-session action.
+- Authenticated with validation error: keep entered non-sensitive labels visible, name the field error, and avoid layout shift.
+- Created campaign/session pending or failed: keep the user in context with retry-safe status copy.
+- Non-member or unauthenticated direct link: show denied/unavailable copy without private identifiers.
+
 ## Evidence Requirements
 
 - Store durable rendered evidence under `docs/work/M001-US-021/evidence/`.
 - Include desktop and mobile evidence for the critical happy path and the most important failure/access states.
+- Include desktop and mobile evidence for the first-run create/select campaign and create-session path before relying on seeded campaign/session fixtures.
 - Use sanitized/redacted fixtures when private campaign content would appear.
 - Evidence must be traceable to the accepted product/design direction, not only to "no overlap" or "test passed".
 - Browser validation should exercise the app through normal navigation and direct links where access matters.
