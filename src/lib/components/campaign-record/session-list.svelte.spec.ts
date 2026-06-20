@@ -117,6 +117,10 @@ describe('SessionList', () => {
 		await expect
 			.element(screen.getByRole('button', { name: 'Create session' }))
 			.not.toBeInTheDocument();
+		await expect.element(screen.getByText('Private campaign access')).toBeVisible();
+		await expect.element(screen.getByText('Private campaign workspace')).toBeVisible();
+		await expect.element(screen.getByText('Invited table access')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Campaign M001')).not.toBeInTheDocument();
 	});
 });
 

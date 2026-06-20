@@ -40,6 +40,12 @@
 	let createPending = $state(false);
 
 	const campaignName = $derived(campaignTitle ?? campaignDisplayName(campaignId));
+	const visibleCampaignName = $derived(
+		canCreateSession || sessions.length > 0 ? campaignName : 'Private campaign workspace'
+	);
+	const accessLabel = $derived(
+		canCreateSession || sessions.length > 0 ? 'Invited table access' : 'Private campaign access'
+	);
 	const officialSessionCount = $derived(
 		sessions.filter((session) => session.latestPublishedRecord !== null).length
 	);
@@ -97,16 +103,20 @@
 		<div class="space-y-2">
 			<div class="flex flex-wrap items-center gap-2 text-sm font-medium text-emerald-700">
 				<Users class="size-4" aria-hidden="true" />
-				<span>Invited table access</span>
+				<span>{accessLabel}</span>
 				<span aria-hidden="true" class="text-muted-foreground">/</span>
-				<span class="text-foreground">{campaignName}</span>
+				<span class="text-foreground">{visibleCampaignName}</span>
 			</div>
 			<h1 id="campaign-sessions-heading" class="text-3xl font-semibold tracking-normal">
 				Campaign Record
 			</h1>
 			<p class="max-w-2xl text-sm leading-6 text-muted-foreground">
-				Shared session materials for {campaignName}. Drafts remain review material until the table
-				publishes an official version.
+				{#if canCreateSession || sessions.length > 0}
+					Shared session materials for {campaignName}. Drafts remain review material until the table
+					publishes an official version.
+				{:else}
+					No private session materials are visible for the current access state.
+				{/if}
 			</p>
 			<dl class="grid gap-2 text-sm sm:grid-cols-3">
 				<div class="rounded-md border border-border bg-muted/25 px-3 py-2">
@@ -172,7 +182,7 @@
 					<div class="space-y-1">
 						<h2 class="text-base font-medium">No visible sessions</h2>
 						<p class="text-sm leading-6 text-muted-foreground">
-							This campaign has no sessions available for the current member.
+							No campaign sessions are available for the current member.
 						</p>
 					</div>
 				</div>

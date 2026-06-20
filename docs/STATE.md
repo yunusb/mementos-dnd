@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-021
-active_task: US021-T004
+active_task: US021-T005
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -48,6 +48,8 @@ Accepted correction on 2026-06-20: the local product-excellence/readiness work b
 - Last accepted MVP evidence: `npm run validate:mvp` passed for US-020 on 2026-06-19, including default validation, browser validation, and gated real-provider E2E.
 - US021-T004A evidence on 2026-06-20: local start-flow implementation review passed; `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, `npm run test:component`, `npm run test:e2e:local`, and `git diff --check` passed. `npm run test:e2e:local` passed with the real-provider E2E skipped by its default gate.
 - US021-T004A product-surface evidence: desktop/mobile screenshots for first-run campaign start, campaign selection after creation, campaign session start, created-session upload handoff, and non-member empty listing are stored under `docs/work/M001-US-021/evidence/`.
+- US021-T004 evidence on 2026-06-20: repeatable local Playwright evidence passed; `npm run test:e2e:us021`, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run test:e2e:local`, no-content text scan, and `git diff --check` passed. `npm run test:e2e:local` passed with the real-provider E2E skipped by its default gate.
+- US021-T004 product-surface evidence: a screenshot matrix and evidence ledger are stored in [US021-T004 Playwright Evidence](work/M001-US-021/evidence/US021-T004-playwright-evidence.md). This includes first-run create campaign/session, upload handoff, member campaign/session review, non-member listing, non-member direct-link denial, and unauthenticated direct-link denial.
 - `npm run validate:cdlc` is a lifecycle-structure check. It must not be described as proving historical task evidence unless it actually checks a current-contract work doc.
 - Real-provider evidence is metadata-only. Do not commit or log raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets.
 - M001 interim retrospective is a documentation/process artifact; it does not change runtime behavior.
@@ -55,9 +57,9 @@ Accepted correction on 2026-06-20: the local product-excellence/readiness work b
 ## Release-Readiness Gaps
 
 - Full-recording quality remains unproven. The accepted real-provider E2E used a bounded 30-second excerpt; a longer 120-second excerpt exposed a redacted structured-output failure before adapter hardening.
-- M001 product-surface readiness remains unproven. US021-T002 produced baseline desktop/mobile evidence, US021-T003 repaired the critical first-screen hierarchy/access-state blockers, US021-T004A implemented the empty-local-stack campaign/session start flow, US021-T004 owns repeatable browser evidence using that path, and US021-T005A owns the final product-surface review against `docs/DESIGN.md` and US-021 design.
+- M001 product-surface readiness remains unproven. US021-T002 produced baseline desktop/mobile evidence, US021-T003 repaired the critical first-screen hierarchy/access-state blockers, US021-T004A implemented the empty-local-stack campaign/session start flow, US021-T004 produced repeatable browser evidence using that path, and US021-T005A owns the final product-surface review against `docs/DESIGN.md` and US-021 design.
 - Final product-surface review is now an explicit M001 readiness gate. US021-T006 must not mark M001 complete while US021-T005A has unresolved Critical or High findings about visual design direction, product register, hierarchy, mobile usability, accessibility basics, state clarity, or privacy-safe rendered evidence.
-- Empty-local-stack local MVP start flow is implemented and locally evidenced by US021-T004A. Repeatable critical journey hardening remains required before final M001 readiness; owner: US021-T004.
+- Empty-local-stack local MVP start flow is implemented and locally evidenced by US021-T004A and US021-T004. Repeatable browser evidence is no longer the active gap; final product-surface review remains owned by US021-T005A.
 - Full-recording or longer-fixture readiness is owned by US-021. The first gated real-provider quality check is defined in the US-021 local MVP readiness contract and remains unexecuted until US021-T005.
 - Hetzner deployment readiness is deferred until M003 or later.
 - Cloudflare deployment readiness, R2, Queues, Containers, production backups, TLS, and production operations are deferred until M003 or later.
@@ -81,4 +83,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-Start `US021-T004`: harden critical Playwright journeys and screenshot evidence now that the local campaign/session start flow exists. Keep the evidence matrix complete enough for `US021-T005A` to perform the final product-surface review against `docs/DESIGN.md` and US-021 design.
+Start `US021-T005`: execute the longer-fixture local real-provider quality gate only after explicit user approval to use the private fixture/provider credentials under the accepted US-021 cost, duration, retry, and redaction envelope. If approval or safe fixture access is not available, record the blocker rather than processing private material.

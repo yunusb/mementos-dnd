@@ -4,14 +4,12 @@
 
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
-	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
 
 	interface Props {
 		campaignId: string;
 	}
 
 	let { campaignId }: Props = $props();
-	const campaignName = $derived(campaignDisplayName(campaignId));
 </script>
 
 <Card>
@@ -23,7 +21,7 @@
 		</span>
 		<div class="space-y-3">
 			<div>
-				<p class="text-sm font-medium text-amber-800">{campaignName}</p>
+				<p class="text-sm font-medium text-amber-800">Private campaign access</p>
 				<h1 class="text-xl font-semibold">Session unavailable</h1>
 				<p class="mt-2 text-sm leading-6 text-muted-foreground">
 					This session is hidden for the current access state or no longer exists. Private audio,
@@ -31,7 +29,7 @@
 				</p>
 			</div>
 			<Button href={resolve('/campaigns/[campaignId]', { campaignId })} variant="outline">
-				Back to {campaignName}
+				Back to campaign workspace
 			</Button>
 		</div>
 	</CardContent>

@@ -23,7 +23,8 @@
 - Original task breakdown reviewed on 2026-06-20.
 - Original task breakdown verdict: pass.
 - Task breakdown revised on 2026-06-20 after local stack inspection found no empty-stack campaign/session start path.
-- Recommended next step: start `US021-T004`.
+- US021-T004 implementation evidence recorded on 2026-06-20.
+- Recommended next step: start `US021-T005`, but do not process private fixtures or use real provider credentials without explicit user approval inside the accepted cost/redaction envelope.
 
 ## Task Overview
 
@@ -33,7 +34,7 @@
 | US021-T002 | Run local product-surface and browser-flow audit | browser / review focus | Complete | US021-T001 | Local app run, Playwright/browser screenshots, blocker list |
 | US021-T003 | Repair critical product-surface blockers found by the audit | svelte-5 / shadcn-svelte | Complete | US021-T002 | Component/browser validation and desktop/mobile evidence |
 | US021-T004A | Implement local campaign and session start flow | tdd / sveltekit / svelte-5 | Complete | US021-T003 | Empty-stack campaign/session creation, upload reachability, desktop/mobile evidence |
-| US021-T004 | Harden critical Playwright journeys and screenshot evidence | sveltekit / browser validation focus | Planned | US021-T002, US021-T003, US021-T004A | Critical journeys, access paths, durable artifacts |
+| US021-T004 | Harden critical Playwright journeys and screenshot evidence | sveltekit / browser validation focus | Complete | US021-T002, US021-T003, US021-T004A | Critical journeys, access paths, durable artifacts |
 | US021-T005 | Execute longer-fixture local real-provider quality gate | Backend integration validation focus | Planned | US021-T001, US021-T004 | Gated real-provider run, redacted quality/cost evidence |
 | US021-T005A | Run final product-surface review against design direction | review / product-surface gate | Planned | US021-T004, US021-T005 | DESIGN.md review, screenshot matrix, blocker verdict |
 | US021-T006 | Record final M001 MVP readiness evidence and remaining gaps | review / handoff-writer | Planned | US021-T004, US021-T005, US021-T005A | Full validation summary, substitution ledger, cloud deferral |
@@ -84,7 +85,7 @@ US-021 must not add Hetzner, Cloudflare, TLS, production backups, cloud object s
 | Product-surface truth | Browser audit shows current app behavior and blockers | Durable baseline screenshots and blocker list over the local app, using sanitized/redacted materials | Release-advanced | Critical UI blockers remain and are owned by US021-T003 | US021-T002 |
 | Product-surface repair | Critical user-facing blockers are fixed or explicitly split | Desktop/mobile rendered evidence for repaired surfaces under `docs/work/M001-US-021/evidence/` | Release-advanced | Empty-stack start flow remains owned by US021-T004A; repeatable screenshot/browser evidence remains owned by US021-T004; final readiness remains owned by US021-T006 | US021-T003 |
 | Local start flow | Fresh local stack can create/select a campaign, create a session, and reach upload through normal navigation | Persisted local Campaign Record and Membership path creates creator membership/session without seeded campaign/session prerequisites | Release-advanced | Repeatable browser evidence remains owned by US021-T004; provider quality remains owned by US021-T005 | US021-T004A |
-| Critical browser journeys | Playwright proves local member, non-member, unauthenticated, and direct-link journeys | Repeatable browser validation plus durable screenshot or rendered-screen artifacts | Planned | Depends on US021-T004A for the unseeded happy path; seeded data may only cover state matrix evidence | US021-T004 |
+| Critical browser journeys | Playwright proves local member, non-member, unauthenticated, and direct-link journeys | Repeatable browser validation plus durable screenshot/rendered-screen artifacts and evidence matrix | Release-advanced | Provider quality and final product-surface review remain owned by US021-T005 and US021-T005A | US021-T004 |
 | Longer-fixture provider quality | Approved longer fixture or representative substitute produces useful transcript/log evidence | Local real-provider path exercises Mistral/Voxtral, chunking/reconstruction, `campaign_log.v1`, usage/cost records, and redaction beyond 30 seconds | Planned | Fixture and cost gate must be accepted first | US021-T005 |
 | Final product-surface review | Rendered M001 surfaces are judged against `docs/DESIGN.md` and US-021 design | Review verdict either passes the product surface or records blocking follow-up work before final readiness | Planned | Cannot complete until US021-T004 evidence exists; if provider UI evidence is captured in US021-T005, include it | US021-T005A |
 | Final M001 completion evidence | AC1-AC6 are mapped to recorded evidence | Final readiness record aggregates earlier proof, default validation, substitutions, final product-surface verdict, remaining gaps, and cloud deferral | Planned | Cannot complete until earlier Tasks and US021-T005A pass | US021-T006 |
@@ -414,7 +415,7 @@ Make the local MVP usable from an empty local database state instead of requirin
 
 ### US021-T004 - Harden Critical Playwright Journeys And Screenshot Evidence
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-021
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC5, AC6
 **Primary Skill / Focus:** sveltekit / browser validation focus
@@ -466,6 +467,54 @@ Make the critical browser journeys repeatable and evidence-producing so M001 com
 - Evidence is complete enough for a reviewer to inspect the product surface without rerunning exploratory browser steps.
 - Default validation remains no-real-provider unless explicit gated flags are set.
 - Seeded campaign/session fixtures do not substitute for the first-run happy path.
+
+**Implementation Evidence (2026-06-20):**
+
+- Added [US021-T004-playwright-evidence.md](evidence/US021-T004-playwright-evidence.md).
+- Added `src/routes/us021-critical-journeys.e2e.ts`, a focused local Playwright spec that:
+  - proves first-run campaign creation, first-session creation, and upload handoff on desktop and mobile without seeded campaign/session prerequisites;
+  - proves seeded member campaign/session review surfaces keep campaign/session context, campaign-log priority over transcript, status cues, and no horizontal overflow;
+  - proves non-member listing, non-member direct-link, and unauthenticated direct-link paths hide private session/material content;
+  - runs private runtime leak assertions before durable screenshots.
+- Added `npm run test:e2e:us021`, a no-real-provider evidence command that writes the US021-T004 screenshot matrix only when `US021_WRITE_PLAYWRIGHT_EVIDENCE=true`.
+- Captured durable screenshots under `docs/work/M001-US-021/evidence/`:
+  - `US021-T004-desktop-first-run-campaign-start.png`;
+  - `US021-T004-mobile-first-run-campaign-start.png`;
+  - `US021-T004-desktop-created-campaign-session-start.png`;
+  - `US021-T004-mobile-created-campaign-session-start.png`;
+  - `US021-T004-desktop-created-session-upload-handoff.png`;
+  - `US021-T004-mobile-created-session-upload-handoff.png`;
+  - `US021-T004-desktop-campaign-workspace.png`;
+  - `US021-T004-mobile-campaign-workspace.png`;
+  - `US021-T004-desktop-session-review-workspace.png`;
+  - `US021-T004-mobile-session-review-workspace.png`;
+  - `US021-T004-desktop-non-member-listing.png`;
+  - `US021-T004-mobile-non-member-listing.png`;
+  - `US021-T004-desktop-non-member-direct-denial.png`;
+  - `US021-T004-mobile-non-member-direct-denial.png`;
+  - `US021-T004-desktop-unauthenticated-direct-denial.png`;
+  - `US021-T004-mobile-unauthenticated-direct-denial.png`.
+- Repaired a privacy-surface issue exposed by the new evidence: non-member listing and direct-link unavailable states no longer render the route-derived `Campaign M001` fallback label. They now use generic private-campaign access language while still hiding private materials.
+- Updated focused component coverage for the non-member campaign listing privacy state.
+- TDD not strictly applicable for the evidence-harness portion of this Task. A UI privacy regression was found during evidence capture and covered with component/Playwright assertions after repair; this was not red-green TDD.
+- Implementation review verdict: pass with follow-ups after self-review. No blocking findings for US021-T004. The self-review found and this Task closed the non-member listing access-label mismatch and missing mobile direct-denial evidence. Final product-surface review must still judge the long mobile session-review surface and whether additional waiting/abandoned screenshots are needed before M001 readiness is claimed.
+- Validation:
+  - `npx playwright test src/routes/us021-critical-journeys.e2e.ts --pass-with-no-tests`: passed.
+  - `npx vitest --project component --run src/lib/components/campaign-record/session-list.svelte.spec.ts`: passed, 5 tests.
+  - `npm run test:e2e:us021`: passed and regenerated the screenshot matrix.
+  - `npm run check`: passed.
+  - `npm run lint`: passed.
+  - `npm run check:boundaries`: passed.
+  - `npm run test:component`: passed, 94 tests.
+  - `npm run test:e2e:local`: passed, 36 tests and 1 gated real-provider E2E skipped by default.
+  - `npm run validate:cdlc`: passed.
+  - Text no-content scan for private URL/secret/storage assignment patterns in the touched US021-T004 text evidence and code: passed.
+  - `git diff --check`: passed.
+- Substitutions:
+  - Fake-local auth cookies stand in for the Better Auth-backed local identity path; final ledger owner is US021-T006, with US-020 holding accepted Better Auth connector evidence.
+  - Seeded `campaign-m001` materials are used for stable review/publication/correction/deletion/access-state surfaces only; the first-run happy path creates campaign/session records through normal UI navigation.
+  - Fake/local providers remain default for browser validation; real-provider quality remains owned by US021-T005.
+  - SvelteKit Node preview evidence supports local rendered-browser behavior; local Docker/OCI final scope remains owned by US021-T006.
 
 ### US021-T005 - Execute Longer-Fixture Local Real-Provider Quality Gate
 

@@ -29,6 +29,7 @@
 		"test:component": "vitest --project component --run --passWithNoTests",
 		"test:e2e": "npm run test:e2e:local",
 		"test:e2e:local": "US020_RUN_REAL_PROVIDER_E2E=false playwright test --pass-with-no-tests",
+		"test:e2e:us021": "US020_RUN_REAL_PROVIDER_E2E=false US021_WRITE_PLAYWRIGHT_EVIDENCE=true playwright test src/routes/us021-critical-journeys.e2e.ts --pass-with-no-tests",
 		"test:e2e:real-provider": "node scripts/us020-real-provider-e2e.mjs",
 		"test:e2e:mvp": "npm run test:e2e:local && npm run test:e2e:real-provider",
 		"test": "npm run test:unit && npm run test:integration && npm run test:component && npm run test:e2e",
