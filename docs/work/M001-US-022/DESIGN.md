@@ -2,7 +2,7 @@
 
 ## Purpose
 
-US-022 turns the user's UI/UX feedback into an explicit product-surface bar: M001 should feel more DnD than generic SaaS while staying clean, simple, mobile-readable, and trustworthy for private campaign records.
+US-022 turns the user's UI/UX feedback into an explicit product-surface bar: M001 should feel clearly and deliberately DnD-native while staying clean, simple, mobile-readable, and trustworthy for private campaign records.
 
 This design artifact is for journey review, moodboard direction, and wireframe-level guidance. It does not create implementation Tasks.
 
@@ -37,9 +37,23 @@ This design artifact is for journey review, moodboard direction, and wireframe-l
 
 Primary direction: `Campaign Archivist`.
 
+- The app should feel like an active campaign archive: map-grid traces, field-note rails, seal-like status tokens, ledger rows, archive panels, and chapter/session language should be visible on real workflow screens.
 - Neutral document canvas, charcoal ink, subtle stone borders, warm brass/amber draft accents, stable green published accents, restrained red failure accents.
 - Campaign-log sections should feel like a durable table record: readable, annotated, versioned, and safe to publish.
-- Avoid parchment, medieval frames, novelty display type, one-note beige, dark fantasy panels, and decorative dice.
+- Avoid novelty display type, one-note beige, dark fantasy panels, decorative dice, and ornament that competes with reading. Parchment or arcane cues may appear only as subtle product-system material: texture, line work, section framing, and status tokens.
+
+Theme model:
+
+- Light mode should feel like a prepared campaign archive desk: cool neutral canvas, ink, map-grid traces, brass review marks, green official seals, and readable white/off-white document panels.
+- Dark mode should feel like a night-session archive: deep ink canvas, muted map traces, brass review marks, green official seals, and high-contrast document panels without turning into a smoky fantasy dashboard.
+- Both modes must use the same semantic roles so action, review, official, processing, failure, private, and supporting states remain predictable.
+
+Atomic design direction:
+
+- Atoms: theme tokens, icon tokens, status badges, section labels, buttons, inputs, and small field-note markers.
+- Molecules: campaign context header, session state summary, processing status panel, empty/denied state panel, upload status, and ledger row.
+- Organisms: campaign workspace, session review workspace, review document, publication/history group, and transcript evidence group.
+- Route/page code should compose organisms and product components; repeated token/status/surface styling should not remain ad hoc in each route.
 
 Operational overlay: `Tabletop Operations`.
 
@@ -50,6 +64,7 @@ Review overlay: `Arcane Field Notes`.
 
 - Use subtle map-line dividers, source/evidence markers, bookmark-like section anchors, unresolved-question cues, and field-note labels for transcript and draft review.
 - Keep uncertainty visible without magical AI language or confidence theater.
+- A stronger DnD feel is allowed and expected when it improves context and hierarchy. The constraint is clarity, not timidity.
 
 ## Wireframe-Level Direction
 
@@ -167,6 +182,7 @@ Mobile:
 ## Evidence Plan
 
 - Capture desktop and mobile screenshots or equivalent rendered-screen artifacts for each journey family.
+- Capture both light and dark mode evidence for the shared visual foundation before T002 is treated as complete.
 - Include at least one mobile long-review artifact showing campaign log first, supporting transcript/evidence behind progressive disclosure, and reachable safe actions.
 - Include rare states that previously lacked first-class evidence: waiting, abandoned/deleted unavailable, stale save, retry failed step, and direct-link denial.
 - Map evidence to this design artifact and [Design](../../DESIGN.md), not only to Playwright pass/fail output.

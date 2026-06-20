@@ -13,6 +13,7 @@
 	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import {
 		completeSessionAudioUpload,
 		initiateSessionAudioUpload,
@@ -313,11 +314,9 @@
 
 <Card aria-labelledby="upload-heading">
 	<CardHeader class="flex flex-row items-center gap-2">
-		<span
-			class="inline-flex size-8 items-center justify-center rounded-md border border-violet-200 bg-violet-50 text-violet-700"
-		>
+		<CampaignIconToken tone="processing">
 			<UploadCloud class="size-4" aria-hidden="true" />
-		</span>
+		</CampaignIconToken>
 		<div>
 			<CardTitle id="upload-heading" role="heading" aria-level={2}>Session audio upload</CardTitle>
 			<CardDescription class="text-xs">MP3, M4A, WebM, or Ogg. 6h and 1 GB max.</CardDescription>

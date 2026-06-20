@@ -2,11 +2,12 @@
 	import { resolve } from '$app/paths';
 	import { ArrowRight, BadgeCheck, BookOpen, Plus, Users } from '@lucide/svelte';
 
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
+	import CampaignContextHeader from '$lib/components/campaign-record/molecules/campaign-context-header.svelte';
 	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type {
@@ -97,51 +98,48 @@
 </script>
 
 <section aria-labelledby="campaign-sessions-heading" class="space-y-5">
-	<div
-		class="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between"
+	<CampaignContextHeader
+		heading="Campaign Record"
+		headingId="campaign-sessions-heading"
+		description={canCreateSession || sessions.length > 0
+			? `Shared session materials for ${campaignName}. Drafts remain review material until the table publishes an official version.`
+			: 'No private session materials are visible for the current access state.'}
 	>
-		<div class="space-y-2">
-			<div class="flex flex-wrap items-center gap-2 text-sm font-medium text-emerald-700">
-				<Users class="size-4" aria-hidden="true" />
-				<span>{accessLabel}</span>
-				<span aria-hidden="true" class="text-muted-foreground">/</span>
-				<span class="text-foreground">{visibleCampaignName}</span>
-			</div>
-			<h1 id="campaign-sessions-heading" class="text-3xl font-semibold tracking-normal">
-				Campaign Record
-			</h1>
-			<p class="max-w-2xl text-sm leading-6 text-muted-foreground">
-				{#if canCreateSession || sessions.length > 0}
-					Shared session materials for {campaignName}. Drafts remain review material until the table
-					publishes an official version.
-				{:else}
-					No private session materials are visible for the current access state.
-				{/if}
-			</p>
+		{#snippet kicker()}
+			<Users class="size-4" aria-hidden="true" />
+			<span>{accessLabel}</span>
+			<span aria-hidden="true" class="text-muted-foreground">/</span>
+			<span class="text-foreground">{visibleCampaignName}</span>
+		{/snippet}
+
+		{#snippet badges()}
 			<dl class="grid gap-2 text-sm sm:grid-cols-3">
-				<div class="rounded-md border border-border bg-muted/25 px-3 py-2">
+				<div class="campaign-stat">
 					<dt class="text-xs font-medium text-muted-foreground">Visible sessions</dt>
 					<dd class="mt-1 font-semibold text-foreground">{sessions.length}</dd>
 				</div>
-				<div class="rounded-md border border-border bg-muted/25 px-3 py-2">
+				<div class="campaign-stat">
 					<dt class="text-xs font-medium text-muted-foreground">Official records</dt>
 					<dd class="mt-1 font-semibold text-foreground">{officialSessionCount}</dd>
 				</div>
-				<div class="rounded-md border border-border bg-muted/25 px-3 py-2">
+				<div class="campaign-stat">
 					<dt class="text-xs font-medium text-muted-foreground">Processing now</dt>
 					<dd class="mt-1 font-semibold text-foreground">{activeProcessingCount}</dd>
 				</div>
 			</dl>
-		</div>
-		<Button href="/" variant="outline">Workspace</Button>
-	</div>
+		{/snippet}
+
+		{#snippet action()}
+			<Button href="/" variant="outline">Workspace</Button>
+		{/snippet}
+	</CampaignContextHeader>
 
 	{#if sessions.length === 0 && canCreateSession}
-		<Card class="border border-dashed border-border bg-muted/35 shadow-none ring-0">
+		<Card class="campaign-surface-dashed shadow-none ring-0">
 			<CardContent>
 				<div class="space-y-4">
 					<div class="flex items-start gap-3">
-						<BookOpen class="mt-0.5 size-5 text-muted-foreground" aria-hidden="true" />
+						<BookOpen class="mt-0.5 size-5 text-campaign-brass" aria-hidden="true" />
 						<div class="space-y-1">
 							<h2 class="text-base font-medium">Create the first session</h2>
 							<p class="text-sm leading-6 text-muted-foreground">
@@ -175,10 +173,10 @@
 			</CardContent>
 		</Card>
 	{:else if sessions.length === 0}
-		<Card class="border border-dashed border-border bg-muted/35 shadow-none ring-0">
+		<Card class="campaign-surface-dashed shadow-none ring-0">
 			<CardContent>
 				<div class="flex items-start gap-3">
-					<BookOpen class="mt-0.5 size-5 text-muted-foreground" aria-hidden="true" />
+					<BookOpen class="mt-0.5 size-5 text-campaign-brass" aria-hidden="true" />
 					<div class="space-y-1">
 						<h2 class="text-base font-medium">No visible sessions</h2>
 						<p class="text-sm leading-6 text-muted-foreground">
@@ -192,7 +190,7 @@
 		<ul class="grid gap-3">
 			{#each sessions as session (session.sessionId)}
 				<li>
-					<Card>
+					<Card class="campaign-ledger-card ring-0">
 						<CardContent class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 							<div class="min-w-0 space-y-2">
 								<p class="text-xs font-medium tracking-normal text-muted-foreground">
@@ -209,13 +207,10 @@
 										<SessionProcessingStatus status={session.processingStatus} variant="compact" />
 									{/if}
 									{#if session.latestPublishedRecord}
-										<Badge
-											variant="outline"
-											class="border-emerald-200 bg-emerald-50 text-emerald-800"
-										>
+										<CampaignStatusBadge tone="official">
 											<BadgeCheck class="size-3.5" aria-hidden="true" />
 											<span>Official v{session.latestPublishedRecord.versionNumber}</span>
-										</Badge>
+										</CampaignStatusBadge>
 									{:else}
 										<span class="text-sm text-muted-foreground">No official record yet</span>
 									{/if}

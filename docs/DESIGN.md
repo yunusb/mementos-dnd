@@ -8,35 +8,36 @@ Product and UX direction live in [Product Direction](PRODUCT_DIRECTION.md). Stor
 
 ## Register
 
-Mementos DnD uses product register by default, with a stronger DnD signal than generic document SaaS.
+Mementos DnD uses a DnD-first product register. It should feel unmistakably like a campaign archive, field journal, and table record workspace, not a generic document SaaS with fantasy labels attached.
 
 The authenticated app is a repeated-use workspace for private campaign material. Design should support reading, review, correction, publication, and state comprehension. It should not act like a marketing landing page, fantasy game UI, or decorative tabletop prop.
 
 ## Moodboard Direction
 
-Use these cues as written references, not copied external images. The primary direction is `Campaign Archivist`: a clean product workspace that feels like a trusted archive of the table's shared record.
+Use these cues as written references, not copied external images. The primary direction is `Campaign Archivist`: a DnD-native product workspace that feels like a trusted archive of the table's shared record.
 
 - a quiet document workspace for long-form review;
 - a campaign archive with durable state and version history;
 - a collaborative editorial review surface with calm annotations;
 - `Tabletop Operations` cues for state-heavy flows: compact timelines, session ledgers, status tokens, and clear next actions;
 - `Arcane Field Notes` cues for review flows: subtle annotation marks, source/evidence references, map-line dividers, and field-note labels;
-- restrained tabletop materiality through subtle icons, labels, texture, and spacing;
-- private-team SaaS clarity rather than fantasy ornament.
+- clear tabletop materiality through archive panels, glyph-like icon tokens, field-note rails, ledger rows, map-grid traces, wax/seal-like status marks, and campaign/chapter/session language;
+- private-team SaaS clarity for forms, actions, permissions, and state recovery.
 
-Avoid parchment, medieval borders, novelty typefaces, dice hero art, dark blurred stock backgrounds, purple-blue gradients, glassmorphism, bokeh/orbs, and card grids that compete with reading.
+Avoid novelty typefaces, dice hero art, dark blurred stock backgrounds, purple-blue gradients, glassmorphism, bokeh/orbs, and card grids that compete with reading. Parchment, medieval, or arcane cues are allowed only as restrained product-system material: texture, line work, tokens, rails, or section framing that improves hierarchy and never makes the UI feel like a theme park skin.
 
 ## Color Direction
 
 - Foundation: neutral canvas and ink tones that make long campaign-log text comfortable.
 - Surface separation: subtle borders and background shifts, not heavy shadows or nested cards.
-- Primary action: one restrained action color used sparingly for active commands.
+- Primary action: strong campaign-ink or table-green action color used consistently for active commands.
 - Review state: warm review accent for draft, needs-attention, or in-review material.
 - Success/publication: stable green or equivalent positive role for accepted, published, or looks-good states.
 - Warning/failure: distinct warning and failure roles that include text labels and do not rely on color alone.
 - Privacy/denied: neutral, explicit, and non-alarming unless the user must act.
+- Light and dark modes should be first-class theme expressions using the same semantic roles, not separate one-off palettes.
 
-The palette should not read as one-note beige/parchment, purple-gradient AI UI, dark slate dashboard, or fantasy game chrome.
+The palette should not read as one-note beige/parchment, purple-gradient AI UI, dark slate dashboard, or fantasy game chrome. The right target is stronger DnD identity with enough hue contrast that state, action, and review roles stay legible.
 
 ## Typography Direction
 
@@ -64,6 +65,7 @@ The palette should not read as one-note beige/parchment, purple-gradient AI UI, 
 
 Use visual language such as:
 
+- atomic product tokens for status, icons, section rhythm, and theme roles;
 - stable app header;
 - campaign/session context area;
 - document-like campaign-log surface;
@@ -126,15 +128,17 @@ Interpretation:
 Do:
 
 - make current campaign, session, access, and material state obvious;
+- make the product visibly DnD-native through archive, field-note, map, seal, and ledger cues;
 - put the campaign log ahead of transcript and raw audio when it exists;
 - keep empty, denied, failed, loading, unavailable, and stale states specific;
 - support long reading and review;
+- provide light and dark theme variants from shared semantic tokens;
 - validate mobile and desktop surfaces.
 
 Do not:
 
 - create a landing page when an app workspace is needed;
-- use decorative fantasy visuals that reduce clarity;
+- use decorative fantasy visuals that reduce clarity or privacy;
 - use repeated card grids where a document/list/table is clearer;
 - hide access or privacy state;
 - expose provider internals to regular table members;

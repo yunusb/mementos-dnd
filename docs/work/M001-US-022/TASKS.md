@@ -25,6 +25,7 @@
 - Task breakdown review completed on 2026-06-21.
 - Task breakdown review verdict: pass after adding explicit per-Task TDD expectations.
 - US022-T001 baseline audit completed on 2026-06-21 with focused Playwright evidence, desktop/mobile screenshots, privacy leak checks, and owner-mapped product-surface findings recorded in [US022-T001 Baseline Audit](evidence/US022-T001-baseline-audit.md).
+- US022-T002 visual foundation completed on 2026-06-21 with DnD-native light/dark theme tokens, atomic campaign-record presentation components, focused rendered evidence, and product-surface review recorded in [US022-T002 Visual Foundation](evidence/US022-T002-visual-foundation.md).
 
 ## Task Breakdown Review (2026-06-21)
 
@@ -45,8 +46,8 @@
 | ID         | Task                                                                  | Primary Skill / Focus        | Status   | Depends On      | Validation                                         |
 | ---------- | --------------------------------------------------------------------- | ---------------------------- | -------- | --------------- | -------------------------------------------------- |
 | US022-T001 | Audit current M001 UX surfaces against the US-022 journey matrix      | review / browser audit focus | Complete | US-022          | Baseline screenshots, finding ledger, no-leak scan |
-| US022-T002 | Establish DnD-leaning visual foundation and reusable surface patterns | svelte-5 / shadcn-svelte     | Active   | US022-T001      | Component tests, desktop/mobile screenshots        |
-| US022-T003 | Harden campaign entry, session ledger, capture, and vocabulary UX     | svelte-5 / shadcn-svelte     | Planned  | US022-T002      | Component + Playwright journey checks              |
+| US022-T002 | Establish DnD-leaning visual foundation and reusable surface patterns | svelte-5 / shadcn-svelte     | Complete | US022-T001      | Component tests, desktop/mobile screenshots        |
+| US022-T003 | Harden campaign entry, session ledger, capture, and vocabulary UX     | svelte-5 / shadcn-svelte     | Active   | US022-T002      | Component + Playwright journey checks              |
 | US022-T004 | Harden processing, retry, deletion, and denied-state UX               | svelte-5 / shadcn-svelte     | Planned  | US022-T002      | Component + Playwright rare-state checks           |
 | US022-T005 | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Planned  | US022-T002      | Component + mobile long-review evidence            |
 | US022-T006 | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Planned  | US022-T005      | Component + Playwright publication checks          |
@@ -151,12 +152,12 @@ Create a hard, skeptical baseline of what the current M001 UI does and does not 
 
 ### US022-T002 - Establish DnD-Leaning Visual Foundation And Reusable Surface Patterns
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC4, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
 **Relevant Installed Skills:** svelte-5, shadcn-svelte
-**Additional Concerns:** visual tokens, app shell, accessibility, no nested-card drift, mobile layout stability
+**Additional Concerns:** atomic design layering, CSS-variable theme tokens, light/dark modes, visual tokens, app shell, accessibility, no nested-card drift, mobile layout stability
 **TDD Expectation:** Pragmatic; write or update component tests first when shared surface patterns add behavior, state, or accessibility contracts. Pure visual token changes may record TDD as not applicable with rendered evidence.
 **Context / Area:** `src/routes/layout.css`, `src/lib/components/campaign-record/page-shell.svelte`, shared campaign-record presentation components
 **Release-readiness Impact:** Advances US-022 product-surface readiness by providing reusable UI patterns for later surface Tasks.
@@ -171,14 +172,17 @@ Create a hard, skeptical baseline of what the current M001 UI does and does not 
 **Substitution Used:** Sanitized fixture data for visual states.
 **Real-path Owner:** T007 validates final journey surfaces over the local browser runtime.
 **Product Surface Evidence:** Desktop/mobile screenshots or component-rendered artifacts showing updated shell, spacing, tokens, section headers, badges/status tokens, and no overflow.
+**Completion Evidence:** [US022-T002 Visual Foundation](evidence/US022-T002-visual-foundation.md)
+**Validation Status:** Passed. `npm run check`, `npm run lint`, `npm run test:component`, `git diff --check`, and focused Playwright rendered evidence for light and dark modes passed against a host-only fake-local Vite runtime.
 
 **Goal:**
 Create a restrained DnD-native visual foundation that later surface Tasks can reuse without ad hoc styling.
 
 **Scope:**
 
-- Adjust global visual tokens only as needed for neutral canvas, ink, muted brass/amber, stable green, restrained red, and subtle field-note/map-line cues.
-- Add or refine reusable campaign-record surface patterns when they reduce duplication and improve consistency.
+- Adjust global visual tokens through Tailwind v4 CSS variables for light and dark modes: archive canvas, ink, brass review, green official, rune/processing, failure, private, and supporting roles.
+- Introduce or refine atomic-design product components for campaign-record atoms/molecules/organisms when they make the stronger DnD foundation reusable instead of ad hoc.
+- Apply a visibly DnD-native foundation to the app shell, campaign entry, session ledger, session overview, processing/status, upload, and denied surfaces.
 - Preserve shadcn-svelte import boundaries and existing route/component ownership.
 
 **Non-goals:**
@@ -193,6 +197,7 @@ Create a restrained DnD-native visual foundation that later surface Tasks can re
 
 **Implementation Notes:**
 
+- Stronger DnD feel is expected; avoid timid generic SaaS styling. Use archive, field-note, map, ledger, and seal cues while keeping text readable and private.
 - Keep cards at existing radius or less; avoid cards inside cards.
 - Use lucide icons already present in the project when symbols are useful.
 - Avoid one-note beige/parchment, dark fantasy panels, purple AI gradients, and novelty fonts.
@@ -201,7 +206,7 @@ Create a restrained DnD-native visual foundation that later surface Tasks can re
 
 - Relevant component tests when shared components gain behavior.
 - `npm run check`.
-- Focused rendered desktop/mobile evidence for shell and shared patterns.
+- Focused rendered desktop/mobile evidence for shell and shared patterns in light and dark mode.
 - `git diff --check`.
 
 **Definition of Done:**
@@ -213,6 +218,7 @@ Create a restrained DnD-native visual foundation that later surface Tasks can re
 **Risks / Assumptions:**
 
 - Too much global color churn could destabilize unrelated UI; keep changes scoped and evidence-backed.
+- T002 closes the weak shared DnD foundation finding only at the foundation level. It does not close member-facing internal identifiers, mobile long-review progressive disclosure, rare-state matrix coverage, or Docker-backed dynamic E2E.
 
 ### US022-T003 - Harden Campaign Entry, Session Ledger, Capture, And Vocabulary UX
 

@@ -6,8 +6,10 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 
 const appUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:56001';
 const writeEvidence = process.env.US022_WRITE_BASELINE_EVIDENCE === 'true';
+const evidenceSubdir = process.env.US022_EVIDENCE_SUBDIR ?? 'US022-T001-baseline';
+const evidenceTheme = process.env.US022_EVIDENCE_THEME === 'dark' ? 'dark' : 'light';
 const baselineRunId = process.env.US022_BASELINE_RUN_ID ?? String(Date.now());
-const evidenceDir = path.join(process.cwd(), 'docs/work/M001-US-022/evidence/US022-T001-baseline');
+const evidenceDir = path.join(process.cwd(), 'docs/work/M001-US-022/evidence', evidenceSubdir);
 
 test.describe('Campaign workspace UX hardening baseline evidence', () => {
 	test.describe.configure({ mode: 'serial' });
@@ -70,12 +72,15 @@ test.describe('Campaign workspace UX hardening baseline evidence', () => {
 		context,
 		page
 	}) => {
-		await authenticateAs(context, 'person-retry-campaign-log');
+		await authenticateAs(context, `person-us022-retry-${baselineRunId}`);
 
 		await page.setViewportSize({ width: 390, height: 844 });
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		const retrySessionUrl = await createCampaignSessionForEvidence(page, {
+			campaignTitle: 'Retry Evidence Campaign',
+			sessionTitle: 'Retry evidence session'
+		});
 		await completeFakeUpload(page, 'us008-fail-campaign-log.webm');
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.goto(retrySessionUrl);
 
 		const statusRegion = page.getByRole('region', { name: 'Processing status' });
 		await expect(statusRegion.getByText('Failed', { exact: true })).toBeVisible();
@@ -164,6 +169,26 @@ async function exerciseStartAndCaptureBaseline(
 	}
 }
 
+async function createCampaignSessionForEvidence(
+	page: Page,
+	input: { campaignTitle: string; sessionTitle: string }
+) {
+	await page.goto(appUrl);
+	await expect(page.getByRole('heading', { name: 'Start a campaign record' })).toBeVisible();
+
+	await page.getByLabel('Campaign name').fill(input.campaignTitle);
+	await page.getByRole('button', { name: 'Create campaign' }).click();
+	await expect(page).toHaveURL(/\/campaigns\/campaign-local-\d+$/);
+	await expect(page.getByText(input.campaignTitle, { exact: true })).toBeVisible();
+
+	await page.getByLabel('Session title').fill(input.sessionTitle);
+	await page.getByRole('button', { name: 'Create session' }).click();
+	await expect(page).toHaveURL(/\/campaigns\/campaign-local-\d+\/sessions\/session-local-\d+$/);
+	await expect(page.getByRole('heading', { name: input.sessionTitle })).toBeVisible();
+
+	return page.url();
+}
+
 async function completeFakeUpload(page: Page, fileName: string) {
 	await page.getByLabel('Session audio file').setInputFiles({
 		name: fileName,
@@ -233,6 +258,11 @@ async function expectNoPrivateRuntimeLeak(page: Page) {
 
 async function authenticateAs(context: BrowserContext, personId: string) {
 	await context.clearCookies();
+	await context.addInitScript((theme) => {
+		window.localStorage.setItem('mementos-theme-mode', theme);
+		document.documentElement.classList.toggle('dark', theme === 'dark');
+		document.documentElement.dataset.theme = theme;
+	}, evidenceTheme);
 	await context.addCookies([
 		{
 			name: 'mementos_person_id',

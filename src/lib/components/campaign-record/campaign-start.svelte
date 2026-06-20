@@ -6,6 +6,7 @@
 	import { Card, CardContent } from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import CampaignContextHeader from '$lib/components/campaign-record/molecules/campaign-context-header.svelte';
 	import type {
 		CreateCampaignRemoteResult,
 		RemoteVisibleCampaignView
@@ -62,22 +63,22 @@
 </script>
 
 <section aria-labelledby="campaign-start-heading" class="space-y-6">
-	<div class="space-y-2 border-b border-border pb-5">
-		<div class="flex flex-wrap items-center gap-2 text-sm font-medium text-emerald-700">
+	<CampaignContextHeader
+		{heading}
+		headingId="campaign-start-heading"
+		description="Create or open a private campaign record before adding session recordings and review drafts."
+	>
+		{#snippet kicker()}
 			<Users class="size-4" aria-hidden="true" />
 			<span>Authenticated table workspace</span>
-		</div>
-		<h1 id="campaign-start-heading" class="text-3xl font-semibold tracking-normal">{heading}</h1>
-		<p class="max-w-2xl text-sm leading-6 text-muted-foreground">
-			Create or open a private campaign record before adding session recordings and review drafts.
-		</p>
-	</div>
+		{/snippet}
+	</CampaignContextHeader>
 
 	{#if hasCampaigns}
 		<ul class="grid gap-3">
 			{#each campaigns as campaign (campaign.campaignId)}
 				<li>
-					<Card>
+					<Card class="campaign-ledger-card ring-0">
 						<CardContent class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 							<div class="min-w-0 space-y-1">
 								<p class="text-xs font-medium text-muted-foreground">Visible campaign</p>
@@ -98,10 +99,10 @@
 			{/each}
 		</ul>
 	{:else}
-		<Card class="border border-dashed border-border bg-muted/35 shadow-none ring-0">
+		<Card class="campaign-surface-dashed shadow-none ring-0">
 			<CardContent>
 				<div class="flex items-start gap-3">
-					<BookOpen class="mt-0.5 size-5 text-muted-foreground" aria-hidden="true" />
+					<BookOpen class="mt-0.5 size-5 text-campaign-brass" aria-hidden="true" />
 					<div class="space-y-1">
 						<h2 class="text-base font-medium">No campaign records yet</h2>
 						<p class="text-sm leading-6 text-muted-foreground">

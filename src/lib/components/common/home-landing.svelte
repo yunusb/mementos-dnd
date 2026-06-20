@@ -4,6 +4,7 @@
 
 	import BetterAuthPanel from '$lib/components/common/better-auth-panel.svelte';
 	import CampaignStart from '$lib/components/campaign-record/campaign-start.svelte';
+	import CampaignArchiveShell from '$lib/components/campaign-record/organisms/campaign-archive-shell.svelte';
 	import RouteLoadingState from '$lib/components/common/route-loading-state.svelte';
 	import RouteMessageCard from '$lib/components/common/route-message-card.svelte';
 	import {
@@ -31,8 +32,8 @@
 	}
 </script>
 
-<main class="min-h-svh bg-background text-foreground">
-	<div class="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+<CampaignArchiveShell>
+	<div class="space-y-6">
 		<BetterAuthPanel
 			onAuthenticatedChange={updateAuthenticated}
 			onAuthenticated={reloadAfterAuthentication}
@@ -53,4 +54,4 @@
 			/>
 		{/if}
 	</div>
-</main>
+</CampaignArchiveShell>

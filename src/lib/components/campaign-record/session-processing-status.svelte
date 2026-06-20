@@ -8,8 +8,9 @@
 		RotateCcw
 	} from '@lucide/svelte';
 
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
+	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
+	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import type { RemoteCampaignSessionProcessingStatus } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 	type ProcessingFailedStep = NonNullable<RemoteCampaignSessionProcessingStatus['failedStep']>;
@@ -36,6 +37,7 @@
 	}
 
 	type StatusTone = 'idle' | 'transcribing' | 'generating' | 'ready' | 'failed';
+	type CampaignTone = 'official' | 'draft' | 'processing' | 'supporting' | 'blocked';
 
 	interface StatusDescriptor {
 		label: string;
@@ -234,47 +236,21 @@
 	}
 
 	function panelToneClass(tone: StatusTone): string {
-		switch (tone) {
-			case 'idle':
-				return 'border-slate-200 bg-slate-50/70';
-			case 'transcribing':
-				return 'border-sky-200 bg-sky-50/70';
-			case 'generating':
-				return 'border-amber-200 bg-amber-50/70';
-			case 'ready':
-				return 'border-emerald-200 bg-emerald-50/70';
-			case 'failed':
-				return 'border-red-200 bg-red-50/70';
-		}
+		return `campaign-tone-${campaignToneForStatus(tone)}`;
 	}
 
-	function iconToneClass(tone: StatusTone): string {
+	function campaignToneForStatus(tone: StatusTone): CampaignTone {
 		switch (tone) {
 			case 'idle':
-				return 'border-slate-200 bg-white text-slate-700';
+				return 'supporting';
 			case 'transcribing':
-				return 'border-sky-200 bg-white text-sky-700';
+				return 'processing';
 			case 'generating':
-				return 'border-amber-200 bg-white text-amber-800';
+				return 'draft';
 			case 'ready':
-				return 'border-emerald-200 bg-white text-emerald-700';
+				return 'official';
 			case 'failed':
-				return 'border-red-200 bg-white text-red-700';
-		}
-	}
-
-	function compactToneClass(tone: StatusTone): string {
-		switch (tone) {
-			case 'idle':
-				return 'border-slate-200 bg-slate-50 text-slate-700';
-			case 'transcribing':
-				return 'border-sky-200 bg-sky-50 text-sky-800';
-			case 'generating':
-				return 'border-amber-200 bg-amber-50 text-amber-900';
-			case 'ready':
-				return 'border-emerald-200 bg-emerald-50 text-emerald-800';
-			case 'failed':
-				return 'border-red-200 bg-red-50 text-red-800';
+				return 'blocked';
 		}
 	}
 
@@ -295,13 +271,10 @@
 </script>
 
 {#if variant === 'compact'}
-	<Badge
-		variant="outline"
-		class={['max-w-full whitespace-normal', compactToneClass(descriptor.tone)]}
-	>
+	<CampaignStatusBadge tone={campaignToneForStatus(descriptor.tone)}>
 		{@render StatusIcon({ className: 'size-3.5 shrink-0' })}
 		<span class="min-w-0">{descriptor.compactLabel}</span>
-	</Badge>
+	</CampaignStatusBadge>
 {:else}
 	<section
 		aria-labelledby="session-processing-status-heading"
@@ -311,14 +284,9 @@
 			panelToneClass(descriptor.tone)
 		]}
 	>
-		<span
-			class={[
-				'inline-flex size-10 items-center justify-center rounded-md border',
-				iconToneClass(descriptor.tone)
-			]}
-		>
+		<CampaignIconToken tone={campaignToneForStatus(descriptor.tone)} size="lg">
 			{@render StatusIcon({ className: 'size-5' })}
-		</span>
+		</CampaignIconToken>
 
 		<div class="min-w-0 space-y-2">
 			<svelte:element
