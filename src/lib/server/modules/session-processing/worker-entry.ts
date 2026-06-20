@@ -33,10 +33,8 @@ void main().catch((error) => {
 });
 
 async function main(): Promise<void> {
-	const ffmpegVersion = checkFfmpeg();
-	console.log(`[session-processing-worker] ${ffmpegVersion}`);
-
 	const config = readRuntimeConfig(process.env);
+	console.log(`[session-processing-worker] ${ffmpegStatus(config)}`);
 	console.log(
 		'[session-processing-worker] sanitized runtime config',
 		sanitizedRuntimeConfig(config)
@@ -518,6 +516,19 @@ function checkFfmpeg(): string {
 	}
 
 	return firstLine(ffmpeg.stdout) ?? 'ffmpeg version unavailable';
+}
+
+function ffmpegStatus(config: RuntimeTargetConfig): string {
+	if (
+		config.transcription.provider === 'mistral_voxtral' ||
+		args.has('--smoke') ||
+		args.has('--smoke-runtime') ||
+		args.has('--real-fixture-runtime')
+	) {
+		return checkFfmpeg();
+	}
+
+	return 'ffmpeg not required for fake provider runtime';
 }
 
 function probeAudioDurationSeconds(filePath: string): number {

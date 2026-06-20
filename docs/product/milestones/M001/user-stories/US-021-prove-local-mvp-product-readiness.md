@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+implemented
 
 ## Story Type
 
@@ -56,6 +56,8 @@ As the product team, I want the local M001 MVP to be validated through the real 
 ## Resolved Decisions
 
 - US021-T001 defined the longer-fixture gate, privacy rules, cost cap, redaction policy, and no-dead-artifacts rule for US-021 execution.
+- US021-T006 recorded M001 local MVP readiness as complete for the accepted local target on 2026-06-20.
+- Full-recording quality, cloud deployment, production backups, TLS, and production operations remain outside the US-021 local MVP claim.
 
 ## Source
 

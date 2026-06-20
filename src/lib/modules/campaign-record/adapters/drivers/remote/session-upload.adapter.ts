@@ -172,6 +172,7 @@ export interface LocalSessionAudioPartUploader {
 		partNumber: number;
 		uploadToken: string;
 		sizeBytes: number;
+		value?: Uint8Array;
 	}): Promise<CompletedUploadPart>;
 }
 
@@ -244,7 +245,8 @@ export function createCampaignRecordUploadRemoteHandlers(
 					uploadAttemptId: sessionAudioUploadAttemptId(parsed.uploadAttemptId),
 					partNumber: parsed.partNumber,
 					uploadToken: parsed.uploadToken,
-					sizeBytes: parsed.sizeBytes
+					sizeBytes: parsed.sizeBytes,
+					value: parsed.value
 				});
 
 				return part === undefined
@@ -555,6 +557,7 @@ function parseLocalUploadPartInput(input: unknown): {
 	partNumber: number;
 	uploadToken: string;
 	sizeBytes: number;
+	value?: Uint8Array;
 } | null {
 	if (!isPlainRecord(input)) {
 		return null;
@@ -564,8 +567,15 @@ function parseLocalUploadPartInput(input: unknown): {
 	const partNumber = positiveSafeInteger(input.partNumber);
 	const uploadToken = nonEmptyString(input.uploadToken);
 	const sizeBytes = nonNegativeSafeInteger(input.sizeBytes);
+	const value = optionalUint8Array(input.value);
 
-	if (attempt === null || partNumber === null || uploadToken === null || sizeBytes === null) {
+	if (
+		attempt === null ||
+		partNumber === null ||
+		uploadToken === null ||
+		sizeBytes === null ||
+		value === null
+	) {
 		return null;
 	}
 
@@ -573,7 +583,8 @@ function parseLocalUploadPartInput(input: unknown): {
 		...attempt,
 		partNumber,
 		uploadToken,
-		sizeBytes
+		sizeBytes,
+		...(value === undefined ? {} : { value })
 	};
 }
 
@@ -675,4 +686,12 @@ function nonNegativeSafeInteger(input: unknown): number | null {
 
 function positiveSafeInteger(input: unknown): number | null {
 	return typeof input === 'number' && Number.isSafeInteger(input) && input > 0 ? input : null;
+}
+
+function optionalUint8Array(input: unknown): Uint8Array | undefined | null {
+	if (input === undefined) {
+		return undefined;
+	}
+
+	return input instanceof Uint8Array ? input : null;
 }

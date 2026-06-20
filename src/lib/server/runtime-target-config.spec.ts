@@ -282,6 +282,38 @@ describe('US-020 runtime target configuration gates', () => {
 		expect(JSON.stringify(result.config)).not.toContain('placeholder-mistral-key');
 	});
 
+	it('accepts explicit Mistral chunk policy for bounded real-provider fixture validation', () => {
+		const result = parseRuntimeTargetConfig({
+			APP_TARGET_MODE: 'local_real_provider',
+			ENABLE_REAL_MISTRAL_VOXTRAL: 'true',
+			MISTRAL_API_KEY: 'placeholder-mistral-key',
+			MISTRAL_VOXTRAL_MODEL: 'voxtral-mini-latest',
+			MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP: '3',
+			MISTRAL_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR: '0.003',
+			MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR: '2',
+			MISTRAL_TRANSCRIPTION_TARGET_CHUNK_SECONDS: '60',
+			MISTRAL_TRANSCRIPTION_CHUNK_OVERLAP_SECONDS: '5',
+			MISTRAL_TRANSCRIPTION_CHUNK_SAFETY_MARGIN_SECONDS: '0',
+			MISTRAL_TRANSCRIPTION_CHUNK_CONCURRENCY: '1'
+		});
+
+		expect(result.ok).toBe(true);
+		if (!result.ok) {
+			throw new Error('expected config to parse');
+		}
+
+		expect(result.config.transcription).toMatchObject({
+			provider: 'mistral_voxtral',
+			chunkPolicy: {
+				targetChunkDurationSeconds: 60,
+				overlapSeconds: 5,
+				safetyMarginSeconds: 0,
+				concurrency: 1
+			}
+		});
+		expect(JSON.stringify(result.config)).not.toContain('placeholder-mistral-key');
+	});
+
 	it('keeps Hetzner as an explicit non-executable deployment placeholder for now', () => {
 		expect(parseRuntimeTargetConfig({ APP_TARGET_MODE: 'hetzner' })).toEqual({
 			ok: true,

@@ -29,8 +29,11 @@ import type {
 	TranscriptionProviderPort
 } from '$lib/modules/session-processing/core/spi';
 import * as schema from '$lib/server/db/schema';
+import { DrizzleCampaignSessionMaterialRepository } from '$lib/server/modules/campaign-record/infra/repo-drizzle';
 import { DrizzleProcessingStatusRepository } from '$lib/server/modules/session-processing/infra/repo-processing-status-drizzle';
 import { DrizzleProcessingQueueRepository } from '$lib/server/modules/session-processing/infra/repo-processing-queue-drizzle';
+import { DrizzleDraftTranscriptProcessingReferenceReader } from '$lib/server/modules/campaign-record/infra/draft-transcript-processing-reference-reader-drizzle';
+import { SessionProcessingQueueRetryPort } from '$lib/server/modules/session-processing/infra/session-processing-queue-retry-port';
 import { SessionProcessingQueueStartPort } from '$lib/server/modules/session-processing/infra/session-processing-queue-start-port';
 
 describe('US-020 Postgres-backed processing queue', () => {
@@ -377,6 +380,170 @@ describe('US-020 Postgres-backed processing queue', () => {
 		const queueAttempts = await db.select().from(schema.sessionProcessingQueueAttempts);
 		expect(JSON.stringify(queueAttempts)).not.toContain('private/raw-audio');
 		expect(JSON.stringify(queueAttempts)).not.toContain('Barovie');
+	});
+
+	it('requeues failed transcription retry from retained raw audio without requiring a new upload', async () => {
+		expect.hasAssertions();
+
+		const { db } = await createMigratedDatabase();
+		const queue = new DrizzleProcessingQueueRepository(db, deterministicQueueOptions());
+		const statuses = new DrizzleProcessingStatusRepository(db, deterministicStatusOptions());
+		const transcription = new FakeTranscriptionProvider();
+		const campaignLog = new FakeCampaignLogGenerationProvider();
+		const service = createSessionProcessingServiceApi({
+			statuses,
+			transcription,
+			campaignLogGeneration: campaignLog,
+			clock: sequenceClock([
+				'2026-06-17T10:00:00.000Z',
+				'2026-06-17T10:01:00.000Z',
+				'2026-06-17T10:06:00.000Z',
+				'2026-06-17T10:07:00.000Z',
+				'2026-06-17T10:08:00.000Z'
+			])
+		});
+
+		await service.startProcessingJob(jobReference());
+		await queue.enqueueProcessingJob({
+			...jobReference(),
+			rawAudio: rawAudio(),
+			vocabularyContext: vocabularyContext(),
+			queuedAt: '2026-06-17T10:00:00.000Z',
+			maxAttempts: 3
+		});
+		const failedClaim = await queue.claimNextProcessingJob({
+			workerId: 'worker-before-retry',
+			claimedAt: '2026-06-17T10:00:00.000Z',
+			leaseExpiresAt: '2026-06-17T10:00:30.000Z'
+		});
+		if (failedClaim === null) {
+			throw new Error('expected failed claim setup');
+		}
+		await service.recordProcessingStepFailure({
+			...jobReference(),
+			failedStep: 'transcription',
+			failureClass: 'provider_failure'
+		});
+		await queue.failProcessingJob(failedClaim, {
+			failureClass: 'provider_failure'
+		});
+
+		const retryPort = new SessionProcessingQueueRetryPort({
+			queue,
+			sessionProcessing: service,
+			clock: { now: () => '2026-06-17T10:05:00.000Z' },
+			maxAttempts: 3
+		});
+
+		await expect(
+			retryPort.retryFailedProcessingStep({
+				campaignId: recordCampaignId('campaign-m001'),
+				sessionId: recordCampaignSessionId('session-001'),
+				failedStep: 'transcription',
+				rawAudio: rawAudio(),
+				vocabularyContext: vocabularyContext()
+			})
+		).resolves.toStrictEqual({
+			ok: true
+		});
+
+		const worker = createSessionProcessingQueueWorker({
+			queue,
+			sessionProcessing: service,
+			workerId: 'worker-retry',
+			clock: { now: () => '2026-06-17T10:05:00.000Z' },
+			leaseSeconds: 30,
+			retryDelaySeconds: 60
+		});
+
+		await expect(worker.runOnce()).resolves.toStrictEqual({
+			claimed: true,
+			jobId: processingJobId('processing-job-001'),
+			outcome: 'completed'
+		});
+		expect(transcription.requests).toStrictEqual([
+			expect.objectContaining({
+				attemptKind: 'retry',
+				rawAudio: expect.objectContaining({
+					referenceId: 'raw-audio-upload-attempt-001'
+				})
+			})
+		]);
+
+		await expect(service.inspectProcessingStatus(sessionLookup())).resolves.toMatchObject({
+			ok: true,
+			status: {
+				...jobReference(),
+				status: 'ready_for_review',
+				updatedAt: '2026-06-17T10:08:00.000Z'
+			}
+		});
+
+		const queueJobs = await db.select().from(schema.sessionProcessingQueueJobs);
+		expect(queueJobs).toStrictEqual([
+			expect.objectContaining({
+				jobId: 'processing-job-001',
+				state: 'completed',
+				attemptCount: 1,
+				maxAttempts: 3,
+				availableAt: '2026-06-17T10:05:00.000Z'
+			})
+		]);
+		const queueAttempts = await db.select().from(schema.sessionProcessingQueueAttempts);
+		expect(JSON.stringify(queueAttempts)).not.toContain('private/raw-audio');
+		expect(JSON.stringify(queueAttempts)).not.toContain('Barovie');
+	});
+
+	it('reads a stored draft transcript processing reference for campaign-log retry', async () => {
+		expect.hasAssertions();
+
+		const { db } = await createMigratedDatabase();
+		await db.insert(schema.campaignRecordCampaigns).values({
+			id: 'campaign-m001',
+			title: 'Campaign M001',
+			createdAt: '2026-06-17T10:00:00.000Z'
+		});
+		await db.insert(schema.campaignRecordSessions).values({
+			campaignId: 'campaign-m001',
+			id: 'session-001',
+			title: 'Session 1',
+			createdAt: '2026-06-17T10:00:00.000Z'
+		});
+		const materials = new DrizzleCampaignSessionMaterialRepository(db);
+		await materials.saveDraftTranscriptMaterial({
+			campaignId: recordCampaignId('campaign-m001'),
+			sessionId: recordCampaignSessionId('session-001'),
+			transcript: {
+				content: 'The transcript content must not be copied into the retry reference.',
+				language: 'fr',
+				sourceRawAudioReferenceId: 'raw-audio-upload-attempt-001',
+				speakerLabelState: 'unavailable',
+				updatedAt: '2026-06-17T10:10:00.000Z',
+				segments: [
+					{
+						text: 'The transcript content must not be copied into the retry reference.'
+					}
+				]
+			}
+		});
+
+		const reader = new DrizzleDraftTranscriptProcessingReferenceReader(db);
+
+		await expect(
+			reader.getDraftTranscriptProcessingReference({
+				campaignId: recordCampaignId('campaign-m001'),
+				sessionId: recordCampaignSessionId('session-001')
+			})
+		).resolves.toStrictEqual({
+			transcriptReferenceId: 'transcript-draft-campaign-m001-session-001',
+			language: 'fr'
+		});
+		await expect(
+			reader.getDraftTranscriptProcessingReference({
+				campaignId: recordCampaignId('campaign-m001'),
+				sessionId: recordCampaignSessionId('missing-session')
+			})
+		).resolves.toBeNull();
 	});
 });
 

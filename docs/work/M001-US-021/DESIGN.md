@@ -27,7 +27,7 @@ US-021 proves that M001 is a usable local MVP, not only a set of implemented beh
 ## Critical Screens / Flows
 
 - First-run campaign start surface: empty campaign list, create-campaign form, existing-campaign selection, and automatic creator-membership orientation.
-- Campaign session start surface: empty session list, create-session form, created-session success state, and upload handoff.
+- Campaign session start surface: empty session list, create-session form, created-session success state, upload-ready state, and accepted-upload state.
 - Campaign workspace with session list, visible membership/access context, and review/publication cues.
 - Session upload and accepted/rejected upload states.
 - Processing status, retry, failed step, deleted, and abandoned states.

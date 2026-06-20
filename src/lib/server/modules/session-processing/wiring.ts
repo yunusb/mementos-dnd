@@ -218,9 +218,17 @@ export function createSessionProcessingTranscriptionProviderForRuntimeTarget(
 		audioChunkRepository,
 		resolveLocalAudioPath: (rawAudio) =>
 			resolvePrivateLocalStoragePath(privateStorageRoot, rawAudio.storageKey),
-		chunker: new FfmpegAudioChunker({ ffmpegPath: options.ffmpegPath }),
+		providerCapability: options.config.transcription.providerCapability,
+		chunkPolicyConfiguration: options.config.transcription.chunkPolicy,
+		chunker: new FfmpegAudioChunker({
+			ffmpegPath: options.ffmpegPath,
+			audioFilter: readRuntimeValue(env, 'SESSION_PROCESSING_CHUNK_AUDIO_FILTER')
+		}),
 		chunkWorkspaceDirectory: () => resolvedChunkWorkspaceDirectory,
-		chunkOutputExtension: options.chunkOutputExtension,
+		chunkOutputExtension:
+			options.chunkOutputExtension ??
+			readRuntimeValue(env, 'SESSION_PROCESSING_CHUNK_OUTPUT_EXTENSION') ??
+			'm4a',
 		fetch: options.fetch,
 		now: options.now,
 		createTranscriptReferenceId: options.createTranscriptReferenceId
@@ -267,7 +275,9 @@ export function createSessionProcessingCampaignLogProviderForRuntimeTarget(
 		attemptRepository,
 		fetch: options.fetch,
 		now: options.now,
-		createCampaignLogReferenceId: options.createCampaignLogReferenceId
+		createCampaignLogReferenceId: options.createCampaignLogReferenceId,
+		requestDelayMs: readNonNegativeInteger(env, 'MISTRAL_SUMMARY_REQUEST_DELAY_MS', 60_000),
+		repairDelayMs: readNonNegativeInteger(env, 'MISTRAL_SUMMARY_REPAIR_DELAY_MS', 30_000)
 	});
 }
 
@@ -312,6 +322,24 @@ function requiredRuntimeValue(
 function readRuntimeValue(env: RuntimeEnvironment, variable: string): string | undefined {
 	const value = env[variable]?.trim();
 	return value === undefined || value === '' ? undefined : value;
+}
+
+function readNonNegativeInteger(
+	env: RuntimeEnvironment,
+	variable: string,
+	fallback: number
+): number {
+	const raw = readRuntimeValue(env, variable);
+	if (raw === undefined) {
+		return fallback;
+	}
+
+	const value = Number(raw);
+	if (!Number.isSafeInteger(value) || value < 0) {
+		throw new Error(`${variable} must be a non-negative integer.`);
+	}
+
+	return value;
 }
 
 export type {

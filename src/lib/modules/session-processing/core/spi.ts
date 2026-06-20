@@ -87,6 +87,14 @@ export interface EnqueueProcessingJobRequest extends ProcessingJobReference {
 	maxAttempts: number;
 }
 
+export interface RequeueFailedProcessingJobRequest extends ProcessingJobReference {
+	rawAudio?: ProcessingRawAudioReference;
+	vocabularyContext: VocabularyContext;
+	transcript?: TranscriptProcessingReference;
+	queuedAt: string;
+	maxAttempts: number;
+}
+
 export interface ProcessingQueueClaim extends EnqueueProcessingJobRequest {
 	attemptId: ProcessingAttemptId;
 	attemptNumber: number;
@@ -114,6 +122,7 @@ export interface ProcessingQueueRetry extends ProcessingQueueFailure {
 
 export interface ProcessingQueueRepository {
 	enqueueProcessingJob(job: EnqueueProcessingJobRequest): Promise<void>;
+	requeueFailedProcessingJob(job: RequeueFailedProcessingJobRequest): Promise<boolean>;
 	claimNextProcessingJob(
 		request: ProcessingQueueClaimRequest
 	): Promise<ProcessingQueueClaim | null>;

@@ -69,7 +69,7 @@ Default shape:
 As a <actor>, I want <capability>, so that <outcome>.
 ```
 
-Each story should include actor, behavior, impact, relevant context, acceptance criteria, non-goals, blockers, and architecture questions if any.
+Each story should include actor, behavior, impact, relevant context, acceptance criteria, non-goals, blockers, and architecture questions if any. For user-facing or release-relevant stories, also include the primary user flow: actor, start state, action sequence, terminal product state, durable side effects, and substitutions/owners.
 
 Acceptance criteria must be observable and pass/fail. Prefer:
 
@@ -96,6 +96,7 @@ Before marking a Milestone plan ready:
 - every in-scope behavior is covered by at least one User Story, or explicitly deferred;
 - every success signal is proven by at least one acceptance criterion, or labeled as later validation;
 - every behavior promised in a story sentence appears in that story's acceptance criteria;
+- every user-facing or release-relevant story has a primary user flow, or an explicit not-applicable reason;
 - broad references such as "accepted sections" or "existing rules" link to, name, or enumerate the concrete source.
 - every User Story has passed a sizing check: one primary user outcome, independently demonstrable, observable acceptance criteria, and no hidden bundle of unrelated product behaviors.
 - every Milestone success signal has either user-facing acceptance coverage or a named release-readiness path; no deployable MVP capability is covered only by seeded drafts, fake processors, mocked providers, or local-only adapters unless explicitly deferred/out of scope.

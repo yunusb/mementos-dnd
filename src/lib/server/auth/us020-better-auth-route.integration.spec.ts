@@ -37,6 +37,45 @@ const realBetterAuthEnv: RuntimeEnvironment = {
 };
 
 describe('US-020 Better Auth route access for Campaign Record materials', () => {
+	it('accepts configured trusted origins for browser email sign-up forms', async () => {
+		expect.hasAssertions();
+
+		const { db } = await createMigratedDatabase();
+		const auth = createBetterAuthServer({
+			db,
+			secret: 'test-secret-with-enough-entropy-for-local-validation',
+			baseURL: 'http://127.0.0.1:56000',
+			trustedOrigins: ['http://100.96.7.111:56000']
+		});
+		const runtime = {
+			auth,
+			sessionReader: createBetterAuthSessionReader(auth)
+		};
+
+		const response = await handleBetterAuthRouteRequest(
+			new Request('http://127.0.0.1:56000/api/auth/sign-up/email', {
+				method: 'POST',
+				headers: {
+					'content-type': 'application/json',
+					origin: 'http://100.96.7.111:56000'
+				},
+				body: JSON.stringify({
+					name: 'Trusted Network Member',
+					email: 'trusted-network-member@example.test',
+					password: 'correct horse battery staple'
+				})
+			}),
+			async () => runtime
+		);
+
+		expect(response.status).toBe(200);
+		await expect(response.json()).resolves.toMatchObject({
+			user: {
+				email: 'trusted-network-member@example.test'
+			}
+		});
+	});
+
 	it('uses a Better Auth HTTP session for member reads while denying non-member and unauthenticated reads', async () => {
 		expect.hasAssertions();
 

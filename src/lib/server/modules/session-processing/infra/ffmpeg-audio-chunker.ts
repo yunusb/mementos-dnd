@@ -14,6 +14,7 @@ export type FfmpegChunkProcessingMode = 'stream_copy' | 'reencoded_audio';
 
 export interface FfmpegAudioChunkerOptions {
 	ffmpegPath?: string;
+	audioFilter?: string;
 }
 
 export interface SegmentAudioInput {
@@ -41,9 +42,11 @@ export interface SegmentAudioResult {
 
 export class FfmpegAudioChunker {
 	private readonly ffmpegPath: string;
+	private readonly audioFilter?: string;
 
 	constructor(options: FfmpegAudioChunkerOptions = {}) {
 		this.ffmpegPath = options.ffmpegPath ?? 'ffmpeg';
+		this.audioFilter = options.audioFilter?.trim() || undefined;
 	}
 
 	async segmentAudio(input: SegmentAudioInput): Promise<SegmentAudioResult> {
@@ -51,25 +54,30 @@ export class FfmpegAudioChunker {
 		await mkdir(input.outputDirectory, { recursive: true });
 
 		const artifacts: FfmpegAudioChunkArtifact[] = [];
-		for (const chunk of input.plan.chunks) {
-			const outputPath = path.join(input.outputDirectory, `${chunk.chunkId}.${outputExtension}`);
-			const processingMode = await this.writeChunk({
-				inputPath: input.inputPath,
-				outputPath,
-				outputExtension,
-				chunk
-			});
-			artifacts.push({
-				chunkId: chunk.chunkId,
-				chunkIndex: chunk.chunkIndex,
-				outputPath,
-				startOffsetSeconds: chunk.requestStartSeconds,
-				endOffsetSeconds: chunk.requestEndSeconds,
-				durationSeconds: chunk.durationSeconds,
-				processingMode,
-				privateArtifact: true,
-				cleanupRequired: true
-			});
+		try {
+			for (const chunk of input.plan.chunks) {
+				const outputPath = path.join(input.outputDirectory, `${chunk.chunkId}.${outputExtension}`);
+				const processingMode = await this.writeChunk({
+					inputPath: input.inputPath,
+					outputPath,
+					outputExtension,
+					chunk
+				});
+				artifacts.push({
+					chunkId: chunk.chunkId,
+					chunkIndex: chunk.chunkIndex,
+					outputPath,
+					startOffsetSeconds: chunk.requestStartSeconds,
+					endOffsetSeconds: chunk.requestEndSeconds,
+					durationSeconds: chunk.durationSeconds,
+					processingMode,
+					privateArtifact: true,
+					cleanupRequired: true
+				});
+			}
+		} catch (error) {
+			await this.cleanupArtifacts(artifacts);
+			throw error;
 		}
 
 		return { artifacts };
@@ -85,13 +93,32 @@ export class FfmpegAudioChunker {
 		outputExtension: string;
 		chunk: AudioChunkPlanChunk;
 	}): Promise<FfmpegChunkProcessingMode> {
+		if (this.audioFilter !== undefined) {
+			await this.runReencodedChunk({ ...input, audioFilter: this.audioFilter });
+			return 'reencoded_audio';
+		}
 		try {
 			await this.runFfmpeg(streamCopyArgs(input));
 			return 'stream_copy';
 		} catch {
 			await rm(input.outputPath, { force: true });
-			await this.runFfmpeg(reencodeArgs(input));
+			await this.runReencodedChunk(input);
 			return 'reencoded_audio';
+		}
+	}
+
+	private async runReencodedChunk(input: {
+		inputPath: string;
+		outputPath: string;
+		outputExtension: string;
+		chunk: AudioChunkPlanChunk;
+		audioFilter?: string;
+	}): Promise<void> {
+		try {
+			await this.runFfmpeg(reencodeArgs(input));
+		} catch (error) {
+			await rm(input.outputPath, { force: true });
+			throw error;
 		}
 	}
 
@@ -133,6 +160,7 @@ function reencodeArgs(input: {
 	outputPath: string;
 	outputExtension: string;
 	chunk: AudioChunkPlanChunk;
+	audioFilter?: string;
 }): readonly string[] {
 	return [
 		'-hide_banner',
@@ -148,6 +176,7 @@ function reencodeArgs(input: {
 		'-vn',
 		'-map',
 		'0:a:0',
+		...(input.audioFilter === undefined ? [] : ['-af', input.audioFilter]),
 		'-c:a',
 		audioCodecForExtension(input.outputExtension),
 		input.outputPath

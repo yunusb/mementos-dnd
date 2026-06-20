@@ -8,7 +8,7 @@ const realProviderE2eEnabled = process.env.US020_RUN_REAL_PROVIDER_E2E === 'true
 const realProviderSessionId =
 	process.env.US020_REAL_PROVIDER_E2E_SESSION_ID ?? 'session-us020-real-provider-excerpt';
 
-test.describe('MVP real-provider E2E', () => {
+test.describe('Real-provider generated session materials', () => {
 	test.skip(
 		!realProviderE2eEnabled,
 		'Set US020_RUN_REAL_PROVIDER_E2E=true through npm run test:e2e:real-provider.'

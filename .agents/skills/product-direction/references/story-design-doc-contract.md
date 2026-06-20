@@ -25,19 +25,35 @@ For backend-only stories, explicitly record "Design not applicable" in task brea
 # <US-ID> Design
 
 ## Source
+
 ## Actor And Job
+
+## Primary User Flow
+
 ## Surfaces
+
 ## First-Screen Contract
+
 ## State Matrix
+
 ## Low-Fidelity Wireframes
+
 ## Interaction Notes
+
 ## Responsive Notes
+
 ## Accessibility Notes
+
 ## Visual Notes
+
 ## Validation Plan
+
 ## Open Questions
+
 ## Readiness
 ```
+
+For user-facing or release-relevant work, `Primary User Flow` must name the actor, start state, action sequence, terminal product state, durable side effects, and substitutions/owners. Use `Not applicable` only for backend-only stories with no user flow.
 
 For meaningful UI work, `Validation Plan` must name durable desktop and mobile rendered evidence under `docs/work/<milestone-story>/evidence/`. Use sanitized fixtures or redacted artifacts when private campaign material is involved. Text assertions, no-overflow checks, or temporary screenshots are not enough to claim product-surface readiness.
 
@@ -52,6 +68,7 @@ Do not prescribe component imports or implementation file paths. Technical mappi
 Frontend task breakdown is ready only when:
 
 - the actor and job are clear;
+- the primary user flow is explicit for user-facing or release-relevant work, or marked not applicable with reason;
 - the first-screen contract is explicit;
 - relevant states are listed;
 - mobile behavior is considered;

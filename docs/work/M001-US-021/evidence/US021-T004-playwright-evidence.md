@@ -7,10 +7,10 @@ US021-T004 hardened repeatable browser evidence for the local M001 MVP without p
 The focused evidence path is:
 
 ```sh
-npm run test:e2e:us021
+npm run test:e2e:local-mvp
 ```
 
-That command runs `src/routes/us021-critical-journeys.e2e.ts` with fake/local providers, local auth cookies, normal browser navigation, direct-link access checks, no-horizontal-overflow assertions, privacy leak assertions, and screenshot writing enabled.
+That command runs `e2e/tests/campaign-record/local-mvp-critical-journeys.spec.ts` with fake/local providers, local auth cookies, normal browser navigation, direct-link access checks, no-horizontal-overflow assertions, privacy leak assertions, and screenshot writing enabled.
 
 The full default local browser regression path remains:
 
@@ -24,24 +24,24 @@ npm run test:e2e:local
 
 All screenshots are sanitized local app evidence from the SvelteKit Node preview. They use the US-021 local test personas and seeded/fake-local materials only.
 
-| Artifact | Journey / state | Design requirement evidenced |
-|---|---|---|
-| `US021-T004-desktop-first-run-campaign-start.png` | Desktop first-run workspace before any visible campaign for that authenticated local member | Empty campaign state, product language, primary create-campaign action, no seeded campaign prerequisite |
-| `US021-T004-mobile-first-run-campaign-start.png` | Mobile first-run workspace before any visible campaign for that authenticated local member | Mobile empty state, stable context, reachable primary action, no horizontal overflow |
-| `US021-T004-desktop-created-campaign-session-start.png` | Desktop created campaign with no sessions | Campaign identity, automatic creator access, empty session state, primary create-session action |
-| `US021-T004-mobile-created-campaign-session-start.png` | Mobile created campaign with no sessions | Mobile campaign/session context, empty state clarity, reachable create-session action |
-| `US021-T004-desktop-created-session-upload-handoff.png` | Desktop created session after normal navigation | Session identity, upload handoff, current material state, no private URL/token leakage |
-| `US021-T004-mobile-created-session-upload-handoff.png` | Mobile created session after normal navigation | Mobile session context, upload handoff readability, no horizontal overflow |
-| `US021-T004-desktop-campaign-workspace.png` | Desktop seeded member campaign workspace | Campaign context, access context, visible sessions, official record cue, review/publication cue |
-| `US021-T004-mobile-campaign-workspace.png` | Mobile seeded member campaign workspace | Mobile campaign context, visible sessions, status cues, no horizontal overflow |
-| `US021-T004-desktop-session-review-workspace.png` | Desktop seeded member session review workspace | Campaign/session identity, campaign log before transcript, publication/version/correction state, supporting upload/audio/processing details |
-| `US021-T004-mobile-session-review-workspace.png` | Mobile seeded member session review workspace | Single-column readability, campaign log before transcript, supporting surfaces remain reachable without horizontal overflow |
-| `US021-T004-desktop-non-member-listing.png` | Desktop non-member campaign listing | Access state, no visible private sessions, no campaign label leakage from route-derived fallback, no material leakage |
-| `US021-T004-mobile-non-member-listing.png` | Mobile non-member campaign listing | Mobile denied/listing state, no private sessions or campaign label leakage, no horizontal overflow |
-| `US021-T004-desktop-non-member-direct-denial.png` | Desktop non-member direct session link | Session unavailable state, generic campaign access copy, no private transcript/log/audio/session label leakage |
-| `US021-T004-mobile-non-member-direct-denial.png` | Mobile non-member direct session link | Mobile session unavailable state, generic campaign access copy, no private transcript/log/audio/session label leakage |
-| `US021-T004-desktop-unauthenticated-direct-denial.png` | Desktop unauthenticated direct session link | Session unavailable state without member identity, no private transcript/log/audio/session label leakage |
-| `US021-T004-mobile-unauthenticated-direct-denial.png` | Mobile unauthenticated direct session link | Mobile session unavailable state without member identity, no private transcript/log/audio/session label leakage |
+| Artifact                                                 | Journey / state                                                                             | Design requirement evidenced                                                                                                                |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `US021-T004-desktop-first-run-campaign-start.png`        | Desktop first-run workspace before any visible campaign for that authenticated local member | Empty campaign state, product language, primary create-campaign action, no seeded campaign prerequisite                                     |
+| `US021-T004-mobile-first-run-campaign-start.png`         | Mobile first-run workspace before any visible campaign for that authenticated local member  | Mobile empty state, stable context, reachable primary action, no horizontal overflow                                                        |
+| `US021-T004-desktop-created-campaign-session-start.png`  | Desktop created campaign with no sessions                                                   | Campaign identity, automatic creator access, empty session state, primary create-session action                                             |
+| `US021-T004-mobile-created-campaign-session-start.png`   | Mobile created campaign with no sessions                                                    | Mobile campaign/session context, empty state clarity, reachable create-session action                                                       |
+| `US021-T004-desktop-created-session-accepted-upload.png` | Desktop created session and accepted upload after normal navigation                         | Session identity, selected browser file, accepted upload, current material state, no private URL/token leakage                              |
+| `US021-T004-mobile-created-session-accepted-upload.png`  | Mobile created session and accepted upload after normal navigation                          | Mobile session context, accepted upload readability, no horizontal overflow                                                                 |
+| `US021-T004-desktop-campaign-workspace.png`              | Desktop seeded member campaign workspace                                                    | Campaign context, access context, visible sessions, official record cue, review/publication cue                                             |
+| `US021-T004-mobile-campaign-workspace.png`               | Mobile seeded member campaign workspace                                                     | Mobile campaign context, visible sessions, status cues, no horizontal overflow                                                              |
+| `US021-T004-desktop-session-review-workspace.png`        | Desktop seeded member session review workspace                                              | Campaign/session identity, campaign log before transcript, publication/version/correction state, supporting upload/audio/processing details |
+| `US021-T004-mobile-session-review-workspace.png`         | Mobile seeded member session review workspace                                               | Single-column readability, campaign log before transcript, supporting surfaces remain reachable without horizontal overflow                 |
+| `US021-T004-desktop-non-member-listing.png`              | Desktop non-member campaign listing                                                         | Access state, no visible private sessions, no campaign label leakage from route-derived fallback, no material leakage                       |
+| `US021-T004-mobile-non-member-listing.png`               | Mobile non-member campaign listing                                                          | Mobile denied/listing state, no private sessions or campaign label leakage, no horizontal overflow                                          |
+| `US021-T004-desktop-non-member-direct-denial.png`        | Desktop non-member direct session link                                                      | Session unavailable state, generic campaign access copy, no private transcript/log/audio/session label leakage                              |
+| `US021-T004-mobile-non-member-direct-denial.png`         | Mobile non-member direct session link                                                       | Mobile session unavailable state, generic campaign access copy, no private transcript/log/audio/session label leakage                       |
+| `US021-T004-desktop-unauthenticated-direct-denial.png`   | Desktop unauthenticated direct session link                                                 | Session unavailable state without member identity, no private transcript/log/audio/session label leakage                                    |
+| `US021-T004-mobile-unauthenticated-direct-denial.png`    | Mobile unauthenticated direct session link                                                  | Mobile session unavailable state without member identity, no private transcript/log/audio/session label leakage                             |
 
 Earlier US-021 artifacts remain part of the final surface-review packet:
 
@@ -57,11 +57,11 @@ Earlier US-021 artifacts remain part of the final surface-review packet:
 
 ## Automated Journey Coverage
 
-`src/routes/us021-critical-journeys.e2e.ts` adds repeatable coverage for:
+`e2e/tests/campaign-record/local-mvp-critical-journeys.spec.ts` adds repeatable coverage for:
 
 - unseeded first-run campaign creation on desktop and mobile;
 - unseeded first-session creation on desktop and mobile;
-- upload handoff after session creation;
+- accepted upload after session creation;
 - seeded member campaign workspace hierarchy;
 - seeded member session review hierarchy with campaign log before transcript;
 - non-member listing denial on desktop and mobile;
@@ -70,7 +70,7 @@ Earlier US-021 artifacts remain part of the final surface-review packet:
 - no-horizontal-overflow checks before every durable screenshot;
 - private runtime leak checks before every durable screenshot.
 
-Existing `src/routes/campaign-session.e2e.ts` remains the broader local MVP journey regression suite for upload accepted/rejected/canceled/guardrail behavior, processing visibility, retry/failure recovery, transcript search/correction/speaker-label support, campaign-log save/stale conflict, publication, correction, version history, unpublished deletion, and active-processing deletion.
+Existing `e2e/tests/campaign-record/session-workspace.spec.ts` remains the broader local MVP journey regression suite for upload accepted/rejected/canceled/guardrail behavior, processing visibility, retry/failure recovery, transcript search/correction/speaker-label support, campaign-log save/stale conflict, publication, correction, version history, unpublished deletion, and active-processing deletion.
 
 ## Privacy And Redaction
 
@@ -96,12 +96,12 @@ The non-member and unauthenticated paths additionally assert that private sessio
 
 ## Substitutions And Real-Path Owners
 
-| Substitution | Used for | Real product path | Owner |
-|---|---|---|---|
-| Fake-local auth cookies | Browser personas and access-state evidence | Better Auth-backed local identity path | US021-T006 final ledger; US-020 accepted Better Auth connector evidence |
-| Seeded `campaign-m001` materials | Stable review, publication, correction, deletion, and access-state surface evidence | Materials created through upload, processing, review, publication, correction, and deletion workflows | Existing US-001 through US-020 story evidence; US021-T006 final ledger |
-| Fake/local providers | Default browser validation without paid calls | Gated local real-provider path with Voxtral and Mistral Small 4 | US021-T005 |
-| SvelteKit Node preview | Local browser rendering and screenshot evidence | Local Docker/OCI readiness target | US-020 for container path, US021-T006 for final scope |
+| Substitution                     | Used for                                                                            | Real product path                                                                                     | Owner                                                                   |
+| -------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Fake-local auth cookies          | Browser personas and access-state evidence                                          | Better Auth-backed local identity path                                                                | US021-T006 final ledger; US-020 accepted Better Auth connector evidence |
+| Seeded `campaign-m001` materials | Stable review, publication, correction, deletion, and access-state surface evidence | Materials created through upload, processing, review, publication, correction, and deletion workflows | Existing US-001 through US-020 story evidence; US021-T006 final ledger  |
+| Fake/local providers             | Default browser validation without paid calls                                       | Gated local real-provider path with Voxtral and Mistral Small 4                                       | US021-T005                                                              |
+| SvelteKit Node preview           | Local browser rendering and screenshot evidence                                     | Local Docker/OCI readiness target                                                                     | US-020 for container path, US021-T006 for final scope                   |
 
 No seeded campaign/session prerequisite is used for the first-run happy path in this Task.
 
@@ -113,12 +113,13 @@ No seeded campaign/session prerequisite is used for the first-run happy path in 
 
 ## Validation
 
-- `npx playwright test src/routes/us021-critical-journeys.e2e.ts --pass-with-no-tests`: passed.
+- `npx playwright test e2e/tests/campaign-record/local-mvp-critical-journeys.spec.ts`: supersedes the original focused path after the US021-T004B feature-flow move.
 - `npx vitest --project component --run src/lib/components/campaign-record/session-list.svelte.spec.ts`: passed, 5 tests.
-- `npm run test:e2e:us021`: passed and regenerated the screenshot matrix above.
+- `npm run test:e2e:local-mvp`: supersedes the original focused evidence command after the US021-T004B runtime/E2E simplification.
+- `npm run test:e2e:local-mvp -- --reporter=line`: passed on 2026-06-20, 3 tests. The run generated the accepted-upload desktop/mobile screenshots through an isolated E2E Compose/Postgres runtime and cleaned it up.
 - No-content text scan passed:
 
 ```sh
 pattern="(MISTRAL_""API_KEY=|BETTER_""AUTH_SECRET=|(^|[^a-z])sk-[A-Za-z0-9]{12,}|private/raw-audio/[A-Za-z0-9_-]|downloadUrl\\s*[:=]|storageKey\\s*[:=]|providerCorrelationId\\s*[:=]|upload-token-[A-Za-z0-9]|https://drive\\.google\\.com)"
-rg -n "$pattern" docs/STATE.md docs/work/M001-US-021/TASKS.md docs/work/M001-US-021/evidence/US021-T004-playwright-evidence.md src/routes/us021-critical-journeys.e2e.ts src/lib/components/campaign-record/session-list.svelte src/lib/components/campaign-record/session-unavailable-state.svelte
+rg -n "$pattern" docs/STATE.md docs/work/M001-US-021/TASKS.md docs/work/M001-US-021/evidence/US021-T004-playwright-evidence.md e2e/tests/campaign-record/local-mvp-critical-journeys.spec.ts src/lib/components/campaign-record/session-list.svelte src/lib/components/campaign-record/session-unavailable-state.svelte
 ```

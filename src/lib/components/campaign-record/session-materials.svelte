@@ -822,7 +822,11 @@
 			</div>
 
 			<div class="space-y-4">
-				<SessionAudioUpload campaignId={session.campaignId} sessionId={session.sessionId} />
+				<SessionAudioUpload
+					campaignId={session.campaignId}
+					sessionId={session.sessionId}
+					onUploadAccepted={onSessionRefresh}
+				/>
 
 				{#if materials.rawAudio?.materialType === 'raw_audio'}
 					{@render MaterialSection({

@@ -52,6 +52,7 @@ Task breakdown is ready only when most are true:
 - lifecycle pointers are consistent enough that `docs/STATE.md`, architecture docs, and the target Milestone do not disagree about the current stage or blocking questions.
 - release-critical Milestone capabilities are handled according to `references/release-evidence-contract.md`: mapped to executable Tasks now, explicitly deferred/out of scope, marked as blockers, or tracked with a named later planning gate.
 - fake/seeded/mock substitutions have owners and are pulled forward into same-story Tasks or nearby Technical Story / Enabler Tasks when the real path is in scope.
+- user-facing or release-relevant work has a named primary user flow with start state, actor actions, promised terminal state, and durable side effects.
 - meaningful UI-facing work has planned durable screenshot or equivalent rendered-screen evidence, with sanitization/redaction when private material is involved.
 
 If readiness fails, ask one blocking question and recommend the previous skill that should answer it.
@@ -60,14 +61,15 @@ If readiness fails, ask one blocking question and recommend the previous skill t
 
 1. Summarize the target Milestone, User Stories, design constraints, and architecture constraints in 3-5 bullets.
 2. Map each acceptance criterion to required behavior and validation.
-3. Identify required work categories: domain, application, interface, story design, UI, persistence, integration, data, tests, docs, observability, migration, operations.
-4. Apply `references/release-evidence-contract.md`: compare the Task set against the Milestone outcome, success signals, accepted architecture, ADRs, and planning risks; add or split Tasks when story evidence, release evidence, validation substitutions, product-surface evidence, or remaining release gaps are unclear.
-5. Create the smallest useful Task set that can be executed and reviewed without losing the story intent.
-6. Sequence Tasks by dependency, risk reduction, and learning value.
-7. Assign each Task one primary installed skill when one clearly applies; use `tdd` for behavior implementation when applicable, otherwise assign a concrete implementation focus and list validation/security/observability as concerns, not fake skill names.
-8. Add validation and Definition of Done for each Task.
-9. Flag missing product, story design, architecture, security, operational, or release-readiness decisions.
-10. Update task/planning docs only after the Task set is accepted or requested.
+3. Identify the primary user flow for every user-facing or release-relevant story: actor, start state, user action sequence, promised terminal product state, and durable side effects.
+4. Identify required work categories: domain, application, interface, story design, UI, persistence, integration, data, tests, docs, observability, migration, operations.
+5. Apply `references/release-evidence-contract.md`: compare the Task set against the Milestone outcome, success signals, accepted architecture, ADRs, and planning risks; add or split Tasks when primary user flow, story evidence, release evidence, validation substitutions, product-surface evidence, or remaining release gaps are unclear.
+6. Create the smallest useful Task set that can be executed and reviewed without losing the story intent.
+7. Sequence Tasks by dependency, risk reduction, and learning value.
+8. Assign each Task one primary installed skill when one clearly applies; use `tdd` for behavior implementation when applicable, otherwise assign a concrete implementation focus and list validation/security/observability as concerns, not fake skill names.
+9. Add validation and Definition of Done for each Task.
+10. Flag missing product, story design, architecture, security, operational, or release-readiness decisions.
+11. Update task/planning docs only after the Task set is accepted or requested.
 
 Read `references/task-types-and-sequencing.md` when Task categories, ordering, or granularity are non-trivial.
 Read `references/sequencing-and-validation.md` when acceptance-criteria coverage, validation mapping, risk-driven sequencing, or release-readiness evidence needs more structure.
@@ -86,6 +88,7 @@ A good Task has:
 - primary installed skill or concrete implementation focus;
 - dependencies and ordering;
 - validation method;
+- primary user flow for user-facing or release-relevant work, or `Not applicable` with reason;
 - story evidence, release evidence, remaining release gap, and evidence status when release readiness is relevant;
 - TDD expectation: required, pragmatic, or not applicable with reason;
 - Definition of Done;
@@ -121,6 +124,7 @@ Every Task needs at least one validation path:
 - coverage threshold checks for framework-free core/application behavior and other meaningful automated test surfaces;
 - red-green-refactor evidence for behavior tasks where TDD is applicable;
 - provider/integration/deployment readiness checks when required by `references/release-evidence-contract.md`. These may be opt-in, environment-gated, and cost-capped, but the Task must say what evidence proves the real path works and what remains fake/local only.
+- terminal primary-flow evidence for critical browser/user journeys: validation must execute the actor action sequence through the UI/API boundary and assert the promised terminal state plus relevant durable side effects. Reaching a screen, upload handoff, screenshot, or lower-level adapter proof is insufficient unless that is the accepted terminal behavior.
 - durable screenshot or rendered-screen evidence for meaningful UI-facing Tasks, mapped to product/design direction and sanitized or redacted when private content is involved.
 - manual verification only when automation is impractical, and mark why.
 

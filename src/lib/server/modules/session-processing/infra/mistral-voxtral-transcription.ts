@@ -187,7 +187,9 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 					request,
 					chunk,
 					chunkPath,
-					fileName: chunkFileName(request.rawAudio, chunkPath),
+					fileName: plan.requiresChunking
+						? path.basename(chunkPath)
+						: chunkFileName(request.rawAudio, chunkPath),
 					attemptNumber: 1
 				});
 				language = result.language;
@@ -400,7 +402,7 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 		form.append(
 			'file',
 			new File([arrayBuffer], input.fileName, {
-				type: input.request.rawAudio.contentType
+				type: contentTypeForFileName(input.fileName, input.request.rawAudio.contentType)
 			})
 		);
 
@@ -607,6 +609,24 @@ function chunkFileName(rawAudio: ProcessingRawAudioReference, filePath: string):
 	const extension = path.extname(filePath);
 	const baseName = path.basename(rawAudio.fileName, path.extname(rawAudio.fileName));
 	return `${baseName}${extension}`;
+}
+
+function contentTypeForFileName(fileName: string, fallback: string): string {
+	switch (path.extname(fileName).toLowerCase()) {
+		case '.wav':
+			return 'audio/wav';
+		case '.m4a':
+		case '.mp4':
+			return 'audio/mp4';
+		case '.mp3':
+			return 'audio/mpeg';
+		case '.ogg':
+			return 'audio/ogg';
+		case '.webm':
+			return 'audio/webm';
+		default:
+			return fallback;
+	}
 }
 
 function correlationIdFromHeaders(headers: Headers): string | undefined {

@@ -158,7 +158,10 @@ describe('US020 Mistral Voxtral transcription adapter', () => {
 			const repository = new InMemoryAudioChunkRepository();
 			const chunker = new FakeChunker(workspace);
 			let callCount = 0;
-			const fetch: MistralVoxtralFetch = async () => {
+			const submittedFiles: Array<{ name: string; type: string }> = [];
+			const fetch: MistralVoxtralFetch = async (_url, init) => {
+				const file = (init?.body as FormData).get('file') as File;
+				submittedFiles.push({ name: file.name, type: file.type });
 				callCount += 1;
 				if (callCount === 1) {
 					return jsonResponse(
@@ -207,7 +210,7 @@ describe('US020 Mistral Voxtral transcription adapter', () => {
 
 			const outcome = await adapter.startTranscription({
 				...baseRequest(),
-				rawAudio: { ...baseRequest().rawAudio, durationSeconds: 6 }
+				rawAudio: { ...baseRequest().rawAudio, contentType: 'audio/mp4', durationSeconds: 6 }
 			});
 
 			expect(outcome.segments).toStrictEqual([
@@ -244,6 +247,10 @@ describe('US020 Mistral Voxtral transcription adapter', () => {
 			expect(chunker.cleanupCalledWith).toStrictEqual([
 				'processing-job-001-chunk-0001',
 				'processing-job-001-chunk-0002'
+			]);
+			expect(submittedFiles).toStrictEqual([
+				{ name: 'processing-job-001-chunk-0001.wav', type: 'audio/wav' },
+				{ name: 'processing-job-001-chunk-0002.wav', type: 'audio/wav' }
 			]);
 		} finally {
 			await rm(workspace, { recursive: true, force: true });

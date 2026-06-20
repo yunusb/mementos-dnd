@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -130,15 +130,21 @@ describe('US-020 private local object storage adapter', () => {
 			throw new Error('expected upload initiation to succeed');
 		}
 
+		const partBytes = [new Uint8Array([1, 2, 3, 4, 5, 6]), new Uint8Array([7, 8, 9, 10, 11, 12])];
 		const uploadedParts = [];
-		for (const part of initiated.uploadInstructions.parts) {
+		for (const [index, part] of initiated.uploadInstructions.parts.entries()) {
+			const value = partBytes[index];
+			if (value === undefined) {
+				throw new Error('expected matching test bytes for upload part');
+			}
 			const uploaded = await handlers.uploadLocalSessionAudioPart({
 				campaignId: 'campaign-m001',
 				sessionId: 'session-001',
 				uploadAttemptId: initiated.upload.uploadAttemptId,
 				partNumber: part.partNumber,
 				uploadToken: part.uploadToken,
-				sizeBytes: 6
+				sizeBytes: value.byteLength,
+				value
 			});
 			expect(uploaded).toMatchObject({ ok: true });
 			if (!uploaded.ok) {
@@ -159,7 +165,9 @@ describe('US-020 private local object storage adapter', () => {
 			root,
 			'private/raw-audio/campaign-m001/session-001/upload-runtime-001/runtime-smoke.webm'
 		);
-		await expect(stat(retainedFile)).resolves.toMatchObject({ size: 12 });
+		await expect(readFile(retainedFile)).resolves.toEqual(
+			Buffer.from(partBytes.flatMap((part) => [...part]))
+		);
 	});
 
 	it('keeps fake local storage as the default runtime adapter', async () => {

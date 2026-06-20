@@ -1,3 +1,8 @@
+import type {
+	AudioChunkPolicyConfiguration,
+	AudioChunkProviderCapability
+} from '$lib/modules/session-processing/core/chunking';
+
 export type RuntimeTargetMode = 'fake_local' | 'local_real_provider' | 'hetzner';
 export type RuntimeExecutionMode =
 	| 'fake_local'
@@ -25,6 +30,8 @@ export interface RuntimeTargetConfig {
 				pricePerAudioMinuteEur: number;
 				spendCapEur: number;
 				apiKeyPresent: true;
+				providerCapability?: AudioChunkProviderCapability;
+				chunkPolicy?: AudioChunkPolicyConfiguration;
 		  };
 	summary:
 		| { provider: 'fake_local' }
@@ -314,6 +321,13 @@ function buildTranscriptionConfig(
 		MAX_US020_SPEND_EUR,
 		errors
 	);
+	const providerMaxRequestDurationSeconds = readOptionalPositiveNumber(
+		env,
+		'MISTRAL_TRANSCRIPTION_PROVIDER_MAX_REQUEST_SECONDS',
+		MAX_US020_AUDIO_MINUTES * 60,
+		errors
+	);
+	const chunkPolicy = buildTranscriptionChunkPolicy(env, errors);
 
 	return {
 		provider: 'mistral_voxtral',
@@ -321,7 +335,57 @@ function buildTranscriptionConfig(
 		audioMinuteCap,
 		pricePerAudioMinuteEur,
 		spendCapEur,
-		apiKeyPresent: true
+		apiKeyPresent: true,
+		...(providerMaxRequestDurationSeconds === undefined
+			? {}
+			: { providerCapability: { maxRequestDurationSeconds: providerMaxRequestDurationSeconds } }),
+		...(chunkPolicy === undefined ? {} : { chunkPolicy })
+	};
+}
+
+function buildTranscriptionChunkPolicy(
+	env: RuntimeEnvironment,
+	errors: RuntimeTargetConfigError[]
+): AudioChunkPolicyConfiguration | undefined {
+	const targetChunkDurationSeconds = readOptionalPositiveNumber(
+		env,
+		'MISTRAL_TRANSCRIPTION_TARGET_CHUNK_SECONDS',
+		MAX_US020_AUDIO_MINUTES * 60,
+		errors
+	);
+	const overlapSeconds = readOptionalNonNegativeNumber(
+		env,
+		'MISTRAL_TRANSCRIPTION_CHUNK_OVERLAP_SECONDS',
+		MAX_US020_AUDIO_MINUTES * 60,
+		errors
+	);
+	const safetyMarginSeconds = readOptionalNonNegativeNumber(
+		env,
+		'MISTRAL_TRANSCRIPTION_CHUNK_SAFETY_MARGIN_SECONDS',
+		MAX_US020_AUDIO_MINUTES * 60,
+		errors
+	);
+	const concurrency = readOptionalPositiveInteger(
+		env,
+		'MISTRAL_TRANSCRIPTION_CHUNK_CONCURRENCY',
+		100,
+		errors
+	);
+
+	if (
+		targetChunkDurationSeconds === undefined &&
+		overlapSeconds === undefined &&
+		safetyMarginSeconds === undefined &&
+		concurrency === undefined
+	) {
+		return undefined;
+	}
+
+	return {
+		...(targetChunkDurationSeconds === undefined ? {} : { targetChunkDurationSeconds }),
+		...(overlapSeconds === undefined ? {} : { overlapSeconds }),
+		...(safetyMarginSeconds === undefined ? {} : { safetyMarginSeconds }),
+		...(concurrency === undefined ? {} : { concurrency })
 	};
 }
 
@@ -569,6 +633,84 @@ function requirePositiveNumber(
 			code: 'numeric_value_exceeds_cap',
 			variable,
 			message: `${variable} must be less than or equal to ${maximum}.`
+		});
+	}
+	return parsed;
+}
+
+function readOptionalPositiveNumber(
+	env: RuntimeEnvironment,
+	variable: string,
+	maximum: number,
+	errors: RuntimeTargetConfigError[]
+): number | undefined {
+	const value = readTrimmed(env, variable);
+	if (value === undefined) {
+		return undefined;
+	}
+	const parsed = Number(value);
+	if (!Number.isFinite(parsed) || parsed <= 0) {
+		errors.push({
+			code: 'invalid_numeric_value',
+			variable,
+			message: `${variable} must be a positive number.`
+		});
+		return undefined;
+	}
+	if (parsed > maximum) {
+		errors.push({
+			code: 'numeric_value_exceeds_cap',
+			variable,
+			message: `${variable} must be less than or equal to ${maximum}.`
+		});
+	}
+	return parsed;
+}
+
+function readOptionalNonNegativeNumber(
+	env: RuntimeEnvironment,
+	variable: string,
+	maximum: number,
+	errors: RuntimeTargetConfigError[]
+): number | undefined {
+	const value = readTrimmed(env, variable);
+	if (value === undefined) {
+		return undefined;
+	}
+	const parsed = Number(value);
+	if (!Number.isFinite(parsed) || parsed < 0) {
+		errors.push({
+			code: 'invalid_numeric_value',
+			variable,
+			message: `${variable} must be a non-negative number.`
+		});
+		return undefined;
+	}
+	if (parsed > maximum) {
+		errors.push({
+			code: 'numeric_value_exceeds_cap',
+			variable,
+			message: `${variable} must be less than or equal to ${maximum}.`
+		});
+	}
+	return parsed;
+}
+
+function readOptionalPositiveInteger(
+	env: RuntimeEnvironment,
+	variable: string,
+	maximum: number,
+	errors: RuntimeTargetConfigError[]
+): number | undefined {
+	const parsed = readOptionalPositiveNumber(env, variable, maximum, errors);
+	if (parsed === undefined) {
+		return undefined;
+	}
+	if (!Number.isInteger(parsed)) {
+		errors.push({
+			code: 'invalid_numeric_value',
+			variable,
+			message: `${variable} must be a positive integer.`
 		});
 	}
 	return parsed;

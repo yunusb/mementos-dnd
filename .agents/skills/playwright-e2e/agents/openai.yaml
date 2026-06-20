@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Playwright E2E'
+  short_description: 'Design and maintain Playwright end-to-end flow tests.'
+  default_prompt: 'Use $playwright-e2e to design or review feature-flow browser tests with isolated runtime setup.'

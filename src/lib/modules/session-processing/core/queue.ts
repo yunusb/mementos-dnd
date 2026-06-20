@@ -88,9 +88,11 @@ async function runClaimedJob(
 		await options.sessionProcessing.markCampaignLogGenerationSucceeded(claim);
 		await options.queue.completeProcessingJob(claim);
 		return 'completed';
-	} catch {
+	} catch (error) {
+		const failure = providerFailureFromError(error);
 		return handleFailure(options, claim, activeStep, {
-			failureClass: 'provider_failure',
+			failureClass: failure.failureClass,
+			failureReason: failure.failureReason,
 			transcript: transcriptForRetry
 		});
 	}
@@ -168,7 +170,7 @@ async function handleFailure(
 
 	if (claim.attemptNumber < claim.maxAttempts) {
 		await options.queue.scheduleProcessingJobRetry(claim, {
-			availableAt: addSeconds(claim.claimedAt, options.retryDelaySeconds),
+			availableAt: addSeconds(clock(options).now(), options.retryDelaySeconds),
 			failureClass: failure.failureClass,
 			failureReason: failure.failureReason,
 			transcript: failure.transcript
@@ -182,4 +184,53 @@ async function handleFailure(
 
 function addSeconds(timestamp: string, seconds: number): string {
 	return new Date(new Date(timestamp).getTime() + seconds * 1000).toISOString();
+}
+
+function clock(options: SessionProcessingQueueWorkerOptions): ClockPort {
+	return options.clock ?? systemClock;
+}
+
+function providerFailureFromError(error: unknown): {
+	failureClass: string;
+	failureReason?: string;
+} {
+	if (!isRecord(error)) {
+		return { failureClass: 'provider_failure' };
+	}
+
+	return {
+		failureClass:
+			safeFailureClass(error.failureClass) ?? safeFailureClass(error.code) ?? 'provider_failure',
+		failureReason: safeFailureReason(error.failureReason)
+	};
+}
+
+function safeFailureClass(value: unknown): string | undefined {
+	if (typeof value !== 'string') {
+		return undefined;
+	}
+
+	const normalized = value.trim();
+	return /^[a-z0-9][a-z0-9_]{0,80}$/.test(normalized) ? normalized : undefined;
+}
+
+function safeFailureReason(value: unknown): string | undefined {
+	if (typeof value !== 'string') {
+		return undefined;
+	}
+
+	const normalized = value.trim();
+	if (normalized.length === 0 || normalized.length > 240) {
+		return undefined;
+	}
+
+	if (/raw[-_ ]?audio|transcript content|campaign log content|provider body/i.test(normalized)) {
+		return undefined;
+	}
+
+	return normalized;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null;
 }

@@ -69,15 +69,15 @@ When writing handoff after a stage transition or accepted decision, run a lifecy
 
 Choose the mode that matches the source event.
 
-| Mode | Record |
-|---|---|
+| Mode                      | Record                                                                                                                                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Product-direction handoff | goal, actors, desired impacts, canonical terms, product-surface direction, visual context, candidate bounded contexts, events/commands/policies, rules, assumptions, open questions, docs touched, next workflow |
-| Milestone handoff | accepted/draft Milestone, User Stories, acceptance criteria, success signals, affected contexts, scope boundaries, open product questions |
-| Architecture handoff | accepted direction, ADRs/candidates, technical constraints, trade-offs, rejected options, risks, implementation implications |
-| Task handoff | accepted Tasks, dependencies, owner skills, validation expectations, sequencing, blocked/unblocked status |
-| Implementation handoff | Task/User Story worked on, changed files, behavior changed, validation run/not run, failed checks, remaining risks, next Task |
-| Review/retro handoff | findings accepted, findings deferred, lessons learned, follow-up Tasks needed, process changes, next workflow |
-| Recovery handoff | what failed, current repo state, safe rollback/continue point, commands already run, unresolved blockers |
+| Milestone handoff         | accepted/draft Milestone, User Stories, acceptance criteria, success signals, affected contexts, scope boundaries, open product questions                                                                        |
+| Architecture handoff      | accepted direction, ADRs/candidates, technical constraints, trade-offs, rejected options, risks, implementation implications                                                                                     |
+| Task handoff              | accepted Tasks, dependencies, owner skills, validation expectations, sequencing, blocked/unblocked status                                                                                                        |
+| Implementation handoff    | Task/User Story worked on, changed files, behavior changed, validation run/not run, failed checks, remaining risks, next Task                                                                                    |
+| Review/retro handoff      | findings accepted, findings deferred, lessons learned, follow-up Tasks needed, process changes, next workflow                                                                                                    |
+| Recovery handoff          | what failed, current repo state, safe rollback/continue point, commands already run, unresolved blockers                                                                                                         |
 
 Read `references/handoff-doc-contracts.md` when creating or significantly changing continuity docs.
 
@@ -165,6 +165,8 @@ When writing docs, finish with:
 **Docs updated:** <paths>
 **Current state:** <brief factual summary>
 **Validation status:** <Passed | Failed | Not run | Manual only | Blocked | Not applicable>
+**Commit status:** <Committed | Pending | Not applicable>
+**Runtime cleanup status:** <Done | Documented running | Not applicable>
 **Open questions / risks:** <bullets>
 **Next action:** <one concrete action>
 **Recommended next skill:** <workflow-router | product-direction | milestone-planner | architecture-direction | task-breakdown | implementation skill | review | retrospective>

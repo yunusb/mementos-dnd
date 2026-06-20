@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { AlertCircle, CheckCircle2, UploadCloud, XCircle } from '@lucide/svelte';
+	import { AlertCircle, CheckCircle2, UploadCloud } from '@lucide/svelte';
 
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
@@ -14,13 +14,12 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import {
-		abortSessionAudioUpload,
 		completeSessionAudioUpload,
 		initiateSessionAudioUpload,
-		readSessionAudioUploadState,
-		uploadLocalSessionAudioPart
+		readSessionAudioUploadState
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-upload.remote';
 	import type {
+		LocalSessionAudioPartUploadRemoteResult,
 		RemoteMultipartUploadInstructions,
 		RemoteSessionAudioUpload,
 		UploadRemoteFailureResult
@@ -29,23 +28,22 @@
 	interface Props {
 		campaignId: string;
 		sessionId: string;
+		onUploadAccepted?: () => void | Promise<void>;
 	}
 
 	type UploadUiState =
 		| 'idle'
 		| 'restoring'
 		| 'starting'
-		| 'ready_to_upload'
 		| 'uploading'
 		| 'accepted'
 		| 'failed'
 		| 'aborted';
 
-	let { campaignId, sessionId }: Props = $props();
+	let { campaignId, sessionId, onUploadAccepted }: Props = $props();
 
 	let selectedFile: File | null = $state(null);
 	let upload: RemoteSessionAudioUpload | null = $state(null);
-	let uploadInstructions: RemoteMultipartUploadInstructions | null = $state(null);
 	let status: UploadUiState = $state('idle');
 	let message: string | null = $state(null);
 	let restoredStorageKey: string | null = $state(null);
@@ -90,7 +88,10 @@
 				status = 'aborted';
 				message = 'Upload canceled.';
 			} else {
+				localStorage.removeItem(storageKey);
+				upload = null;
 				status = 'idle';
+				message = null;
 			}
 		});
 	});
@@ -107,119 +108,90 @@
 
 	async function startUpload(event: SubmitEvent) {
 		event.preventDefault();
+		const fileToUpload = selectedFile;
 
-		if (selectedFile === null) {
+		if (fileToUpload === null) {
 			setFailureMessage('Choose one compressed audio file.');
 			return;
 		}
 
 		status = 'starting';
 		message = 'Preparing multipart upload.';
-		uploadInstructions = null;
 
-		const result = await initiateSessionAudioUpload({
-			campaignId,
-			sessionId,
-			file: {
-				fileName: selectedFile.name,
-				contentType: inferContentType(selectedFile),
-				sizeBytes: selectedFile.size,
-				partCount: partCountFor(selectedFile.size)
-			}
-		});
-
-		if (!result.ok) {
-			setFailure(result);
-			return;
-		}
-
-		upload = result.upload;
-		uploadInstructions = result.uploadInstructions;
-		persistUploadAttempt(result.upload.uploadAttemptId);
-		status = 'ready_to_upload';
-		message = 'Multipart upload ready';
-	}
-
-	async function completeUpload() {
-		if (upload?.state !== 'pending_multipart_upload' || uploadInstructions === null) {
-			setFailureMessage('Start upload again before completing it.');
-			return;
-		}
-
-		status = 'uploading';
-		message = 'Uploading audio parts.';
-
-		const completedParts = [];
-		for (const part of uploadInstructions.parts) {
-			const localPart = await uploadLocalSessionAudioPart({
+		try {
+			const result = await initiateSessionAudioUpload({
 				campaignId,
 				sessionId,
-				uploadAttemptId: upload.uploadAttemptId,
-				partNumber: part.partNumber,
-				uploadToken: part.uploadToken,
-				sizeBytes: partSizeFor(
-					upload.file.sizeBytes,
-					uploadInstructions.parts.length,
-					part.partNumber
-				)
+				file: {
+					fileName: fileToUpload.name,
+					contentType: inferContentType(fileToUpload),
+					sizeBytes: fileToUpload.size,
+					partCount: partCountFor(fileToUpload.size)
+				}
 			});
 
-			if (!localPart.ok) {
-				setFailure(localPart);
+			if (!result.ok) {
+				setFailure(result);
 				return;
 			}
 
-			completedParts.push(localPart.part);
+			upload = result.upload;
+			persistUploadAttempt(result.upload.uploadAttemptId);
+
+			const completedParts = [];
+			status = 'uploading';
+			for (const part of result.uploadInstructions.parts) {
+				const sizeBytes = partSizeFor(
+					result.upload.file.sizeBytes,
+					result.uploadInstructions.parts.length,
+					part.partNumber
+				);
+				const startByte = partStartFor(
+					result.upload.file.sizeBytes,
+					result.uploadInstructions.parts.length,
+					part.partNumber
+				);
+				message = `Uploading part ${part.partNumber} of ${result.uploadInstructions.parts.length}.`;
+				const localPart = await uploadBrowserPart({
+					uploadAttemptId: result.upload.uploadAttemptId,
+					part,
+					sizeBytes,
+					value: fileToUpload.slice(startByte, startByte + sizeBytes)
+				});
+
+				if (!localPart.ok) {
+					setFailure(localPart);
+					return;
+				}
+
+				completedParts.push(localPart.part);
+			}
+
+			message = 'Completing upload.';
+			const completed = await completeSessionAudioUpload({
+				campaignId,
+				sessionId,
+				uploadAttemptId: result.upload.uploadAttemptId,
+				completedParts
+			});
+
+			if (!completed.ok) {
+				setFailure(completed);
+				return;
+			}
+
+			upload = completed.upload;
+			selectedFile = null;
+			if (fileInput !== null) {
+				fileInput.value = '';
+			}
+			persistUploadAttempt(completed.upload.uploadAttemptId);
+			status = 'accepted';
+			message = 'Processing can continue after you leave.';
+			await onUploadAccepted?.();
+		} catch {
+			setFailureMessage('Multipart upload did not finish. Try again.');
 		}
-
-		const completed = await completeSessionAudioUpload({
-			campaignId,
-			sessionId,
-			uploadAttemptId: upload.uploadAttemptId,
-			completedParts
-		});
-
-		if (!completed.ok) {
-			setFailure(completed);
-			return;
-		}
-
-		upload = completed.upload;
-		uploadInstructions = null;
-		selectedFile = null;
-		if (fileInput !== null) {
-			fileInput.value = '';
-		}
-		persistUploadAttempt(completed.upload.uploadAttemptId);
-		status = 'accepted';
-		message = 'Processing can continue after you leave.';
-	}
-
-	async function cancelUpload() {
-		if (upload?.state !== 'pending_multipart_upload') {
-			return;
-		}
-
-		const aborted = await abortSessionAudioUpload({
-			campaignId,
-			sessionId,
-			uploadAttemptId: upload.uploadAttemptId
-		});
-
-		if (!aborted.ok) {
-			setFailure(aborted);
-			return;
-		}
-
-		upload = aborted.upload;
-		uploadInstructions = null;
-		selectedFile = null;
-		if (fileInput !== null) {
-			fileInput.value = '';
-		}
-		removePersistedUploadAttempt();
-		status = 'aborted';
-		message = 'Upload canceled.';
 	}
 
 	function setFailure(failure: UploadRemoteFailureResult) {
@@ -234,12 +206,6 @@
 	function persistUploadAttempt(uploadAttemptId: string) {
 		if (browser) {
 			localStorage.setItem(uploadStorageKey, uploadAttemptId);
-		}
-	}
-
-	function removePersistedUploadAttempt() {
-		if (browser) {
-			localStorage.removeItem(uploadStorageKey);
 		}
 	}
 
@@ -265,6 +231,42 @@
 		const baseSize = Math.floor(sizeBytes / partCount);
 		const remainder = sizeBytes % partCount;
 		return baseSize + (partNumber <= remainder ? 1 : 0);
+	}
+
+	function partStartFor(sizeBytes: number, partCount: number, partNumber: number): number {
+		let startByte = 0;
+		for (let currentPart = 1; currentPart < partNumber; currentPart += 1) {
+			startByte += partSizeFor(sizeBytes, partCount, currentPart);
+		}
+		return startByte;
+	}
+
+	async function uploadBrowserPart(input: {
+		uploadAttemptId: string;
+		part: RemoteMultipartUploadInstructions['parts'][number];
+		sizeBytes: number;
+		value: Blob;
+	}): Promise<LocalSessionAudioPartUploadRemoteResult> {
+		const formData = new FormData();
+		formData.set('campaignId', campaignId);
+		formData.set('sessionId', sessionId);
+		formData.set('uploadAttemptId', input.uploadAttemptId);
+		formData.set('partNumber', String(input.part.partNumber));
+		formData.set('uploadToken', input.part.uploadToken);
+		formData.set('sizeBytes', String(input.sizeBytes));
+		formData.set('part', input.value, `part-${input.part.partNumber}`);
+
+		const response = await fetch('/api/campaign-record/session-audio-upload/part', {
+			method: 'POST',
+			credentials: 'same-origin',
+			body: formData
+		});
+
+		if (!response.ok) {
+			return { ok: false, code: 'INCOMPLETE_MULTIPART_UPLOAD' };
+		}
+
+		return (await response.json()) as LocalSessionAudioPartUploadRemoteResult;
 	}
 
 	function uploadFailureMessage(code: UploadRemoteFailureResult['code']): string {
@@ -345,29 +347,12 @@
 					<UploadCloud data-icon="inline-start" class="size-4" aria-hidden="true" />
 					<span>Start upload</span>
 				</Button>
-				{#if status === 'ready_to_upload' && upload?.state === 'pending_multipart_upload'}
-					<Button type="button" variant="secondary" onclick={completeUpload}>
-						<CheckCircle2 data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>Complete upload</span>
-					</Button>
-					<Button type="button" variant="outline" onclick={cancelUpload}>
-						<XCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>Cancel upload</span>
-					</Button>
-				{/if}
 			</div>
 		</form>
 
 		{#if status === 'starting' || status === 'uploading' || status === 'restoring'}
 			<Alert class="mt-4 bg-muted/35" role="status">
 				<AlertDescription>{message ?? 'Preparing upload.'}</AlertDescription>
-			</Alert>
-		{:else if status === 'ready_to_upload' && upload?.state === 'pending_multipart_upload'}
-			<Alert class="mt-4 border-sky-200 bg-sky-50 text-sky-900" role="status">
-				<AlertTitle>Multipart upload ready</AlertTitle>
-				<AlertDescription class="text-sky-800">
-					{upload.file.fileName} · {formatBytes(upload.file.sizeBytes)}
-				</AlertDescription>
 			</Alert>
 		{:else if status === 'accepted' && upload?.state === 'uploaded'}
 			<Alert class="mt-4 border-emerald-200 bg-emerald-50 text-emerald-900" role="status">

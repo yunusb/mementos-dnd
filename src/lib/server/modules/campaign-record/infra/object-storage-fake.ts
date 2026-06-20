@@ -36,6 +36,7 @@ export interface LocalMultipartPartUploadInput {
 	partNumber: number;
 	uploadToken: string;
 	sizeBytes: number;
+	value?: Uint8Array;
 	etag?: string;
 }
 

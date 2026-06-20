@@ -2,7 +2,22 @@
 
 ## Development
 
-Local development services use the `56000` port range to avoid common defaults:
+Use one of two stack lanes. Each lane has a fake-provider mode and a Mistral-provider mode.
+
+| Command                   | Lane        | Provider mode                                       | Use when                                                           |
+| ------------------------- | ----------- | --------------------------------------------------- | ------------------------------------------------------------------ |
+| `npm run dev:fake`        | Local dev   | Fake transcription and fake campaign-log generation | Daily app/worker work with hot reload and no provider cost         |
+| `npm run dev:mistral`     | Local dev   | Real Voxtral plus real Mistral Small 4              | Debugging the full local Mistral path with hot reload              |
+| `npm run compose:fake`    | Local build | Fake transcription and fake campaign-log generation | Checking the built Docker/OCI app and worker without provider cost |
+| `npm run compose:mistral` | Local build | Real Voxtral plus real Mistral Small 4              | Checking the built Docker/OCI app and worker against Mistral gates |
+
+Local dev mode starts Docker Postgres, runs the SvelteKit app on host Node/Vite, and runs the Session Processing worker from the host build with watch mode. Local build mode runs app, worker, and Postgres through Docker Compose.
+
+`provider=mistral` requires `MISTRAL_API_KEY` and uses explicit cost caps. It means both real STT/diarization and real campaign-log generation. Use `npm run stack:down` to stop the Compose lane.
+
+The current local storage implementation is private filesystem storage behind the object-storage SPI. There is no MinIO/S3-compatible local adapter wired into the executable stack yet.
+
+Local services use the `56000` port range to avoid common defaults:
 
 - SvelteKit/Vite dev server: `56000`
 - SvelteKit Node preview server and Playwright web server: `56001`
@@ -14,5 +29,6 @@ The dev and preview servers bind to `0.0.0.0` for local-network and Tailscale ac
 ## Validation
 
 - Behavior implementation should use TDD when applicable: failing test first, minimal passing implementation, refactor after green, then broader validation.
+- `npm run test:e2e:local` allocates local app/Postgres ports per run, starts the local E2E runtime, and runs feature-flow Playwright specs under `e2e/tests/`.
 - `npm run validate` runs typecheck, lint, import-boundary checks, unit coverage, integration tests, and build.
 - `npm run test:coverage` runs the unit test project with V8 coverage thresholds for framework-free context core modules.

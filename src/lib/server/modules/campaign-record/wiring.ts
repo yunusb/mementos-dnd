@@ -60,8 +60,10 @@ import { DrizzleCampaignVocabularyHintRepository } from './infra/repo-vocabulary
 import { SessionProcessingServiceStatusReader } from './infra/session-processing-status-reader';
 import { SessionProcessingServiceAbandonmentPort } from './infra/session-processing-abandonment-port';
 import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/repo-drizzle';
+import { DrizzleDraftTranscriptProcessingReferenceReader } from './infra/draft-transcript-processing-reference-reader-drizzle';
 import { DrizzleProcessingQueueRepository } from '$lib/server/modules/session-processing/infra/repo-processing-queue-drizzle';
 import { DrizzleProcessingStatusRepository } from '$lib/server/modules/session-processing/infra/repo-processing-status-drizzle';
+import { SessionProcessingQueueRetryPort } from '$lib/server/modules/session-processing/infra/session-processing-queue-retry-port';
 import { SessionProcessingQueueStartPort } from '$lib/server/modules/session-processing/infra/session-processing-queue-start-port';
 import { MembershipAndAccessCampaignCreatorMembershipPort } from './infra/campaign-creator-membership-port';
 
@@ -150,6 +152,7 @@ interface LocalMultipartPartUploader {
 		partNumber: number;
 		uploadToken: string;
 		sizeBytes: number;
+		value?: Uint8Array;
 	}): Promise<CompletedUploadPart>;
 }
 
@@ -363,10 +366,12 @@ export function createDrizzleCampaignRecordServiceApi(
 	const clock = options.clock ?? {
 		now: () => new Date().toISOString()
 	};
+	const membershipRepository = new DrizzleCampaignMembershipReader(db);
 	const membershipAndAccess =
 		options.membershipAndAccess ??
 		createMembershipAndAccessServiceApi({
-			campaignMemberships: new DrizzleCampaignMembershipReader(db)
+			campaignMemberships: membershipRepository,
+			campaignMembershipWrites: membershipRepository
 		});
 	const materials = new DrizzleCampaignSessionMaterialRepository(db, {
 		processingStatuses: options.processingStatuses
@@ -545,6 +550,7 @@ function createConfiguredCampaignRecordServiceApi(
 		statuses,
 		clock: options.clock
 	});
+	const maxAttempts = readPositiveInteger(options.env, 'SESSION_PROCESSING_QUEUE_MAX_ATTEMPTS', 3);
 
 	return createDrizzleCampaignRecordServiceApi(connection.db, {
 		...options,
@@ -554,8 +560,19 @@ function createConfiguredCampaignRecordServiceApi(
 			queue,
 			sessionProcessing,
 			clock: options.clock,
-			maxAttempts: readPositiveInteger(options.env, 'SESSION_PROCESSING_QUEUE_MAX_ATTEMPTS', 3)
+			maxAttempts
 		}),
+		sessionProcessingRetry:
+			options.sessionProcessingRetry ??
+			new SessionProcessingQueueRetryPort({
+				queue,
+				sessionProcessing,
+				clock: options.clock,
+				maxAttempts
+			}),
+		draftTranscriptProcessingReferences:
+			options.draftTranscriptProcessingReferences ??
+			new DrizzleDraftTranscriptProcessingReferenceReader(connection.db),
 		processingStatuses:
 			options.processingStatuses ?? new SessionProcessingServiceStatusReader(sessionProcessing)
 	});
@@ -588,6 +605,7 @@ function readPositiveInteger(env: RuntimeEnvironment, variable: string, fallback
 	if (!Number.isSafeInteger(value) || value <= 0) {
 		throw new Error(`${variable} must be a positive integer.`);
 	}
+
 	return value;
 }
 

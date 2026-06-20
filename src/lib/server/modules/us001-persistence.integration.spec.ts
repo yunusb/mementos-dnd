@@ -27,6 +27,7 @@ import { FakeCampaignSessionMaterialRepository } from '$lib/server/modules/campa
 import { MembershipAndAccessCampaignRecordAccessPort } from '$lib/server/modules/campaign-record/infra/membership-access-port';
 import { DrizzleCampaignRecordObservabilitySink } from '$lib/server/modules/campaign-record/infra/observability-drizzle';
 import { DrizzleCampaignSessionMaterialRepository } from '$lib/server/modules/campaign-record/infra/repo-drizzle';
+import { createDrizzleCampaignRecordServiceApi } from '$lib/server/modules/campaign-record/wiring';
 import { FakeCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/fake-membership-reader';
 import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/repo-drizzle';
 
@@ -277,6 +278,45 @@ describe('US-001 persistence adapters', () => {
 				materials: [],
 				processingStatus: null
 			}
+		});
+	});
+
+	it('wires Drizzle campaign creation with creator membership writes', async () => {
+		expect.hasAssertions();
+
+		const { db } = await createMigratedDatabase();
+		const membershipRepository = new DrizzleCampaignMembershipReader(db);
+		const campaignRecordApi = createDrizzleCampaignRecordServiceApi(db, {
+			clock: {
+				now: () => '2026-06-20T10:00:00.000Z'
+			},
+			nextCampaignId: () => campaignRecordCampaignId('campaign-wired-start-flow'),
+			nextCampaignSessionId: () => campaignRecordSessionId('session-unused'),
+			nextUploadAttemptId: () => sessionAudioUploadAttemptId('upload-unused'),
+			nextVocabularyHintId: () => campaignVocabularyHintId('hint-unused')
+		});
+
+		await expect(
+			campaignRecordApi.createCampaign({
+				person: campaignRecordPerson(campaignRecordPersonId('person-better-auth-user')),
+				title: '  Better Auth Table  '
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			campaign: {
+				campaignId: campaignRecordCampaignId('campaign-wired-start-flow'),
+				title: 'Better Auth Table'
+			}
+		});
+		await expect(
+			membershipRepository.findCampaignMembership({
+				personId: authenticatedPersonId('person-better-auth-user'),
+				campaignId: campaignId('campaign-wired-start-flow')
+			})
+		).resolves.toMatchObject({
+			personId: authenticatedPersonId('person-better-auth-user'),
+			campaignId: campaignId('campaign-wired-start-flow'),
+			status: 'active'
 		});
 	});
 

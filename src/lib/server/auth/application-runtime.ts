@@ -72,7 +72,8 @@ function createRuntimeFromConnection(
 	const auth = createBetterAuthServer({
 		db: connection.db,
 		secret: requiredEnv(env, 'BETTER_AUTH_SECRET'),
-		baseURL: requiredEnv(env, 'BETTER_AUTH_URL')
+		baseURL: requiredEnv(env, 'BETTER_AUTH_URL'),
+		trustedOrigins: readCsvEnv(env, 'BETTER_AUTH_TRUSTED_ORIGINS')
 	});
 
 	return {
@@ -100,4 +101,16 @@ function requiredEnv(env: RuntimeEnvironment, variable: string): string {
 		throw new Error(`${variable} is required.`);
 	}
 	return value;
+}
+
+function readCsvEnv(env: RuntimeEnvironment, variable: string): string[] | undefined {
+	const value = env[variable]?.trim();
+	if (value === undefined || value === '') {
+		return undefined;
+	}
+
+	return value
+		.split(',')
+		.map((entry) => entry.trim())
+		.filter((entry) => entry.length > 0);
 }

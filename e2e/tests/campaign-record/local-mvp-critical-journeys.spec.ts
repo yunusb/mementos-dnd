@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -7,7 +8,7 @@ const appUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:56001';
 const writeEvidence = process.env.US021_WRITE_PLAYWRIGHT_EVIDENCE === 'true';
 const evidenceDir = path.join(process.cwd(), 'docs/work/M001-US-021/evidence');
 
-test.describe('US-021 critical local MVP browser journeys', () => {
+test.describe('Local MVP campaign record journeys', () => {
 	test.describe.configure({ mode: 'serial' });
 
 	test('an authenticated local member can repeat the first-run campaign/session path on desktop and mobile', async ({
@@ -167,25 +168,33 @@ async function exerciseStartFlow(
 			`US021-T004-${options.evidencePrefix}-first-run-campaign-start.png`
 		);
 
-		await page.getByLabel('Campaign name').fill('US021 Evidence Campaign');
+		await page.getByLabel('Campaign name').fill('Evidence Campaign');
 		await page.getByRole('button', { name: 'Create campaign' }).click();
 		await expect(page).toHaveURL(/\/campaigns\/campaign-local-\d+$/);
-		await expect(page.getByText('US021 Evidence Campaign', { exact: true })).toBeVisible();
+		await expect(page.getByText('Evidence Campaign', { exact: true })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Create the first session' })).toBeVisible();
 		await captureEvidence(
 			page,
 			`US021-T004-${options.evidencePrefix}-created-campaign-session-start.png`
 		);
 
-		await page.getByLabel('Session title').fill('US021 Evidence Session');
+		await page.getByLabel('Session title').fill('Evidence Session');
 		await page.getByRole('button', { name: 'Create session' }).click();
 		await expect(page).toHaveURL(/\/campaigns\/campaign-local-\d+\/sessions\/session-local-\d+$/);
-		await expect(page.getByRole('heading', { name: 'US021 Evidence Session' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Evidence Session' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Session audio upload' })).toBeVisible();
-		await expect(page.getByText('Upload is the next step.')).toBeVisible();
+		await page.getByLabel('Session audio file').setInputFiles({
+			name: `evidence-${options.evidencePrefix}.webm`,
+			mimeType: 'audio/webm',
+			buffer: Buffer.alloc(1024 * 1024)
+		});
+		await page.getByRole('button', { name: 'Start upload' }).click();
+		await expect(page.getByText('Upload accepted')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Complete upload' })).not.toBeVisible();
+		await expect(page.getByText(`evidence-${options.evidencePrefix}.webm`)).toBeVisible();
 		await captureEvidence(
 			page,
-			`US021-T004-${options.evidencePrefix}-created-session-upload-handoff.png`
+			`US021-T004-${options.evidencePrefix}-created-session-accepted-upload.png`
 		);
 	} finally {
 		await context.close();

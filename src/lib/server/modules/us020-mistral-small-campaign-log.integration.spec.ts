@@ -87,6 +87,10 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 			}
 		});
 		expect(JSON.stringify(capturedBody)).toContain('Donjons et Dragons');
+		expect(JSON.stringify(capturedBody)).toContain(
+			'Your output should be an instance of a JSON object following this schema'
+		);
+		expect(JSON.stringify(capturedBody)).toContain('Return only one JSON object');
 		expect(repository.attempts).toStrictEqual([
 			expect.objectContaining({
 				status: 'completed',
@@ -177,6 +181,310 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 		expect(outcome.sections.nextSessionHooks).toHaveLength(1);
 	});
 
+	it('stages long transcripts through compact evidence requests before final campaign-log generation', async () => {
+		const capturedBodies: unknown[] = [];
+		const fetch: MistralSmallCampaignLogFetch = async (_url, init) => {
+			const body = JSON.parse(String(init.body));
+			capturedBodies.push(body);
+			const schemaName = structuredOutputSchemaName(body);
+			if (schemaName === 'campaign_log_evidence_v1') {
+				const prompt = userJsonContent(body);
+				return jsonResponse(evidencePayloadForSegment(firstTranscriptSegmentId(prompt)), {
+					usage: { prompt_tokens: 500, completion_tokens: 120, total_tokens: 620 }
+				});
+			}
+
+			return jsonResponse(
+				providerCampaignLogPayload({
+					firstSegmentId: 'segment-long-1',
+					secondSegmentId: 'segment-long-2'
+				}),
+				{
+					usage: { prompt_tokens: 700, completion_tokens: 200, total_tokens: 900 }
+				}
+			);
+		};
+		const adapter = createAdapter({
+			fetch,
+			transcriptBatchCharacterCap: 700,
+			transcriptReader: {
+				readTranscriptForCampaignLog: async () => ({
+					language: 'fr',
+					segments: Array.from({ length: 5 }, (_, index) => ({
+						segmentId: `segment-long-${index + 1}`,
+						text: `LONG_TRANSCRIPT_MARKER_${index + 1} ${'texte de session '.repeat(30)}`,
+						startOffsetSeconds: index * 60,
+						endOffsetSeconds: index * 60 + 45
+					}))
+				})
+			}
+		});
+
+		const outcome = await adapter.generateCampaignLog(providerRequest());
+
+		expect(outcome.schemaVersion).toBe('campaign_log.v1');
+		expect(capturedBodies.map(structuredOutputSchemaName)).toStrictEqual([
+			'campaign_log_evidence_v1',
+			'campaign_log_evidence_v1',
+			'campaign_log_evidence_v1',
+			'campaign_log_evidence_v1',
+			'campaign_log_evidence_v1',
+			'campaign_log_v1'
+		]);
+		const finalBody = capturedBodies.at(-1);
+		expect(JSON.stringify(finalBody)).toContain('evidenceNotes');
+		expect(JSON.stringify(finalBody)).not.toContain('LONG_TRANSCRIPT_MARKER');
+		const evidenceSchema = structuredOutputSchema(capturedBodies[0]);
+		expect(evidenceSchema.properties.notes.maxItems).toBe(12);
+	});
+
+	it('bounds final campaign-log output and prunes staged evidence before final reduction', async () => {
+		const capturedBodies: unknown[] = [];
+		let evidenceCall = 0;
+		const fetch: MistralSmallCampaignLogFetch = async (_url, init) => {
+			const body = JSON.parse(String(init.body));
+			capturedBodies.push(body);
+			const schemaName = structuredOutputSchemaName(body);
+			if (schemaName === 'campaign_log_evidence_v1') {
+				evidenceCall += 1;
+				return jsonResponse(evidencePayloadWithManyNotes(evidenceCall), {
+					usage: { prompt_tokens: 500, completion_tokens: 120, total_tokens: 620 }
+				});
+			}
+
+			return jsonResponse(
+				providerCampaignLogPayload({
+					firstSegmentId: 'segment-many-1',
+					secondSegmentId: 'segment-many-2'
+				}),
+				{
+					usage: { prompt_tokens: 700, completion_tokens: 200, total_tokens: 900 }
+				}
+			);
+		};
+		const adapter = createAdapter({
+			fetch,
+			transcriptBatchCharacterCap: 700,
+			transcriptReader: {
+				readTranscriptForCampaignLog: async () => ({
+					language: 'fr',
+					segments: Array.from({ length: 4 }, (_, index) => ({
+						segmentId: `segment-many-${index + 1}`,
+						text: `long batch ${index + 1} ${'texte de session '.repeat(30)}`
+					}))
+				})
+			}
+		});
+
+		await adapter.generateCampaignLog(providerRequest());
+
+		const finalBody = capturedBodies.at(-1);
+		const finalSchema = structuredOutputSchema(finalBody);
+		const finalSections = finalSchema.properties.sections.properties;
+		expect(finalSections.keyEvents.maxItems).toBe(3);
+		expect(finalSections.nextSessionHooks.maxItems).toBe(3);
+		expect(finalSchema.properties.uncertainties.maxItems).toBe(4);
+		expect(finalSections.recap.properties.sourceReferences.maxItems).toBeLessThanOrEqual(3);
+		expect(finalSections.keyEvents.items.properties.sourceReferences.maxItems).toBeLessThanOrEqual(
+			3
+		);
+
+		const finalPrompt = userJsonContent(finalBody);
+		expect(finalPrompt.evidenceNotes).toHaveLength(6);
+		expect(
+			finalPrompt.evidenceNotes.map((note: { description: string }) => note.description)
+		).toStrictEqual([
+			'high evidence 1',
+			'high evidence 2',
+			'high evidence 3',
+			'high evidence 4',
+			'high evidence 5',
+			'high evidence 6'
+		]);
+		expect(finalPrompt.evidenceUncertainties).toHaveLength(8);
+		expect(finalPrompt.evidenceNotes[0].sourceReferences).toHaveLength(3);
+	});
+
+	it('repairs invalid staged evidence payloads before accepting evidence attempts', async () => {
+		const repository = new InMemoryCampaignLogAttemptRepository();
+		let evidenceCalls = 0;
+		const adapter = createAdapter({
+			repository,
+			transcriptBatchCharacterCap: 700,
+			transcriptReader: {
+				readTranscriptForCampaignLog: async () => ({
+					language: 'fr',
+					segments: Array.from({ length: 2 }, (_, index) => ({
+						segmentId: `segment-evidence-${index + 1}`,
+						text: `evidence validation ${index + 1} ${'texte de session '.repeat(30)}`
+					}))
+				})
+			},
+			fetch: async (_url, init) => {
+				const body = JSON.parse(String(init.body));
+				if (structuredOutputSchemaName(body) === 'campaign_log_evidence_v1') {
+					evidenceCalls += 1;
+					const prompt = userJsonContent(body);
+					if (evidenceCalls === 1) {
+						return jsonResponse({
+							schemaVersion: 'campaign_log_evidence.v1',
+							language: 'fr',
+							notes: [
+								{
+									section: 'keyEvents',
+									description: 'Invalid source reference should trigger repair.',
+									sourceReferences: [{ transcriptSegmentId: 'segment-outside-batch' }]
+								}
+							],
+							uncertainties: []
+						});
+					}
+
+					return jsonResponse(evidencePayloadForSegment(firstTranscriptSegmentId(prompt)));
+				}
+
+				return jsonResponse(
+					providerCampaignLogPayload({
+						firstSegmentId: 'segment-evidence-1',
+						secondSegmentId: 'segment-evidence-2'
+					})
+				);
+			}
+		});
+
+		await adapter.generateCampaignLog(providerRequest());
+
+		expect(evidenceCalls).toBe(3);
+		expect(repository.attempts).toStrictEqual([
+			expect.objectContaining({
+				status: 'failed',
+				attemptNumber: 1,
+				failureClass: 'invalid_structured_output',
+				failureReason: expect.stringContaining('notes.0.sourceReferences.0.transcriptSegmentId')
+			}),
+			expect.objectContaining({
+				status: 'completed',
+				attemptNumber: 2
+			}),
+			expect.objectContaining({
+				status: 'completed',
+				attemptNumber: 3
+			}),
+			expect.objectContaining({
+				status: 'completed',
+				attemptNumber: 4
+			})
+		]);
+	});
+
+	it('rejects final campaign logs that cite transcript segments outside the supplied source', async () => {
+		const repository = new InMemoryCampaignLogAttemptRepository();
+		const adapter = createAdapter({
+			repository,
+			maxRepairAttempts: 0,
+			fetch: async () =>
+				jsonResponse(
+					providerCampaignLogPayload({
+						firstSegmentId: 'segment-hallucinated',
+						secondSegmentId: 'segment-hallucinated'
+					})
+				)
+		});
+
+		await expect(adapter.generateCampaignLog(providerRequest())).rejects.toBeInstanceOf(
+			MistralSmallCampaignLogProviderResponseError
+		);
+		expect(repository.attempts).toStrictEqual([
+			expect.objectContaining({
+				status: 'failed',
+				failureClass: 'invalid_structured_output',
+				failureReason: expect.stringContaining(
+					'sections.recap.sourceReferences.0.transcriptSegmentId'
+				)
+			})
+		]);
+	});
+
+	it('waits before repairing invalid structured provider responses when configured', async () => {
+		const repository = new InMemoryCampaignLogAttemptRepository();
+		const repairDelays: number[] = [];
+		let calls = 0;
+		const adapter = createAdapter({
+			repository,
+			repairDelayMs: 1234,
+			sleep: async (delayMs) => {
+				repairDelays.push(delayMs);
+			},
+			fetch: async () => {
+				calls += 1;
+				if (calls === 1) {
+					return jsonResponseWithContent('not-json-provider-content');
+				}
+
+				return jsonResponse(providerCampaignLogPayload());
+			}
+		});
+
+		const outcome = await adapter.generateCampaignLog(providerRequest());
+
+		expect(outcome.schemaVersion).toBe('campaign_log.v1');
+		expect(repairDelays).toStrictEqual([1234]);
+		expect(repository.attempts).toStrictEqual([
+			expect.objectContaining({
+				status: 'failed',
+				failureClass: 'invalid_structured_output'
+			}),
+			expect.objectContaining({
+				status: 'completed'
+			})
+		]);
+	});
+
+	it('waits between staged evidence requests and final campaign-log generation when configured', async () => {
+		const requestDelays: number[] = [];
+		const capturedBodies: unknown[] = [];
+		const adapter = createAdapter({
+			transcriptBatchCharacterCap: 700,
+			requestDelayMs: 25,
+			sleep: async (delayMs) => {
+				requestDelays.push(delayMs);
+			},
+			transcriptReader: {
+				readTranscriptForCampaignLog: async () => ({
+					language: 'fr',
+					segments: Array.from({ length: 2 }, (_, index) => ({
+						segmentId: `segment-delay-${index + 1}`,
+						text: `delay ${index + 1} ${'texte de session '.repeat(30)}`
+					}))
+				})
+			},
+			fetch: async (_url, init) => {
+				const body = JSON.parse(String(init.body));
+				capturedBodies.push(body);
+				if (structuredOutputSchemaName(body) === 'campaign_log_evidence_v1') {
+					const prompt = userJsonContent(body);
+					return jsonResponse(evidencePayloadForSegment(firstTranscriptSegmentId(prompt)));
+				}
+
+				return jsonResponse(
+					providerCampaignLogPayload({
+						firstSegmentId: 'segment-delay-1',
+						secondSegmentId: 'segment-delay-2'
+					})
+				);
+			}
+		});
+
+		await adapter.generateCampaignLog(providerRequest());
+
+		expect(capturedBodies.map(structuredOutputSchemaName)).toStrictEqual([
+			'campaign_log_evidence_v1',
+			'campaign_log_evidence_v1',
+			'campaign_log_v1'
+		]);
+		expect(requestDelays).toStrictEqual([25, 25]);
+	});
+
 	it('fails before provider submission when estimated token spend exceeds the cap', async () => {
 		let submitted = false;
 		const adapter = createAdapter({
@@ -192,6 +500,32 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 							endOffsetSeconds: 900
 						}
 					]
+				})
+			},
+			fetch: async () => {
+				submitted = true;
+				return jsonResponse(providerCampaignLogPayload());
+			}
+		});
+
+		await expect(adapter.generateCampaignLog(providerRequest())).rejects.toBeInstanceOf(
+			MistralSmallCampaignLogCostCapError
+		);
+		expect(submitted).toBe(false);
+	});
+
+	it('counts staged request envelopes in the spend cap before submitting provider requests', async () => {
+		let submitted = false;
+		const adapter = createAdapter({
+			spendCapEur: 0.055,
+			transcriptBatchCharacterCap: 1,
+			transcriptReader: {
+				readTranscriptForCampaignLog: async () => ({
+					language: 'fr',
+					segments: Array.from({ length: 15 }, (_, index) => ({
+						segmentId: `segment-cost-${index + 1}`,
+						text: `cost ${index + 1}`
+					}))
 				})
 			},
 			fetch: async () => {
@@ -312,6 +646,10 @@ function createAdapter(options: {
 	fetch?: MistralSmallCampaignLogFetch;
 	spendCapEur?: number;
 	maxRepairAttempts?: number;
+	transcriptBatchCharacterCap?: number;
+	requestDelayMs?: number;
+	repairDelayMs?: number;
+	sleep?: (delayMs: number) => Promise<void>;
 }): MistralSmallCampaignLogGenerationAdapter {
 	return new MistralSmallCampaignLogGenerationAdapter({
 		apiKey: 'test-api-key',
@@ -325,7 +663,11 @@ function createAdapter(options: {
 		fetch: options.fetch ?? (async () => jsonResponse(providerCampaignLogPayload())),
 		now: () => '2026-06-18T20:00:00.000Z',
 		createCampaignLogReferenceId: () => 'campaign-log-draft-processing-attempt-001',
-		maxRepairAttempts: options.maxRepairAttempts
+		maxRepairAttempts: options.maxRepairAttempts,
+		transcriptBatchCharacterCap: options.transcriptBatchCharacterCap,
+		requestDelayMs: options.requestDelayMs,
+		repairDelayMs: options.repairDelayMs,
+		sleep: options.sleep
 	});
 }
 
@@ -370,7 +712,15 @@ function transcriptReader(): MistralSmallTranscriptReader {
 	};
 }
 
-function providerCampaignLogPayload() {
+function providerCampaignLogPayload(
+	options: {
+		firstSegmentId?: string;
+		secondSegmentId?: string;
+	} = {}
+) {
+	const firstSegmentId = options.firstSegmentId ?? 'segment-001';
+	const secondSegmentId = options.secondSegmentId ?? 'segment-002';
+
 	return {
 		schemaVersion: 'campaign_log.v1',
 		language: 'fr',
@@ -378,14 +728,14 @@ function providerCampaignLogPayload() {
 			recap: {
 				description: 'La compagnie traverse le vieux pont avant la nuit.',
 				confidence: 'high',
-				sourceReferences: [{ transcriptSegmentId: 'segment-001' }]
+				sourceReferences: [{ transcriptSegmentId: firstSegmentId }]
 			},
 			keyEvents: [
 				{
 					title: 'Le pont ancien',
 					description: 'La compagnie traverse le vieux pont.',
 					confidence: 'high',
-					sourceReferences: [{ transcriptSegmentId: 'segment-001' }]
+					sourceReferences: [{ transcriptSegmentId: firstSegmentId }]
 				}
 			],
 			npcsEncountered: [],
@@ -394,7 +744,7 @@ function providerCampaignLogPayload() {
 					name: 'Vieux pont',
 					description: 'Un passage important avant la forêt.',
 					confidence: 'medium',
-					sourceReferences: [{ transcriptSegmentId: 'segment-001' }]
+					sourceReferences: [{ transcriptSegmentId: firstSegmentId }]
 				}
 			],
 			questUpdates: [],
@@ -405,7 +755,7 @@ function providerCampaignLogPayload() {
 					title: 'Chapelle',
 					description: 'La destination exacte dans la forêt reste incertaine.',
 					confidence: 'low',
-					sourceReferences: [{ transcriptSegmentId: 'segment-002' }]
+					sourceReferences: [{ transcriptSegmentId: secondSegmentId }]
 				}
 			],
 			nextSessionHooks: [
@@ -413,11 +763,55 @@ function providerCampaignLogPayload() {
 					title: 'Explorer la chapelle',
 					description: 'Le groupe peut continuer vers la chapelle.',
 					confidence: 'medium',
-					sourceReferences: [{ transcriptSegmentId: 'segment-002' }]
+					sourceReferences: [{ transcriptSegmentId: secondSegmentId }]
 				}
 			]
 		},
 		uncertainties: []
+	};
+}
+
+function evidencePayloadForSegment(segmentId = 'segment-long-1') {
+	return {
+		schemaVersion: 'campaign_log_evidence.v1',
+		language: 'fr',
+		notes: [
+			{
+				section: 'keyEvents',
+				title: 'Moment extrait',
+				description: 'Une note compacte issue du lot de transcript.',
+				confidence: 'medium',
+				sourceReferences: [{ transcriptSegmentId: segmentId }]
+			}
+		],
+		uncertainties: []
+	};
+}
+
+function evidencePayloadWithManyNotes(batchIndex: number) {
+	return {
+		schemaVersion: 'campaign_log_evidence.v1',
+		language: 'fr',
+		notes: Array.from({ length: 12 }, (_, index) => ({
+			section: 'keyEvents',
+			title: `Evidence ${batchIndex}-${index + 1}`,
+			description:
+				index < 2
+					? `high evidence ${(batchIndex - 1) * 2 + index + 1}`
+					: `lower evidence ${batchIndex}-${index + 1}`,
+			confidence: index < 2 ? 'high' : 'low',
+			sourceReferences: [
+				{ transcriptSegmentId: `segment-many-${batchIndex}` },
+				{ transcriptSegmentId: `segment-many-${batchIndex}` },
+				{ transcriptSegmentId: `segment-many-${batchIndex}` },
+				{ transcriptSegmentId: `segment-many-${batchIndex}` }
+			]
+		})),
+		uncertainties: Array.from({ length: 4 }, (_, index) => ({
+			description: `uncertainty ${batchIndex}-${index + 1}`,
+			confidence: 'low',
+			sourceReferences: [{ transcriptSegmentId: `segment-many-${batchIndex}` }]
+		}))
 	};
 }
 
@@ -479,19 +873,85 @@ function structuredOutputSchema(body: unknown) {
 	}
 	return schema as {
 		properties: {
+			uncertainties: {
+				maxItems?: number;
+			};
+			notes: {
+				maxItems?: number;
+			};
 			sections: {
 				properties: {
 					recap: {
 						properties: {
 							sourceReferences: {
+								maxItems?: number;
 								items: unknown;
 							};
 						};
 					};
+					keyEvents: ArraySchema;
+					nextSessionHooks: ArraySchema;
 				};
 			};
 		};
 	};
+}
+
+interface ArraySchema {
+	maxItems?: number;
+	items: {
+		properties: {
+			sourceReferences: {
+				maxItems?: number;
+			};
+		};
+	};
+}
+
+function userJsonContent(body: unknown) {
+	if (!isRecord(body) || !Array.isArray(body.messages)) {
+		throw new Error('expected body messages');
+	}
+	const userMessage = body.messages.find(
+		(message): message is { role: string; content: string } =>
+			isRecord(message) && message.role === 'user' && typeof message.content === 'string'
+	);
+	if (userMessage === undefined) {
+		throw new Error('expected user message');
+	}
+	return JSON.parse(userMessage.content) as Record<string, unknown> & {
+		evidenceNotes: Array<{
+			description: string;
+			sourceReferences?: unknown[];
+		}>;
+		evidenceUncertainties: unknown[];
+	};
+}
+
+function firstTranscriptSegmentId(prompt: Record<string, unknown>): string {
+	if (!Array.isArray(prompt.transcript)) {
+		throw new Error('expected transcript prompt');
+	}
+	const firstSegment = prompt.transcript[0];
+	if (!isRecord(firstSegment) || typeof firstSegment.id !== 'string') {
+		throw new Error('expected transcript segment id');
+	}
+	return firstSegment.id;
+}
+
+function structuredOutputSchemaName(body: unknown): string {
+	if (!isRecord(body)) {
+		throw new Error('expected request body object');
+	}
+	const responseFormat = body.response_format;
+	if (!isRecord(responseFormat)) {
+		throw new Error('expected response_format object');
+	}
+	const jsonSchema = responseFormat.json_schema;
+	if (!isRecord(jsonSchema) || typeof jsonSchema.name !== 'string') {
+		throw new Error('expected json_schema name');
+	}
+	return jsonSchema.name;
 }
 
 function isRecord(input: unknown): input is Record<string, unknown> {

@@ -94,7 +94,12 @@ describe('Session Processing queue orchestration', () => {
 			queue,
 			sessionProcessing: service,
 			workerId: 'worker-a',
-			clock: sequenceClock(['2026-06-17T10:00:00.000Z', '2026-06-17T10:02:00.000Z']),
+			clock: sequenceClock([
+				'2026-06-17T10:00:00.000Z',
+				'2026-06-17T10:00:00.000Z',
+				'2026-06-17T10:02:00.000Z',
+				'2026-06-17T10:02:00.000Z'
+			]),
 			leaseSeconds: 30,
 			retryDelaySeconds: 60
 		});
@@ -126,6 +131,41 @@ describe('Session Processing queue orchestration', () => {
 		expect(JSON.stringify(queue.attempts())).not.toContain('private/raw-audio');
 		expect(JSON.stringify(queue.attempts())).not.toContain('transcript content');
 		expect(JSON.stringify(queue.attempts())).not.toContain('campaign log content');
+	});
+
+	it('schedules retry delay from failure time instead of claim time for long provider attempts', async () => {
+		expect.hasAssertions();
+
+		const queue = new FakeProcessingQueueRepository();
+		const statuses = new FakeProcessingStatusRepository();
+		const service = createSessionProcessingServiceApi({
+			statuses,
+			transcription: new FailingTranscriptionProvider(),
+			clock: sequenceClock(['2026-06-17T10:00:00.000Z', '2026-06-17T10:05:00.000Z'])
+		});
+		const worker = createSessionProcessingQueueWorker({
+			queue,
+			sessionProcessing: service,
+			workerId: 'worker-a',
+			clock: sequenceClock(['2026-06-17T10:00:00.000Z', '2026-06-17T10:05:00.000Z']),
+			leaseSeconds: 30,
+			retryDelaySeconds: 60
+		});
+
+		await service.startProcessingJob(jobReference());
+		await queue.enqueueProcessingJob({
+			...jobReference(),
+			rawAudio: rawAudio(),
+			vocabularyContext: vocabularyContext(),
+			queuedAt: '2026-06-17T10:00:00.000Z',
+			maxAttempts: 2
+		});
+
+		await expect(worker.runOnce()).resolves.toMatchObject({
+			claimed: true,
+			outcome: 'retry_scheduled'
+		});
+		expect(queue.availableAt(jobReference().jobId)).toBe('2026-06-17T10:06:00.000Z');
 	});
 
 	it('classifies thrown campaign-log provider failures on the campaign-log step', async () => {
@@ -179,6 +219,61 @@ describe('Session Processing queue orchestration', () => {
 		);
 	});
 
+	it('preserves redacted provider failure classes from thrown provider errors', async () => {
+		expect.hasAssertions();
+
+		const queue = new FakeProcessingQueueRepository();
+		const statuses = new FakeProcessingStatusRepository();
+		const service = createSessionProcessingServiceApi({
+			statuses,
+			transcription: new FakeTranscriptionProvider(),
+			campaignLogGeneration: new RateLimitedCampaignLogGenerationProvider(),
+			clock: sequenceClock([
+				'2026-06-17T10:00:00.000Z',
+				'2026-06-17T10:01:00.000Z',
+				'2026-06-17T10:02:00.000Z'
+			])
+		});
+		const worker = createSessionProcessingQueueWorker({
+			queue,
+			sessionProcessing: service,
+			workerId: 'worker-a',
+			clock: { now: () => '2026-06-17T10:00:00.000Z' },
+			leaseSeconds: 30,
+			retryDelaySeconds: 60
+		});
+
+		await service.startProcessingJob(jobReference());
+		await queue.enqueueProcessingJob({
+			...jobReference(),
+			rawAudio: rawAudio(),
+			vocabularyContext: vocabularyContext(),
+			queuedAt: '2026-06-17T10:00:00.000Z',
+			maxAttempts: 1
+		});
+
+		await expect(worker.runOnce()).resolves.toMatchObject({
+			claimed: true,
+			outcome: 'failed'
+		});
+		expect(statuses.statusFor(jobReference().jobId)).toMatchObject({
+			status: 'failed',
+			failedStep: 'campaign_log_generation',
+			failureClass: 'provider_http_429',
+			failureReason: 'Provider request failed before a valid campaign log was produced.'
+		});
+		expect(queue.failedAttempts()).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					failureClass: 'provider_http_429',
+					failureReason: 'Provider request failed before a valid campaign log was produced.'
+				})
+			])
+		);
+		expect(JSON.stringify(queue.attempts())).not.toContain('provider body');
+		expect(JSON.stringify(queue.attempts())).not.toContain('transcript content');
+	});
+
 	it('retries campaign-log generation from the stored transcript without retranscribing', async () => {
 		expect.hasAssertions();
 
@@ -202,7 +297,12 @@ describe('Session Processing queue orchestration', () => {
 			queue,
 			sessionProcessing: service,
 			workerId: 'worker-a',
-			clock: sequenceClock(['2026-06-17T10:00:00.000Z', '2026-06-17T10:02:00.000Z']),
+			clock: sequenceClock([
+				'2026-06-17T10:00:00.000Z',
+				'2026-06-17T10:00:00.000Z',
+				'2026-06-17T10:02:00.000Z',
+				'2026-06-17T10:02:00.000Z'
+			]),
 			leaseSeconds: 30,
 			retryDelaySeconds: 60
 		});
@@ -327,6 +427,27 @@ class FakeProcessingQueueRepository implements ProcessingQueueRepository {
 			availableAt: job.queuedAt,
 			attemptCount: 0
 		});
+	}
+
+	async requeueFailedProcessingJob(
+		job: Parameters<ProcessingQueueRepository['requeueFailedProcessingJob']>[0]
+	): Promise<boolean> {
+		const existing = this.jobs.get(String(job.jobId));
+		if (existing === undefined || existing.state !== 'failed') {
+			return false;
+		}
+
+		this.jobs.set(String(job.jobId), {
+			...existing,
+			rawAudio: job.rawAudio ?? existing.rawAudio,
+			vocabularyContext: job.vocabularyContext,
+			transcript: job.transcript,
+			state: 'queued',
+			availableAt: job.queuedAt,
+			attemptCount: 0,
+			maxAttempts: job.maxAttempts
+		});
+		return true;
 	}
 
 	async claimNextProcessingJob(request: {
@@ -490,6 +611,18 @@ class FakeCampaignLogGenerationProvider implements CampaignLogGenerationProvider
 class ThrowingCampaignLogGenerationProvider implements CampaignLogGenerationProviderPort {
 	async generateCampaignLog(): Promise<never> {
 		throw new Error('transient campaign-log provider failure with no private content');
+	}
+}
+
+class RateLimitedCampaignLogGenerationProvider implements CampaignLogGenerationProviderPort {
+	async generateCampaignLog(): Promise<never> {
+		throw Object.assign(
+			new Error('provider body may include private diagnostics and must not be recorded'),
+			{
+				failureClass: 'provider_http_429',
+				failureReason: 'Provider request failed before a valid campaign log was produced.'
+			}
+		);
 	}
 }
 

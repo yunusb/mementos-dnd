@@ -30,27 +30,27 @@ Recommended structure:
 
 ## Task Overview
 
-| ID | Task | Primary Skill / Focus | Status | Depends On | Validation |
-|---|---|---|---|---|---|
-| T-001 | <title> | <installed skill or focus> | Planned | - | <test/check> |
+| ID    | Task    | Primary Skill / Focus      | Status  | Depends On | Validation   |
+| ----- | ------- | -------------------------- | ------- | ---------- | ------------ |
+| T-001 | <title> | <installed skill or focus> | Planned | -          | <test/check> |
 
 ## Release Evidence Ledger
 
-| Capability | Story Evidence | Release Evidence | Status | Remaining Gap | Owner Task |
-|---|---|---|---|---|---|
-| <capability> | <story behavior proven> | <real path proven/advanced/deferred> | <evidence status> | <none or named gap> | <Task ID> |
+| Capability   | Story Evidence          | Release Evidence                     | Status            | Remaining Gap       | Owner Task |
+| ------------ | ----------------------- | ------------------------------------ | ----------------- | ------------------- | ---------- |
+| <capability> | <story behavior proven> | <real path proven/advanced/deferred> | <evidence status> | <none or named gap> | <Task ID>  |
 
 ## Validation Substitution Ledger
 
-| Substitution | Real Product Path | Owner Task / Gate | Blocks Completion? |
-|---|---|---|---|
-| <seeded/fake/mock/local-only/sanitized stand-in> | <real path> | <Task, Technical Story / Enabler, or deferral> | Yes/No |
+| Substitution                                     | Real Product Path | Owner Task / Gate                              | Blocks Completion? |
+| ------------------------------------------------ | ----------------- | ---------------------------------------------- | ------------------ |
+| <seeded/fake/mock/local-only/sanitized stand-in> | <real path>       | <Task, Technical Story / Enabler, or deferral> | Yes/No             |
 
 ## Tasks
 
 ### T-001 — <Task title>
 
-**Implementation Status:** Planned | Active | Blocked | Done | Deferred
+**Implementation Status:** Planned | Active | Blocked | Done | Complete | Deferred
 **Linked User Story:** <story>
 **Acceptance Criteria Covered:** <criteria IDs>
 **Primary Skill / Focus:** <installed skill or implementation focus>
@@ -59,6 +59,7 @@ Recommended structure:
 **Context / Area:** <bounded context, module, package, file area>
 **Release-readiness Impact:** None | Proves real path | Uses fake/local only | Tracks gap for later gate | Explicitly deferred | Summarizes evidence
 **Evidence Status:** Story-proven | Release-advanced | Release-proven | Release-deferred | Not applicable
+**Primary User Flow:** <actor/start/actions/terminal state/durable side effects/substitutions, or not applicable with reason>
 **Story Evidence:** <behavior evidence this Task proves, or not applicable>
 **Release Evidence:** <real path this Task proves/advances/defers, or not applicable>
 **Remaining Release Gap:** <none, or named gap and later Task/gate>
@@ -73,26 +74,33 @@ Recommended structure:
 <one outcome>
 
 **Scope:**
+
 - <in scope>
 
 **Non-goals:**
+
 - <out of scope>
 
 **Dependencies:**
+
 - <previous Tasks, decisions, docs, external inputs>
 
 **Implementation Notes:**
+
 - <constraints or known approach; no code dump>
 
 **Validation:**
+
 - <unit/domain/application/integration/UI/build/manual verification>
 - <real provider/integration/deployment validation when the Task claims release-readiness, or a clear "not applicable/deferred" note>
 
 **Definition of Done:**
+
 - <observable completion criteria>
 - <release-readiness gap closed, explicitly deferred, or still tracked with a named later gate>
 
 **Risks / Assumptions:**
+
 - <risk or assumption>
 ```
 
@@ -105,9 +113,9 @@ Task section:
 ```markdown
 ## Execution Tasks
 
-| Task ID | User Story | Task | Status | Notes |
-|---|---|---|---|---|
-| T-001 | <story> | <task title> | Planned | <short note> |
+| Task ID | User Story | Task         | Status  | Notes        |
+| ------- | ---------- | ------------ | ------- | ------------ |
+| T-001   | <story>    | <task title> | Planned | <short note> |
 ```
 
 Keep this high-level. Put detailed execution notes in `docs/work/**/TASKS.md`.

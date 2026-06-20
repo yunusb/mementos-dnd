@@ -17,6 +17,12 @@ Product User Story | Technical Story / Enabler
 
 As a `<actor>`, I want <behavior>, so that <impact>.
 
+## Primary User Flow
+
+For user-facing or release-relevant stories: actor, start state, user actions, terminal product state, durable side effects, and substitutions/owners.
+
+For backend-only stories: Not applicable, with reason.
+
 ## Acceptance Criteria
 
 - Given <context>, when <action/event>, then <observable result>.

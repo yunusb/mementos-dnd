@@ -1,5 +1,5 @@
 ---
-stage: implementation
+stage: complete
 depth: D4
 recommended_next_skill: workflow-router
 discovery_ready: true
@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-021
-active_task: US021-T005
+active_task: none
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,11 +21,11 @@ last_updated: 2026-06-20
 
 ## Current Focus
 
-M001 remains open. US-001 through US-020 are implemented, but the original MVP promise is not complete until the local product experience and local stack are credible enough for the table's core campaign-record workflow.
+M001 local MVP readiness is complete for the accepted local target as of 2026-06-20.
 
-The accepted M001 release-readiness claim is limited to local Docker/OCI bounded-fixture real-provider readiness proven by US-020: app container, Session Processing worker, Postgres-backed queue/storage path, private local storage adapter, `ffmpeg`, Better Auth connector path, Voxtral transcription, Mistral Small 4 campaign-log generation, redacted operational records, default fake/local MVP E2E coverage, and gated real-provider MVP E2E coverage.
+The accepted M001 claim is local-only: SvelteKit app, local Docker/OCI app and worker path, Postgres queue/storage, private local storage, Better Auth-backed identity where gated, Mistral Voxtral transcription, Mistral Small 4 campaign-log generation, critical browser journeys, durable product-surface evidence, and redacted operational/cost records.
 
-Accepted correction on 2026-06-20: the local product-excellence/readiness work belongs inside M001 as US-021, not in M002. Do not choose or implement a Hetzner or Cloudflare deployment target before M003 unless a later accepted decision changes this.
+This does not claim full-recording quality, Hetzner readiness, Cloudflare readiness, production backups, TLS, production operations, or broader production sign-off. Do not choose or implement a Hetzner or Cloudflare deployment target before M003 unless a later accepted decision changes this.
 
 ## Stable Facts
 
@@ -36,8 +36,9 @@ Accepted correction on 2026-06-20: the local product-excellence/readiness work b
 - US-020 release-readiness evidence: [US-020 Tasks](work/M001-US-020/TASKS.md)
 - US-021 local MVP readiness story: [US-021](product/milestones/M001/user-stories/US-021-prove-local-mvp-product-readiness.md)
 - US-021 story design: [M001-US-021 Design](work/M001-US-021/DESIGN.md)
-- US-021 accepted task breakdown: [M001-US-021 Tasks](work/M001-US-021/TASKS.md). Updated on 2026-06-20 to add `US021-T005A`, a final product-surface review gate against `docs/DESIGN.md` and the US-021 story design before final M001 readiness can be recorded.
+- US-021 tasks and final evidence: [M001-US-021 Tasks](work/M001-US-021/TASKS.md); [US021-T006 Final Readiness](work/M001-US-021/evidence/US021-T006-final-readiness.md).
 - M001 retrospective: [M001-retrospective.md](retrospectives/M001-retrospective.md)
+- Primary-flow validation gap retrospective: [2026-06-20-primary-flow-validation-gap.md](retrospectives/2026-06-20-primary-flow-validation-gap.md)
 - ADR-018 sets the first release-readiness target as local Docker/OCI real-provider validation before cloud deployment readiness.
 - ADR-019 uses Better Auth backed by the app's Postgres/Drizzle persistence path.
 - ADR-020 defers cloud deployment planning until M003 or later and keeps M001 open until local MVP product readiness is proven.
@@ -47,20 +48,27 @@ Accepted correction on 2026-06-20: the local product-excellence/readiness work b
 
 - Last accepted MVP evidence: `npm run validate:mvp` passed for US-020 on 2026-06-19, including default validation, browser validation, and gated real-provider E2E.
 - US021-T004A evidence on 2026-06-20: local start-flow implementation review passed; `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:coverage`, `npm run test:integration`, `npm run test:component`, `npm run test:e2e:local`, and `git diff --check` passed. `npm run test:e2e:local` passed with the real-provider E2E skipped by its default gate.
-- US021-T004A product-surface evidence: desktop/mobile screenshots for first-run campaign start, campaign selection after creation, campaign session start, created-session upload handoff, and non-member empty listing are stored under `docs/work/M001-US-021/evidence/`.
-- US021-T004 evidence on 2026-06-20: repeatable local Playwright evidence passed; `npm run test:e2e:us021`, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run test:e2e:local`, no-content text scan, and `git diff --check` passed. `npm run test:e2e:local` passed with the real-provider E2E skipped by its default gate.
-- US021-T004 product-surface evidence: a screenshot matrix and evidence ledger are stored in [US021-T004 Playwright Evidence](work/M001-US-021/evidence/US021-T004-playwright-evidence.md). This includes first-run create campaign/session, upload handoff, member campaign/session review, non-member listing, non-member direct-link denial, and unauthenticated direct-link denial.
+- US021-T004A product-surface evidence: desktop/mobile screenshots for first-run campaign start, campaign selection after creation, campaign session start, created-session upload-ready state, and non-member empty listing are stored under `docs/work/M001-US-021/evidence/`.
+- US021-T004 evidence on 2026-06-20: repeatable local Playwright evidence passed; original focused command `npm run test:e2e:us021` was later superseded by feature-flow command `npm run test:e2e:local-mvp`; `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run test:e2e:local`, no-content text scan, and `git diff --check` passed. `npm run test:e2e:local` passed with the real-provider E2E skipped by its default gate.
+- US021-T004 product-surface evidence: a screenshot matrix and evidence ledger are stored in [US021-T004 Playwright Evidence](work/M001-US-021/evidence/US021-T004-playwright-evidence.md). This includes first-run create campaign/session, accepted upload, member campaign/session review, non-member listing, non-member direct-link denial, and unauthenticated direct-link denial.
+- US021-T004B evidence on 2026-06-20: local stack modes were simplified to `dev` and `compose` lanes with fake/Mistral provider options; Playwright specs moved under feature-flow paths in `e2e/tests/`; `npm run test:e2e:local -- --reporter=line` passed with 36 tests and 1 gated real-provider test skipped; stale real-provider env did not unskip fake-mode E2E; `npm run validate`, `npm run test:component`, system skill quick validation for `.agents/skills/playwright-e2e`, masked `container:local:config`, and `git diff --check` passed. `npm run compose:fake` rebuilt the app/worker images and is running at `http://localhost:56003` with app, worker, and healthy Postgres services.
+- US021-T004B follow-up on 2026-06-20: `npm run dev:mistral` exposed a real Better Auth campaign creation failure (`membership_write_unavailable`). The Drizzle campaign-record wiring now provides Membership and Access writes for creator membership grants; focused integration regression, `npm run check`, and a live Better Auth browser creation check passed.
+- US021-T004B network-host follow-up on 2026-06-20: manual Better Auth sign-up from `http://100.96.7.111:56000` failed until `BETTER_AUTH_TRUSTED_ORIGINS` support and a home-route Better Auth identity panel were added. The restarted `npm run dev:mistral` stack now accepts the network host; live sign-up plus campaign creation from `http://100.96.7.111:56000` passed.
+- US021-T004B upload-flow follow-up on 2026-06-20: live Better Auth dev-stack testing exposed that selecting a browser file and clicking Start upload did not send bytes or complete the upload. The upload action now sends selected bytes through the local route, completes server-side, refreshes the session state, and is covered by focused integration, `npm run check`, and live smoke evidence.
+- CDLC primary-flow hardening follow-up on 2026-06-20: product/story/task skill contracts and validators now require `Primary User Flow`; readiness E2E scripts no longer use `--pass-with-no-tests`; the local MVP Playwright evidence flow now asserts accepted upload instead of the removed two-step upload handoff. `npm run validate:skills`, `npm run validate:cdlc`, `npm run test:e2e:local-mvp -- --reporter=line`, Prettier checks on touched docs/scripts/specs, and `git diff --check` passed.
+- US021-T005 real-provider quality gate on 2026-06-20: after explicit approval, the approved Drive recording was downloaded to ignored local private storage, a 120-second bounded excerpt was created, and the gated real-provider command ran on isolated ports. The first run exposed a failed low-volume/chunk upload path; the runtime now supports explicit chunk policy, sends provider chunks with artifact filenames/MIME types, and can apply a provider-facing ffmpeg audio filter. The normal `dev:mistral` and `compose:mistral` startup helpers now inherit the same provider-safe 60-second chunking and loudness-normalization defaults unless explicitly overridden. The fixed run passed: three Voxtral chunk attempts completed, 44 draft transcript segments were stored, all 9 `campaign_log.v1` sections were generated, the Mistral Small campaign-log attempt completed, and the browser access E2E passed. Final focused checks, lint, import-boundary checks, CDLC validation, fake-mode local E2E, privacy scan, and implementation review passed. Evidence is recorded in [US021-T005 Real-Provider Quality](work/M001-US-021/evidence/US021-T005-real-provider-quality.md). This proves only the bounded 120-second local real-provider gate, not full-recording quality.
+- US021-T005A final product-surface review on 2026-06-20: reviewed `docs/DESIGN.md`, the US-021 story design, and durable desktop/mobile evidence. Verdict: pass with follow-ups; no Critical or High product-surface findings block `US021-T006`. Medium follow-ups are internal-looking revision/reference identifiers in member review surfaces, very long mobile session review, and incomplete first-class screenshot coverage for rare waiting/abandoned-style states. Evidence is recorded in [US021-T005A Final Product-Surface Review](work/M001-US-021/evidence/US021-T005A-final-product-surface-review.md).
+- US021-T006 final readiness on 2026-06-20: `npm run validate:mvp` passed after final harness/provider hardening. Final gate included typecheck, lint, import-boundary checks, skill/CDLC validation, unit coverage, integration tests, build, fake/local browser E2E, and gated real-provider E2E. Real-provider metadata: approved 120-second excerpt, 44 draft transcript segments, 9 campaign-log sections, 3 completed audio chunk attempts, 2.15 processed audio minutes, 1 completed campaign-log attempt, browser access E2E passed, and isolated Compose resources removed. Evidence is recorded in [US021-T006 Final Readiness](work/M001-US-021/evidence/US021-T006-final-readiness.md).
+- Real-provider retry recovery follow-up on 2026-06-20: live long-recording retry exposed that the Postgres queue runtime had no queue-backed retry port, so the UI returned `session_processing_rejected`. A queue retry port now requeues failed transcription jobs from retained raw audio, the actual SvelteKit remote retry command returned success for the long recording, and the worker moved the job back to active transcription. The long recording also exposed local disk pressure from WAV chunk artifacts; local real-provider chunk output now defaults to `m4a`, and ffmpeg chunking cleans already-created artifacts when a later chunk fails. A later campaign-log retry exposed provider `429` pressure and invalid final JSON for the full transcript. Session Processing now stages long campaign-log generation through compact evidence batches, delays Mistral summary requests by default, caps final evidence/final section sizes, validates staged evidence and final source references before accepting provider output, and estimates staged request-envelope spend before submission. Live metadata-only evidence for job `processing-job-b7dd0ca2-0f92-41bf-8e24-cbcca70fbe2e`: 131 transcription chunks completed, 15 staged campaign-log evidence attempts plus 1 final campaign-log attempt completed on the successful retry, queue state is `completed`, processing status is `ready_for_review`, and a `draft_campaign_log` material was stored. Validation passed: TDD red/green focused campaign-log adapter regression, focused queue retry checks, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:integration`, Prettier checks on touched files, and `git diff --check`.
 - `npm run validate:cdlc` is a lifecycle-structure check. It must not be described as proving historical task evidence unless it actually checks a current-contract work doc.
 - Real-provider evidence is metadata-only. Do not commit or log raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets.
 - M001 interim retrospective is a documentation/process artifact; it does not change runtime behavior.
 
 ## Release-Readiness Gaps
 
-- Full-recording quality remains unproven. The accepted real-provider E2E used a bounded 30-second excerpt; a longer 120-second excerpt exposed a redacted structured-output failure before adapter hardening.
-- M001 product-surface readiness remains unproven. US021-T002 produced baseline desktop/mobile evidence, US021-T003 repaired the critical first-screen hierarchy/access-state blockers, US021-T004A implemented the empty-local-stack campaign/session start flow, US021-T004 produced repeatable browser evidence using that path, and US021-T005A owns the final product-surface review against `docs/DESIGN.md` and US-021 design.
-- Final product-surface review is now an explicit M001 readiness gate. US021-T006 must not mark M001 complete while US021-T005A has unresolved Critical or High findings about visual design direction, product register, hierarchy, mobile usability, accessibility basics, state clarity, or privacy-safe rendered evidence.
-- Empty-local-stack local MVP start flow is implemented and locally evidenced by US021-T004A and US021-T004. Repeatable browser evidence is no longer the active gap; final product-surface review remains owned by US021-T005A.
-- Full-recording or longer-fixture readiness is owned by US-021. The first gated real-provider quality check is defined in the US-021 local MVP readiness contract and remains unexecuted until US021-T005.
+- Full-recording quality remains unproven. US021-T005/T006 passed the accepted 120-second local real-provider gate, and one 2026-06-20 long-recording retry completed through transcription, campaign-log generation, and `ready_for_review`; no full five-hour/six-hour content-quality claim is made until the resulting transcript and campaign log are reviewed safely.
+- M001 product-surface review has no Critical or High blockers. Medium follow-ups remain: internal-looking revision/reference identifiers, very long mobile session review, and incomplete first-class screenshot coverage for rare waiting/abandoned-style states.
+- Fast default E2E still uses fake-local auth cookies; real Better Auth is covered by gated/local real-provider paths rather than every fast feature-flow spec.
 - Hetzner deployment readiness is deferred until M003 or later.
 - Cloudflare deployment readiness, R2, Queues, Containers, production backups, TLS, and production operations are deferred until M003 or later.
 - Residual dependency risk remains: 4 moderate Drizzle Kit-chain audit findings through `@esbuild-kit`/nested `esbuild`. This is accepted for local MVP release-readiness only and must be revisited before broader production sign-off or build/migration exposure changes.
@@ -73,6 +81,7 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 - `No Unowned Substitutions`: fake, seeded, mocked, local-only, sanitized, or manually provisioned validation can preserve story independence, but it must name the real product path and the owner that proves or explicitly defers it.
 - Prefer same-story real-path work or nearby Technical Stories / Enablers over a late milestone-wide integration bucket. Update architecture direction as plumbing evolves.
 - Meaningful UI-facing work requires durable desktop/mobile screenshot or equivalent rendered-screen evidence mapped to `docs/DESIGN.md`, using sanitized or redacted artifacts for sensitive material.
+- `Primary User Flow`: user-facing and release-relevant Tasks must name actor actions, terminal product state, and durable side effects. Surface reachability, screenshots, handoff screens, component tests, and lower-level adapter tests are supporting evidence, not a replacement for terminal flow evidence.
 
 ## Open Questions / Risks
 
@@ -83,4 +92,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-Start `US021-T005`: execute the longer-fixture local real-provider quality gate only after explicit user approval to use the private fixture/provider credentials under the accepted US-021 cost, duration, retry, and redaction envelope. If approval or safe fixture access is not available, record the blocker rather than processing private material.
+M001 is complete for the accepted local MVP target. The current live long-recording recovery reached `ready_for_review` using redacted operational metadata only. Route the next requested work with `workflow-router`; likely next lifecycle work is optional Medium follow-up planning, M002 product direction, or later M003 deployment planning.

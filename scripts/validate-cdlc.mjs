@@ -46,12 +46,28 @@ function taskStatus(task) {
 	return field(task.block, 'Implementation Status') ?? field(task.block, 'Status');
 }
 
+function isKnownTaskStatus(value) {
+	return /^(planned|active|in progress|blocked|done|complete|completed|deferred)$/i.test(
+		value ?? ''
+	);
+}
+
 function hasMeaningfulValue(value) {
 	return Boolean(value && !/^<.*>$/.test(value) && !/^tbd$/i.test(value));
 }
 
 function isNoneOrNotApplicable(value) {
 	return /^(none|not applicable|n\/a)$/i.test(value ?? '');
+}
+
+function primaryFlowLooksSurfaceOnly(value) {
+	const text = value ?? '';
+	return (
+		/\b(hand-?off|reach(?:es|ed)?|surface|screenshot|screen)\b/i.test(text) &&
+		!/\b(accept(?:ed|s)?|block(?:ed|s)?|complete(?:d|s|ion)?|den(?:ied|ies|y)|durable|enqueue(?:d|s)?|fail(?:ed|s|ure)?|generated?|persist(?:ed|s)?|processing|publish(?:ed|es)?|side effects?|stored|terminal)\b/i.test(
+			text
+		)
+	);
 }
 
 function taskLooksUiRelevant(task) {
@@ -113,6 +129,13 @@ function validateActiveWorkDoc(workDoc) {
 
 	const text = readText(workDoc);
 	const tasks = parseTasks(text);
+	for (const task of tasks) {
+		const status = taskStatus(task);
+		if (hasMeaningfulValue(status) && !isKnownTaskStatus(status)) {
+			warnings.push(`${rel(workDoc)} ${task.id} has unknown status "${status}"`);
+		}
+	}
+
 	const currentTasks = tasks.filter((task) =>
 		/^(planned|active|in progress|blocked)$/i.test(taskStatus(task) ?? '')
 	);
@@ -131,6 +154,7 @@ function validateActiveWorkDoc(workDoc) {
 		for (const required of [
 			'Implementation Status',
 			'Evidence Status',
+			'Primary User Flow',
 			'Story Evidence',
 			'Release Evidence',
 			'Remaining Release Gap',
@@ -148,12 +172,30 @@ function validateActiveWorkDoc(workDoc) {
 
 		const impact = field(task.block, 'Release-readiness Impact') ?? '';
 		const evidenceStatus = field(task.block, 'Evidence Status') ?? '';
+		const primaryUserFlow = field(task.block, 'Primary User Flow') ?? '';
 		const releaseEvidence = field(task.block, 'Release Evidence') ?? '';
 		const realPathEvidence = field(task.block, 'Real-path Evidence') ?? '';
 		const substitutionUsed = field(task.block, 'Substitution Used') ?? '';
 		const realPathOwner = field(task.block, 'Real-path Owner') ?? '';
 		const productSurfaceEvidence = field(task.block, 'Product Surface Evidence') ?? '';
 		const axes = releaseAxes(task);
+		const isReleaseRelevant = !/^none$/i.test(impact) && !/^not applicable$/i.test(impact);
+
+		if (
+			(isReleaseRelevant || taskLooksUiRelevant(task)) &&
+			isNoneOrNotApplicable(primaryUserFlow)
+		) {
+			errors.push(`${rel(workDoc)} ${task.id} is release/UI relevant but has no Primary User Flow`);
+		}
+
+		if (
+			(isReleaseRelevant || taskLooksUiRelevant(task)) &&
+			primaryFlowLooksSurfaceOnly(primaryUserFlow)
+		) {
+			errors.push(
+				`${rel(workDoc)} ${task.id} Primary User Flow stops at a surface/handoff without terminal outcome or side-effect evidence`
+			);
+		}
 
 		if (/proves real path/i.test(impact) || /release-proven/i.test(evidenceStatus)) {
 			if (!hasMeaningfulValue(releaseEvidence) || !hasMeaningfulValue(realPathEvidence)) {

@@ -40,9 +40,10 @@ Use this as a quality gate. A review produces findings and recommends the next w
 2. Reconstruct expected intent from product, design, architecture, story, and task docs.
 3. Compare the target against that intent.
 4. Check traceability, boundaries, validation, risks, and missing evidence.
-5. When release readiness, fake/seeded/mock substitution, or UI product-surface evidence is relevant, audit the target against `../task-breakdown/references/release-evidence-contract.md`.
-6. Classify findings by severity.
-7. Recommend the next workflow.
+5. For user-facing or release-relevant work, trace the primary user flow from actor/start state through user actions to terminal product state and durable side effects.
+6. When release readiness, fake/seeded/mock substitution, primary-flow evidence, or UI product-surface evidence is relevant, audit the target against `../task-breakdown/references/release-evidence-contract.md`.
+7. Classify findings by severity.
+8. Recommend the next workflow.
 
 ## Task Completion Gate
 
@@ -52,6 +53,7 @@ For completed implementation Tasks, review before handoff or commit:
 - boundaries: core, adapters, UI, server-only code, and generated files stay in their layers;
 - TDD evidence: present or explicitly not applicable;
 - validation: fresh commands match the Task Definition of Done;
+- primary flow: critical browser/user journeys prove the promised terminal state and durable side effects, not only a reachable screen, seeded state, handoff, or lower-level adapter behavior;
 - product surface: rendered-screen evidence exists for meaningful frontend work;
 - cleanup: no required dev servers, watch processes, or temporary artifacts remain undocumented.
 - milestone impact: completing the Task does not imply MVP/release readiness while a release-readiness gap remains; any remaining gap stays visible with owner/timing or a later gate.

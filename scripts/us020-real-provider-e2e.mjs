@@ -48,8 +48,14 @@ setDefault('MISTRAL_VOXTRAL_MODEL', 'voxtral-mini-2602');
 setDefault('MISTRAL_TRANSCRIPTION_AUDIO_MINUTE_CAP', '3');
 setDefault('MISTRAL_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR', '0.003');
 setDefault('MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR', '0.02');
+setDefault('MISTRAL_TRANSCRIPTION_PROVIDER_MAX_REQUEST_SECONDS', '60');
+setDefault('MISTRAL_TRANSCRIPTION_TARGET_CHUNK_SECONDS', '60');
+setDefault('MISTRAL_TRANSCRIPTION_CHUNK_OVERLAP_SECONDS', '5');
+setDefault('MISTRAL_TRANSCRIPTION_CHUNK_SAFETY_MARGIN_SECONDS', '0');
+setDefault('MISTRAL_TRANSCRIPTION_CHUNK_CONCURRENCY', '1');
+setDefault('SESSION_PROCESSING_CHUNK_AUDIO_FILTER', 'loudnorm=I=-18:LRA=11:TP=-1.5');
 setDefault('MISTRAL_SUMMARY_MODEL', 'mistral-small-2603');
-setDefault('MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP', '4000');
+setDefault('MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP', '12000');
 setDefault('MISTRAL_SUMMARY_INPUT_PRICE_PER_MILLION_TOKENS_EUR', '0.15');
 setDefault('MISTRAL_SUMMARY_OUTPUT_PRICE_PER_MILLION_TOKENS_EUR', '0.6');
 setDefault('MISTRAL_SUMMARY_SPEND_CAP_EUR', '0.05');
@@ -112,6 +118,18 @@ try {
 		'-e',
 		'MISTRAL_TRANSCRIPTION_SPEND_CAP_EUR',
 		'-e',
+		'MISTRAL_TRANSCRIPTION_PROVIDER_MAX_REQUEST_SECONDS',
+		'-e',
+		'MISTRAL_TRANSCRIPTION_TARGET_CHUNK_SECONDS',
+		'-e',
+		'MISTRAL_TRANSCRIPTION_CHUNK_OVERLAP_SECONDS',
+		'-e',
+		'MISTRAL_TRANSCRIPTION_CHUNK_SAFETY_MARGIN_SECONDS',
+		'-e',
+		'MISTRAL_TRANSCRIPTION_CHUNK_CONCURRENCY',
+		'-e',
+		'SESSION_PROCESSING_CHUNK_AUDIO_FILTER',
+		'-e',
 		'MISTRAL_SUMMARY_MODEL',
 		'-e',
 		'MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP',
@@ -127,15 +145,19 @@ try {
 		'--real-fixture-runtime'
 	);
 
-	await run('npx', ['playwright', 'test', 'src/routes/mvp-real-provider.e2e.ts'], {
-		env: {
-			PLAYWRIGHT_SKIP_WEB_SERVER: 'true',
-			PLAYWRIGHT_BASE_URL: appUrl,
-			US020_RUN_REAL_PROVIDER_E2E: 'true',
-			US020_REAL_PROVIDER_E2E_DATABASE_URL: `postgres://mementos@localhost:${postgresPort}/mementos`,
-			US020_REAL_PROVIDER_E2E_SESSION_ID: 'session-us020-real-provider-excerpt'
+	await run(
+		'npx',
+		['playwright', 'test', 'e2e/tests/campaign-record/real-provider-materials.spec.ts'],
+		{
+			env: {
+				PLAYWRIGHT_SKIP_WEB_SERVER: 'true',
+				PLAYWRIGHT_BASE_URL: appUrl,
+				US020_RUN_REAL_PROVIDER_E2E: 'true',
+				US020_REAL_PROVIDER_E2E_DATABASE_URL: `postgres://mementos@localhost:${postgresPort}/mementos`,
+				US020_REAL_PROVIDER_E2E_SESSION_ID: 'session-us020-real-provider-excerpt'
+			}
 		}
-	});
+	);
 } finally {
 	if (env.US020_REAL_PROVIDER_E2E_KEEP_CONTAINERS !== 'true') {
 		await compose('down', '--volumes', { allowFailure: true });

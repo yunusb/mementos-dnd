@@ -9,6 +9,7 @@ export interface CreateBetterAuthServerOptions {
 	db: DB;
 	secret: string;
 	baseURL: string;
+	trustedOrigins?: string[];
 }
 
 export interface BetterAuthServer {
@@ -46,6 +47,7 @@ export function createBetterAuthServer(options: CreateBetterAuthServerOptions): 
 		appName: 'Mementos DnD',
 		baseURL: options.baseURL,
 		basePath: '/api/auth',
+		trustedOrigins: options.trustedOrigins,
 		secret: options.secret,
 		database: drizzleAdapter(options.db, {
 			provider: 'pg',

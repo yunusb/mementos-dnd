@@ -4,7 +4,7 @@ import { expect, test, type BrowserContext, type Locator, type Page } from '@pla
 
 const appUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:56001';
 
-test.describe('US-001 member-facing campaign/session views', () => {
+test.describe('Campaign record workspace and session navigation', () => {
 	test('an authenticated local member can create a campaign and session from the workspace', async ({
 		context,
 		page
@@ -177,7 +177,7 @@ test.describe('US-001 member-facing campaign/session views', () => {
 	});
 });
 
-test.describe('US-002 member-facing upload UI', () => {
+test.describe('Session audio upload', () => {
 	test('an invited table member can complete a fake upload and revisit the accepted state', async ({
 		context,
 		page
@@ -194,10 +194,8 @@ test.describe('US-002 member-facing upload UI', () => {
 		});
 
 		await page.getByRole('button', { name: 'Start upload' }).click();
-		await expect(page.getByText('Multipart upload ready')).toBeVisible();
-
-		await page.getByRole('button', { name: 'Complete upload' }).click();
 		await expect(page.getByText('Upload accepted')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Complete upload' })).not.toBeVisible();
 		await expect(page.getByText('table-session.webm')).toBeVisible();
 		await expect(page.getByText('Processing can continue after you leave.')).toBeVisible();
 		await expectNoPrivateUploadLeak(page);
@@ -245,38 +243,9 @@ test.describe('US-002 member-facing upload UI', () => {
 			buffer: Buffer.alloc(1024)
 		});
 		await page.getByRole('button', { name: 'Start upload' }).click();
-		await expect(page.getByText('Multipart upload ready')).toBeVisible();
-		await page.getByRole('button', { name: 'Complete upload' }).click();
 
 		await expect(page.getByRole('alert')).toContainText('Upload limit reached');
 		await expect(page.getByText('guardrail-4.webm')).not.toBeVisible();
-		await expectNoPrivateUploadLeak(page);
-	});
-
-	test('a canceled multipart upload creates no accepted state after revisit', async ({
-		context,
-		page
-	}) => {
-		await authenticateAs(context, 'person-cancel');
-
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
-		await page.getByLabel('Session audio file').setInputFiles({
-			name: 'canceled-session.webm',
-			mimeType: 'audio/webm',
-			buffer: Buffer.alloc(1024)
-		});
-		await page.getByRole('button', { name: 'Start upload' }).click();
-		await expect(page.getByText('Multipart upload ready')).toBeVisible();
-
-		await page.getByRole('button', { name: 'Cancel upload' }).click();
-		await expect(page.getByText('Upload canceled.')).toBeVisible();
-		await expect(page.getByText('Upload accepted')).not.toBeVisible();
-
-		await page.goto(`${appUrl}/campaigns/campaign-m001`);
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
-
-		await expect(page.getByText('Upload accepted')).not.toBeVisible();
-		await expect(page.getByText('canceled-session.webm')).not.toBeVisible();
 		await expectNoPrivateUploadLeak(page);
 	});
 
@@ -291,7 +260,7 @@ test.describe('US-002 member-facing upload UI', () => {
 	});
 });
 
-test.describe('US-005 member-facing processing status UI', () => {
+test.describe('Processing status', () => {
 	test('MVP happy path links accepted upload processing to reviewable generated materials', async ({
 		context,
 		page
@@ -405,7 +374,7 @@ test.describe('US-005 member-facing processing status UI', () => {
 	});
 });
 
-test.describe('US-008 member-facing retry UI', () => {
+test.describe('Processing retry', () => {
 	test('an invited table member can retry failed transcription without re-upload', async ({
 		context,
 		page
@@ -500,7 +469,7 @@ test.describe('US-008 member-facing retry UI', () => {
 	});
 });
 
-test.describe('US-003 member-facing vocabulary hints UI', () => {
+test.describe('Vocabulary hints', () => {
 	test('an invited table member can add, edit, and remove campaign vocabulary hints', async ({
 		context,
 		page
@@ -556,7 +525,7 @@ test.describe('US-003 member-facing vocabulary hints UI', () => {
 	});
 });
 
-test.describe('US-010 member-facing transcript correction UI', () => {
+test.describe('Transcript correction', () => {
 	test('an invited table member can correct the draft transcript while unsaved edits stay local', async ({
 		browser,
 		context,
@@ -617,7 +586,7 @@ test.describe('US-010 member-facing transcript correction UI', () => {
 	});
 });
 
-test.describe('US-011 member-facing speaker-label mapping UI', () => {
+test.describe('Speaker label mapping', () => {
 	test('an invited table member can map draft transcript speaker labels while unsaved edits stay local', async ({
 		browser,
 		context,
@@ -691,7 +660,7 @@ test.describe('US-011 member-facing speaker-label mapping UI', () => {
 	});
 });
 
-test.describe('US-012 member-facing campaign-log section review UI', () => {
+test.describe('Campaign-log section review', () => {
 	test('an invited table member reviews draft campaign-log sections as primary material', async ({
 		context,
 		page
@@ -820,7 +789,7 @@ test.describe('US-012 member-facing campaign-log section review UI', () => {
 	});
 });
 
-test.describe('US-013 member-facing campaign-log draft revision editor', () => {
+test.describe('Campaign-log draft revision editor', () => {
 	test('an invited table member saves a draft revision and another member sees it as latest', async ({
 		browser,
 		context,
@@ -898,7 +867,7 @@ test.describe('US-013 member-facing campaign-log draft revision editor', () => {
 	});
 });
 
-test.describe('US-014 member-facing stale campaign-log draft save prevention', () => {
+test.describe('Stale campaign-log draft save prevention', () => {
 	test('an invited table member sees a stale-save conflict and can load the protected latest draft', async ({
 		browser,
 		context,
@@ -988,7 +957,7 @@ test.describe('US-014 member-facing stale campaign-log draft save prevention', (
 	});
 });
 
-test.describe('US-015 member-facing publication UI', () => {
+test.describe('Publication workflow', () => {
 	test('an invited member publishes the latest saved draft while another member keeps unsaved local edits', async ({
 		browser,
 		context,
@@ -1084,7 +1053,7 @@ test.describe('US-015 member-facing publication UI', () => {
 	});
 });
 
-test.describe('US-016 member-facing correction draft UI', () => {
+test.describe('Correction draft workflow', () => {
 	test('a newer official version requires refresh before starting a correction draft', async ({
 		browser,
 		context,
@@ -1201,7 +1170,7 @@ test.describe('US-016 member-facing correction draft UI', () => {
 	});
 });
 
-test.describe('US-017 member-facing corrected publication UI', () => {
+test.describe('Corrected publication workflow', () => {
 	test('an invited member publishes a saved correction draft and keeps older history readable', async ({
 		context,
 		page
@@ -1304,7 +1273,7 @@ test.describe('US-017 member-facing corrected publication UI', () => {
 	});
 });
 
-test.describe('US-018 member-facing unpublished draft deletion UI', () => {
+test.describe('Unpublished draft deletion', () => {
 	test('an invited member deletes an unpublished draft and removed artifacts stay out of routes', async ({
 		context,
 		page
@@ -1425,7 +1394,7 @@ test.describe('US-018 member-facing unpublished draft deletion UI', () => {
 	});
 });
 
-test.describe('US-019 member-facing active-processing deletion UI', () => {
+test.describe('Active-processing deletion', () => {
 	for (const scenario of [
 		{
 			sessionId: 'session-processing-delete',
@@ -1548,8 +1517,6 @@ async function completeFakeUpload(page: Page, fileName: string) {
 		buffer: Buffer.alloc(1024)
 	});
 	await page.getByRole('button', { name: 'Start upload' }).click();
-	await expect(page.getByText('Multipart upload ready')).toBeVisible();
-	await page.getByRole('button', { name: 'Complete upload' }).click();
 	await expect(page.getByText('Upload accepted')).toBeVisible();
 	await expect(page.getByText(fileName)).toBeVisible();
 }
@@ -1567,8 +1534,7 @@ async function authenticateAs(context: BrowserContext, personId: string) {
 		{
 			name: 'mementos_person_id',
 			value: personId,
-			domain: '127.0.0.1',
-			path: '/'
+			url: appUrl
 		}
 	]);
 }

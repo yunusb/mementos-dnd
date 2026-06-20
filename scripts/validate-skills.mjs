@@ -212,6 +212,7 @@ if (!existsSync(skillsRoot)) {
 	for (const required of [
 		'Release-readiness Impact',
 		'Evidence Status',
+		'Primary User Flow',
 		'Story Evidence',
 		'Release Evidence',
 		'Remaining Release Gap',
@@ -224,6 +225,22 @@ if (!existsSync(skillsRoot)) {
 		if (taskContract && !taskContract.includes(required)) {
 			errors.push(`task-doc-contracts.md must include "${required}"`);
 		}
+	}
+
+	const storyDesignContract = requireText(
+		path.join(skillsRoot, 'product-direction', 'references', 'story-design-doc-contract.md'),
+		'required story design contract'
+	);
+	if (storyDesignContract && !storyDesignContract.includes('Primary User Flow')) {
+		errors.push('story-design-doc-contract.md must include "Primary User Flow"');
+	}
+
+	const userStoryTemplate = requireText(
+		path.join(skillsRoot, 'milestone-planner', 'references', 'user-story-template.md'),
+		'required user story template'
+	);
+	if (userStoryTemplate && !userStoryTemplate.includes('Primary User Flow')) {
+		errors.push('user-story-template.md must include "Primary User Flow"');
 	}
 
 	const releaseEvidenceContract = path.join(
@@ -241,6 +258,7 @@ if (!existsSync(skillsRoot)) {
 			'Release Evidence',
 			'Release-readiness Gap',
 			'Release-risk Review',
+			'Primary User Flow',
 			'Final acceptance or evidence Tasks summarize evidence',
 			'Validation Substitution',
 			'Product Surface Evidence'

@@ -24,20 +24,23 @@
 - Original task breakdown verdict: pass.
 - Task breakdown revised on 2026-06-20 after local stack inspection found no empty-stack campaign/session start path.
 - US021-T004 implementation evidence recorded on 2026-06-20.
-- Recommended next step: start `US021-T005`, but do not process private fixtures or use real provider credentials without explicit user approval inside the accepted cost/redaction envelope.
+- Runtime/E2E simplification accepted and implemented on 2026-06-20 as `US021-T004B`: two local stack lanes (`dev`, `compose`) with fake/Mistral provider options, dynamic-port Playwright startup, feature-flow E2E spec organization, and a repo Playwright E2E skill.
+- US021-T005A final product-surface review completed on 2026-06-20 with a pass-with-follow-ups verdict and no Critical/High blockers.
+- US021-T006 final evidence completed on 2026-06-20. M001 local MVP readiness is recorded as complete for the accepted local target, with full-recording, cloud, and production readiness explicitly unclaimed/deferred.
 
 ## Task Overview
 
-| ID | Task | Primary Skill / Focus | Implementation Status | Depends On | Validation |
-|---|---|---|---|---|---|
-| US021-T001 | Define the local MVP readiness contract and fixture gate | Validation and privacy focus | Complete | US-021, DESIGN, ADR-020 | Contract review, no-content scan, cost/redaction gate |
-| US021-T002 | Run local product-surface and browser-flow audit | browser / review focus | Complete | US021-T001 | Local app run, Playwright/browser screenshots, blocker list |
-| US021-T003 | Repair critical product-surface blockers found by the audit | svelte-5 / shadcn-svelte | Complete | US021-T002 | Component/browser validation and desktop/mobile evidence |
-| US021-T004A | Implement local campaign and session start flow | tdd / sveltekit / svelte-5 | Complete | US021-T003 | Empty-stack campaign/session creation, upload reachability, desktop/mobile evidence |
-| US021-T004 | Harden critical Playwright journeys and screenshot evidence | sveltekit / browser validation focus | Complete | US021-T002, US021-T003, US021-T004A | Critical journeys, access paths, durable artifacts |
-| US021-T005 | Execute longer-fixture local real-provider quality gate | Backend integration validation focus | Planned | US021-T001, US021-T004 | Gated real-provider run, redacted quality/cost evidence |
-| US021-T005A | Run final product-surface review against design direction | review / product-surface gate | Planned | US021-T004, US021-T005 | DESIGN.md review, screenshot matrix, blocker verdict |
-| US021-T006 | Record final M001 MVP readiness evidence and remaining gaps | review / handoff-writer | Planned | US021-T004, US021-T005, US021-T005A | Full validation summary, substitution ledger, cloud deferral |
+| ID          | Task                                                        | Primary Skill / Focus                       | Implementation Status | Depends On                          | Validation                                                                          |
+| ----------- | ----------------------------------------------------------- | ------------------------------------------- | --------------------- | ----------------------------------- | ----------------------------------------------------------------------------------- |
+| US021-T001  | Define the local MVP readiness contract and fixture gate    | Validation and privacy focus                | Complete              | US-021, DESIGN, ADR-020             | Contract review, no-content scan, cost/redaction gate                               |
+| US021-T002  | Run local product-surface and browser-flow audit            | browser / review focus                      | Complete              | US021-T001                          | Local app run, Playwright/browser screenshots, blocker list                         |
+| US021-T003  | Repair critical product-surface blockers found by the audit | svelte-5 / shadcn-svelte                    | Complete              | US021-T002                          | Component/browser validation and desktop/mobile evidence                            |
+| US021-T004A | Implement local campaign and session start flow             | tdd / sveltekit / svelte-5                  | Complete              | US021-T003                          | Empty-stack campaign/session creation, upload reachability, desktop/mobile evidence |
+| US021-T004  | Harden critical Playwright journeys and screenshot evidence | sveltekit / browser validation focus        | Complete              | US021-T002, US021-T003, US021-T004A | Critical journeys, access paths, durable artifacts                                  |
+| US021-T004B | Simplify local stack and E2E runtime modes                  | architecture / Playwright E2E harness focus | Complete              | US021-T004                          | Stack commands, dynamic-port E2E harness, feature-flow spec organization            |
+| US021-T005  | Execute longer-fixture local real-provider quality gate     | Backend integration validation focus        | Complete              | US021-T001, US021-T004              | Gated real-provider run, redacted quality/cost evidence                             |
+| US021-T005A | Run final product-surface review against design direction   | review / product-surface gate               | Complete              | US021-T004, US021-T005              | DESIGN.md review, screenshot matrix, blocker verdict                                |
+| US021-T006  | Record final M001 MVP readiness evidence and remaining gaps | review / handoff-writer                     | Complete              | US021-T004, US021-T005, US021-T005A | Full validation summary, substitution ledger, cloud deferral                        |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. Record failing-test evidence before production changes, green evidence after implementation, refactor notes when relevant, and final validation.
 
@@ -79,16 +82,17 @@ US-021 must not add Hetzner, Cloudflare, TLS, production backups, cloud object s
 
 ## Release Evidence Ledger
 
-| Capability | Story Evidence | Release Evidence | Status | Remaining Gap | Owner Task |
-|---|---|---|---|---|---|
-| Local MVP readiness contract | US-021 acceptance criteria mapped to concrete gates | Fixture, cost, redaction, substitution, screenshot, and validation contract for local MVP completion | Release-advanced | Execution pending in US021-T002 through US021-T006 | US021-T001 |
-| Product-surface truth | Browser audit shows current app behavior and blockers | Durable baseline screenshots and blocker list over the local app, using sanitized/redacted materials | Release-advanced | Critical UI blockers remain and are owned by US021-T003 | US021-T002 |
-| Product-surface repair | Critical user-facing blockers are fixed or explicitly split | Desktop/mobile rendered evidence for repaired surfaces under `docs/work/M001-US-021/evidence/` | Release-advanced | Empty-stack start flow remains owned by US021-T004A; repeatable screenshot/browser evidence remains owned by US021-T004; final readiness remains owned by US021-T006 | US021-T003 |
-| Local start flow | Fresh local stack can create/select a campaign, create a session, and reach upload through normal navigation | Persisted local Campaign Record and Membership path creates creator membership/session without seeded campaign/session prerequisites | Release-advanced | Repeatable browser evidence remains owned by US021-T004; provider quality remains owned by US021-T005 | US021-T004A |
-| Critical browser journeys | Playwright proves local member, non-member, unauthenticated, and direct-link journeys | Repeatable browser validation plus durable screenshot/rendered-screen artifacts and evidence matrix | Release-advanced | Provider quality and final product-surface review remain owned by US021-T005 and US021-T005A | US021-T004 |
-| Longer-fixture provider quality | Approved longer fixture or representative substitute produces useful transcript/log evidence | Local real-provider path exercises Mistral/Voxtral, chunking/reconstruction, `campaign_log.v1`, usage/cost records, and redaction beyond 30 seconds | Planned | Fixture and cost gate must be accepted first | US021-T005 |
-| Final product-surface review | Rendered M001 surfaces are judged against `docs/DESIGN.md` and US-021 design | Review verdict either passes the product surface or records blocking follow-up work before final readiness | Planned | Cannot complete until US021-T004 evidence exists; if provider UI evidence is captured in US021-T005, include it | US021-T005A |
-| Final M001 completion evidence | AC1-AC6 are mapped to recorded evidence | Final readiness record aggregates earlier proof, default validation, substitutions, final product-surface verdict, remaining gaps, and cloud deferral | Planned | Cannot complete until earlier Tasks and US021-T005A pass | US021-T006 |
+| Capability                          | Story Evidence                                                                                               | Release Evidence                                                                                                                                      | Status         | Remaining Gap                                                                                              | Owner Task  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- | ----------- |
+| Local MVP readiness contract        | US-021 acceptance criteria mapped to concrete gates                                                          | Fixture, cost, redaction, substitution, screenshot, and validation contract for local MVP completion                                                  | Release-proven | Closed for accepted local MVP readiness; broader production/cloud quality remains outside this claim       | US021-T001  |
+| Product-surface truth               | Browser audit shows current app behavior and blockers                                                        | Durable baseline screenshots and blocker list over the local app, using sanitized/redacted materials                                                  | Release-proven | Critical blockers were repaired by US021-T003; Medium follow-ups remain non-blocking                       | US021-T002  |
+| Product-surface repair              | Critical user-facing blockers are fixed or explicitly split                                                  | Desktop/mobile rendered evidence for repaired surfaces under `docs/work/M001-US-021/evidence/`                                                        | Release-proven | No Critical/High blocker remains after US021-T005A                                                         | US021-T003  |
+| Local start flow                    | Fresh local stack can create/select a campaign, create a session, and reach upload through normal navigation | Persisted local Campaign Record and Membership path creates creator membership/session without seeded campaign/session prerequisites                  | Release-proven | Closed for accepted local MVP readiness                                                                    | US021-T004A |
+| Critical browser journeys           | Playwright proves local member, non-member, unauthenticated, and direct-link journeys                        | Repeatable browser validation plus durable screenshot/rendered-screen artifacts and evidence matrix                                                   | Release-proven | Fast default E2E still uses fake-local auth; real Better Auth is proven in gated/local real-provider paths | US021-T004  |
+| Local stack and E2E harness clarity | Developers can choose local dev or local build lanes with fake/Mistral provider options                      | Dynamic-port Playwright startup prevents routine local E2E port clashes and feature-flow specs make coverage easier to review                         | Release-proven | Further Better Auth E2E helper ergonomics remain optional follow-up work                                   | US021-T004B |
+| Longer-fixture provider quality     | Approved longer fixture or representative substitute produces useful transcript/log evidence                 | Local real-provider path exercises Mistral/Voxtral, chunking/reconstruction, `campaign_log.v1`, usage/cost records, and redaction beyond 30 seconds   | Release-proven | Full-recording quality remains explicitly unclaimed                                                        | US021-T005  |
+| Final product-surface review        | Rendered M001 surfaces are judged against `docs/DESIGN.md` and US-021 design                                 | Review verdict passes with follow-ups and no Critical/High blockers                                                                                   | Release-proven | Medium product-surface follow-ups remain non-blocking                                                      | US021-T005A |
+| Final M001 completion evidence      | AC1-AC6 are mapped to recorded evidence                                                                      | Final readiness record aggregates earlier proof, default validation, substitutions, final product-surface verdict, remaining gaps, and cloud deferral | Release-proven | Local MVP complete; full-recording, cloud, and production readiness remain unclaimed/deferred              | US021-T006  |
 
 ## Tasks
 
@@ -320,7 +324,7 @@ Fix only the critical product-surface blockers that prevent M001 from being cred
 **Fake/local-only Remainder:** Default processing providers remain fake/local until the gated real-provider task; cloud deployment remains deferred.
 **Substitution Used:** None for the start-flow happy path. Seeded/sanitized data may still be used for non-happy-path state coverage only.
 **Real-path Owner:** US021-T004A owns the local start flow; US021-T004 owns repeatable Playwright evidence using that flow; US021-T006 owns final claim wording.
-**Product Surface Evidence:** Add desktop and mobile rendered evidence for first-run campaign creation/selection, empty campaign/session states, created session state, and upload handoff under `docs/work/M001-US-021/evidence/`.
+**Product Surface Evidence:** Add desktop and mobile rendered evidence for first-run campaign creation/selection, empty campaign/session states, created session state, and upload-ready state under `docs/work/M001-US-021/evidence/`.
 **Release-risk Review:** Required because this Task touches auth/membership, durable persistence, remote drivers, browser-access behavior, and product-surface evidence. Split before implementation if schema/access scope expands beyond the minimal start flow.
 
 **Goal:**
@@ -361,7 +365,7 @@ Make the local MVP usable from an empty local database state instead of requirin
 - TDD required for framework-free core/application policy and access behavior, including creator membership and denied creation/session access cases.
 - Repository/integration tests for persisted campaign/session creation and membership visibility, with migration verification if schema changes.
 - Remote-driver/server-wiring tests for create/select campaign and create-session commands.
-- Component tests for first-run empty states, validation errors, campaign/session identity, and upload handoff.
+- Component tests for first-run empty states, validation errors, campaign/session identity, and upload-ready state.
 - Focused Playwright/browser check from fresh local state to created session upload reachability, with desktop/mobile screenshots under `docs/work/M001-US-021/evidence/`.
 - `npm run check`, `npm run lint`, relevant unit/integration/component tests, `npm run check:boundaries`, and `git diff --check`.
 
@@ -386,10 +390,10 @@ Make the local MVP usable from an empty local database state instead of requirin
 - Added remote commands/queries for `createCampaign`, `createCampaignSession`, and `listVisibleCampaigns`.
 - Added fake/local and Drizzle-backed repository/writer paths for campaign creation, session creation, and creator membership persistence.
 - Replaced the static home landing with an authenticated campaign workspace that can create or select campaigns.
-- Added empty-campaign session creation and upload handoff from the campaign workspace.
+- Added empty-campaign session creation and upload-ready handoff from the campaign workspace.
 - Preserved non-member listing privacy by showing the no-visible-sessions state without session creation controls.
-- Threaded visible campaign titles into campaign/session surfaces so created campaigns keep user-facing identity during the upload handoff.
-- Captured durable desktop/mobile screenshots under `docs/work/M001-US-021/evidence/` for first-run campaign start, campaign selection after creation, create-session state, upload handoff, and non-member empty listing.
+- Threaded visible campaign titles into campaign/session surfaces so created campaigns keep user-facing identity during the upload-ready handoff.
+- Captured durable desktop/mobile screenshots under `docs/work/M001-US-021/evidence/` for first-run campaign start, campaign selection after creation, create-session state, upload-ready state, and non-member empty listing.
 - Screenshot capture used one-off Playwright automation from the shell. No reusable screenshot script, private fixture, provider helper, or dead test harness was committed.
 - TDD evidence:
   - Red: focused unit tests failed before core start-flow APIs and creator-membership SPI existed.
@@ -421,7 +425,7 @@ Make the local MVP usable from an empty local database state instead of requirin
 **Primary Skill / Focus:** sveltekit / browser validation focus
 **Relevant Installed Skills:** sveltekit, browser
 **Additional Concerns:** Playwright E2E, local stack mode, access control, screenshot artifacts, validation substitutions, final-review-ready surface matrix
-**Context / Area:** `src/routes/*.e2e.ts`, Playwright configuration, `docs/work/M001-US-021/evidence/**`
+**Context / Area:** `e2e/tests/**/*.spec.ts`, Playwright configuration, `docs/work/M001-US-021/evidence/**`
 **Release-readiness Impact:** Proves repeatable critical browser journeys for local MVP readiness.
 **Evidence Status:** Release-advanced
 **Story Evidence:** Critical member, non-member, unauthenticated, direct-link, success, failed, denied, and unavailable journeys are automated or explicitly recorded when automation is impractical, including the start flow created by US021-T004A.
@@ -471,19 +475,19 @@ Make the critical browser journeys repeatable and evidence-producing so M001 com
 **Implementation Evidence (2026-06-20):**
 
 - Added [US021-T004-playwright-evidence.md](evidence/US021-T004-playwright-evidence.md).
-- Added `src/routes/us021-critical-journeys.e2e.ts`, a focused local Playwright spec that:
-  - proves first-run campaign creation, first-session creation, and upload handoff on desktop and mobile without seeded campaign/session prerequisites;
+- Added `src/routes/us021-critical-journeys.e2e.ts`, later moved by `US021-T004B` to `e2e/tests/campaign-record/local-mvp-critical-journeys.spec.ts`, a focused local Playwright spec that:
+  - proves first-run campaign creation, first-session creation, and accepted upload on desktop and mobile without seeded campaign/session prerequisites;
   - proves seeded member campaign/session review surfaces keep campaign/session context, campaign-log priority over transcript, status cues, and no horizontal overflow;
   - proves non-member listing, non-member direct-link, and unauthenticated direct-link paths hide private session/material content;
   - runs private runtime leak assertions before durable screenshots.
-- Added `npm run test:e2e:us021`, a no-real-provider evidence command that writes the US021-T004 screenshot matrix only when `US021_WRITE_PLAYWRIGHT_EVIDENCE=true`.
+- Added `npm run test:e2e:us021`, later renamed by `US021-T004B` to `npm run test:e2e:local-mvp`, a no-real-provider evidence command that writes the US021-T004 screenshot matrix only when `US021_WRITE_PLAYWRIGHT_EVIDENCE=true`.
 - Captured durable screenshots under `docs/work/M001-US-021/evidence/`:
   - `US021-T004-desktop-first-run-campaign-start.png`;
   - `US021-T004-mobile-first-run-campaign-start.png`;
   - `US021-T004-desktop-created-campaign-session-start.png`;
   - `US021-T004-mobile-created-campaign-session-start.png`;
-  - `US021-T004-desktop-created-session-upload-handoff.png`;
-  - `US021-T004-mobile-created-session-upload-handoff.png`;
+  - `US021-T004-desktop-created-session-accepted-upload.png`;
+  - `US021-T004-mobile-created-session-accepted-upload.png`;
   - `US021-T004-desktop-campaign-workspace.png`;
   - `US021-T004-mobile-campaign-workspace.png`;
   - `US021-T004-desktop-session-review-workspace.png`;
@@ -499,9 +503,9 @@ Make the critical browser journeys repeatable and evidence-producing so M001 com
 - TDD not strictly applicable for the evidence-harness portion of this Task. A UI privacy regression was found during evidence capture and covered with component/Playwright assertions after repair; this was not red-green TDD.
 - Implementation review verdict: pass with follow-ups after self-review. No blocking findings for US021-T004. The self-review found and this Task closed the non-member listing access-label mismatch and missing mobile direct-denial evidence. Final product-surface review must still judge the long mobile session-review surface and whether additional waiting/abandoned screenshots are needed before M001 readiness is claimed.
 - Validation:
-  - `npx playwright test src/routes/us021-critical-journeys.e2e.ts --pass-with-no-tests`: passed.
+  - `npx playwright test src/routes/us021-critical-journeys.e2e.ts --pass-with-no-tests`: passed before the `US021-T004B` feature-flow move.
   - `npx vitest --project component --run src/lib/components/campaign-record/session-list.svelte.spec.ts`: passed, 5 tests.
-  - `npm run test:e2e:us021`: passed and regenerated the screenshot matrix.
+  - `npm run test:e2e:us021`: passed and regenerated the screenshot matrix before the command was renamed to `npm run test:e2e:local-mvp`.
   - `npm run check`: passed.
   - `npm run lint`: passed.
   - `npm run check:boundaries`: passed.
@@ -516,9 +520,112 @@ Make the critical browser journeys repeatable and evidence-producing so M001 com
   - Fake/local providers remain default for browser validation; real-provider quality remains owned by US021-T005.
   - SvelteKit Node preview evidence supports local rendered-browser behavior; local Docker/OCI final scope remains owned by US021-T006.
 
+### US021-T004B - Simplify Local Stack And E2E Runtime Modes
+
+**Implementation Status:** Complete
+**Linked User Story:** US-021
+**Acceptance Criteria Covered:** AC1, AC2, AC4, AC6
+**Primary Skill / Focus:** architecture / Playwright E2E harness focus
+**Relevant Installed Skills:** architecture-direction, task-breakdown, skill-creator, playwright-e2e, review, handoff-writer
+**Additional Concerns:** local stack ergonomics, provider gates, Better Auth runtime, dynamic ports, E2E taxonomy, secret redaction
+**Context / Area:** `package.json`, `scripts/**`, `compose.local.yml`, `playwright.config.ts`, `e2e/**`, `.agents/skills/playwright-e2e/**`, `README.md`, architecture/work/state docs
+**Release-readiness Impact:** Clarifies how developers and validation run the local stack without confusing hot-reload development, built Docker/OCI validation, fake providers, and real Mistral provider gates.
+**Evidence Status:** Release-advanced
+**Story Evidence:** Local stack commands now expose exactly two lanes, `dev` and `compose`, each with fake or Mistral provider mode. Playwright local E2E starts an isolated local runtime with allocated ports; current default browser flows keep fake-local app/auth compatibility while real local-provider E2E is explicit.
+**Release Evidence:** Built-runtime Compose remains available for local release-readiness; dynamic-port Playwright harness reduces port-clash risk for repeated validation.
+**Remaining Release Gap:** This does not execute the longer private-fixture quality gate; `US021-T005` still owns that evidence. Current fast E2E keeps fake-local auth for compatibility until real Better Auth E2E setup helpers are implemented.
+**Real-path Evidence:** `provider=mistral` is defined as real Voxtral plus real Mistral Small 4, with explicit gates and caps. Local storage remains private filesystem storage; MinIO/S3-compatible storage remains unimplemented.
+**Fake/local-only Remainder:** Default E2E and fake-provider stack modes do not call paid providers. Existing browser-flow tests still use fake-local auth personas by default.
+**Substitution Used:** Fake provider mode substitutes for Mistral in default dev/E2E. Fake-local auth substitutes for Better Auth only in existing fast E2E flows.
+**Real-path Owner:** `US021-T005` owns real-provider quality; a later task must own real Better Auth E2E setup if it becomes required for default browser validation.
+**Product Surface Evidence:** No new durable screenshots were required; existing evidence command was preserved under a feature-flow spec path.
+**Release-risk Review:** Required because this Task touches local runtime modes, provider gates, auth mode semantics, Playwright startup, and secret-handling behavior.
+
+**Goal:**
+Replace the ambiguous stack startup surface with two clear execution lanes and make local Playwright E2E isolated enough for repeated runs without port clashes.
+
+**Scope:**
+
+- Add local dev commands with host app/worker hot reload and Docker Postgres.
+- Add local build commands with Docker Compose app/worker/Postgres.
+- Provide fake-provider and Mistral-provider options for both lanes.
+- Define `provider=mistral` as the full real M001 AI path: Voxtral plus Mistral Small 4.
+- Keep storage on the current private filesystem adapter; do not add MinIO without an S3 adapter task.
+- Move E2E specs to feature-flow paths under `e2e/tests/`.
+- Replace fixed-port Playwright startup with a runner/global setup that allocates ports per run and tears down app, worker, and Compose resources.
+- Add a `playwright-e2e` repo skill with progressive references for runtime harnesses, flow taxonomy, selectors/assertions, and evidence/privacy.
+
+**Non-goals:**
+
+- Rewriting all existing E2E authentication to real Better Auth.
+- Running private fixture/provider validation.
+- Adding MinIO, S3-compatible storage implementation, cloud deployment, or production operations.
+
+**Implementation Evidence (2026-06-20):**
+
+- Added `npm run dev:fake`, `npm run dev:mistral`, `npm run compose:fake`, `npm run compose:mistral`, `npm run stack:dev`, `npm run stack:compose`, and `npm run stack:down`.
+- Added `scripts/stack.mjs`, `scripts/run-playwright-e2e.mjs`, and `scripts/runtime-env.mjs`.
+- Updated `compose.local.yml` to pass Mistral provider gates and cost caps to app/worker containers.
+- Updated routine `container:local:config` to mask `MISTRAL_API_KEY` and `BETTER_AUTH_SECRET` during config rendering.
+- Updated `playwright.config.ts` to use `e2e/tests/**/*.spec.ts`, `PLAYWRIGHT_BASE_URL`, and global setup/teardown.
+- Added `e2e/global-setup.mjs` and `e2e/global-teardown.mjs`, which start an isolated Postgres Compose project, build app/worker bundles, start the app process, start the worker process when `E2E_RUNTIME_MODE=local_real_provider`, wait for app readiness, and tear down runtime state.
+- Moved E2E specs:
+  - `src/routes/campaign-session.e2e.ts` -> `e2e/tests/campaign-record/session-workspace.spec.ts`;
+  - `src/routes/us021-critical-journeys.e2e.ts` -> `e2e/tests/campaign-record/local-mvp-critical-journeys.spec.ts`;
+  - `src/routes/mvp-real-provider.e2e.ts` -> `e2e/tests/campaign-record/real-provider-materials.spec.ts`.
+- Renamed E2E `describe` suites to product-flow names rather than User Story IDs.
+- Added `.agents/skills/playwright-e2e/**`.
+- Updated `README.md` and `docs/ARCHITECTURE_DIRECTION.md` with the accepted runtime/E2E direction.
+- Adjusted the worker entrypoint so fake-provider polling does not require host `ffmpeg`; Mistral, `--smoke`, `--smoke-runtime`, and real-fixture paths still preflight `ffmpeg`.
+- Implementation review found E2E harness cleanup/env risks; fixes were applied so setup failure cleanup has process handles immediately, fake E2E scrubs real-provider/auth env, `PLAYWRIGHT_BASE_URL` and `E2E_APP_PORT` must agree, app/Postgres allocated ports are kept distinct, PID fallback cleanup is available, and SIGKILL fallback no longer depends on Node's `killed` flag.
+
+**Validation:**
+
+- `node --check` on `scripts/runtime-env.mjs`, `scripts/stack.mjs`, `scripts/run-playwright-e2e.mjs`, `e2e/global-setup.mjs`, and `e2e/global-teardown.mjs`: passed.
+- `npm run container:local:config | rg -n 'MISTRAL_API_KEY|BETTER_AUTH_SECRET|ENABLE_REAL_MISTRAL|ENABLE_REAL_BETTER_AUTH'`: passed with provider/auth secrets masked.
+- Hermetic fake-mode check with stale real-provider env, `US020_RUN_REAL_PROVIDER_E2E=true ENABLE_REAL_MISTRAL_VOXTRAL=true ENABLE_REAL_MISTRAL_SUMMARY=true MISTRAL_API_KEY=<redacted> npm run test:e2e:local -- e2e/tests/campaign-record/real-provider-materials.spec.ts --reporter=line`: passed, 1 gated real-provider test skipped.
+- `npm run test:e2e:local -- --reporter=line`: passed, 36 tests and 1 gated real-provider test skipped; isolated E2E Compose project and volume were removed.
+- `npm run validate`: passed, including typecheck, lint, dependency-boundary check, skill validation, CDLC validation, unit coverage, integration tests, and production build.
+- `npm run test:component`: passed, 94 tests.
+- `npm run compose:fake`: passed, rebuilt app/worker images and started the local Compose fake lane at `http://localhost:56003`; `curl -I --max-time 10 http://127.0.0.1:56003` returned HTTP 200.
+- `python3 /Users/yun/.codex/skills/.system/skill-creator/scripts/quick_validate.py .agents/skills/playwright-e2e` with a temporary local PyYAML path: passed.
+- `git diff --check`: passed.
+- Follow-up fix on 2026-06-20 after running `npm run dev:mistral`: real Better Auth campaign creation initially failed with `membership_write_unavailable` because Drizzle campaign-record wiring provided Membership and Access reads but not membership writes. Fixed `createDrizzleCampaignRecordServiceApi` to wire `DrizzleCampaignMembershipReader` as both reader and writer when no explicit membership service is provided.
+- TDD follow-up evidence:
+  - Red: `npm run test:integration -- src/lib/server/modules/us001-persistence.integration.spec.ts` failed on `wires Drizzle campaign creation with creator membership writes` with `Campaign creator membership grant failed: membership_write_unavailable`.
+  - Green: same command passed, 6 tests.
+  - Live check: a fresh Better Auth sign-up against `http://127.0.0.1:56000` created a campaign and redirected to `/campaigns/<id>`.
+  - `npm run check`: passed.
+  - Prettier check on touched files: passed.
+- Follow-up fix on 2026-06-20 for manual network-host dev use: browser sign-up from `http://100.96.7.111:56000` was rejected by Better Auth as an invalid origin while the app was configured with `BETTER_AUTH_URL=http://127.0.0.1:56000`. Added a Better Auth identity panel on the home route, `BETTER_AUTH_TRUSTED_ORIGINS` support, and automatic local trusted origins for localhost, `127.0.0.1`, and detected non-internal IPv4 addresses on the app port.
+- Additional validation:
+  - Live network-host check: from a fresh browser context at `http://100.96.7.111:56000`, the page sign-up returned HTTP 200, `createCampaign` returned `{ ok: true }`, and the browser redirected to `/campaigns/<id>`.
+  - `npx vitest --project component --run src/lib/components/common/better-auth-panel.svelte.spec.ts`: passed, 3 tests.
+  - `npm run test:integration -- src/lib/server/auth/us020-better-auth-route.integration.spec.ts src/lib/server/modules/us001-persistence.integration.spec.ts`: passed, 8 tests.
+  - `npm run check`: passed.
+  - Prettier check on touched auth/UI/runtime files: passed.
+- Follow-up fix on 2026-06-20 for manual network-host upload use: the session upload panel left users at a two-step `Start upload` / `Complete upload` handoff and the existing local part upload path stored size-only placeholder parts rather than browser-selected bytes. Added an authenticated browser part-upload route, passed real part bytes through the upload adapter into private local storage, changed `Start upload` to initiate/upload/complete in one flow, and refreshed the session after acceptance.
+- TDD follow-up evidence:
+  - Red: `npm run test:integration -- src/lib/server/modules/us020-private-local-storage.integration.spec.ts` failed because handler-uploaded private-local parts produced zero-filled retained files instead of the supplied bytes.
+  - Green: same command passed, 3 tests.
+- Additional upload validation:
+  - Live network-host smoke: from a fresh browser context at `http://100.96.7.111:56000`, a generated non-private `.webm` payload sent `initiateSessionAudioUpload`, `POST /api/campaign-record/session-audio-upload/part`, and `completeSessionAudioUpload`; the UI showed `Upload accepted` and no longer rendered a `Complete upload` button. The generated invalid processing retry was marked failed afterward so the live worker would not keep retrying non-private smoke data.
+  - `npm run test:integration -- src/lib/modules/campaign-record/adapters/drivers/remote/session-upload.integration.spec.ts src/lib/server/modules/us020-private-local-storage.integration.spec.ts`: passed, 12 tests.
+  - `npm run check`: passed.
+  - Prettier check on touched upload files: passed.
+- CDLC/test-harness hardening follow-up on 2026-06-20: removed `--pass-with-no-tests` from readiness E2E scripts, changed local MVP browser evidence to assert accepted upload after `Start upload`, refreshed the accepted-upload screenshot names, and `npm run validate:skills`, `npm run validate:cdlc`, `npm run test:e2e:local-mvp -- --reporter=line`, Prettier checks on touched docs/scripts/specs, and `git diff --check` passed. The E2E run used an isolated Compose/Postgres project and cleaned it up.
+
+**Definition of Done:**
+
+- Daily and built local stack commands are discoverable and mode names are unambiguous.
+- Default E2E starts and cleans an isolated runtime without hard-coded app/Postgres ports.
+- E2E specs are organized by feature/user flow rather than User Story number.
+- Routine config validation does not print provider/auth secrets.
+- The Playwright skill validates and contains only directly useful progressive references.
+
 ### US021-T005 - Execute Longer-Fixture Local Real-Provider Quality Gate
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-021
 **Acceptance Criteria Covered:** AC2, AC4, AC6
 **Primary Skill / Focus:** Backend integration validation focus
@@ -527,6 +634,7 @@ Make the critical browser journeys repeatable and evidence-producing so M001 com
 **Context / Area:** local real-provider validation scripts/config, `docs/work/M001-US-021/evidence/**`, private uncommitted runtime artifacts
 **Release-readiness Impact:** Proves real provider/local stack quality beyond the 30-second US-020 smoke path.
 **Evidence Status:** Release-proven
+**Primary User Flow:** A table member uses the local real-provider path to upload an approved representative session recording, the upload is accepted and stored privately, processing is enqueued and completed or failed with a recorded provider/cost failure class, and reviewable redacted metadata exists for transcript/log quality without exposing private content.
 **Story Evidence:** Approved longer fixture or representative substitute produces reviewable draft transcript and `campaign_log.v1` materials with acceptable quality metadata.
 **Release Evidence:** Gated local real-provider run exercises local app/worker/Postgres/private-storage path, `ffmpeg`, Mistral Voxtral, Mistral Small 4, chunk reconstruction, usage/cost records, and redacted operational evidence beyond the accepted 30-second smoke path.
 **Remaining Release Gap:** Full six-hour quality remains unclaimed unless the accepted fixture is the full recording and passes.
@@ -567,9 +675,80 @@ Prove or explicitly bound the real-provider quality claim needed for M001 local 
 - No raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets are committed.
 - Any remaining full-recording gap is explicit and not confused with local MVP readiness.
 
+**Blocker Evidence (2026-06-20):**
+
+- Initial preflight blocked because the approved local fixture path and explicit fixture handling gates were not configured. After user approval and the prior Drive link were supplied, the recording was downloaded to ignored local private storage and bounded to a 120-second excerpt.
+- Added runtime support for explicit real-provider chunk policy so the bounded fixture can exercise multiple Voxtral chunk requests.
+- TDD evidence for chunk-policy runtime configuration:
+  - Red: `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts -t "explicit Mistral chunk policy"` failed because parsed Mistral transcription config did not include `chunkPolicy`.
+  - Green: same command passed after adding chunk policy/provider-capability parsing and wiring.
+  - Broader focused validation: `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts` passed, 10 tests; `npm run check` passed.
+- Gated command executed with explicit fixture consent, handling gates, isolated app/Postgres ports, 120-second private excerpt, Mistral provider gates, and 60-second request windows. The isolated Compose project built successfully, ran the worker gate, and cleaned app/Postgres/private-storage resources afterward.
+- Result: failed before campaign-log generation. Redacted worker evidence recorded `outcome: failed`, failed step `transcription`, failure class `provider_failure`, `audioChunkCount: 3`, completed audio chunk attempts for chunk indexes `0`, `1`, and `2`, and no campaign-log attempts. No transcript text, campaign-log content, prompts, provider payloads, private URLs, secrets, or raw audio were committed.
+- No automatic retry was run. The accepted 3-minute cumulative processed-audio cap would be exceeded by rerunning the whole 120-second chunked gate, so further provider execution needs an explicit updated envelope or a narrower accepted diagnostic.
+- Evidence artifact: [US021-T005 Real-Provider Quality](evidence/US021-T005-real-provider-quality.md).
+
+**Implementation Evidence (2026-06-20):**
+
+- Fixed two provider-facing issues exposed by the failed 120-second gate:
+  - Mistral Voxtral chunk uploads now use the chunk artifact filename and MIME type, so generated `.wav` chunks are submitted as `audio/wav` rather than the original upload's `audio/mp4`.
+  - The ffmpeg chunker can apply a configured provider-facing audio filter; the gated runner defaults to `loudnorm=I=-18:LRA=11:TP=-1.5` for the real fixture gate, avoiding the low-volume empty-transcript path while keeping private content out of logs.
+- Added explicit real-provider chunk-policy runtime configuration and runner defaults for provider max request seconds, target chunk duration, overlap, safety margin, and concurrency.
+- Updated the normal `dev:mistral` and `compose:mistral` runtime helpers to inherit the same 60-second chunking and loudness-normalization defaults as the gated runner unless explicit environment overrides are provided.
+- Successful gated run:
+  - Target: local Docker/OCI app + worker + Postgres queue + private local storage.
+  - Fixture: approved private Drive recording bounded to a 120-second ignored local excerpt.
+  - Chunk policy: 60-second request windows with 5-second overlap.
+  - Result: completed.
+  - Draft transcript segments stored: 44.
+  - Draft campaign-log sections stored: 9.
+  - Audio chunks: 3.
+  - Completed audio chunk attempts: 3.
+  - Processed audio minutes reported by runtime evidence: 2.15.
+  - Transcription estimated cost minor units: 3.
+  - Campaign-log attempts: 2, with completed attempt present.
+  - Summary tokens: 2382 input, 3752 output.
+  - Summary estimated cost minor units: 1.
+  - Queue attempts: 1.
+  - Operational records: 3.
+  - Browser E2E: `e2e/tests/campaign-record/real-provider-materials.spec.ts` passed, 1 test.
+  - Cleanup: isolated Compose app/Postgres/private-storage resources removed.
+- No full-recording quality claim is made. The source recording is about 5 hours; only the accepted 120-second bounded excerpt is release-proven.
+
+**Validation:**
+
+- Red: `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts -t "explicit Mistral chunk policy"` failed before implementation because runtime config ignored explicit chunk policy.
+- Green: same command passed after adding runtime chunk policy/provider-capability parsing and wiring.
+- Red: `npm run test:integration -- src/lib/server/modules/us020-mistral-voxtral-transcription.integration.spec.ts -t "chunks long audio"` failed because chunk artifact uploads used the original filename and `audio/mp4` MIME type.
+- Green: same command passed after chunk artifact filename/MIME mapping.
+- Red: `npm run test:integration -- src/lib/server/modules/us020-ffmpeg-audio-chunker.integration.spec.ts -t "configured audio filter"` failed because configured filtering still used stream copy.
+- Green: same command passed after filtered chunks forced re-encoding.
+- Red: `npm run test:unit -- src/lib/server/runtime-env-script.spec.js` failed because the normal Mistral local stack helper did not set provider-safe chunking/normalization defaults.
+- Green: same command passed after the helper defaulted Mistral local stack startup to the same provider-safe defaults as the gated runner.
+- `npm run test:integration -- src/lib/server/modules/us020-mistral-voxtral-transcription.integration.spec.ts src/lib/server/modules/us020-ffmpeg-audio-chunker.integration.spec.ts`: passed, 6 tests.
+- `npm run test:unit -- src/lib/server/runtime-target-config.spec.ts`: passed, 10 tests.
+- `npm run test:unit -- src/lib/server/runtime-env-script.spec.js`: passed, 1 test.
+- `npm run check`: passed.
+- `npm run lint`: passed.
+- `npm run check:boundaries`: passed.
+- `npm run validate:cdlc`: passed.
+- `node --check scripts/us020-real-provider-e2e.mjs && node --check scripts/runtime-env.mjs`: passed.
+- `npm run test:e2e:local -- --reporter=line`: passed, 35 tests and 1 gated real-provider test skipped; isolated E2E Compose project and volume were removed.
+- `npm run test:e2e:real-provider` with the approved 120-second private excerpt and isolated ports: passed, including provider worker evidence and browser access E2E.
+- Redaction scan on committed evidence: passed; no raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, Drive URLs, secrets, cookies, or auth tokens were recorded.
+
+**Implementation Review (2026-06-20):**
+
+- Verdict: Pass.
+- Scope: runtime config, worker wiring, ffmpeg chunking, Mistral chunk upload adaptation, local stack helper defaults, gated runner defaults, focused tests, and metadata-only evidence match the US021-T005 provider-quality task.
+- Boundaries: core chunk policy remains framework-free; provider and ffmpeg behavior stay in driven adapters/wiring; no UI or route code was needed for this fix.
+- Privacy: evidence remains metadata-only; private fixture files stay under ignored local paths.
+- Runtime cleanup: the isolated real-provider Compose project and the later E2E Compose project were removed. The separate local dev stack/watchers remain intentionally running for ongoing work.
+- Residual risks: full-recording quality remains unclaimed; final M001 product-surface readiness remains owned by `US021-T005A`; commit is still pending.
+
 ### US021-T005A - Run Final Product-Surface Review Against Design Direction
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-021
 **Acceptance Criteria Covered:** AC3, AC5, AC6
 **Primary Skill / Focus:** review / product-surface gate
@@ -578,6 +757,7 @@ Prove or explicitly bound the real-provider quality claim needed for M001 local 
 **Context / Area:** `docs/DESIGN.md`, [US-021 Design](DESIGN.md), `docs/work/M001-US-021/evidence/**`, critical rendered local app surfaces
 **Release-readiness Impact:** Blocks final M001 readiness unless the product surface follows the accepted design direction and look/feel well enough for local MVP use.
 **Evidence Status:** Release-advanced
+**Primary User Flow:** Review the already evidenced primary local MVP flow from campaign creation through session creation, accepted audio upload, processing/material states, and member/non-member access outcomes; this Task validates product-surface quality and must not create first proof of those terminal states.
 **Story Evidence:** A final review report verifies whether the captured local MVP surfaces satisfy product-surface hierarchy, access state, material state, primary action, state coverage, readability, mobile usability, and no private-content leakage.
 **Release Evidence:** Review uses durable browser evidence from US021-T004 and any safe UI evidence from US021-T005; it does not create first proof of provider, storage, auth, or queue paths.
 **Remaining Release Gap:** Final readiness remains blocked if this review finds Critical or High product-surface findings; any blocker must be routed to product-direction, task-breakdown, or implementation before US021-T006 can complete M001.
@@ -628,6 +808,17 @@ Confirm the local MVP product surface follows the accepted design direction and 
 - No-content scan for committed review artifacts: no raw audio, transcript text, private campaign-log content, provider payloads, prompts, private URLs, or secrets.
 - `git diff --check`.
 
+**Review Evidence (2026-06-20):**
+
+- Artifact: [US021-T005A Final Product-Surface Review](evidence/US021-T005A-final-product-surface-review.md).
+- Verdict: Pass with follow-ups.
+- Blocking findings: none. No Critical or High product-surface findings block `US021-T006`.
+- Medium follow-ups:
+  - internal-looking revision/reference identifiers remain visible in member review surfaces;
+  - mobile session review is usable and non-overflowing but still very long;
+  - some rare state screenshots remain supporting evidence rather than first-class final-matrix evidence.
+- Remaining release gaps are not widened by this review: full-recording quality remains unclaimed, and Hetzner/Cloudflare/production operations remain deferred.
+
 **Definition of Done:**
 
 - A reviewer can tell which surfaces were reviewed, which design requirements were checked, and whether M001 product-surface readiness is passable.
@@ -642,7 +833,7 @@ Confirm the local MVP product surface follows the accepted design direction and 
 
 ### US021-T006 - Record Final M001 MVP Readiness Evidence And Remaining Gaps
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-021
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** review / handoff-writer
@@ -650,10 +841,11 @@ Confirm the local MVP product surface follows the accepted design direction and 
 **Additional Concerns:** final evidence, validation summary, substitution ledger, final product-surface review verdict, cloud deferral, state update, commit readiness
 **Context / Area:** `docs/work/M001-US-021/**`, `docs/product/milestones/M001/M001.md`, `docs/STATE.md`
 **Release-readiness Impact:** Aggregates and records local MVP readiness evidence; does not create first proof of any real path.
-**Evidence Status:** Release-advanced
+**Evidence Status:** Release-proven
+**Primary User Flow:** Aggregate terminal evidence for the primary local MVP flow: authenticated member creates/selects campaign, creates session, uploads audio, upload completes with durable storage and queued processing, generated or failed material state is visible, review/publish evidence is mapped, and unauthorized users are denied. If any terminal state is missing, record the blocker instead of marking M001 complete.
 **Story Evidence:** US-021 AC1-AC6 are mapped to passed validation or explicit blockers.
 **Release Evidence:** Summarizes evidence produced by US021-T001 through US021-T005A, records blockers if any, updates the M001 completion claim, and repeats that cloud deployment remains deferred.
-**Remaining Release Gap:** None only if all US-021 evidence passes; otherwise name exact remaining blockers and do not mark M001 complete.
+**Remaining Release Gap:** No blocker remains for accepted local MVP readiness. Full-recording quality, cloud deployment, and production readiness remain explicitly unclaimed/deferred.
 **Real-path Evidence:** Aggregates exact local validation commands, Playwright journeys, screenshot artifacts, final product-surface review verdict, provider-quality metadata, substitution ledger, and cloud deferral statement from earlier Tasks.
 **Fake/local-only Remainder:** Cloud deployment, cloud storage, cloud queues, production backups, TLS, and production operations remain deferred until M003 or later.
 **Substitution Used:** Aggregates all substitutions used by earlier Tasks.
@@ -693,3 +885,24 @@ Record whether M001 is complete as a local MVP, based on fresh evidence rather t
 - M001 is marked complete only if evidence supports it.
 - If evidence fails or remains incomplete, `docs/STATE.md` records the exact blocker and next Task/workflow.
 - Handoff records the local MVP claim boundaries and cloud deferral.
+
+**Implementation Evidence (2026-06-20):**
+
+- Added [US021-T006 Final M001 Local MVP Readiness](evidence/US021-T006-final-readiness.md).
+- Final verdict: M001 local MVP readiness is complete for the accepted local target only.
+- `npm run validate:mvp` passed after two final-gate fixes:
+  - fake-local E2E auth cookies now use the configured `appUrl`, so isolated `localhost` browser runs no longer lose member identity;
+  - the Mistral Small campaign-log adapter now includes explicit schema guidance in the system prompt and local Mistral summary defaults use a 12000-token output cap for dev, compose, and gated real-provider runs.
+- Final validation included typecheck, lint, import-boundary checks, skill/CDLC validation, unit coverage, integration tests, build, fake/local browser E2E, and gated real-provider E2E.
+- Final real-provider evidence used the approved ignored 120-second excerpt and completed through local Docker/OCI app + worker, Postgres queue, private local storage, Voxtral, Mistral Small 4, usage/cost records, and browser member/non-member access checks.
+- Final real-provider metadata: 44 draft transcript segments, 9 campaign-log sections, 3 completed audio chunk attempts, 2.15 processed audio minutes, 1 completed campaign-log attempt, 4160 input tokens, 4837 output tokens, and redacted provider correlation evidence.
+- US021-T005A verdict included: pass with follow-ups, with no Critical or High product-surface blockers.
+- Remaining gaps are explicitly non-blocking for local MVP readiness: full-recording quality, Medium product-surface follow-ups, optional Better Auth helper ergonomics in fast E2E, cloud deployment, production operations, and residual accepted audit risk.
+- TDD/validation note: strict TDD applied to the adapter prompt-contract hardening; the E2E host-auth issue was covered by a pre-existing failing full validation and a focused green regression after the fix. The output-cap default was validated by the runtime-env helper test.
+
+**Implementation Review (2026-06-20):**
+
+- Verdict: Pass.
+- No Critical or High blocker remains for the accepted local MVP claim.
+- The final record aggregates earlier proof and does not create first proof of any provider, auth, storage, queue, browser, or product-surface path.
+- Privacy posture passed: committed evidence remains metadata-only and redacted; private audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, Drive URLs, secrets, cookies, and auth tokens are not recorded.

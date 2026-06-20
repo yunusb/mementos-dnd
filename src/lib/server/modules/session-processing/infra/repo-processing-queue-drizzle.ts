@@ -18,7 +18,8 @@ import type {
 	ProcessingQueueClaimRequest,
 	ProcessingQueueFailure,
 	ProcessingQueueRepository,
-	ProcessingQueueRetry
+	ProcessingQueueRetry,
+	RequeueFailedProcessingJobRequest
 } from '$lib/modules/session-processing/core/spi';
 import type { Us001DrizzleDatabase } from '$lib/server/db/types';
 
@@ -67,6 +68,48 @@ export class DrizzleProcessingQueueRepository implements ProcessingQueueReposito
 			.onConflictDoNothing({
 				target: sessionProcessingQueueJobs.jobId
 			});
+	}
+
+	async requeueFailedProcessingJob(job: RequeueFailedProcessingJobRequest): Promise<boolean> {
+		return this.db.transaction(async (tx) => {
+			const [existing] = await tx
+				.select()
+				.from(sessionProcessingQueueJobs)
+				.where(eq(sessionProcessingQueueJobs.jobId, String(job.jobId)))
+				.limit(1);
+
+			if (existing === undefined || existing.state !== 'failed') {
+				return false;
+			}
+
+			const [requeued] = await tx
+				.update(sessionProcessingQueueJobs)
+				.set({
+					state: 'queued',
+					rawAudioJson:
+						job.rawAudio === undefined ? existing.rawAudioJson : JSON.stringify(job.rawAudio),
+					vocabularyContextJson: JSON.stringify(job.vocabularyContext),
+					transcriptJson: job.transcript === undefined ? null : JSON.stringify(job.transcript),
+					attemptCount: 0,
+					maxAttempts: job.maxAttempts,
+					availableAt: job.queuedAt,
+					leaseOwner: null,
+					leaseExpiresAt: null,
+					lastFailureClass: null,
+					lastFailureReason: null,
+					updatedAt: job.queuedAt,
+					completedAt: null
+				})
+				.where(
+					and(
+						eq(sessionProcessingQueueJobs.jobId, String(job.jobId)),
+						eq(sessionProcessingQueueJobs.state, 'failed')
+					)
+				)
+				.returning({ jobId: sessionProcessingQueueJobs.jobId });
+
+			return requeued !== undefined;
+		});
 	}
 
 	async claimNextProcessingJob(
