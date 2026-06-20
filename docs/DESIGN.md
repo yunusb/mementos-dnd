@@ -8,18 +8,20 @@ Product and UX direction live in [Product Direction](PRODUCT_DIRECTION.md). Stor
 
 ## Register
 
-Mementos DnD uses product register by default.
+Mementos DnD uses product register by default, with a stronger DnD signal than generic document SaaS.
 
 The authenticated app is a repeated-use workspace for private campaign material. Design should support reading, review, correction, publication, and state comprehension. It should not act like a marketing landing page, fantasy game UI, or decorative tabletop prop.
 
 ## Moodboard Direction
 
-Use these cues as written references, not copied external images:
+Use these cues as written references, not copied external images. The primary direction is `Campaign Archivist`: a clean product workspace that feels like a trusted archive of the table's shared record.
 
 - a quiet document workspace for long-form review;
 - a campaign archive with durable state and version history;
 - a collaborative editorial review surface with calm annotations;
-- restrained tabletop materiality through subtle icons, labels, and spacing;
+- `Tabletop Operations` cues for state-heavy flows: compact timelines, session ledgers, status tokens, and clear next actions;
+- `Arcane Field Notes` cues for review flows: subtle annotation marks, source/evidence references, map-line dividers, and field-note labels;
+- restrained tabletop materiality through subtle icons, labels, texture, and spacing;
 - private-team SaaS clarity rather than fantasy ornament.
 
 Avoid parchment, medieval borders, novelty typefaces, dice hero art, dark blurred stock backgrounds, purple-blue gradients, glassmorphism, bokeh/orbs, and card grids that compete with reading.
@@ -103,6 +105,21 @@ The image does not decide:
 - exact copy, data model, or navigation labels;
 - exact color tokens or typography implementation;
 - production interaction behavior.
+
+## M001 UI/UX Hardening Concept
+
+Generated with `imagegen` on 2026-06-20 as a conversation preview. This prompt should guide `US-022` moodboard and wireframe work until a repo asset is intentionally added.
+
+```text
+Create one high-fidelity UI/UX moodboard image for a SaaS product called Mementos DnD. The moodboard should show a clean, mobile-adapted DnD campaign memory workspace, in between serious B2B SaaS and tabletop roleplaying atmosphere. Include four product UI frames in one image: campaign workspace, session upload/processing timeline, draft campaign-log review, and mobile session review. Visual direction: campaign archivist plus tabletop operations plus subtle arcane field notes. Use neutral document canvas, charcoal ink, muted brass/amber review accents, stable green published accents, restrained red failure accents, soft stone or map-line dividers, small token/map-pin/bookmark style cues, readable modern UI typography, dense but calm work surfaces, clear primary actions, and strong mobile readability. Keep the campaign log as the hero artifact, transcript as supporting evidence, and AI as draft assistance. Avoid parchment, medieval frames, dice hero art, novelty fantasy fonts, dark smoky backgrounds, purple AI gradients, glassmorphism, nested cards, marketing hero layout, and decorative fantasy ornament.
+```
+
+Interpretation:
+
+- Make Mementos feel like a campaign archive and review desk, not a generic productivity app.
+- Use DnD cues in structure, labels, and small visual motifs rather than large fantasy decoration.
+- Let state-heavy flows borrow operational clarity from SaaS, especially upload, processing, retry, deletion, and access denial.
+- Preserve mobile readability by making the session brief, material state, and primary action visible before secondary evidence.
 
 ## Do's And Don'ts
 

@@ -84,7 +84,7 @@ An invited table member publishes a stable official session record version. Publ
 - Treat access and privacy as part of the experience. Denied, hidden, retained, deleted, and unauthenticated states should be explicit without leaking private campaign material.
 - Keep AI in a supporting role. Generated material should be framed as draft work for review, not as product authority.
 - Prefer durable memory over momentary automation. Processing progress, saved drafts, official versions, and revision history should feel persistent and recoverable.
-- Use tabletop flavor with restraint. Language and small material cues can carry the DnD context; novelty fantasy styling must not compete with reading, reviewing, or publishing.
+- Use tabletop flavor with restraint. The product should read unmistakably as a DnD campaign-memory workspace through domain language, table-memory semantics, and small tabletop cues; novelty fantasy styling must not compete with reading, reviewing, or publishing.
 - Design for returning before the next game. The app should make it obvious what changed, what needs attention, and what record the table can rely on.
 
 ## Information Architecture Direction

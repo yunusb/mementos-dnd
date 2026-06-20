@@ -1,31 +1,33 @@
 ---
-stage: complete
-depth: D4
-recommended_next_skill: workflow-router
+stage: Implementation
+depth: D2
+recommended_next_skill: svelte-5
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
 active_milestone: M001
-active_user_story: US-021
-active_task: none
+active_user_story: US-022
+active_task: US022-T002
 active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-06-20
+last_updated: 2026-06-21
 ---
 
 # State
 
 ## Current Focus
 
-M001 local MVP readiness is complete for the accepted local target as of 2026-06-20.
+M001 local technical/readiness evidence is complete for the accepted local target as of 2026-06-20, and M001 is now active for `US-022` UI/UX hardening before broader use.
 
 The accepted M001 claim is local-only: SvelteKit app, local Docker/OCI app and worker path, Postgres queue/storage, private local storage, Better Auth-backed identity where gated, Mistral Voxtral transcription, Mistral Small 4 campaign-log generation, critical browser journeys, durable product-surface evidence, and redacted operational/cost records.
 
 This does not claim full-recording quality, Hetzner readiness, Cloudflare readiness, production backups, TLS, production operations, or broader production sign-off. Do not choose or implement a Hetzner or Cloudflare deployment target before M003 unless a later accepted decision changes this.
+
+The new active product-surface bar is that M001 should feel more DnD-native while staying clean, simple, mobile-adapted, private, and journey-readable. `US-022` preserves US-021's local readiness evidence and focuses next work on journey-level UI/UX hardening, rare state coverage, and durable desktop/mobile evidence.
 
 ## Stable Facts
 
@@ -37,6 +39,9 @@ This does not claim full-recording quality, Hetzner readiness, Cloudflare readin
 - US-021 local MVP readiness story: [US-021](product/milestones/M001/user-stories/US-021-prove-local-mvp-product-readiness.md)
 - US-021 story design: [M001-US-021 Design](work/M001-US-021/DESIGN.md)
 - US-021 tasks and final evidence: [M001-US-021 Tasks](work/M001-US-021/TASKS.md); [US021-T006 Final Readiness](work/M001-US-021/evidence/US021-T006-final-readiness.md).
+- US-022 UI/UX hardening story: [US-022](product/milestones/M001/user-stories/US-022-harden-m001-campaign-workspace-ux.md)
+- US-022 story design: [M001-US-022 Design](work/M001-US-022/DESIGN.md)
+- US-022 task breakdown: [M001-US-022 Tasks](work/M001-US-022/TASKS.md)
 - M001 retrospective: [M001-retrospective.md](retrospectives/M001-retrospective.md)
 - Primary-flow validation gap retrospective: [2026-06-20-primary-flow-validation-gap.md](retrospectives/2026-06-20-primary-flow-validation-gap.md)
 - ADR-018 sets the first release-readiness target as local Docker/OCI real-provider validation before cloud deployment readiness.
@@ -61,13 +66,16 @@ This does not claim full-recording quality, Hetzner readiness, Cloudflare readin
 - US021-T006 final readiness on 2026-06-20: `npm run validate:mvp` passed after final harness/provider hardening. Final gate included typecheck, lint, import-boundary checks, skill/CDLC validation, unit coverage, integration tests, build, fake/local browser E2E, and gated real-provider E2E. Real-provider metadata: approved 120-second excerpt, 44 draft transcript segments, 9 campaign-log sections, 3 completed audio chunk attempts, 2.15 processed audio minutes, 1 completed campaign-log attempt, browser access E2E passed, and isolated Compose resources removed. Evidence is recorded in [US021-T006 Final Readiness](work/M001-US-021/evidence/US021-T006-final-readiness.md).
 - Real-provider retry recovery follow-up on 2026-06-20: live long-recording retry exposed that the Postgres queue runtime had no queue-backed retry port, so the UI returned `session_processing_rejected`. A queue retry port now requeues failed transcription jobs from retained raw audio, the actual SvelteKit remote retry command returned success for the long recording, and the worker moved the job back to active transcription. The long recording also exposed local disk pressure from WAV chunk artifacts; local real-provider chunk output now defaults to `m4a`, and ffmpeg chunking cleans already-created artifacts when a later chunk fails. A later campaign-log retry exposed provider `429` pressure and invalid final JSON for the full transcript. Session Processing now stages long campaign-log generation through compact evidence batches, delays Mistral summary requests by default, caps final evidence/final section sizes, validates staged evidence and final source references before accepting provider output, and estimates staged request-envelope spend before submission. Live metadata-only evidence for job `processing-job-b7dd0ca2-0f92-41bf-8e24-cbcca70fbe2e`: 131 transcription chunks completed, 15 staged campaign-log evidence attempts plus 1 final campaign-log attempt completed on the successful retry, queue state is `completed`, processing status is `ready_for_review`, and a `draft_campaign_log` material was stored. Validation passed: TDD red/green focused campaign-log adapter regression, focused queue retry checks, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:integration`, Prettier checks on touched files, and `git diff --check`.
 - `npm run validate:cdlc` is a lifecycle-structure check. It must not be described as proving historical task evidence unless it actually checks a current-contract work doc.
+- US022 task breakdown on 2026-06-21: Tasks US022-T001 through US022-T008 were planned.
+- US022-T001 baseline audit on 2026-06-21 passed as product-surface baseline evidence: focused fake-local Playwright screenshots, no-overflow checks, private-runtime leak checks, and a skeptical review report are recorded in [US022-T001 Baseline Audit](work/M001-US-022/evidence/US022-T001-baseline-audit.md). This completed the audit only; US-022 readiness remains blocked by High findings for member-facing internal identifiers, weak DnD product signal, and mobile long-review ergonomics.
 - Real-provider evidence is metadata-only. Do not commit or log raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets.
 - M001 interim retrospective is a documentation/process artifact; it does not change runtime behavior.
 
 ## Release-Readiness Gaps
 
 - Full-recording quality remains unproven. US021-T005/T006 passed the accepted 120-second local real-provider gate, and one 2026-06-20 long-recording retry completed through transcription, campaign-log generation, and `ready_for_review`; no full five-hour/six-hour content-quality claim is made until the resulting transcript and campaign log are reviewed safely.
-- M001 product-surface review has no Critical or High blockers. Medium follow-ups remain: internal-looking revision/reference identifiers, very long mobile session review, and incomplete first-class screenshot coverage for rare waiting/abandoned-style states.
+- M001 product-surface review under US-021 had no Critical or High blockers, but user feedback raised the UI/UX bar for broader use. US-022 now owns DnD-leaning visual identity, clean mobile review ergonomics, journey-level coverage, internal-looking identifiers in member surfaces, very long mobile session review, and rare waiting/abandoned/stale/retry state evidence. T001 confirmed High findings for internal member-facing IDs, weak DnD product signal, and mobile long-review ergonomics; these remain blockers for final US-022 readiness until T002-T008 address and review them.
+- Docker-backed dynamic E2E was blocked during US022-T001 by a local Docker CLI/daemon hang while bringing up Postgres. Host-only fake-local evidence was acceptable for the baseline audit, but T007 must revisit the dynamic harness before final US-022 evidence.
 - Fast default E2E still uses fake-local auth cookies; real Better Auth is covered by gated/local real-provider paths rather than every fast feature-flow spec.
 - Hetzner deployment readiness is deferred until M003 or later.
 - Cloudflare deployment readiness, R2, Queues, Containers, production backups, TLS, and production operations are deferred until M003 or later.
@@ -92,4 +100,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-M001 is complete for the accepted local MVP target. The current live long-recording recovery reached `ready_for_review` using redacted operational metadata only. Route the next requested work with `workflow-router`; likely next lifecycle work is optional Medium follow-up planning, M002 product direction, or later M003 deployment planning.
+Run `US022-T002`: establish the DnD-leaning visual foundation and reusable campaign-record surface patterns, then capture desktop/mobile rendered evidence and run review before advancing.

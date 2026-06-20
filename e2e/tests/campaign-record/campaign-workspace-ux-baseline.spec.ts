@@ -1,0 +1,243 @@
+import { Buffer } from 'node:buffer';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+
+const appUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:56001';
+const writeEvidence = process.env.US022_WRITE_BASELINE_EVIDENCE === 'true';
+const baselineRunId = process.env.US022_BASELINE_RUN_ID ?? String(Date.now());
+const evidenceDir = path.join(process.cwd(), 'docs/work/M001-US-022/evidence/US022-T001-baseline');
+
+test.describe('Campaign workspace UX hardening baseline evidence', () => {
+	test.describe.configure({ mode: 'serial' });
+
+	test('captures first-run campaign and capture baseline states on desktop and mobile', async ({
+		browser
+	}) => {
+		await exerciseStartAndCaptureBaseline(browser, {
+			evidencePrefix: 'desktop',
+			personId: `person-us022-entry-desktop-${baselineRunId}`,
+			viewport: { width: 1280, height: 900 }
+		});
+		await exerciseStartAndCaptureBaseline(browser, {
+			evidencePrefix: 'mobile',
+			personId: `person-us022-entry-mobile-${baselineRunId}`,
+			viewport: { width: 390, height: 844 }
+		});
+	});
+
+	test('captures campaign ledger and long review workspace baseline states', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001`);
+		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Session 1/ })).toBeVisible();
+		await captureEvidence(page, 'campaign-ledger-desktop.png');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await expect(page.getByRole('heading', { name: 'Session 1' })).toBeVisible();
+		const desktopCampaignLog = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		const desktopTranscript = page.locator('[aria-labelledby="draft-transcript-heading"]');
+		await expect(desktopCampaignLog.getByText('Draft, not official')).toBeVisible();
+		await expect(
+			desktopTranscript.getByRole('searchbox', { name: 'Search transcript' })
+		).toBeVisible();
+		await expectCampaignLogBeforeTranscript(desktopCampaignLog, desktopTranscript);
+		await captureEvidence(page, 'session-review-desktop.png');
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001`);
+		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
+		await captureEvidence(page, 'campaign-ledger-mobile.png');
+
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		const mobileCampaignLog = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		const mobileTranscript = page.locator('[aria-labelledby="draft-transcript-heading"]');
+		await expect(mobileCampaignLog.getByText('Draft, not official')).toBeVisible();
+		await expect(
+			mobileTranscript.getByRole('searchbox', { name: 'Search transcript' })
+		).toBeVisible();
+		await expectCampaignLogBeforeTranscript(mobileCampaignLog, mobileTranscript);
+		await captureEvidence(page, 'session-review-mobile.png');
+	});
+
+	test('captures processing recovery, deletion, and access-denied baseline states', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-retry-campaign-log');
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await completeFakeUpload(page, 'us008-fail-campaign-log.webm');
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+
+		const statusRegion = page.getByRole('region', { name: 'Processing status' });
+		await expect(statusRegion.getByText('Failed', { exact: true })).toBeVisible();
+		await expect(
+			statusRegion.getByRole('button', { name: 'Retry campaign-log generation' })
+		).toBeVisible();
+		await captureEvidence(page, 'processing-retry-mobile.png');
+		await statusRegion.getByRole('button', { name: 'Retry campaign-log generation' }).click();
+		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
+
+		await authenticateAs(context, 'person-member');
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
+		await expect(page.getByRole('heading', { name: 'Unpublished draft session' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Delete unpublished draft' })).toBeVisible();
+		await captureEvidence(page, 'unpublished-deletion-mobile.png');
+
+		await authenticateAs(context, 'person-non-member');
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
+		await expectPrivateMaterialsHidden(page);
+		await captureEvidence(page, 'non-member-denial-mobile.png');
+	});
+
+	test('captures official record, correction, and history baseline states', async ({
+		context,
+		page
+	}) => {
+		await authenticateAs(context, 'person-member');
+
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await expect(
+			page.getByRole('heading', { name: 'Official session record', exact: true })
+		).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Version history' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Start correction draft' })).toBeVisible();
+		await captureEvidence(page, 'publication-history-desktop.png');
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await expect(
+			page.getByRole('heading', { name: 'Official session record', exact: true })
+		).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Version history' })).toBeVisible();
+		await captureEvidence(page, 'publication-history-mobile.png');
+	});
+});
+
+async function exerciseStartAndCaptureBaseline(
+	browser: Browser,
+	options: {
+		evidencePrefix: 'desktop' | 'mobile';
+		personId: string;
+		viewport: { width: number; height: number };
+	}
+) {
+	const context = await browser.newContext({ viewport: options.viewport });
+	try {
+		await authenticateAs(context, options.personId);
+		const page = await context.newPage();
+		await page.goto(appUrl);
+
+		await expect(page.getByRole('heading', { name: 'Start a campaign record' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'No campaign records yet' })).toBeVisible();
+		await captureEvidence(page, `entry-first-run-${options.evidencePrefix}.png`);
+
+		await page.getByLabel('Campaign name').fill('Ashen Coast Evidence');
+		await page.getByRole('button', { name: 'Create campaign' }).click();
+		await expect(page).toHaveURL(/\/campaigns\/campaign-local-\d+$/);
+		await expect(page.getByText('Ashen Coast Evidence', { exact: true })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Create the first session' })).toBeVisible();
+		await captureEvidence(page, `entry-created-campaign-${options.evidencePrefix}.png`);
+
+		await page.getByLabel('Session title').fill('Session zero evidence');
+		await page.getByRole('button', { name: 'Create session' }).click();
+		await expect(page).toHaveURL(/\/campaigns\/campaign-local-\d+\/sessions\/session-local-\d+$/);
+		await expect(page.getByRole('heading', { name: 'Session zero evidence' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Session audio upload' })).toBeVisible();
+		await captureEvidence(page, `capture-upload-ready-${options.evidencePrefix}.png`);
+
+		await completeFakeUpload(page, `us022-${options.evidencePrefix}.webm`);
+		await expect(page.getByText('Upload accepted')).toBeVisible();
+		await captureEvidence(page, `capture-upload-accepted-${options.evidencePrefix}.png`);
+	} finally {
+		await context.close();
+	}
+}
+
+async function completeFakeUpload(page: Page, fileName: string) {
+	await page.getByLabel('Session audio file').setInputFiles({
+		name: fileName,
+		mimeType: 'audio/webm',
+		buffer: Buffer.alloc(1024 * 1024)
+	});
+	await page.getByRole('button', { name: 'Start upload' }).click();
+	await expect(page.getByText('Upload accepted')).toBeVisible();
+	await expect(page.getByText(fileName)).toBeVisible();
+}
+
+async function captureEvidence(page: Page, fileName: string) {
+	await expectNoHorizontalOverflow(page);
+	await expectNoPrivateRuntimeLeak(page);
+
+	if (!writeEvidence) {
+		return;
+	}
+
+	await mkdir(evidenceDir, { recursive: true });
+	await page.screenshot({
+		fullPage: true,
+		path: path.join(evidenceDir, fileName)
+	});
+}
+
+async function expectCampaignLogBeforeTranscript(
+	campaignLog: ReturnType<Page['locator']>,
+	transcript: ReturnType<Page['locator']>
+) {
+	const campaignLogBox = await campaignLog.boundingBox();
+	const transcriptBox = await transcript.boundingBox();
+	expect(campaignLogBox).not.toBeNull();
+	expect(transcriptBox).not.toBeNull();
+	expect(campaignLogBox?.y).toBeLessThan(transcriptBox?.y ?? Number.POSITIVE_INFINITY);
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+	const hasNoHorizontalOverflow = await page.evaluate(
+		() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+	);
+	expect(hasNoHorizontalOverflow).toBe(true);
+}
+
+async function expectPrivateMaterialsHidden(page: Page) {
+	await expect(page.locator('body')).not.toContainText('Campaign M001');
+	await expect(page.getByRole('link', { name: /Session 1/ })).not.toBeVisible();
+	await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
+	await expect(page.getByText('Speaker 1')).not.toBeVisible();
+	await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();
+	await expect(page.getByText('Return to the chapel')).not.toBeVisible();
+	await expect(page.getByText('Latest official account.')).not.toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Draft transcript' })).not.toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
+}
+
+async function expectNoPrivateRuntimeLeak(page: Page) {
+	await expect(page.locator('body')).not.toContainText('private/raw-audio');
+	await expect(page.locator('body')).not.toContainText('storageKey');
+	await expect(page.locator('body')).not.toContainText('downloadUrl');
+	await expect(page.locator('body')).not.toContainText('providerCorrelationId');
+	await expect(page.locator('body')).not.toContainText('MISTRAL_API_KEY');
+	await expect(page.locator('body')).not.toContainText('BETTER_AUTH_SECRET');
+	await expect(page.locator('a[href*="raw-audio"]')).toHaveCount(0);
+	await expect(page.locator('a[href*="upload-token"]')).toHaveCount(0);
+}
+
+async function authenticateAs(context: BrowserContext, personId: string) {
+	await context.clearCookies();
+	await context.addCookies([
+		{
+			name: 'mementos_person_id',
+			value: personId,
+			url: appUrl
+		}
+	]);
+}
