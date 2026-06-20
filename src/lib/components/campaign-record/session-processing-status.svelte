@@ -46,6 +46,11 @@
 		nextAction: string;
 		tone: StatusTone;
 	}
+	interface StatusGuardrail {
+		label: string;
+		message: string;
+		tone: CampaignTone;
+	}
 
 	let {
 		status,
@@ -65,6 +70,7 @@
 	);
 	const activeRetryStep = $derived(retryStep ?? failedStepForAction);
 	const descriptor = $derived(describeStatus(status, idleMode, retryState, activeRetryStep));
+	const guardrail = $derived(describeGuardrail(status, idleMode, retryState, activeRetryStep));
 	const updatedText = $derived(status === null ? null : formatUpdatedAt(status.updatedAt));
 	const headingTag = $derived(`h${headingLevel}`);
 	const canShowRetryAction = $derived(
@@ -152,7 +158,7 @@
 						retryCopy === null
 							? `${failedStep} failed. Retry is available from the failed processing step.`
 							: `${failedStep} failed. ${retryCopy}`,
-					nextAction: 'Provider details stay hidden from this table-facing view.',
+					nextAction: 'Technical error details stay hidden from this table-facing view.',
 					tone: 'failed'
 				};
 			}
@@ -163,6 +169,63 @@
 					description: 'This unpublished draft was deleted during processing.',
 					nextAction: 'Late processing results will not update the campaign record.',
 					tone: 'idle'
+				};
+		}
+	}
+
+	function describeGuardrail(
+		processingStatus: RemoteCampaignSessionProcessingStatus | null,
+		currentIdleMode: IdleMode,
+		currentRetryState: RetryUiState,
+		currentRetryStep: ProcessingFailedStep | null
+	): StatusGuardrail {
+		if (currentRetryState === 'active' && currentRetryStep !== null) {
+			return {
+				label: 'Retry in progress',
+				message: 'The retry uses retained table material and can be checked later.',
+				tone: currentRetryStep === 'transcription' ? 'processing' : 'draft'
+			};
+		}
+
+		if (processingStatus === null) {
+			return currentIdleMode === 'materials_available'
+				? {
+						label: 'No active job',
+						message: 'Review materials stay available without starting another processing run.',
+						tone: 'supporting'
+					}
+				: {
+						label: 'Awaiting capture',
+						message: 'Upload one compressed recording to start the table record workflow.',
+						tone: 'supporting'
+					};
+		}
+
+		switch (processingStatus.status) {
+			case 'transcribing':
+			case 'generating_campaign_log':
+				return {
+					label: 'Saved processing step',
+					message: 'Safe to leave and return while the table record is prepared.',
+					tone: processingStatus.status === 'transcribing' ? 'processing' : 'draft'
+				};
+			case 'ready_for_review':
+				return {
+					label: 'Review gate',
+					message: 'Draft materials are ready; an official record still requires table review.',
+					tone: 'official'
+				};
+			case 'failed':
+				return {
+					label: 'Recovery guardrail',
+					message: 'Failed step remains visible until retry succeeds.',
+					tone: 'blocked'
+				};
+			case 'abandoned':
+				return {
+					label: 'Deleted draft guardrail',
+					message: 'Late processing results are ignored for this deleted draft.',
+					tone: 'supporting'
 				};
 		}
 	}
@@ -257,11 +320,11 @@
 	function retryMessageClass(tone: RetryFeedbackTone): string {
 		switch (tone) {
 			case 'status':
-				return 'border-sky-200 bg-sky-50 text-sky-900';
+				return 'campaign-tone-processing';
 			case 'success':
-				return 'border-emerald-200 bg-emerald-50 text-emerald-900';
+				return 'campaign-tone-official';
 			case 'error':
-				return 'border-red-200 bg-red-50 text-red-900';
+				return 'campaign-tone-blocked';
 		}
 	}
 
@@ -304,6 +367,10 @@
 			</div>
 			<p class="text-sm leading-6 text-foreground">{descriptor.description}</p>
 			<p class="text-sm leading-6 text-muted-foreground">{descriptor.nextAction}</p>
+			<div class="campaign-field-note flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
+				<CampaignStatusBadge tone={guardrail.tone}>{guardrail.label}</CampaignStatusBadge>
+				<p class="text-sm leading-6 text-muted-foreground">{guardrail.message}</p>
+			</div>
 			{#if retryMessage !== null}
 				<p
 					role={retryMessage.tone === 'error' ? 'alert' : 'status'}

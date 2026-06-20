@@ -72,9 +72,28 @@ test.describe('Campaign workspace UX hardening baseline evidence', () => {
 		context,
 		page
 	}) => {
+		await authenticateAs(context, 'person-member');
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-processing-delete`);
+		await expect(page.getByRole('heading', { name: 'Processing deletion draft' })).toBeVisible();
+		let statusRegion = page.getByRole('region', { name: 'Processing status' });
+		await expect(statusRegion.getByText('Transcribing', { exact: true })).toBeVisible();
+		await expect(statusRegion.getByText('Saved processing step')).toBeVisible();
+		await captureEvidence(page, 'processing-transcribing-mobile.png');
+
+		await page.goto(
+			`${appUrl}/campaigns/campaign-m001/sessions/session-processing-campaign-log-delete`
+		);
+		await expect(
+			page.getByRole('heading', { name: 'Campaign-log processing deletion draft' })
+		).toBeVisible();
+		statusRegion = page.getByRole('region', { name: 'Processing status' });
+		await expect(statusRegion.getByText('Generating Campaign Log', { exact: true })).toBeVisible();
+		await expect(statusRegion.getByText('Saved processing step')).toBeVisible();
+		await captureEvidence(page, 'processing-generating-mobile.png');
+
 		await authenticateAs(context, `person-us022-retry-${baselineRunId}`);
 
-		await page.setViewportSize({ width: 390, height: 844 });
 		const retrySessionUrl = await createCampaignSessionForEvidence(page, {
 			campaignTitle: 'Retry Evidence Campaign',
 			sessionTitle: 'Retry evidence session'
@@ -82,14 +101,38 @@ test.describe('Campaign workspace UX hardening baseline evidence', () => {
 		await completeFakeUpload(page, 'us008-fail-campaign-log.webm');
 		await page.goto(retrySessionUrl);
 
-		const statusRegion = page.getByRole('region', { name: 'Processing status' });
+		statusRegion = page.getByRole('region', { name: 'Processing status' });
 		await expect(statusRegion.getByText('Failed', { exact: true })).toBeVisible();
+		await expect(
+			statusRegion.getByText('Failed step remains visible until retry succeeds.')
+		).toBeVisible();
 		await expect(
 			statusRegion.getByRole('button', { name: 'Retry campaign-log generation' })
 		).toBeVisible();
 		await captureEvidence(page, 'processing-retry-mobile.png');
 		await statusRegion.getByRole('button', { name: 'Retry campaign-log generation' }).click();
 		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(statusRegion.getByText('Review gate')).toBeVisible();
+		await captureEvidence(page, 'processing-ready-review-mobile.png');
+
+		await authenticateAs(context, 'person-member');
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-retry-unavailable`);
+		await expect(page.getByRole('heading', { name: 'Retry unavailable evidence' })).toBeVisible();
+		statusRegion = page.getByRole('region', { name: 'Processing status' });
+		await expect(statusRegion.getByText('Failed', { exact: true })).toBeVisible();
+		await statusRegion.getByRole('button', { name: 'Retry transcription' }).click();
+		await expect(
+			statusRegion.getByText(
+				'Retry cannot start because the retained raw audio is no longer available.'
+			)
+		).toBeVisible();
+		await expect(
+			statusRegion.getByText('Failed step remains visible until retry succeeds.')
+		).toBeVisible();
+		await expect(
+			statusRegion.getByRole('button', { name: 'Retry transcription' })
+		).not.toBeVisible();
+		await captureEvidence(page, 'processing-retry-unavailable-mobile.png');
 
 		await authenticateAs(context, 'person-member');
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
@@ -97,11 +140,32 @@ test.describe('Campaign workspace UX hardening baseline evidence', () => {
 		await expect(page.getByRole('heading', { name: 'Delete unpublished draft' })).toBeVisible();
 		await captureEvidence(page, 'unpublished-deletion-mobile.png');
 
+		await authenticateAs(context, `person-us022-deleted-${baselineRunId}`);
+		const deletedSessionUrl = await createCampaignSessionForEvidence(page, {
+			campaignTitle: 'Deleted Evidence Campaign',
+			sessionTitle: 'Deleted evidence session'
+		});
+		await completeFakeUpload(page, 'deleted-evidence.webm');
+		await expect(page.getByRole('heading', { name: 'Delete unpublished draft' })).toBeVisible();
+		await page.getByRole('button', { name: 'Delete unpublished draft' }).click();
+		await page.getByRole('button', { name: 'Confirm deletion' }).click();
+		await expect(page.getByText(/Unpublished draft deleted\.|Session unavailable/)).toBeVisible();
+		await page.goto(deletedSessionUrl);
+		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
+		await expectPrivateMaterialsHidden(page);
+		await captureEvidence(page, 'deleted-unavailable-mobile.png');
+
 		await authenticateAs(context, 'person-non-member');
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
 		await expectPrivateMaterialsHidden(page);
 		await captureEvidence(page, 'non-member-denial-mobile.png');
+
+		await context.clearCookies();
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
+		await expectPrivateMaterialsHidden(page);
+		await captureEvidence(page, 'unauthenticated-denial-mobile.png');
 	});
 
 	test('captures official record, correction, and history baseline states', async ({

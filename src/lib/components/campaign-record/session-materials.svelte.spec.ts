@@ -81,6 +81,26 @@ describe('SessionMaterials retry UI', () => {
 		expect(bodyText.indexOf('Current record')).toBeLessThan(bodyText.indexOf('Processing status'));
 	});
 
+	it('prioritizes active processing state over review actions when a draft is still changing', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: processingMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		const overview = screen.getByRole('region', { name: 'Session review overview' });
+		await expect.element(overview.getByText('Current record', { exact: true })).toBeVisible();
+		await expect.element(overview.getByText('Transcribing', { exact: true })).toBeVisible();
+		await expect
+			.element(overview.getByText('Processing is building the draft campaign record.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('link', { name: 'Check processing status' }))
+			.toBeVisible();
+	});
+
 	it('publishes the latest saved draft after explicit confirmation and updates the latest official record', async () => {
 		expect.hasAssertions();
 		const publication = publicationRemotes();
@@ -525,7 +545,13 @@ describe('SessionMaterials retry UI', () => {
 		await expect
 			.element(screen.getByRole('button', { name: 'Delete unpublished draft' }))
 			.not.toBeInTheDocument();
-		await expect.element(screen.getByText('Transcribing', { exact: true })).toBeVisible();
+		await expect
+			.element(
+				screen
+					.getByRole('region', { name: 'Processing status' })
+					.getByText('Transcribing', { exact: true })
+			)
+			.toBeVisible();
 	});
 
 	it.each([
@@ -1190,6 +1216,41 @@ describe('SessionMaterials retry UI', () => {
 				)
 			)
 			.toBeVisible();
+	});
+
+	it('keeps the failed processing step visible when retry becomes unavailable', async () => {
+		expect.hasAssertions();
+		const retryProcessingStep = vi.fn(
+			async (): Promise<RetryFailedProcessingStepRemoteResult> => ({
+				ok: false,
+				code: 'NOT_RETRYABLE',
+				notRetryableReason: 'missing_retained_raw_audio'
+			})
+		);
+
+		const screen = await render(SessionMaterials, {
+			session: failedTranscriptionSession(),
+			retryProcessingStep,
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await screen.getByRole('button', { name: 'Retry transcription' }).click();
+
+		const statusRegion = screen.getByRole('region', { name: 'Processing status' });
+		await expect.element(statusRegion.getByText('Failed', { exact: true })).toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'Retry cannot start because the retained raw audio is no longer available.'
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByText('Failed step remains visible until retry succeeds.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Retry transcription' }))
+			.not.toBeInTheDocument();
 	});
 
 	it('submits transcript corrections from the session workspace transcript surface', async () => {

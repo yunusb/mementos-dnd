@@ -216,6 +216,17 @@ class SeededActiveProcessingStatusReader implements SessionProcessingStatusReade
 				status: 'generating_campaign_log' as const,
 				updatedAt: '2026-06-09T10:05:00.000Z'
 			}
+		],
+		[
+			'campaign-m001:session-retry-unavailable',
+			{
+				jobId: 'processing-job-session-retry-unavailable',
+				status: 'failed' as const,
+				failedStep: 'transcription' as const,
+				updatedAt: '2026-06-09T10:12:00.000Z',
+				failureClass: 'missing_retained_raw_audio',
+				failureReason: 'Retained raw audio is no longer available.'
+			}
 		]
 	]);
 
@@ -267,6 +278,10 @@ export function createFakeUs002CampaignRecordServiceApi(
 			{
 				sessionId: 'session-mvp-e2e',
 				title: 'MVP generated-material session'
+			},
+			{
+				sessionId: 'session-retry-unavailable',
+				title: 'Retry unavailable evidence'
 			}
 		],
 		unpublishedSessionId: 'session-unpublished',

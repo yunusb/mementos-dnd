@@ -11,6 +11,8 @@
 		CardHeader,
 		CardTitle
 	} from '$lib/components/ui/card';
+	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
+	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import type {
 		DeleteUnpublishedSessionDraftRemoteResult,
 		ReadUnpublishedSessionDeletionReadinessRemoteResult,
@@ -299,15 +301,12 @@
 	)}
 >
 	<CardHeader class="flex flex-row items-start gap-3">
-		<span
-			class={[
-				'inline-flex size-8 shrink-0 items-center justify-center rounded-md border',
-				deleteState === 'deleted' || unavailableDisplay?.tone === 'success'
-					? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-					: unavailableDisplay !== null
-						? 'border-amber-200 bg-amber-50 text-amber-800'
-						: 'border-red-200 bg-red-50 text-red-700'
-			]}
+		<CampaignIconToken
+			tone={deleteState === 'deleted' || unavailableDisplay?.tone === 'success'
+				? 'official'
+				: unavailableDisplay !== null
+					? 'draft'
+					: 'blocked'}
 		>
 			{#if deleteState === 'deleted' || unavailableDisplay?.tone === 'success'}
 				<CheckCircle2 class="size-4" aria-hidden="true" />
@@ -316,7 +315,7 @@
 			{:else}
 				<Trash2 class="size-4" aria-hidden="true" />
 			{/if}
-		</span>
+		</CampaignIconToken>
 		<div class="min-w-0 space-y-2">
 			<CardTitle id="unpublished-session-deletion-heading" role="heading" aria-level={headingLevel}>
 				{#if feedback?.tone === 'success'}
@@ -343,6 +342,24 @@
 					Deletion is not available for this session state.
 				{/if}
 			</CardDescription>
+			<div class="flex flex-wrap gap-2">
+				<CampaignStatusBadge
+					tone={deleteState === 'deleted' || unavailableDisplay?.tone === 'success'
+						? 'official'
+						: unavailableDisplay !== null
+							? 'draft'
+							: 'blocked'}
+				>
+					Deletion guardrail
+				</CampaignStatusBadge>
+				{#if activeProcessing !== null}
+					<CampaignStatusBadge tone="processing">Active processing</CampaignStatusBadge>
+				{:else if readiness !== null}
+					<CampaignStatusBadge tone="supporting">Unpublished only</CampaignStatusBadge>
+				{:else}
+					<CampaignStatusBadge tone="supporting">No destructive action</CampaignStatusBadge>
+				{/if}
+			</div>
 		</div>
 	</CardHeader>
 
@@ -380,10 +397,16 @@
 					<div class="space-y-2">
 						<p>Processing for this draft will no longer update the workspace.</p>
 						<p>Late processing results will not recreate the draft.</p>
+						<p class="text-muted-foreground">
+							Private cleanup stays behind the workspace boundary.
+						</p>
 					</div>
 				{:else}
 					<p>
 						Deleting removes the unpublished draft from the campaign workspace for table members.
+					</p>
+					<p class="text-muted-foreground">
+						Official records stay unchanged; private draft materials stop appearing in member views.
 					</p>
 				{/if}
 				<div class="flex flex-wrap gap-2" aria-label="Deletion scope">

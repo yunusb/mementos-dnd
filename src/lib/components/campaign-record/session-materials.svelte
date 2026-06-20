@@ -504,6 +504,18 @@
 			};
 		}
 
+		if (
+			session.processingStatus !== null &&
+			session.processingStatus.status !== 'ready_for_review'
+		) {
+			return {
+				label: 'Current record',
+				value: session.processingStatus.label,
+				description: 'Processing is building the draft campaign record.',
+				tone: session.processingStatus.status === 'failed' ? 'blocked' : 'processing'
+			};
+		}
+
 		if (materials.publishedRecord?.materialType === 'published_session_record') {
 			return {
 				label: 'Current record',
@@ -519,15 +531,6 @@
 				value: 'Draft ready for review',
 				description: 'Review and save the campaign log before creating an official version.',
 				tone: 'draft'
-			};
-		}
-
-		if (session.processingStatus !== null) {
-			return {
-				label: 'Current record',
-				value: session.processingStatus.label,
-				description: 'Processing is building the draft campaign record.',
-				tone: session.processingStatus.status === 'failed' ? 'blocked' : 'processing'
 			};
 		}
 
@@ -583,19 +586,30 @@
 			};
 		}
 
-		if (materials.campaignLog?.materialType === 'draft_campaign_log') {
-			return {
-				href: '#draft-campaign-log-heading',
-				label: 'Review draft campaign log',
-				description: 'Campaign log review is the primary table workflow.'
-			};
-		}
-
 		if (session.processingStatus?.status === 'failed') {
 			return {
 				href: '#session-processing-status-heading',
 				label: 'Review recovery action',
 				description: 'Retry is available only from supported failed processing states.'
+			};
+		}
+
+		if (
+			session.processingStatus !== null &&
+			session.processingStatus.status !== 'ready_for_review'
+		) {
+			return {
+				href: '#session-processing-status-heading',
+				label: 'Check processing status',
+				description: 'Processing status is durable; you can return later.'
+			};
+		}
+
+		if (materials.campaignLog?.materialType === 'draft_campaign_log') {
+			return {
+				href: '#draft-campaign-log-heading',
+				label: 'Review draft campaign log',
+				description: 'Campaign log review is the primary table workflow.'
 			};
 		}
 
@@ -605,14 +619,6 @@
 				label: 'Review draft transcript',
 				description:
 					'Transcript material is ready, while campaign-log generation may still be pending.'
-			};
-		}
-
-		if (session.processingStatus !== null) {
-			return {
-				href: '#session-processing-status-heading',
-				label: 'Check processing status',
-				description: 'Processing status is durable; you can return later.'
 			};
 		}
 

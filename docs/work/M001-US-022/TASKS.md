@@ -27,6 +27,7 @@
 - US022-T001 baseline audit completed on 2026-06-21 with focused Playwright evidence, desktop/mobile screenshots, privacy leak checks, and owner-mapped product-surface findings recorded in [US022-T001 Baseline Audit](evidence/US022-T001-baseline-audit.md).
 - US022-T002 visual foundation completed on 2026-06-21 with DnD-native light/dark theme tokens, atomic campaign-record presentation components, focused rendered evidence, and product-surface review recorded in [US022-T002 Visual Foundation](evidence/US022-T002-visual-foundation.md).
 - US022-T003 entry/capture UX completed on 2026-06-21 with hardened campaign entry, session ledger, upload validation, accepted-upload, vocabulary support, light/dark desktop/mobile evidence, and product-surface review recorded in [US022-T003 Entry, Capture, And Vocabulary UX](evidence/US022-T003-entry-capture-ux.md).
+- US022-T004 state/recovery UX completed on 2026-06-21 with hardened processing, retryable failure, retry-unavailable, deletion, deleted/unavailable, non-member, and unauthenticated states; light/dark rendered evidence and product-surface review are recorded in [US022-T004 State Recovery UX](evidence/US022-T004-state-recovery-ux.md).
 
 ## Task Breakdown Review (2026-06-21)
 
@@ -49,8 +50,8 @@
 | US022-T001 | Audit current M001 UX surfaces against the US-022 journey matrix      | review / browser audit focus | Complete | US-022          | Baseline screenshots, finding ledger, no-leak scan |
 | US022-T002 | Establish DnD-leaning visual foundation and reusable surface patterns | svelte-5 / shadcn-svelte     | Complete | US022-T001      | Component tests, desktop/mobile screenshots        |
 | US022-T003 | Harden campaign entry, session ledger, capture, and vocabulary UX     | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + Playwright journey checks              |
-| US022-T004 | Harden processing, retry, deletion, and denied-state UX               | svelte-5 / shadcn-svelte     | Active   | US022-T002      | Component + Playwright rare-state checks           |
-| US022-T005 | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Planned  | US022-T002      | Component + mobile long-review evidence            |
+| US022-T004 | Harden processing, retry, deletion, and denied-state UX               | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + Playwright rare-state checks           |
+| US022-T005 | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Active   | US022-T002      | Component + mobile long-review evidence            |
 | US022-T006 | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Planned  | US022-T005      | Component + Playwright publication checks          |
 | US022-T007 | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Planned  | US022-T003-T006 | Feature-flow E2E, evidence ledger, privacy scan    |
 | US022-T008 | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Planned  | US022-T007      | Final review verdict, validation summary, state    |
@@ -290,7 +291,7 @@ Make the entry and capture journeys feel like a DnD campaign workspace, not a ge
 
 ### US022-T004 - Harden Processing, Retry, Deletion, And Denied-State UX
 
-**Implementation Status:** Active
+**Implementation Status:** Complete
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC5, AC6
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -310,6 +311,8 @@ Make the entry and capture journeys feel like a DnD campaign workspace, not a ge
 **Substitution Used:** Seeded processing, failed, stale, abandoned, deleted, non-member, and unauthenticated states.
 **Real-path Owner:** Existing US-008/US-019/US-020/US-021 evidence owns behavior; T007 owns final US-022 state evidence matrix.
 **Product Surface Evidence:** Desktop/mobile screenshots for waiting, failed retryable, retry unavailable, ready for review, deleted/abandoned unavailable, non-member denial, and unauthenticated denial.
+**Completion Evidence:** [US022-T004 State Recovery UX](evidence/US022-T004-state-recovery-ux.md)
+**Validation Status:** Passed. `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run validate:cdlc`, `git diff --check`, focused state component tests, and focused light/dark Playwright evidence runs passed against a host-only fake-local Vite runtime. Pragmatic test-first evidence is recorded in the completion evidence.
 
 **Goal:**
 Make state-heavy surfaces calm, actionable, and safe for table members.
@@ -351,10 +354,11 @@ Make state-heavy surfaces calm, actionable, and safe for table members.
 **Risks / Assumptions:**
 
 - Some rare states may require test fixture extension; keep fixture changes local to E2E/test support.
+- T004 improves state-heavy and privacy-sensitive surfaces, but review/publication density lower on active-processing pages, long mobile review, stale save conflict, final dynamic E2E, and final US-022 product-surface readiness remain open for T005-T008.
 
 ### US022-T005 - Harden Transcript And Campaign-Log Review UX
 
-**Implementation Status:** Planned
+**Implementation Status:** Active
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte

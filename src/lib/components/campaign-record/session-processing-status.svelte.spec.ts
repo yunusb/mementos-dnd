@@ -85,6 +85,37 @@ describe('SessionProcessingStatus', () => {
 		await expect.element(screen.getByText(/Last updated/)).toBeVisible();
 	});
 
+	it('frames active processing as a saved table-record step', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionProcessingStatus, {
+			status: status({ status: 'transcribing', label: 'Transcribing' })
+		});
+
+		await expect.element(screen.getByText('Saved processing step')).toBeVisible();
+		await expect
+			.element(screen.getByText('Safe to leave and return while the table record is prepared.'))
+			.toBeVisible();
+	});
+
+	it('keeps failed-step recovery visible without provider-facing language', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionProcessingStatus, {
+			status: status({
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'campaign_log_generation',
+				failedStepLabel: 'Campaign Log Generation'
+			})
+		});
+
+		await expect
+			.element(screen.getByText('Failed step remains visible until retry succeeds.'))
+			.toBeVisible();
+		expect(document.body.textContent ?? '').not.toContain('Provider');
+	});
+
 	it('renders compact failed status with failed-step identity', async () => {
 		expect.hasAssertions();
 
