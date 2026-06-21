@@ -216,11 +216,11 @@
 <Card
 	role="region"
 	aria-labelledby="session-corrected-publication-heading"
-	class="campaign-record-sheet border-emerald-200/70"
+	class="border-emerald-200/70"
 >
 	<CardHeader class="flex flex-row items-start gap-3">
 		<span
-			class="campaign-icon-token inline-flex size-9 shrink-0 items-center justify-center border border-emerald-200 bg-emerald-50 text-emerald-700"
+			class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700"
 		>
 			<BadgeCheck class="size-4" aria-hidden="true" />
 		</span>
@@ -234,24 +234,16 @@
 			</CardTitle>
 			<div class="flex flex-wrap gap-2">
 				{#if readiness !== null}
-					<Badge
-						variant="outline"
-						class="campaign-status-badge border-emerald-200 bg-emerald-50 text-emerald-800"
-					>
+					<Badge variant="outline" class="border-emerald-200 bg-emerald-50 text-emerald-800">
 						Create official version {readiness.nextVersionNumber}
 					</Badge>
-					<Badge variant="outline" class="campaign-status-badge max-w-full whitespace-normal">
+					<Badge variant="outline" class="max-w-full whitespace-normal">
 						Based on official v{readiness.latestOfficialRecord.versionNumber}
 					</Badge>
 				{:else if loadState === 'loading'}
-					<Badge variant="outline" class="campaign-status-badge">
-						Loading corrected-publication context
-					</Badge>
+					<Badge variant="outline">Loading corrected-publication context</Badge>
 				{:else}
-					<Badge
-						variant="outline"
-						class="campaign-status-badge border-amber-200 bg-amber-50 text-amber-900"
-					>
+					<Badge variant="outline" class="border-amber-200 bg-amber-50 text-amber-900">
 						Unavailable
 					</Badge>
 				{/if}

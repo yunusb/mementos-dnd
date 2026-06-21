@@ -279,13 +279,10 @@
 		/>
 	</div>
 {:else}
-	<Card
-		aria-labelledby="session-correction-draft-heading"
-		class="campaign-record-sheet border-sky-200/70"
-	>
+	<Card aria-labelledby="session-correction-draft-heading" class="border-sky-200/70">
 		<CardHeader class="flex flex-row items-start gap-3">
 			<span
-				class="campaign-icon-token inline-flex size-9 shrink-0 items-center justify-center border border-sky-200 bg-sky-50 text-sky-700"
+				class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-700"
 			>
 				<FileClock class="size-4" aria-hidden="true" />
 			</span>
@@ -299,18 +296,13 @@
 				</CardTitle>
 				<div class="flex flex-wrap gap-2">
 					{#if latestOfficialRecord !== null}
-						<Badge variant="outline" class="campaign-status-badge max-w-full whitespace-normal">
+						<Badge variant="outline" class="max-w-full whitespace-normal">
 							Based on official v{latestOfficialRecord.versionNumber}
 						</Badge>
 					{:else if loadState === 'loading'}
-						<Badge variant="outline" class="campaign-status-badge">
-							Loading correction context
-						</Badge>
+						<Badge variant="outline">Loading correction context</Badge>
 					{:else}
-						<Badge
-							variant="outline"
-							class="campaign-status-badge border-amber-200 bg-amber-50 text-amber-900"
-						>
+						<Badge variant="outline" class="border-amber-200 bg-amber-50 text-amber-900">
 							Unavailable
 						</Badge>
 					{/if}

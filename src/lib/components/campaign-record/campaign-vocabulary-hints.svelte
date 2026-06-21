@@ -194,7 +194,7 @@
 </script>
 
 {#if hintsQuery.loading && !hintsQuery.ready}
-	<Card aria-labelledby="vocabulary-hints-heading" class="campaign-record-sheet shadow-none ring-0">
+	<Card aria-labelledby="vocabulary-hints-heading" class="campaign-surface shadow-none ring-0">
 		<CardHeader class="flex flex-row items-center gap-2">
 			<CampaignIconToken tone="processing">
 				<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
@@ -210,7 +210,7 @@
 {:else if hintsQuery.error}
 	<Card
 		aria-labelledby="vocabulary-hints-failed-heading"
-		class="campaign-record-sheet shadow-none ring-0"
+		class="campaign-surface shadow-none ring-0"
 	>
 		<CardHeader>
 			<CardTitle id="vocabulary-hints-failed-heading" role="heading" aria-level={2}>
@@ -222,10 +222,7 @@
 {:else if hintsQuery.ready}
 	{@const result = hintsQuery.current}
 	{#if canRenderHints(result)}
-		<Card
-			aria-labelledby="vocabulary-hints-heading"
-			class="campaign-record-sheet shadow-none ring-0"
-		>
+		<Card aria-labelledby="vocabulary-hints-heading" class="campaign-surface shadow-none ring-0">
 			<CardHeader class="flex flex-row items-start gap-3">
 				<CampaignIconToken tone="processing">
 					<BookText class="size-4" aria-hidden="true" />
@@ -382,7 +379,7 @@
 	{:else}
 		<Card
 			aria-labelledby="vocabulary-hints-denied-heading"
-			class="campaign-record-sheet shadow-none ring-0"
+			class="campaign-surface shadow-none ring-0"
 		>
 			<CardHeader>
 				<CardTitle id="vocabulary-hints-denied-heading" role="heading" aria-level={2}>

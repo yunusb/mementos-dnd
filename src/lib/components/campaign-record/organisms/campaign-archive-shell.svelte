@@ -33,7 +33,9 @@
 					<span class="block text-sm font-semibold tracking-normal text-foreground">
 						Mementos DnD
 					</span>
-					<span class="campaign-binder-tab mt-1"> Adventurer's Dossier </span>
+					<span class="block text-xs font-medium tracking-normal text-campaign-brass">
+						Campaign Archive
+					</span>
 				</span>
 			</a>
 			<ThemeModeToggle />

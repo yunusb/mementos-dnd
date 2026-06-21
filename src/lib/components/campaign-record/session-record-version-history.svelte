@@ -151,10 +151,10 @@
 	}
 </script>
 
-<Card role="region" aria-labelledby="session-version-history-heading" class="campaign-record-sheet">
+<Card role="region" aria-labelledby="session-version-history-heading">
 	<CardHeader class="flex flex-row items-start gap-3">
 		<span
-			class="campaign-icon-token inline-flex size-9 shrink-0 items-center justify-center border border-slate-200 bg-slate-50 text-slate-700"
+			class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-700"
 		>
 			<History class="size-4" aria-hidden="true" />
 		</span>
@@ -192,7 +192,7 @@
 				{/if}
 			</ol>
 			{#if olderVersions.length > 0}
-				<details class="campaign-field-note px-3 py-3">
+				<details class="rounded-md border border-border bg-muted/25 px-3 py-3">
 					<summary
 						class="cursor-pointer text-sm leading-6 font-medium text-foreground underline-offset-4 hover:underline"
 					>
@@ -218,12 +218,11 @@
 </Card>
 
 {#snippet VersionHistoryEntry(version: VersionHistoryDisplayEntry)}
-	<li class="campaign-evidence-row space-y-2 p-3">
+	<li class="space-y-2 rounded-md border border-border bg-background p-3">
 		<div class="flex flex-wrap items-center gap-2">
 			<Badge
 				variant="outline"
 				class={[
-					'campaign-status-badge',
 					version.current && 'border-emerald-200 bg-emerald-50 text-emerald-800',
 					!version.current && 'text-muted-foreground'
 				]}

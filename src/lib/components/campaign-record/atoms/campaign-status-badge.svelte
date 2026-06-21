@@ -16,9 +16,6 @@
 	const toneClass = $derived(`campaign-tone-${tone}`);
 </script>
 
-<Badge
-	variant="outline"
-	class={['campaign-status-badge max-w-full whitespace-normal', toneClass, className]}
->
+<Badge variant="outline" class={['max-w-full whitespace-normal', toneClass, className]}>
 	{@render children()}
 </Badge>

@@ -40,11 +40,6 @@
 	--campaign-field-soft: oklch(0.94 0.04 152);
 	--campaign-rune: oklch(0.47 0.055 230);
 	--campaign-rune-soft: oklch(0.94 0.035 230);
-	--campaign-parchment: oklch(0.965 0.026 88);
-	--campaign-parchment-line: oklch(0.79 0.047 82);
-	--campaign-parchment-ink: oklch(0.27 0.04 70);
-	--campaign-seal: oklch(0.48 0.135 28);
-	--campaign-seal-soft: oklch(0.94 0.05 28);
 	--campaign-danger-soft: oklch(0.95 0.035 28);
 	--campaign-official-border: oklch(0.79 0.07 154);
 	--campaign-official-bg: oklch(0.94 0.04 152);
@@ -100,11 +95,6 @@
 	--campaign-field-soft: oklch(0.29 0.055 150);
 	--campaign-rune: oklch(0.76 0.07 230);
 	--campaign-rune-soft: oklch(0.3 0.045 230);
-	--campaign-parchment: oklch(0.24 0.032 82);
-	--campaign-parchment-line: oklch(0.46 0.045 82);
-	--campaign-parchment-ink: oklch(0.92 0.026 88);
-	--campaign-seal: oklch(0.72 0.12 30);
-	--campaign-seal-soft: oklch(0.28 0.055 30);
 	--campaign-danger-soft: oklch(0.28 0.055 28);
 	--campaign-official-border: oklch(0.52 0.08 150);
 	--campaign-official-bg: oklch(0.26 0.055 150);
@@ -185,11 +175,6 @@
 	--color-campaign-official-bg: var(--campaign-official-bg);
 	--color-campaign-official-border: var(--campaign-official-border);
 	--color-campaign-danger-soft: var(--campaign-danger-soft);
-	--color-campaign-seal-soft: var(--campaign-seal-soft);
-	--color-campaign-seal: var(--campaign-seal);
-	--color-campaign-parchment-ink: var(--campaign-parchment-ink);
-	--color-campaign-parchment-line: var(--campaign-parchment-line);
-	--color-campaign-parchment: var(--campaign-parchment);
 	--color-campaign-rune-soft: var(--campaign-rune-soft);
 	--color-campaign-rune: var(--campaign-rune);
 	--color-campaign-field-soft: var(--campaign-field-soft);
@@ -224,11 +209,6 @@
 @layer components {
 	.campaign-archive-shell {
 		background:
-			radial-gradient(
-				circle at 16% 12%,
-				color-mix(in oklch, var(--campaign-brass-soft) 52%, transparent),
-				transparent 26rem
-			),
 			linear-gradient(
 				90deg,
 				color-mix(in oklch, var(--campaign-archive-line) 26%, transparent) 1px,
@@ -241,7 +221,6 @@
 			),
 			var(--campaign-archive-canvas);
 		background-size:
-			auto,
 			40px 40px,
 			40px 40px,
 			auto;
@@ -290,96 +269,6 @@
 		box-shadow: 0 1px 2px oklch(0.25 0.02 80 / 6%) !important;
 	}
 
-	.campaign-record-sheet {
-		position: relative;
-		overflow: hidden;
-		border: 1px solid var(--campaign-parchment-line) !important;
-		border-radius: var(--radius);
-		background:
-			linear-gradient(
-				90deg,
-				color-mix(in oklch, var(--campaign-brass) 42%, transparent) 0 0.32rem,
-				transparent 0.32rem
-			),
-			linear-gradient(
-				180deg,
-				color-mix(in oklch, var(--campaign-parchment-line) 22%, transparent) 1px,
-				transparent 1px 2.25rem
-			),
-			linear-gradient(
-				135deg,
-				color-mix(in oklch, var(--campaign-parchment) 96%, white),
-				var(--campaign-archive-surface)
-			) !important;
-		background-size:
-			auto,
-			100% 2.25rem,
-			auto;
-		box-shadow:
-			0 1px 2px oklch(0.25 0.02 80 / 8%),
-			inset 0 0 0 1px color-mix(in oklch, white 38%, transparent) !important;
-	}
-
-	.campaign-record-sheet::before {
-		content: '';
-		position: absolute;
-		inset: 0.8rem auto 0.8rem 0.25rem;
-		width: 0.2rem;
-		border-radius: 999px;
-		background:
-			radial-gradient(circle, var(--campaign-brass) 0 2px, transparent 2.5px) top / 100% 1.6rem
-				repeat-y,
-			color-mix(in oklch, var(--campaign-brass-soft) 42%, transparent);
-		opacity: 0.82;
-	}
-
-	.campaign-record-sheet > * {
-		position: relative;
-		z-index: 1;
-	}
-
-	.campaign-binder-tab {
-		display: inline-flex;
-		max-width: 100%;
-		align-items: center;
-		gap: 0.375rem;
-		border: 1px solid var(--campaign-parchment-line);
-		border-bottom-color: color-mix(in oklch, var(--campaign-parchment-line) 55%, transparent);
-		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-		background: color-mix(in oklch, var(--campaign-parchment) 82%, var(--campaign-archive-surface));
-		padding: 0.25rem 0.625rem;
-		font-size: 0.75rem;
-		font-weight: 700;
-		color: var(--campaign-parchment-ink);
-		box-shadow: inset 0 -1px 0 color-mix(in oklch, var(--campaign-brass) 22%, transparent);
-	}
-
-	.campaign-source-chip {
-		display: inline-flex;
-		max-width: 100%;
-		align-items: center;
-		border: 1px solid color-mix(in oklch, var(--campaign-parchment-line) 78%, transparent);
-		border-radius: var(--radius-sm);
-		background: color-mix(in oklch, var(--campaign-parchment) 68%, transparent);
-		padding: 0.125rem 0.45rem;
-		color: var(--campaign-parchment-ink);
-		font-size: 0.75rem;
-		font-weight: 650;
-	}
-
-	.campaign-evidence-row {
-		border: 1px solid color-mix(in oklch, var(--campaign-archive-line) 84%, transparent);
-		border-left: 0.25rem solid var(--campaign-rune);
-		border-radius: var(--radius);
-		background:
-			linear-gradient(
-				90deg,
-				color-mix(in oklch, var(--campaign-rune-soft) 46%, transparent),
-				transparent 52%
-			),
-			color-mix(in oklch, var(--campaign-archive-surface) 88%, transparent);
-	}
-
 	.campaign-surface-dashed {
 		border: 1px dashed var(--campaign-archive-line) !important;
 		border-radius: var(--radius);
@@ -391,16 +280,7 @@
 	.campaign-stat {
 		border: 1px solid var(--campaign-archive-line);
 		border-radius: var(--radius);
-		background:
-			linear-gradient(
-				180deg,
-				color-mix(in oklch, var(--campaign-parchment-line) 16%, transparent) 1px,
-				transparent 1px 1.5rem
-			),
-			color-mix(in oklch, var(--campaign-archive-surface) 78%, transparent);
-		background-size:
-			100% 1.5rem,
-			auto;
+		background: color-mix(in oklch, var(--campaign-archive-surface) 78%, transparent);
 		padding: 0.625rem 0.75rem;
 	}
 
@@ -467,23 +347,16 @@
 	.campaign-field-note {
 		border: 1px dashed var(--campaign-archive-line);
 		border-radius: var(--radius);
-		border-left: 0.25rem solid color-mix(in oklch, var(--campaign-brass) 70%, transparent);
-		background:
-			linear-gradient(
-				90deg,
-				color-mix(in oklch, var(--campaign-brass-soft) 32%, transparent),
-				transparent 44%
-			),
-			color-mix(in oklch, var(--campaign-archive-canvas) 82%, transparent);
+		background: color-mix(in oklch, var(--campaign-archive-canvas) 82%, transparent);
 	}
 
 	.campaign-step-marker {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
-		border-radius: var(--radius-sm);
-		border: 1px solid var(--campaign-parchment-line);
-		background: color-mix(in oklch, var(--campaign-parchment) 68%, transparent);
+		border-radius: 999px;
+		border: 1px solid var(--campaign-archive-line);
+		background: color-mix(in oklch, var(--campaign-archive-surface) 84%, transparent);
 		padding: 0.25rem 0.5rem;
 		font-size: 0.75rem;
 		font-weight: 600;
@@ -521,21 +394,11 @@
 	}
 
 	.campaign-icon-token {
-		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		border-width: 1px;
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius);
 		background: color-mix(in oklch, var(--campaign-archive-surface) 88%, transparent);
-		clip-path: polygon(15% 0, 85% 0, 100% 15%, 100% 85%, 85% 100%, 15% 100%, 0 85%, 0 15%);
-		box-shadow: inset 0 0 0 1px color-mix(in oklch, white 25%, transparent);
-	}
-
-	.campaign-status-badge {
-		border-radius: var(--radius-sm);
-		box-shadow:
-			inset 0 -1px 0 color-mix(in oklch, black 10%, transparent),
-			0 1px 0 color-mix(in oklch, white 24%, transparent);
 	}
 }

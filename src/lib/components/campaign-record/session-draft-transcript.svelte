@@ -701,11 +701,11 @@
 	}
 </script>
 
-<Card aria-labelledby="draft-transcript-heading" class="campaign-record-sheet">
+<Card aria-labelledby="draft-transcript-heading">
 	<CardHeader class="flex flex-row items-start gap-3">
 		<span
 			class={[
-				'campaign-icon-token inline-flex size-9 shrink-0 items-center justify-center border',
+				'inline-flex size-8 shrink-0 items-center justify-center rounded-md border',
 				transcriptState.tone === 'ready' && 'border-emerald-200 bg-emerald-50 text-emerald-700',
 				transcriptState.tone === 'pending' && 'border-sky-200 bg-sky-50 text-sky-700',
 				transcriptState.tone === 'failed' && 'border-red-200 bg-red-50 text-red-700',
@@ -727,10 +727,7 @@
 			</CardTitle>
 			<Badge
 				variant="outline"
-				class={[
-					'campaign-status-badge max-w-full whitespace-normal',
-					badgeToneClass(transcriptState.tone)
-				]}
+				class={['max-w-full whitespace-normal', badgeToneClass(transcriptState.tone)]}
 			>
 				{transcriptState.badge}
 			</Badge>
@@ -755,7 +752,7 @@
 		</div>
 
 		{#if canMapSpeakerLabels && !isEditingTranscript}
-			<div class="campaign-field-note space-y-3 p-3">
+			<div class="space-y-3 rounded-md border border-border bg-muted/25 p-3">
 				{#if speakerLabelMappingState === 'idle'}
 					<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 						<div class="min-w-0 space-y-1">
@@ -865,7 +862,7 @@
 		{/if}
 
 		{#if canCorrectTranscript}
-			<div class="campaign-field-note space-y-3 p-3">
+			<div class="space-y-3 rounded-md border border-border bg-muted/25 p-3">
 				{#if correctionState === 'idle'}
 					<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 						<div class="min-w-0 space-y-1">
@@ -962,7 +959,7 @@
 
 		{#if canSearchTranscript}
 			<form
-				class="campaign-field-note space-y-3 p-3"
+				class="space-y-3 rounded-md border border-border bg-muted/25 p-3"
 				aria-label="Draft transcript search"
 				onsubmit={(event) => {
 					event.preventDefault();
@@ -1020,12 +1017,9 @@
 				{/if}
 
 				{#if searchResult !== null && activeMatch !== null}
-					<div class="campaign-evidence-row border-emerald-200 bg-emerald-50 p-3">
+					<div class="rounded-md border border-emerald-200 bg-emerald-50 p-3">
 						<div class="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-							<Badge
-								variant="outline"
-								class="campaign-status-badge border-emerald-200 bg-background text-emerald-800"
-							>
+							<Badge variant="outline" class="border-emerald-200 bg-background text-emerald-800">
 								Match {currentMatchIndex + 1} of {searchResult.matchCount}
 							</Badge>
 							{#if searchResult.matchCount > 1}
@@ -1069,7 +1063,7 @@
 						{@render TranscriptSegmentRow(segment, segmentIndex)}
 					{/each}
 					{#if foldedSegmentEntries.length > 0}
-						<li class="campaign-evidence-row min-w-0 px-3 py-3">
+						<li class="min-w-0 rounded-md border border-border bg-muted/25 px-3 py-3">
 							<details>
 								<summary
 									class="cursor-pointer text-sm leading-6 font-medium text-foreground underline-offset-4 hover:underline"
@@ -1100,7 +1094,7 @@
 		id={`draft-transcript-segment-${segmentIndex}`}
 		aria-current={searchTone === 'active' ? 'true' : undefined}
 		class={[
-			'campaign-evidence-row min-w-0 px-3 py-3',
+			'min-w-0 rounded-md border border-border bg-background px-3 py-3',
 			searchTone === 'matched' && 'border-emerald-200 bg-emerald-50/50',
 			searchTone === 'active' && 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-200',
 			segment.speakerLabel && 'grid gap-2 sm:grid-cols-[minmax(7rem,0.24fr)_minmax(0,1fr)]'
