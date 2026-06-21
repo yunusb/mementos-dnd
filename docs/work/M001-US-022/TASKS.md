@@ -30,6 +30,7 @@
 - US022-T004 state/recovery UX completed on 2026-06-21 with hardened processing, retryable failure, retry-unavailable, deletion, deleted/unavailable, non-member, and unauthenticated states; light/dark rendered evidence and product-surface review are recorded in [US022-T004 State Recovery UX](evidence/US022-T004-state-recovery-ux.md).
 - US022-T005 review UX completed on 2026-06-21 with hardened campaign-log-first review, supporting transcript disclosure, member-safe draft/source labels, save/unsaved/stale states, light/dark rendered evidence, and product-surface review recorded in [US022-T005 Review UX](evidence/US022-T005-review-ux.md).
 - US022-T006 publication/correction/history UX completed on 2026-06-21 with grouped official workflow, member-safe corrected-publication confirmation, collapsed older history, success-state cleanup, duplicate-history hardening, light/dark rendered evidence, and review recorded in [US022-T006 Publication, Correction, And Version-History UX](evidence/US022-T006-publication-ux.md).
+- US022-T006A inserted on 2026-06-22 after the user selected the `Adventurer's Dossier` mockup direction. This task applies the mockup-driven component-depth pass before final feature-flow E2E, so US022-T007 validates the intended product surface instead of absorbing redesign work.
 
 ## Task Breakdown Review (2026-06-21)
 
@@ -55,7 +56,8 @@
 | US022-T004 | Harden processing, retry, deletion, and denied-state UX               | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + Playwright rare-state checks           |
 | US022-T005 | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + mobile long-review evidence            |
 | US022-T006 | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Complete | US022-T005      | Component + Playwright publication checks          |
-| US022-T007 | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Active   | US022-T003-T006 | Feature-flow E2E, evidence ledger, privacy scan    |
+| US022-T006A | Apply Adventurer's Dossier component-depth UI refresh                 | svelte-5 / shadcn-svelte     | Active   | US022-T006      | Component tests, desktop/mobile screenshots        |
+| US022-T007 | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Planned  | US022-T006A     | Feature-flow E2E, evidence ledger, privacy scan    |
 | US022-T008 | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Planned  | US022-T007      | Final review verdict, validation summary, state    |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. For visual-only Svelte presentation changes, record why strict TDD is not applicable and cover state behavior with component tests or Playwright evidence.
@@ -66,12 +68,13 @@ Each implementation Task must finish with implementation review, state/work docu
 
 | Capability                             | Story Evidence                                                                          | Release Evidence                                                                                  | Status           | Remaining Gap                                                       | Owner Task |
 | -------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------- | ---------- |
-| Journey-level UX truth                 | Baseline audit maps current surfaces to US-022 journey taxonomy and known UX risks      | Local fake-provider runtime screenshots prove current product-surface state without private leaks | Release-advanced | Hardening remains open until T002-T007 update and validate surfaces | US022-T001 |
-| DnD-leaning visual foundation          | Reusable product surface patterns align app styling with `DESIGN.md`                    | Local rendered desktop/mobile surfaces show the accepted visual register                          | Release-advanced | Journey-specific screens remain open until T003-T006                | US022-T002 |
+| Journey-level UX truth                 | Baseline audit maps current surfaces to US-022 journey taxonomy and known UX risks      | Local fake-provider runtime screenshots prove current product-surface state without private leaks | Release-advanced | Hardening remains open until T006A-T008 update, validate, and review surfaces | US022-T001 |
+| DnD-leaning visual foundation          | Reusable product surface patterns align app styling with `DESIGN.md`                    | Local rendered desktop/mobile surfaces show the accepted visual register                          | Release-advanced | Mockup-driven component-depth pass remains open until T006A         | US022-T002 |
 | Campaign entry and capture UX          | Member can enter campaign workspace, create session, upload, and use vocabulary support | Local browser journey proves terminal accepted-upload/capture state and screenshots               | Release-advanced | Full US-022 matrix remains open until T007-T008                     | US022-T003 |
 | Processing, retry, deletion, denial    | State-heavy flows explain current product step and safe action without provider leakage | Local seeded/real-path browser evidence proves retry/deletion/denial states render safely         | Release-advanced | Final rare-state matrix remains open until T007                     | US022-T004 |
-| Review workspace UX                    | Campaign-log review is primary and transcript/evidence supports it on desktop/mobile    | Local browser/component evidence proves long mobile review and no member-facing internal IDs      | Release-advanced | Publication/history journey remains open until T006                 | US022-T005 |
-| Publication and correction UX          | Publish, correction, and history states are deliberate, stable, and version-oriented    | Local browser/component evidence proves official/correction/version surfaces                      | Release-advanced | Final US-022 feature-flow evidence remains open until T007          | US022-T006 |
+| Review workspace UX                    | Campaign-log review is primary and transcript/evidence supports it on desktop/mobile    | Local browser/component evidence proves long mobile review and no member-facing internal IDs      | Release-advanced | Component-depth alignment and final US-022 feature-flow evidence remain open until T006A-T007 | US022-T005 |
+| Publication and correction UX          | Publish, correction, and history states are deliberate, stable, and version-oriented    | Local browser/component evidence proves official/correction/version surfaces                      | Release-advanced | Component-depth alignment and final US-022 feature-flow evidence remain open until T006A-T007 | US022-T006 |
+| Adventurer's Dossier component depth   | Mockup-driven components make parchment sheets, dice/status tokens, ledgers, and rare states coherent across journeys | Local rendered desktop/mobile surfaces prove the selected DnD-native direction without new product scope | Release-advanced | Final US-022 feature-flow evidence remains open until T007          | US022-T006A |
 | US-022 evidence matrix                 | Playwright feature flow covers journey families and writes durable rendered evidence    | Local fake-provider browser runtime with seeded/sanitized states proves product-surface coverage  | Release-advanced | Final product-surface verdict remains open until T008               | US022-T007 |
 | Final US-022 product-surface readiness | Review aggregates journey evidence, validation, substitutions, and unresolved findings  | Final verdict records whether M001 UI/UX is ready for broader use under US-022                    | Release-proven   | Blocks completion if any Critical/High finding remains unresolved   | US022-T008 |
 
@@ -491,9 +494,81 @@ Make official record workflows trustworthy and easy to scan without making histo
 - Seeded correction states must be clearly recorded so story evidence is not mistaken for new release-path proof.
 - T006 closes the publication/correction/history UI slice only. The full US-022 feature-flow evidence matrix, Docker-backed dynamic harness revisit, and final product-surface readiness verdict remain open for T007-T008.
 
-### US022-T007 - Add US-022 Feature-Flow E2E And Durable Evidence Matrix
+### US022-T006A - Apply Adventurer's Dossier Component-Depth UI Refresh
 
 **Implementation Status:** Active
+**Linked User Story:** US-022
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
+**Primary Skill / Focus:** svelte-5 / shadcn-svelte
+**Relevant Installed Skills:** svelte-5, shadcn-svelte, browser
+**Additional Concerns:** atomic design consistency, accessibility, mobile density, privacy redaction, product-surface evidence, no product-scope drift
+**TDD Expectation:** Not applicable for purely visual token and presentation refinements. Use component-first tests for stateful behavior, accessibility, responsive visibility, or regressions introduced while applying the component-depth refresh.
+**Context / Area:** `src/lib/components/campaign-record/**`, `src/lib/components/common/**`, `src/routes/**`, `docs/work/M001-US-022/evidence/`
+**Release-readiness Impact:** Advances US-022 product-surface readiness by applying the selected mockup direction before final E2E.
+**Evidence Status:** Release-advanced
+**Primary User Flow:** Invited table member starts from the local campaign workspace, moves through campaign entry, session capture, processing/retry, review, publication/history, and denied/unavailable states, and ends with coherent `Adventurer's Dossier` surfaces that preserve the same terminal product states and durable side effects already owned by T003-T006.
+**Story Evidence:** Component tests and rendered desktop/mobile evidence show the selected mockup vocabulary applied consistently: app shell, campaign context header, parchment record sheet, session ledger row, dice/status tokens, processing timeline, transcript evidence row, publication/history panels, and rare state panels.
+**Release Evidence:** Local rendered browser evidence proves the intended product surface against `docs/DESIGN.md`, `DESIGN.md`, and `MOCKUPS.md`. This task does not prove provider, persistence, auth, queue, or deployment paths.
+**Remaining Release Gap:** Final feature-flow E2E, Docker-backed dynamic harness revisit, privacy/no-leak scan, and final product-surface verdict remain open until T007-T008.
+**Release-risk Review:** Required because this task changes member-facing browser surfaces, privacy-sensitive evidence presentation, and product-surface readiness evidence.
+**Real-path Evidence:** Local fake-provider browser runtime and component tests over sanitized/seeded states. No paid real-provider execution is required.
+**Fake/local-only Remainder:** Fast rendered evidence may use seeded states and fake provider/auth; US-021 remains owner for the accepted local Better Auth/Mistral path.
+**Substitution Used:** Sanitized screenshots plus seeded/fake-local UI states for rare state coverage.
+**Real-path Owner:** Existing US-021 evidence owns real local technical paths; US022-T007 owns terminal feature-flow evidence after this component refresh.
+**Product Surface Evidence:** Store desktop/mobile screenshots or equivalent rendered artifacts under `docs/work/M001-US-022/evidence/US022-T006A-adventurers-dossier-component-depth.md`, with private content sanitized or redacted.
+
+**Goal:**
+Translate the preferred `Adventurer's Dossier` mockups into the real M001 UI component vocabulary without adding new features or weakening the clean SaaS workflow.
+
+**Scope:**
+
+- Apply the mockup component-depth order from [US-022 Adventurer's Dossier Mockups](MOCKUPS.md): app shell/header, parchment record sheets, session ledger rows, dice/status tokens, processing/retry panels, transcript evidence rows, publication/history panels, and rare states.
+- Keep the campaign log as the primary document artifact and transcript evidence as supporting material.
+- Improve mobile hierarchy using the existing Log/Evidence/History and progressive-disclosure patterns.
+- Keep light and dark modes aligned through CSS variable roles and existing Tailwind/shadcn-svelte patterns.
+- Remove or soften any remaining generic SaaS styling that conflicts with the selected DnD-native direction.
+
+**Non-goals:**
+
+- New product features, routes, bounded contexts, data models, provider behavior, persistence changes, auth changes, or queue/worker changes.
+- Public sharing, invitation management, maps pages, NPC/location/item management, exports, handouts, live recording, rules surfaces, or public links.
+- Pixel-perfect copying of generated images, Etsy sheets, Homebrewery templates, official Dungeons & Dragons trade dress, logos, or sourcebook layouts.
+- Final feature-flow E2E or final product-surface verdict; those remain T007-T008.
+
+**Dependencies:**
+
+- T006 publication/correction/history UX complete.
+- Accepted `Adventurer's Dossier` visual direction in `docs/DESIGN.md`, `DESIGN.md`, and `MOCKUPS.md`.
+
+**Implementation Notes:**
+
+- Treat generated mockups as hierarchy and materiality references, not canonical copy, exact layout, or new scope.
+- Preserve US-022 privacy constraints: no raw audio URLs, transcript/campaign-log private content, provider payloads, internal IDs, private URLs, prompts, or secrets in normal member surfaces or evidence.
+- Keep cards shallow and purposeful; use document sheets, ledgers, tabs, status tokens, and field-note rails instead of nested decorative panels.
+- Use existing app-owned atoms/molecules/organisms where possible before adding new primitives.
+
+**Validation:**
+
+- Component tests for any changed stateful presentation, responsive visibility, tabs/disclosures, actions, or accessibility behavior.
+- Focused desktop/mobile rendered evidence for campaign capture, processing/recovery, review, publication/privacy, and component vocabulary surfaces.
+- `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run validate:cdlc`, and `git diff --check`.
+
+**Definition of Done:**
+
+- The real app surfaces visibly follow the selected `Adventurer's Dossier` direction while preserving M001 scope and terminal workflow states.
+- Desktop and mobile evidence is recorded, sanitized, and mapped to `docs/DESIGN.md`, `DESIGN.md`, and `MOCKUPS.md`.
+- AC1-AC6 remain covered or explicitly deferred to T007/T008 where final flow evidence/review is required.
+- Any new or changed component behavior has component or Playwright evidence.
+- Implementation review, state/work documentation updates, commit, and runtime cleanup are complete before advancing to T007.
+
+**Risks / Assumptions:**
+
+- The main risk is visual drift into decorative fantasy or out-of-scope feature suggestions; mockup interpretation rules are binding.
+- This task can expose issues in existing component factoring. Refactor only where required to apply the accepted component vocabulary safely.
+
+### US022-T007 - Add US-022 Feature-Flow E2E And Durable Evidence Matrix
+
+**Implementation Status:** Planned
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** playwright-e2e
@@ -503,7 +578,7 @@ Make official record workflows trustworthy and easy to scan without making histo
 **Context / Area:** `e2e/tests/campaign-record/**`, `scripts/run-playwright-e2e.mjs`, `docs/work/M001-US-022/evidence/`
 **Release-readiness Impact:** Advances US-022 product-surface readiness by proving the feature-flow evidence matrix.
 **Evidence Status:** Release-advanced
-**Primary User Flow:** Invited member and denied callers exercise the US-022 journey families through browser flows on desktop/mobile and end with asserted terminal states: accepted upload, processing/retry state, reviewable draft, published/corrected official record, deletion/unavailable state, and denied access without private leakage.
+**Primary User Flow:** Invited member and denied callers exercise the US-022 journey families through browser flows on desktop/mobile after the Adventurer's Dossier component-depth refresh and end with asserted terminal states: accepted upload, processing/retry state, reviewable draft, published/corrected official record, deletion/unavailable state, and denied access without private leakage.
 **Story Evidence:** Feature-flow Playwright specs assert terminal UI states, durable side effects where relevant, no horizontal overflow, no private runtime leakage, and screenshot evidence under the US-022 folder.
 **Release Evidence:** Local fake-provider browser runtime proves UI journey coverage with seeded/sanitized state substitutions recorded.
 **Remaining Release Gap:** Final product-surface review remains open until T008; no cloud/production/full-recording claim is made.
@@ -532,7 +607,7 @@ Make US-022 evidence repeatable, feature-flow named, port-isolated, and mapped t
 
 **Dependencies:**
 
-- T003-T006 UI hardening.
+- T006A Adventurer's Dossier component-depth refresh.
 
 **Implementation Notes:**
 
