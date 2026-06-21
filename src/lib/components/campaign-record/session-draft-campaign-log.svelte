@@ -975,11 +975,11 @@
 	}
 </script>
 
-<Card aria-labelledby={headingId} class="border-amber-200/70">
+<Card aria-labelledby={headingId} class="campaign-document-surface border-amber-200/70">
 	<CardHeader class="flex flex-row items-start gap-3">
 		<span
 			class={[
-				'inline-flex size-8 shrink-0 items-center justify-center rounded-md border',
+				'campaign-icon-token inline-flex size-8 shrink-0 items-center justify-center border',
 				iconToneClass(campaignLogState.tone)
 			]}
 		>
@@ -999,19 +999,26 @@
 			<div class="flex flex-wrap gap-2">
 				<Badge
 					variant="outline"
-					class={['max-w-full whitespace-normal', badgeToneClass(campaignLogState.tone)]}
+					class={[
+						'campaign-status-badge max-w-full whitespace-normal',
+						badgeToneClass(campaignLogState.tone)
+					]}
 				>
 					{campaignLogState.badge}
 				</Badge>
 				{#if loadedDraftRevision !== null}
-					<Badge variant="outline" class="max-w-full whitespace-normal">Latest saved draft</Badge>
+					<Badge variant="outline" class="campaign-status-badge max-w-full whitespace-normal">
+						Latest saved draft
+					</Badge>
 				{:else if currentCampaignLog !== null}
-					<Badge variant="outline" class="max-w-full whitespace-normal">
+					<Badge variant="outline" class="campaign-status-badge max-w-full whitespace-normal">
 						Generated draft material
 					</Badge>
 				{/if}
 				{#each extraBadges as badge (badge)}
-					<Badge variant="outline" class="max-w-full whitespace-normal">{badge}</Badge>
+					<Badge variant="outline" class="campaign-status-badge max-w-full whitespace-normal">
+						{badge}
+					</Badge>
 				{/each}
 			</div>
 		</div>
@@ -1037,7 +1044,7 @@
 		{/if}
 
 		{#if editorEnabled && loadedDraftRevision !== null}
-			<div class="space-y-3 rounded-md border border-border bg-muted/25 p-3">
+			<div class="campaign-field-note space-y-3 p-3">
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 					<div class="min-w-0 space-y-1">
 						<p class="text-sm leading-6 font-medium text-foreground">{editingRevisionText()}</p>
@@ -1171,17 +1178,14 @@
 		{/if}
 
 		{#if currentCampaignLog !== null && currentCampaignLog.sections !== undefined}
-			<nav
-				aria-label="Campaign log section overview"
-				class="min-w-0 rounded-md border border-border bg-muted/30 px-3 py-3"
-			>
+			<nav aria-label="Campaign log section overview" class="campaign-map-panel min-w-0 px-3 py-3">
 				<p class="text-sm font-medium text-foreground">Sections to review</p>
 				<ul class="mt-3 flex flex-wrap gap-2">
 					{#each sectionDescriptors as section (section.key)}
 						<li class="min-w-0">
 							<a
 								href={`#${section.id}`}
-								class="inline-flex max-w-full items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium break-words text-foreground underline-offset-4 hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+								class="campaign-source-chip break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 							>
 								{section.label}
 							</a>
@@ -1226,7 +1230,7 @@
 						aria-labelledby={section.id}
 						class="min-w-0 border-t border-border pt-4 first:border-t-0 first:pt-0"
 					>
-						<h3 id={section.id} class="text-base font-semibold tracking-normal text-foreground">
+						<h3 id={section.id} class="campaign-document-section-title">
 							{section.label}
 						</h3>
 

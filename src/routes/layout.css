@@ -40,6 +40,8 @@
 	--campaign-field-soft: oklch(0.94 0.04 152);
 	--campaign-rune: oklch(0.47 0.055 230);
 	--campaign-rune-soft: oklch(0.94 0.035 230);
+	--campaign-paper: oklch(0.97 0.018 88);
+	--campaign-paper-line: oklch(0.82 0.035 82);
 	--campaign-danger-soft: oklch(0.95 0.035 28);
 	--campaign-official-border: oklch(0.79 0.07 154);
 	--campaign-official-bg: oklch(0.94 0.04 152);
@@ -95,6 +97,8 @@
 	--campaign-field-soft: oklch(0.29 0.055 150);
 	--campaign-rune: oklch(0.76 0.07 230);
 	--campaign-rune-soft: oklch(0.3 0.045 230);
+	--campaign-paper: oklch(0.24 0.024 82);
+	--campaign-paper-line: oklch(0.43 0.04 82);
 	--campaign-danger-soft: oklch(0.28 0.055 28);
 	--campaign-official-border: oklch(0.52 0.08 150);
 	--campaign-official-bg: oklch(0.26 0.055 150);
@@ -175,6 +179,8 @@
 	--color-campaign-official-bg: var(--campaign-official-bg);
 	--color-campaign-official-border: var(--campaign-official-border);
 	--color-campaign-danger-soft: var(--campaign-danger-soft);
+	--color-campaign-paper-line: var(--campaign-paper-line);
+	--color-campaign-paper: var(--campaign-paper);
 	--color-campaign-rune-soft: var(--campaign-rune-soft);
 	--color-campaign-rune: var(--campaign-rune);
 	--color-campaign-field-soft: var(--campaign-field-soft);
@@ -260,6 +266,20 @@
 		font-weight: 650;
 	}
 
+	.campaign-binder-label {
+		display: inline-flex;
+		max-width: 100%;
+		align-items: center;
+		border: 1px solid color-mix(in oklch, var(--campaign-paper-line) 72%, transparent);
+		border-radius: var(--radius-sm);
+		background: color-mix(in oklch, var(--campaign-paper) 58%, transparent);
+		padding: 0.125rem 0.45rem;
+		color: var(--campaign-brass);
+		font-size: 0.75rem;
+		font-weight: 700;
+		line-height: 1.35;
+	}
+
 	.campaign-surface {
 		border: 1px solid var(--campaign-archive-line) !important;
 		border-radius: var(--radius);
@@ -267,6 +287,21 @@
 			linear-gradient(180deg, color-mix(in oklch, var(--card) 94%, white), var(--card)),
 			var(--campaign-archive-surface) !important;
 		box-shadow: 0 1px 2px oklch(0.25 0.02 80 / 6%) !important;
+	}
+
+	.campaign-document-surface {
+		border: 1px solid
+			color-mix(in oklch, var(--campaign-draft-border) 58%, var(--campaign-archive-line)) !important;
+		background:
+			linear-gradient(
+				180deg,
+				color-mix(in oklch, var(--campaign-paper) 44%, var(--campaign-archive-surface)),
+				var(--campaign-archive-surface) 18rem
+			),
+			var(--campaign-archive-surface) !important;
+		box-shadow:
+			0 1px 2px oklch(0.25 0.02 80 / 6%),
+			inset 0 3px 0 color-mix(in oklch, var(--campaign-brass) 38%, transparent) !important;
 	}
 
 	.campaign-surface-dashed {
@@ -347,6 +382,7 @@
 	.campaign-field-note {
 		border: 1px dashed var(--campaign-archive-line);
 		border-radius: var(--radius);
+		border-left: 0.2rem solid color-mix(in oklch, var(--campaign-brass) 55%, transparent);
 		background: color-mix(in oklch, var(--campaign-archive-canvas) 82%, transparent);
 	}
 
@@ -361,6 +397,38 @@
 		font-size: 0.75rem;
 		font-weight: 600;
 		color: var(--campaign-archive-ink);
+	}
+
+	.campaign-document-section-title {
+		display: inline-flex;
+		max-width: 100%;
+		align-items: center;
+		border-left: 0.2rem solid var(--campaign-brass);
+		padding-left: 0.5rem;
+		color: var(--campaign-archive-ink);
+		font-size: 0.95rem;
+		font-weight: 700;
+		line-height: 1.45;
+	}
+
+	.campaign-source-chip {
+		display: inline-flex;
+		max-width: 100%;
+		align-items: center;
+		border: 1px solid color-mix(in oklch, var(--campaign-paper-line) 64%, transparent);
+		border-radius: var(--radius-sm);
+		background: color-mix(in oklch, var(--campaign-paper) 48%, transparent);
+		padding: 0.125rem 0.45rem;
+		color: var(--campaign-archive-ink);
+		font-size: 0.75rem;
+		font-weight: 650;
+	}
+
+	.campaign-evidence-row {
+		border: 1px solid color-mix(in oklch, var(--campaign-archive-line) 88%, transparent);
+		border-left: 0.22rem solid color-mix(in oklch, var(--campaign-rune) 78%, transparent);
+		border-radius: var(--radius);
+		background: color-mix(in oklch, var(--campaign-archive-surface) 88%, transparent);
 	}
 
 	.campaign-tone-official {
@@ -398,7 +466,13 @@
 		align-items: center;
 		justify-content: center;
 		border-width: 1px;
-		border-radius: var(--radius);
+		border-radius: var(--radius-sm);
 		background: color-mix(in oklch, var(--campaign-archive-surface) 88%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in oklch, white 20%, transparent);
+	}
+
+	.campaign-status-badge {
+		border-radius: var(--radius-sm);
+		box-shadow: inset 0 -1px 0 color-mix(in oklch, black 9%, transparent);
 	}
 }
