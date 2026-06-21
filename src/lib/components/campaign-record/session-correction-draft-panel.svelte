@@ -248,10 +248,7 @@
 					Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}. Published
 					versions remain unchanged.
 				</p>
-				<p class="break-words">
-					Transcript snapshot/reference:
-					{activeCorrectionDraft.supportingTranscriptSnapshotReferenceId}
-				</p>
+				<p>Transcript evidence remains available for this correction draft.</p>
 				{#if feedback?.tone === 'success'}
 					<p>{feedback.message}</p>
 				{/if}
@@ -274,7 +271,7 @@
 			initialRevisionHistory={revisionHistory(activeCorrectionDraft)}
 			readyDescription="Edit the copied campaign-log sections and save correction draft work for the table."
 			readyDetail={`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}. The correction draft is not official until published later.`}
-			editingRevisionLabel="Editing correction draft revision"
+			editingRevisionLabel="Editing correction draft"
 			editingRevisionDescription="Saving keeps this correction as draft work; it is not official."
 			extraBadges={[
 				`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}`
@@ -337,9 +334,8 @@
 							Official v{latestOfficialRecord.versionNumber} remains unchanged.
 						</p>
 						<p class="text-muted-foreground">Older official versions remain unchanged.</p>
-						<p class="break-words text-muted-foreground">
-							Transcript snapshot/reference:
-							{latestOfficialRecord.supportingTranscriptSnapshotReferenceId}
+						<p class="text-muted-foreground">
+							Transcript evidence remains available for correction context.
 						</p>
 					</div>
 				{/if}

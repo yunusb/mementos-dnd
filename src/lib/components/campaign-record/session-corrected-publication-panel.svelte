@@ -207,23 +207,9 @@
 	}
 
 	function revisionSummary(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		return `${revision.revisionId} · ${revisionOriginText(revision)} · ${revisionActorText(revision)}`;
-	}
-
-	function revisionOriginText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		if (revision.origin === 'generated') {
-			return 'generated';
-		}
-
-		if (revision.origin === 'correction_started') {
-			return 'correction started';
-		}
-
-		return 'member saved';
-	}
-
-	function revisionActorText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		return revision.createdBy ?? 'system';
+		return revision.origin === 'correction_started'
+			? 'A refreshed correction draft is available for the table.'
+			: 'A newer correction draft is available for the table.';
 	}
 </script>
 
@@ -275,16 +261,14 @@
 			<div class="space-y-2 text-sm leading-6">
 				<p>Publish the latest saved correction draft as the next official table-visible version.</p>
 				{#if activeSourceCorrectionDraftRevisionId !== null}
-					<p class="break-words text-muted-foreground">
-						Source correction draft {activeSourceCorrectionDraftRevisionId}
-					</p>
+					<p class="text-muted-foreground">Latest saved correction draft selected</p>
 				{/if}
 				<p class="text-muted-foreground">
 					Based on official v{readiness.latestOfficialRecord.versionNumber}. Older versions remain
 					available and unchanged.
 				</p>
-				<p class="break-words text-muted-foreground">
-					Transcript snapshot/reference: {readiness.supportingTranscriptSnapshotReferenceId}
+				<p class="text-muted-foreground">
+					Transcript evidence will be snapshotted for this corrected official version.
 				</p>
 				<p class="text-muted-foreground">Raw audio is excluded from this published version.</p>
 				<p class="text-muted-foreground">

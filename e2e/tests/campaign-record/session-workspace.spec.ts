@@ -680,9 +680,7 @@ test.describe('Campaign-log section review', () => {
 			campaignLogSection.getByText('Edit sections and save a new draft revision for the table.')
 		).toBeVisible();
 		await expect(campaignLogSection.getByText('Latest saved draft')).toBeVisible();
-		await expect(
-			campaignLogSection.getByText(/Editing draft revision .*draft-campaign-log-revision/)
-		).toBeVisible();
+		await expect(campaignLogSection.getByText('Editing latest saved draft.')).toBeVisible();
 
 		const sectionOverview = campaignLogSection.getByRole('navigation', {
 			name: 'Campaign log section overview'
@@ -802,9 +800,7 @@ test.describe('Campaign-log draft revision editor', () => {
 		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
 		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
 		await expect(campaignLogSection.getByText('Latest saved draft')).toBeVisible();
-		await expect(
-			campaignLogSection.getByText(/Editing draft revision .*draft-campaign-log-revision/)
-		).toBeVisible();
+		await expect(campaignLogSection.getByText('Editing latest saved draft.')).toBeVisible();
 		await expect(
 			campaignLogSection.getByRole('button', { name: 'Save draft revision' })
 		).toBeDisabled();
@@ -906,7 +902,7 @@ test.describe('Stale campaign-log draft save prevention', () => {
 				campaignLogSection.getByText('Your local text was not saved or discarded.')
 			).toBeVisible();
 			await expect(
-				campaignLogSection.getByText(/Latest saved draft: .* saved by person-guardrail/)
+				campaignLogSection.getByText(/Latest saved draft saved by a table member/)
 			).toBeVisible();
 			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
 				localStaleText
@@ -1003,9 +999,7 @@ test.describe('Publication workflow', () => {
 				publicationPanel.getByRole('heading', { name: 'Publish official session record' })
 			).toBeVisible();
 			await expect(publicationPanel.getByText('Create official version 3')).toBeVisible();
-			await expect(
-				publicationPanel.getByText(/Source draft draft-campaign-log-revision-\d{3}/)
-			).toBeVisible();
+			await expect(publicationPanel.getByText('Latest saved draft selected')).toBeVisible();
 			await expect(
 				publicationPanel.getByText('Raw audio is excluded from this published version.')
 			).toBeVisible();
@@ -1224,7 +1218,7 @@ test.describe('Corrected publication workflow', () => {
 		).toBeVisible();
 		await expect(correctedPublicationPanel.getByText(/Create official version \d+/)).toBeVisible();
 		await expect(
-			correctedPublicationPanel.getByText(/Source correction draft draft-campaign-log-revision/)
+			correctedPublicationPanel.getByText('Latest saved correction draft selected')
 		).toBeVisible();
 		await expect(
 			correctedPublicationPanel.getByText('Raw audio is excluded from this published version.')

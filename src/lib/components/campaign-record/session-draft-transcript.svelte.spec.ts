@@ -165,6 +165,42 @@ describe('SessionDraftTranscript', () => {
 		await expect.element(screen.getByText('A draft transcript for the table.')).toBeVisible();
 	});
 
+	it('keeps long transcript evidence progressively disclosed when used from the review workspace', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionDraftTranscript, {
+			transcript: transcript({
+				segments: [
+					{ text: 'First supporting transcript segment.' },
+					{ text: 'Second supporting transcript segment.' },
+					{ text: 'Third supporting transcript segment.' },
+					{ text: 'Fourth supporting transcript segment.' },
+					{ text: 'Fifth supporting transcript segment.' }
+				]
+			}),
+			processingStatus: status({ status: 'ready_for_review', label: 'Ready for Review' }),
+			progressiveDisclosure: true
+		});
+
+		await expect
+			.element(
+				screen.getByText(
+					'Transcript evidence supports campaign-log review; it is not the official session record.'
+				)
+			)
+			.toBeVisible();
+		await expect.element(screen.getByText('First supporting transcript segment.')).toBeVisible();
+		await expect.element(screen.getByText('Third supporting transcript segment.')).toBeVisible();
+		await expect
+			.element(screen.getByText('Fourth supporting transcript segment.'))
+			.not.toBeVisible();
+
+		await screen.getByText('Show full transcript evidence').click();
+
+		await expect.element(screen.getByText('Fourth supporting transcript segment.')).toBeVisible();
+		await expect.element(screen.getByText('Fifth supporting transcript segment.')).toBeVisible();
+	});
+
 	it('submits transcript search and navigates multiple matches', async () => {
 		expect.hasAssertions();
 

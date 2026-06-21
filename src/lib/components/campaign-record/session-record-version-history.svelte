@@ -168,8 +168,8 @@
 						</div>
 						{#if 'correctionSource' in version}
 							<p class="text-xs leading-5 break-words text-muted-foreground">
-								Source correction draft {version.correctionSource.correctionDraftRevisionId}; based
-								on official v{version.correctionSource.sourceOfficialRecord.versionNumber}.
+								Corrected from official v{version.correctionSource.sourceOfficialRecord
+									.versionNumber}.
 							</p>
 						{/if}
 					</li>

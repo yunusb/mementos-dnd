@@ -28,6 +28,7 @@
 - US022-T002 visual foundation completed on 2026-06-21 with DnD-native light/dark theme tokens, atomic campaign-record presentation components, focused rendered evidence, and product-surface review recorded in [US022-T002 Visual Foundation](evidence/US022-T002-visual-foundation.md).
 - US022-T003 entry/capture UX completed on 2026-06-21 with hardened campaign entry, session ledger, upload validation, accepted-upload, vocabulary support, light/dark desktop/mobile evidence, and product-surface review recorded in [US022-T003 Entry, Capture, And Vocabulary UX](evidence/US022-T003-entry-capture-ux.md).
 - US022-T004 state/recovery UX completed on 2026-06-21 with hardened processing, retryable failure, retry-unavailable, deletion, deleted/unavailable, non-member, and unauthenticated states; light/dark rendered evidence and product-surface review are recorded in [US022-T004 State Recovery UX](evidence/US022-T004-state-recovery-ux.md).
+- US022-T005 review UX completed on 2026-06-21 with hardened campaign-log-first review, supporting transcript disclosure, member-safe draft/source labels, save/unsaved/stale states, light/dark rendered evidence, and product-surface review recorded in [US022-T005 Review UX](evidence/US022-T005-review-ux.md).
 
 ## Task Breakdown Review (2026-06-21)
 
@@ -51,8 +52,8 @@
 | US022-T002 | Establish DnD-leaning visual foundation and reusable surface patterns | svelte-5 / shadcn-svelte     | Complete | US022-T001      | Component tests, desktop/mobile screenshots        |
 | US022-T003 | Harden campaign entry, session ledger, capture, and vocabulary UX     | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + Playwright journey checks              |
 | US022-T004 | Harden processing, retry, deletion, and denied-state UX               | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + Playwright rare-state checks           |
-| US022-T005 | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Active   | US022-T002      | Component + mobile long-review evidence            |
-| US022-T006 | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Planned  | US022-T005      | Component + Playwright publication checks          |
+| US022-T005 | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + mobile long-review evidence            |
+| US022-T006 | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Active   | US022-T005      | Component + Playwright publication checks          |
 | US022-T007 | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Planned  | US022-T003-T006 | Feature-flow E2E, evidence ledger, privacy scan    |
 | US022-T008 | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Planned  | US022-T007      | Final review verdict, validation summary, state    |
 
@@ -358,7 +359,7 @@ Make state-heavy surfaces calm, actionable, and safe for table members.
 
 ### US022-T005 - Harden Transcript And Campaign-Log Review UX
 
-**Implementation Status:** Active
+**Implementation Status:** Complete
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -378,6 +379,8 @@ Make state-heavy surfaces calm, actionable, and safe for table members.
 **Substitution Used:** Sanitized seeded transcript and campaign-log materials.
 **Real-path Owner:** Existing US-006/US-007/US-009/US-014 and US-021 evidence own real behavior; T007 owns final US-022 review evidence.
 **Product Surface Evidence:** Desktop/mobile screenshots for long review, log/evidence/history navigation, transcript search no results, saved draft, unsaved draft, and stale conflict state.
+**Completion Evidence:** [US022-T005 Review UX](evidence/US022-T005-review-ux.md)
+**Validation Status:** Passed. `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run validate:cdlc`, `git diff --check`, focused component red/green validation, and light/dark Playwright evidence runs passed against a host-only fake-local Vite runtime.
 
 **Goal:**
 Make the review workspace feel like an editorial campaign archive where AI-generated material is useful draft evidence, not product authority.
@@ -419,10 +422,11 @@ Make the review workspace feel like an editorial campaign archive where AI-gener
 **Risks / Assumptions:**
 
 - Hiding identifiers must not remove required debugging evidence from tests; move it to test/admin-only evidence if needed.
+- T005 removes normal member-facing raw draft/source/snapshot identifiers from the review workflow and improves mobile long-review disclosure, but publication/correction/history hardening, final dynamic feature-flow evidence, and final product-surface readiness remain open for T006-T008.
 
 ### US022-T006 - Harden Publication, Correction, And Version-History UX
 
-**Implementation Status:** Planned
+**Implementation Status:** Active
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte

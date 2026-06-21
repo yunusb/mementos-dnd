@@ -832,6 +832,7 @@
 					{searchTranscript}
 					{correctTranscript}
 					{mapSpeakerLabels}
+					progressiveDisclosure
 				/>
 			</div>
 

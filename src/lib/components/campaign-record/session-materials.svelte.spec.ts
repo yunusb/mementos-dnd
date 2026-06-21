@@ -101,6 +101,26 @@ describe('SessionMaterials retry UI', () => {
 			.toBeVisible();
 	});
 
+	it('keeps long transcript evidence folded under the campaign-log review workspace', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: longTranscriptReviewSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await expect.element(screen.getByText('First long transcript segment.')).toBeVisible();
+		await expect.element(screen.getByText('Third long transcript segment.')).toBeVisible();
+		await expect.element(screen.getByText('Fourth long transcript segment.')).not.toBeVisible();
+		await expect.element(screen.getByText('Show full transcript evidence')).toBeVisible();
+
+		await screen.getByText('Show full transcript evidence').click();
+
+		await expect.element(screen.getByText('Fourth long transcript segment.')).toBeVisible();
+		await expect.element(screen.getByText('Fifth long transcript segment.')).toBeVisible();
+	});
+
 	it('publishes the latest saved draft after explicit confirmation and updates the latest official record', async () => {
 		expect.hasAssertions();
 		const publication = publicationRemotes();
@@ -114,9 +134,14 @@ describe('SessionMaterials retry UI', () => {
 
 		await expect.element(screen.getByText('Publish official session record')).toBeVisible();
 		await expect.element(screen.getByText('Create official version 3')).toBeVisible();
+		await expect.element(screen.getByText('Latest saved draft selected')).toBeVisible();
 		await expect
-			.element(screen.getByText('Source draft draft-campaign-log-revision-001'))
+			.element(
+				screen.getByText('Transcript evidence will be snapshotted for this official version.')
+			)
 			.toBeVisible();
+		expect(document.body.textContent ?? '').not.toContain('draft-campaign-log-revision-');
+		expect(document.body.textContent ?? '').not.toContain('draft-transcript-snapshot-');
 
 		await screen.getByRole('button', { name: 'Publish latest saved draft' }).click();
 
@@ -163,9 +188,7 @@ describe('SessionMaterials retry UI', () => {
 			...publication
 		});
 
-		await expect
-			.element(screen.getByText('Editing draft revision draft-campaign-log-revision-001.'))
-			.toBeVisible();
+		await expect.element(screen.getByText('Editing latest saved draft.')).toBeVisible();
 		await screen.getByRole('textbox', { name: 'Recap' }).fill('Unsaved local publication text.');
 		await expect
 			.element(screen.getByText('Unsaved changes are only visible to you until saved.'))
@@ -212,10 +235,10 @@ describe('SessionMaterials retry UI', () => {
 			.element(screen.getByText('Refresh publication context before publishing.'))
 			.toBeVisible();
 		await expect
-			.element(
-				screen.getByText('draft-campaign-log-revision-002 · member saved · person-guardrail')
-			)
+			.element(screen.getByText('A newer saved draft is available for the table.'))
 			.toBeVisible();
+		expect(document.body.textContent ?? '').not.toContain('draft-campaign-log-revision-');
+		expect(document.body.textContent ?? '').not.toContain('person-guardrail');
 	});
 
 	it('shows a supporting-transcript unavailable state without publication controls', async () => {
@@ -818,10 +841,9 @@ describe('SessionMaterials retry UI', () => {
 		const correctedPanel = screen.getByRole('region', { name: 'Corrected publication' });
 		await expect.element(correctedPanel.getByText('Create official version 3')).toBeVisible();
 		await expect
-			.element(
-				correctedPanel.getByText(`Source correction draft ${activeDraft.draftRevision.revisionId}`)
-			)
+			.element(correctedPanel.getByText('Latest saved correction draft selected'))
 			.toBeVisible();
+		expect(document.body.textContent ?? '').not.toContain('draft-transcript-snapshot-');
 		await expect.element(screen.getByText('Version history')).toBeVisible();
 		await expect.element(screen.getByText('v2 current official')).toBeVisible();
 
@@ -921,9 +943,7 @@ describe('SessionMaterials retry UI', () => {
 
 		const correctedPanel = screen.getByRole('region', { name: 'Corrected publication' });
 		await expect
-			.element(
-				correctedPanel.getByText(`Source correction draft ${savedCorrectionRevision.revisionId}`)
-			)
+			.element(correctedPanel.getByText('Latest saved correction draft selected'))
 			.toBeVisible();
 		await correctedPanel.getByRole('button', { name: 'Publish corrected version' }).click();
 		await correctedPanel.getByRole('button', { name: 'Publish corrected version v3' }).click();
@@ -1016,12 +1036,10 @@ describe('SessionMaterials retry UI', () => {
 			.element(screen.getByText('Refresh corrected-publication context before publishing.'))
 			.toBeVisible();
 		await expect
-			.element(
-				screen.getByText(
-					'draft-campaign-log-revision-correction-003 · member saved · person-guardrail'
-				)
-			)
+			.element(screen.getByText('A newer correction draft is available for the table.'))
 			.toBeVisible();
+		expect(document.body.textContent ?? '').not.toContain('draft-campaign-log-revision-');
+		expect(document.body.textContent ?? '').not.toContain('person-guardrail');
 		await expect
 			.element(screen.getByText('Corrected version 3 published.'))
 			.not.toBeInTheDocument();
@@ -1431,6 +1449,30 @@ function readyMaterialsSession(): RemoteCampaignSessionView {
 				}
 			}
 		]
+	};
+}
+
+function longTranscriptReviewSession(): RemoteCampaignSessionView {
+	return {
+		...readyMaterialsSession(),
+		materials: readyMaterialsSession().materials.map((material) =>
+			material.materialType === 'draft_transcript'
+				? {
+						...material,
+						transcript: {
+							...material.transcript,
+							content: 'Long transcript evidence for review.',
+							segments: [
+								{ text: 'First long transcript segment.' },
+								{ text: 'Second long transcript segment.' },
+								{ text: 'Third long transcript segment.' },
+								{ text: 'Fourth long transcript segment.' },
+								{ text: 'Fifth long transcript segment.' }
+							]
+						}
+					}
+				: material
+		)
 	};
 }
 

@@ -56,6 +56,8 @@
 		correctTranscript?: CorrectTranscript;
 		mapSpeakerLabels?: MapSpeakerLabels;
 		headingLevel?: 2 | 3 | 4;
+		progressiveDisclosure?: boolean;
+		previewSegmentCount?: number;
 	}
 
 	type TranscriptStateTone = 'ready' | 'pending' | 'failed' | 'empty';
@@ -87,6 +89,11 @@
 		message: string;
 	}
 
+	interface TranscriptSegmentEntry {
+		segment: RemoteDraftTranscriptSegment;
+		segmentIndex: number;
+	}
+
 	let {
 		campaignId = undefined,
 		sessionId = undefined,
@@ -95,7 +102,9 @@
 		searchTranscript = undefined,
 		correctTranscript = undefined,
 		mapSpeakerLabels = undefined,
-		headingLevel = 2
+		headingLevel = 2,
+		progressiveDisclosure = false,
+		previewSegmentCount = 3
 	}: Props = $props();
 
 	let savedTranscriptOverride = $state<RemoteDraftTranscript | null>(null);
@@ -120,6 +129,23 @@
 	const mappableSpeakerLabels = $derived(distinctSpeakerLabels(segments));
 	const isEditingTranscript = $derived(correctionState !== 'idle');
 	const isMappingSpeakerLabels = $derived(speakerLabelMappingState !== 'idle');
+	const shouldFoldTranscriptSegments = $derived(
+		progressiveDisclosure &&
+			!isEditingTranscript &&
+			!isMappingSpeakerLabels &&
+			segments.length > previewSegmentCount
+	);
+	const visibleSegmentEntries = $derived(
+		transcriptSegmentEntries(
+			shouldFoldTranscriptSegments ? segments.slice(0, previewSegmentCount) : segments,
+			0
+		)
+	);
+	const foldedSegmentEntries = $derived(
+		shouldFoldTranscriptSegments
+			? transcriptSegmentEntries(segments.slice(previewSegmentCount), previewSegmentCount)
+			: []
+	);
 	const canMapSpeakerLabels = $derived(
 		currentTranscript !== null &&
 			currentTranscript.speakerLabelState !== 'unavailable' &&
@@ -538,6 +564,16 @@
 		return labels;
 	}
 
+	function transcriptSegmentEntries(
+		inputSegments: readonly RemoteDraftTranscriptSegment[],
+		startIndex: number
+	): TranscriptSegmentEntry[] {
+		return inputSegments.map((segment, index) => ({
+			segment,
+			segmentIndex: startIndex + index
+		}));
+	}
+
 	function searchResultMessage(result: RemoteDraftTranscriptSearch): string {
 		if (result.matchCount === 0) {
 			return `No matches for ${result.term}.`;
@@ -706,6 +742,11 @@
 				<p class="text-xs leading-5 text-muted-foreground">
 					{currentTranscript.language ?? 'Draft'}{#if updatedText}
 						· Updated {updatedText}{/if}
+				</p>
+			{/if}
+			{#if progressiveDisclosure && currentTranscript !== null}
+				<p class="campaign-field-note mt-2 px-3 py-2 text-sm leading-6 text-muted-foreground">
+					Transcript evidence supports campaign-log review; it is not the official session record.
 				</p>
 			{/if}
 		</div>
@@ -1018,46 +1059,25 @@
 		{#if currentTranscript !== null}
 			{#if segments.length > 0}
 				<ol class="space-y-3" aria-label="Draft transcript segments">
-					{#each segments as segment, segmentIndex (segmentIndex)}
-						{@const searchTone = segmentSearchTone(segmentIndex)}
-						<li
-							id={`draft-transcript-segment-${segmentIndex}`}
-							aria-current={searchTone === 'active' ? 'true' : undefined}
-							class={[
-								'min-w-0 rounded-md border border-border bg-background px-3 py-3',
-								searchTone === 'matched' && 'border-emerald-200 bg-emerald-50/50',
-								searchTone === 'active' &&
-									'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-200',
-								segment.speakerLabel &&
-									'grid gap-2 sm:grid-cols-[minmax(7rem,0.24fr)_minmax(0,1fr)]'
-							]}
-						>
-							{#if segment.speakerLabel}
-								<span
-									class="min-w-0 text-xs leading-5 font-medium break-words text-muted-foreground"
-								>
-									{segment.speakerLabel.label}
-								</span>
-							{/if}
-							{#if isEditingTranscript}
-								<textarea
-									id={`draft-transcript-segment-editor-${segmentIndex}`}
-									class="min-h-24 w-full min-w-0 resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm leading-6 text-foreground shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-									aria-label={segmentEditorLabel(segment, segmentIndex)}
-									value={correctedSegmentTexts[segmentIndex] ?? segment.text}
-									disabled={correctionState === 'submitting'}
-									oninput={(event) =>
-										updateCorrectedSegmentText(segmentIndex, event.currentTarget.value)}
-								></textarea>
-							{:else}
-								<p
-									class="min-w-0 text-sm leading-6 break-words whitespace-pre-wrap text-foreground"
-								>
-									{segment.text}
-								</p>
-							{/if}
-						</li>
+					{#each visibleSegmentEntries as { segment, segmentIndex } (segmentIndex)}
+						{@render TranscriptSegmentRow(segment, segmentIndex)}
 					{/each}
+					{#if foldedSegmentEntries.length > 0}
+						<li class="min-w-0 rounded-md border border-border bg-muted/25 px-3 py-3">
+							<details>
+								<summary
+									class="cursor-pointer text-sm leading-6 font-medium text-foreground underline-offset-4 hover:underline"
+								>
+									Show full transcript evidence
+								</summary>
+								<ol class="mt-3 space-y-3">
+									{#each foldedSegmentEntries as { segment, segmentIndex } (segmentIndex)}
+										{@render TranscriptSegmentRow(segment, segmentIndex)}
+									{/each}
+								</ol>
+							</details>
+						</li>
+					{/if}
 				</ol>
 			{:else}
 				<p class="text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
@@ -1067,3 +1087,37 @@
 		{/if}
 	</CardContent>
 </Card>
+
+{#snippet TranscriptSegmentRow(segment: RemoteDraftTranscriptSegment, segmentIndex: number)}
+	{@const searchTone = segmentSearchTone(segmentIndex)}
+	<li
+		id={`draft-transcript-segment-${segmentIndex}`}
+		aria-current={searchTone === 'active' ? 'true' : undefined}
+		class={[
+			'min-w-0 rounded-md border border-border bg-background px-3 py-3',
+			searchTone === 'matched' && 'border-emerald-200 bg-emerald-50/50',
+			searchTone === 'active' && 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-200',
+			segment.speakerLabel && 'grid gap-2 sm:grid-cols-[minmax(7rem,0.24fr)_minmax(0,1fr)]'
+		]}
+	>
+		{#if segment.speakerLabel}
+			<span class="min-w-0 text-xs leading-5 font-medium break-words text-muted-foreground">
+				{segment.speakerLabel.label}
+			</span>
+		{/if}
+		{#if isEditingTranscript}
+			<textarea
+				id={`draft-transcript-segment-editor-${segmentIndex}`}
+				class="min-h-24 w-full min-w-0 resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm leading-6 text-foreground shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+				aria-label={segmentEditorLabel(segment, segmentIndex)}
+				value={correctedSegmentTexts[segmentIndex] ?? segment.text}
+				disabled={correctionState === 'submitting'}
+				oninput={(event) => updateCorrectedSegmentText(segmentIndex, event.currentTarget.value)}
+			></textarea>
+		{:else}
+			<p class="min-w-0 text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
+				{segment.text}
+			</p>
+		{/if}
+	</li>
+{/snippet}

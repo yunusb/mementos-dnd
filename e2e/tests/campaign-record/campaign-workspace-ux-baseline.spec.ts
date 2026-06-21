@@ -33,6 +33,8 @@ test.describe('Campaign workspace UX hardening baseline evidence', () => {
 		context,
 		page
 	}) => {
+		test.setTimeout(90_000);
+
 		await authenticateAs(context, 'person-member');
 
 		await page.setViewportSize({ width: 1280, height: 900 });
@@ -64,8 +66,77 @@ test.describe('Campaign workspace UX hardening baseline evidence', () => {
 		await expect(
 			mobileTranscript.getByRole('searchbox', { name: 'Search transcript' })
 		).toBeVisible();
+		await expect(
+			mobileTranscript.getByText(
+				'Transcript evidence supports campaign-log review; it is not the official session record.'
+			)
+		).toBeVisible();
+		await expect(mobileTranscript.getByText('Show full transcript evidence')).toBeVisible();
+		await expect(page.locator('body')).not.toContainText('draft-campaign-log-revision-');
+		await expect(page.locator('body')).not.toContainText('draft-transcript-snapshot-');
 		await expectCampaignLogBeforeTranscript(mobileCampaignLog, mobileTranscript);
 		await captureEvidence(page, 'session-review-mobile.png');
+
+		await mobileTranscript.getByText('Show full transcript evidence').click();
+		await expect(
+			mobileTranscript.getByText(
+				'The table agrees to review the draft campaign log before publishing.'
+			)
+		).toBeVisible();
+		await captureEvidence(page, 'review-transcript-expanded-mobile.png', { fullPage: false });
+
+		await mobileTranscript.getByRole('searchbox', { name: 'Search transcript' }).fill('silver key');
+		await mobileTranscript.getByRole('button', { name: 'Search transcript' }).click();
+		await expect(mobileTranscript.getByText('No matches for silver key.')).toBeVisible();
+		await captureEvidence(page, 'review-transcript-search-empty-mobile.png', { fullPage: false });
+
+		const unsavedDraftText = `Unsaved T005 review evidence ${baselineRunId}.`;
+		await mobileCampaignLog.getByRole('textbox', { name: 'Recap' }).fill(unsavedDraftText);
+		await expect(
+			mobileCampaignLog.getByText('Unsaved changes are only visible to you until saved.')
+		).toBeVisible();
+		await captureEvidence(page, 'review-unsaved-draft-mobile.png', { fullPage: false });
+
+		await mobileCampaignLog.getByRole('button', { name: 'Save draft revision' }).click();
+		await expect(mobileCampaignLog.getByText('Draft revision saved.')).toBeVisible();
+		await captureEvidence(page, 'review-saved-draft-mobile.png', { fullPage: false });
+	});
+
+	test('captures campaign-log stale-save conflict review state', async ({
+		browser,
+		context,
+		page
+	}) => {
+		test.setTimeout(60_000);
+
+		await authenticateAs(context, 'person-member');
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		const mobileCampaignLog = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		await expect(mobileCampaignLog.getByText('Editing latest saved draft.')).toBeVisible();
+		await mobileCampaignLog
+			.getByRole('textbox', { name: 'Recap' })
+			.fill(`Local stale T005 draft ${baselineRunId}.`);
+
+		const otherContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+		await authenticateAs(otherContext, 'person-guardrail');
+		const otherPage = await otherContext.newPage();
+		await otherPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		const otherCampaignLog = otherPage.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		await otherCampaignLog
+			.getByRole('textbox', { name: 'Recap' })
+			.fill(`Newer T005 saved draft ${baselineRunId}.`);
+		await otherCampaignLog.getByRole('button', { name: 'Save draft revision' }).click();
+		await expect(otherCampaignLog.getByText('Draft revision saved.')).toBeVisible();
+
+		await mobileCampaignLog.getByRole('button', { name: 'Save draft revision' }).click();
+		await expect(
+			mobileCampaignLog.getByRole('heading', { name: 'A newer saved draft exists.' })
+		).toBeVisible();
+		await expect(
+			mobileCampaignLog.getByText(/Latest saved draft saved by a table member/)
+		).toBeVisible();
+		await captureEvidence(page, 'review-stale-conflict-mobile.png', { fullPage: false });
 	});
 
 	test('captures processing recovery, deletion, and access-denied baseline states', async ({
@@ -279,7 +350,7 @@ async function completeFakeUpload(page: Page, fileName: string) {
 	await expect(page.getByText(fileName)).toBeVisible();
 }
 
-async function captureEvidence(page: Page, fileName: string) {
+async function captureEvidence(page: Page, fileName: string, options: { fullPage?: boolean } = {}) {
 	await expectNoHorizontalOverflow(page);
 	await expectNoPrivateRuntimeLeak(page);
 
@@ -289,7 +360,7 @@ async function captureEvidence(page: Page, fileName: string) {
 
 	await mkdir(evidenceDir, { recursive: true });
 	await page.screenshot({
-		fullPage: true,
+		fullPage: options.fullPage ?? true,
 		path: path.join(evidenceDir, fileName)
 	});
 }

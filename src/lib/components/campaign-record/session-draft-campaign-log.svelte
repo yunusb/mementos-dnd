@@ -105,7 +105,7 @@
 		initialRevisionHistory = undefined,
 		readyDescription = undefined,
 		readyDetail = undefined,
-		editingRevisionLabel = 'Editing draft revision',
+		editingRevisionLabel = 'Editing latest saved draft',
 		editingRevisionDescription = 'Saving creates a new draft revision for the table.',
 		extraBadges = []
 	}: Props = $props();
@@ -846,17 +846,27 @@
 	}
 
 	function revisionActorText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		return revision.createdBy === undefined ? revisionOriginText(revision) : revision.createdBy;
+		return revision.createdBy === undefined ? 'the system' : 'a table member';
 	}
 
 	function latestRevisionConflictText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		return `Latest saved draft: ${revision.revisionId} saved by ${revisionActorText(
+		return `Latest saved draft saved by ${revisionActorText(
 			revision
 		)} · ${formatUpdatedAt(revision.createdAt)}.`;
 	}
 
-	function editingRevisionText(revision: RemoteCampaignLogDraftRevision): string {
-		return `${editingRevisionLabel} ${revision.revisionId}.`;
+	function editingRevisionText(): string {
+		return `${editingRevisionLabel}.`;
+	}
+
+	function revisionTimelineText(
+		revision: RemoteCampaignLogDraftRevisionMetadata,
+		revisionIndex: number
+	): string {
+		const position = revisionIndex === 0 ? 'Latest saved draft' : 'Earlier saved draft';
+		return `${position} · ${revisionOriginText(revision)} · ${revisionActorText(
+			revision
+		)} · ${formatUpdatedAt(revision.createdAt)}`;
 	}
 
 	function formatUpdatedAt(value: string): string {
@@ -933,11 +943,11 @@
 		const range = sourceRangeText(sourceReference);
 
 		if (range !== null) {
-			return `Source: ${range}`;
+			return `Evidence: ${range}`;
 		}
 
 		if (sourceReference.transcriptSegmentId !== undefined) {
-			return 'Source: transcript segment';
+			return 'Evidence: transcript segment';
 		}
 
 		return null;
@@ -1030,9 +1040,7 @@
 			<div class="space-y-3 rounded-md border border-border bg-muted/25 p-3">
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 					<div class="min-w-0 space-y-1">
-						<p class="text-sm leading-6 font-medium text-foreground">
-							{editingRevisionText(loadedDraftRevision)}
-						</p>
+						<p class="text-sm leading-6 font-medium text-foreground">{editingRevisionText()}</p>
 						<p class="text-sm leading-6 text-muted-foreground">{editingRevisionDescription}</p>
 						{#if hasUnsavedChanges}
 							<p class="text-sm leading-6 text-amber-800">
@@ -1144,14 +1152,12 @@
 				{#if revisionHistory.length > 0}
 					<div class="space-y-1">
 						<p class="text-xs font-medium tracking-normal text-muted-foreground">
-							Revision history
+							Saved draft timeline
 						</p>
 						<ul class="space-y-1 text-xs leading-5 text-muted-foreground">
-							{#each revisionHistory as revision (revision.revisionId)}
+							{#each revisionHistory as revision, revisionIndex (revision.revisionId)}
 								<li class="break-words">
-									{revision.revisionId} · {revisionOriginText(revision)} · {revisionActorText(
-										revision
-									)}
+									{revisionTimelineText(revision, revisionIndex)}
 								</li>
 							{/each}
 						</ul>

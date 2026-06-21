@@ -1425,6 +1425,30 @@ function defaultMaterials(latestPublishedRecord: PublishedSessionRecord): Campai
 						endOffsetSeconds: 4,
 						speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
 						text: 'A draft transcript for the table.'
+					},
+					{
+						startOffsetSeconds: 4,
+						endOffsetSeconds: 10,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 2' },
+						text: 'The table discusses the old bridge and the raven warning.'
+					},
+					{
+						startOffsetSeconds: 10,
+						endOffsetSeconds: 16,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 4' },
+						text: 'They mark the chapel as the next place to investigate.'
+					},
+					{
+						startOffsetSeconds: 16,
+						endOffsetSeconds: 22,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 3' },
+						text: 'A player asks whether the relic map should be trusted.'
+					},
+					{
+						startOffsetSeconds: 22,
+						endOffsetSeconds: 28,
+						speakerLabel: { kind: 'placeholder', label: 'Speaker 2' },
+						text: 'The table agrees to review the draft campaign log before publishing.'
 					}
 				]
 			}

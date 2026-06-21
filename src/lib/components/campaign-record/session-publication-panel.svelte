@@ -177,16 +177,8 @@
 		}
 	}
 
-	function revisionSummary(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		return `${revision.revisionId} · ${revisionOriginText(revision)} · ${revisionActorText(revision)}`;
-	}
-
-	function revisionOriginText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		return revision.origin === 'generated' ? 'generated' : 'member saved';
-	}
-
-	function revisionActorText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		return revision.createdBy ?? 'system';
+	function newerDraftSummary(): string {
+		return 'A newer saved draft is available for the table.';
 	}
 </script>
 
@@ -233,11 +225,9 @@
 				<p class="text-foreground">
 					This creates the latest official table-visible record from the latest saved draft.
 				</p>
-				<p class="break-words text-muted-foreground">
-					Source draft {readiness.latestDraftRevision.revisionId}
-				</p>
-				<p class="break-words text-muted-foreground">
-					Transcript snapshot/reference: {readiness.supportingTranscriptSnapshotReferenceId}
+				<p class="text-muted-foreground">Latest saved draft selected</p>
+				<p class="text-muted-foreground">
+					Transcript evidence will be snapshotted for this official version.
 				</p>
 				<p class="text-muted-foreground">Raw audio is excluded from this published version.</p>
 				<p class="text-muted-foreground">
@@ -264,7 +254,7 @@
 					<AlertDescription class="space-y-2">
 						<p>{feedback.message}</p>
 						{#if feedback.tone === 'error' && feedback.latestDraftRevision !== undefined}
-							<p class="break-words">{revisionSummary(feedback.latestDraftRevision)}</p>
+							<p>{newerDraftSummary()}</p>
 						{/if}
 					</AlertDescription>
 				</Alert>
@@ -278,8 +268,8 @@
 					</AlertTitle>
 					<AlertDescription class="space-y-3">
 						<p>
-							This will create official version {readiness.nextVersionNumber} for this session from draft
-							revision {readiness.latestDraftRevision.revisionId}.
+							This will create official version {readiness.nextVersionNumber} for this session from the
+							latest saved draft.
 						</p>
 						<ul class="list-disc space-y-1 pl-5">
 							<li>The table will see this as the latest official session record.</li>

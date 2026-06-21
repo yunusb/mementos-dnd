@@ -133,7 +133,7 @@ describe('SessionDraftCampaignLog', () => {
 		await expect.element(screen.getByText('Official v2')).not.toBeInTheDocument();
 	});
 
-	it('renders source references as review support without transcript text or provider details', async () => {
+	it('renders evidence references as review support without transcript text or provider details', async () => {
 		expect.hasAssertions();
 
 		const screen = await render(SessionDraftCampaignLog, {
@@ -142,9 +142,9 @@ describe('SessionDraftCampaignLog', () => {
 			hasDraftTranscript: true
 		});
 
-		await expect.element(screen.getByText('Source: 00:00-00:04')).toBeVisible();
-		await expect.element(screen.getByText('Source: transcript segment')).toBeVisible();
-		await expect.element(screen.getByText('Source: 00:10-00:16')).toBeVisible();
+		await expect.element(screen.getByText('Evidence: 00:00-00:04')).toBeVisible();
+		await expect.element(screen.getByText('Evidence: transcript segment')).toBeVisible();
+		await expect.element(screen.getByText('Evidence: 00:10-00:16')).toBeVisible();
 		await expect.element(screen.getByText('draft transcript text')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('provider')).not.toBeInTheDocument();
 	});
@@ -178,10 +178,8 @@ describe('SessionDraftCampaignLog', () => {
 			campaignId: 'campaign-m001',
 			sessionId: 'session-001'
 		});
-		await expect.element(screen.getByText('Latest saved draft')).toBeVisible();
-		await expect
-			.element(screen.getByText('Editing draft revision draft-campaign-log-revision-001.'))
-			.toBeVisible();
+		await expect.element(screen.getByText('Latest saved draft', { exact: true })).toBeVisible();
+		await expect.element(screen.getByText('Editing latest saved draft.')).toBeVisible();
 		await expect
 			.element(
 				screen.getByText('Unsaved changes are only visible to you until saved.', {
@@ -196,6 +194,7 @@ describe('SessionDraftCampaignLog', () => {
 			.element(screen.getByRole('button', { name: 'Save draft revision' }))
 			.toBeDisabled();
 		await expect.element(screen.getByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
+		expect(document.body.textContent ?? '').not.toContain('draft-campaign-log-revision-');
 	});
 
 	it('saves edited campaign-log sections as a new latest draft revision', async () => {
@@ -256,12 +255,11 @@ describe('SessionDraftCampaignLog', () => {
 		);
 		await expect.element(screen.getByText('Draft revision saved.')).toBeVisible();
 		await expect.element(screen.getByRole('status')).toHaveFocus();
-		await expect
-			.element(screen.getByText('Editing draft revision draft-campaign-log-revision-002.'))
-			.toBeVisible();
+		await expect.element(screen.getByText('Editing latest saved draft.')).toBeVisible();
 		await expect
 			.element(screen.getByRole('textbox', { name: 'Recap' }))
 			.toHaveValue('Corrected campaign log draft for the table.');
+		expect(document.body.textContent ?? '').not.toContain('draft-campaign-log-revision-');
 	});
 
 	it('lets members edit existing item sections and explicit empty sections before saving', async () => {
@@ -452,11 +450,7 @@ describe('SessionDraftCampaignLog', () => {
 			.element(screen.getByText('Your local text was not saved or discarded.'))
 			.toBeVisible();
 		await expect
-			.element(
-				screen.getByText(
-					/Latest saved draft: draft-campaign-log-revision-003 saved by person-other-member/
-				)
-			)
+			.element(screen.getByText(/Latest saved draft saved by a table member/))
 			.toBeVisible();
 		await expect
 			.element(screen.getByRole('button', { name: 'Load latest saved draft' }))
@@ -477,6 +471,8 @@ describe('SessionDraftCampaignLog', () => {
 		await expect.element(screen.getByText(/restore/i)).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('button', { name: /publish/i })).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('button', { name: /approve/i })).not.toBeInTheDocument();
+		expect(document.body.textContent ?? '').not.toContain('draft-campaign-log-revision-');
+		expect(document.body.textContent ?? '').not.toContain('person-other-member');
 	});
 
 	it('loads the protected latest saved draft after a stale conflict', async () => {
@@ -544,12 +540,11 @@ describe('SessionDraftCampaignLog', () => {
 			.element(screen.getByRole('textbox', { name: 'Recap' }))
 			.toHaveValue('Newer saved draft from another member.');
 		await expect.element(screen.getByText('Local stale text to replace.')).not.toBeInTheDocument();
-		await expect
-			.element(screen.getByText('Editing draft revision draft-campaign-log-revision-003.'))
-			.toBeVisible();
+		await expect.element(screen.getByText('Editing latest saved draft.')).toBeVisible();
 		await expect
 			.element(screen.getByRole('heading', { name: 'A newer saved draft exists.' }))
 			.not.toBeInTheDocument();
+		expect(document.body.textContent ?? '').not.toContain('draft-campaign-log-revision-');
 	});
 
 	it('keeps local text visible after acknowledging a stale conflict', async () => {
