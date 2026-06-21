@@ -136,7 +136,7 @@
 	{#if sessions.length === 0 && canCreateSession}
 		{@render SessionCapturePanel()}
 	{:else if sessions.length === 0}
-		<Card class="campaign-surface-dashed shadow-none ring-0">
+		<Card class="campaign-record-sheet shadow-none ring-0">
 			<CardContent>
 				<div class="flex items-start gap-3">
 					<CampaignIconToken tone="supporting" class="mt-0.5">
@@ -182,7 +182,7 @@
 </section>
 
 {#snippet SessionCapturePanel()}
-	<Card class="campaign-entry-panel shadow-none ring-0">
+	<Card class="campaign-record-sheet shadow-none ring-0">
 		<CardContent>
 			<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)] lg:items-start">
 				<div class="flex items-start gap-3">

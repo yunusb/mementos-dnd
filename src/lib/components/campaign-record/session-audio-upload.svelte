@@ -313,7 +313,7 @@
 	}
 </script>
 
-<Card aria-labelledby="upload-heading" class="campaign-surface shadow-none ring-0">
+<Card aria-labelledby="upload-heading" class="campaign-record-sheet shadow-none ring-0">
 	<CardHeader class="flex flex-row items-start gap-3">
 		<CampaignIconToken tone="processing">
 			<UploadCloud class="size-4" aria-hidden="true" />

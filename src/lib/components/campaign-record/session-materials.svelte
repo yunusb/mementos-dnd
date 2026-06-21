@@ -718,7 +718,7 @@
 				</div>
 			</div>
 		</div>
-		<div class="campaign-surface flex min-w-48 flex-col justify-center gap-2 px-3 py-3">
+		<div class="campaign-record-sheet flex min-w-48 flex-col justify-center gap-2 px-3 py-3">
 			<p class="text-xs font-medium text-muted-foreground">Primary action</p>
 			<Button href={primarySessionAction.href}>
 				<span>{primarySessionAction.label}</span>
@@ -783,7 +783,7 @@
 								<BadgeCheck class="size-4" aria-hidden="true" />
 							</CampaignIconToken>
 							<div class="min-w-0 space-y-1">
-								<h2 id="official-record-workflow-heading" class="text-lg font-semibold">
+								<h2 id="official-record-workflow-heading" class="campaign-binder-tab text-sm">
 									Official record workflow
 								</h2>
 								<p class="text-sm leading-6 text-muted-foreground">
@@ -895,7 +895,7 @@
 	icon: typeof BadgeCheck;
 	material: RemoteCampaignSessionMaterial;
 })}
-	<Card aria-labelledby={`material-${tone}`} role="region">
+	<Card aria-labelledby={`material-${tone}`} role="region" class="campaign-record-sheet">
 		<CardHeader class="flex flex-row items-start gap-2">
 			<CampaignIconToken tone={tone === 'official' ? 'official' : 'processing'}>
 				<Icon class="size-4" aria-hidden="true" />

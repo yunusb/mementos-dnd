@@ -112,7 +112,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<Card class="campaign-entry-panel shadow-none ring-0">
+		<Card class="campaign-record-sheet shadow-none ring-0">
 			<CardContent>
 				<div class="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)]">
 					<CampaignIconToken tone="draft" size="lg">

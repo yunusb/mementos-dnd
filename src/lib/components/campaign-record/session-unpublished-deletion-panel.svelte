@@ -292,13 +292,16 @@
 <Card
 	aria-labelledby="unpublished-session-deletion-heading"
 	role="region"
-	class={panelToneClass(
-		deleteState === 'deleted'
-			? 'success'
-			: feedback?.tone === 'error'
-				? 'danger'
-				: (unavailableDisplay?.tone ?? 'ready')
-	)}
+	class={[
+		'campaign-record-sheet',
+		panelToneClass(
+			deleteState === 'deleted'
+				? 'success'
+				: feedback?.tone === 'error'
+					? 'danger'
+					: (unavailableDisplay?.tone ?? 'ready')
+		)
+	]}
 >
 	<CardHeader class="flex flex-row items-start gap-3">
 		<CampaignIconToken
@@ -411,7 +414,10 @@
 				{/if}
 				<div class="flex flex-wrap gap-2" aria-label="Deletion scope">
 					{#each readiness.productAccessibleMaterials as materialClass (materialClass)}
-						<Badge variant="outline" class="border-red-200 bg-red-50 text-red-800">
+						<Badge
+							variant="outline"
+							class="campaign-status-badge border-red-200 bg-red-50 text-red-800"
+						>
 							{materialLabel(materialClass)}
 						</Badge>
 					{/each}

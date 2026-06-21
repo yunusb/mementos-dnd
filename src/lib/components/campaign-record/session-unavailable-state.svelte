@@ -14,7 +14,7 @@
 	let { campaignId }: Props = $props();
 </script>
 
-<Card class="campaign-entry-panel shadow-none ring-0">
+<Card class="campaign-record-sheet shadow-none ring-0">
 	<CardContent>
 		<div class="flex max-w-2xl items-start gap-3">
 			<CampaignIconToken tone="draft" size="lg">

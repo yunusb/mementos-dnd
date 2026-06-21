@@ -342,7 +342,7 @@
 	<section
 		aria-labelledby="session-processing-status-heading"
 		class={[
-			'rounded-lg border px-4 py-4 shadow-sm',
+			'campaign-record-sheet rounded-lg border px-4 py-4 shadow-sm',
 			'grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start',
 			panelToneClass(descriptor.tone)
 		]}
