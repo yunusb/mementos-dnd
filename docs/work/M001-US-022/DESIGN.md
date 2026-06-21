@@ -12,6 +12,7 @@ This design artifact is for journey review, moodboard direction, and wireframe-l
 - [Design](../../DESIGN.md)
 - [M001](../../product/milestones/M001/M001.md)
 - [US-022](../../product/milestones/M001/user-stories/US-022-harden-m001-campaign-workspace-ux.md)
+- [US-022 Adventurer's Dossier Mockups](MOCKUPS.md)
 
 ## External Research Inputs
 
@@ -35,16 +36,16 @@ This design artifact is for journey review, moodboard direction, and wireframe-l
 
 ## Moodboard Register
 
-Primary direction: `Campaign Archivist`.
+Primary direction: `Adventurer's Dossier`.
 
-- The app should feel like an active campaign archive: map-grid traces, field-note rails, seal-like status tokens, ledger rows, archive panels, and chapter/session language should be visible on real workflow screens.
+- The app should feel like an active campaign binder and table record: parchment-toned record sheets, dice status tokens, character-sheet boxes, map-grid traces, field-note rails, wax/seal-like status tokens, ledger rows, archive panels, and chapter/session language should be visible on real workflow screens.
 - Neutral document canvas, charcoal ink, subtle stone borders, warm brass/amber draft accents, stable green published accents, restrained red failure accents.
-- Campaign-log sections should feel like a durable table record: readable, annotated, versioned, and safe to publish.
-- Avoid novelty display type, one-note beige, dark fantasy panels, decorative dice, and ornament that competes with reading. Parchment or arcane cues may appear only as subtle product-system material: texture, line work, section framing, and status tokens.
+- Campaign-log sections should feel like a durable DnD paper sheet: readable, annotated, versioned, and safe to publish.
+- Avoid novelty display type, one-note beige, dark fantasy panels, loose decorative dice, and ornament that competes with reading. Dice, parchment, character-sheet grids, and wax seals are expected when they carry state, hierarchy, or identity.
 
 Theme model:
 
-- Light mode should feel like a prepared campaign archive desk: cool neutral canvas, ink, map-grid traces, brass review marks, green official seals, and readable white/off-white document panels.
+- Light mode should feel like a prepared campaign dossier: cool neutral canvas, parchment record sheets, ink, map-grid traces, brass review marks, green official seals, and readable white/off-white document panels.
 - Dark mode should feel like a night-session archive: deep ink canvas, muted map traces, brass review marks, green official seals, and high-contrast document panels without turning into a smoky fantasy dashboard.
 - Both modes must use the same semantic roles so action, review, official, processing, failure, private, and supporting states remain predictable.
 
@@ -53,7 +54,7 @@ Atomic design direction:
 - Atoms: theme tokens, icon tokens, status badges, section labels, buttons, inputs, and small field-note markers.
 - Molecules: campaign context header, session state summary, processing status panel, empty/denied state panel, upload status, and ledger row.
 - Organisms: campaign workspace, session review workspace, review document, publication/history group, and transcript evidence group.
-- Route/page code should compose organisms and product components; repeated token/status/surface styling should not remain ad hoc in each route.
+- Product surfaces should compose these organisms consistently; repeated token, status, and surface styling should not remain ad hoc across journeys.
 
 Operational overlay: `Tabletop Operations`.
 
@@ -64,7 +65,7 @@ Review overlay: `Arcane Field Notes`.
 
 - Use subtle map-line dividers, source/evidence markers, bookmark-like section anchors, unresolved-question cues, and field-note labels for transcript and draft review.
 - Keep uncertainty visible without magical AI language or confidence theater.
-- A stronger DnD feel is allowed and expected when it improves context and hierarchy. The constraint is clarity, not timidity.
+- A stronger DnD feel is required when it improves context and hierarchy. The constraint is clarity, not timidity.
 
 ## Wireframe-Level Direction
 
@@ -191,11 +192,13 @@ Mobile:
 
 ## Generated Moodboard Prompt
 
-Generated with `imagegen` on 2026-06-20 as a conversation preview and recorded in [Design](../../DESIGN.md).
+Generated `imagegen` concepts are persisted in [Design](../../DESIGN.md). The `Productized DnD Sheet` concept is the primary implementation-facing reference; the `Adventurer's Dossier` concept sets the stronger tabletop atmosphere; the earlier campaign archivist, polished desktop workspace, and mobile table companion concepts remain supporting references for structure, density, and mobile hierarchy.
+
+The journey-specific mockup set is recorded in [US-022 Adventurer's Dossier Mockups](MOCKUPS.md). Use those mockups for page-level journey work and component-depth follow-up.
 
 The prompt's practical interpretation for US-022:
 
-- Use the DnD signal through campaign archive, map/field-note, and session-ledger cues.
+- Use the DnD signal through parchment record sheets, dice/status tokens, character-sheet grids, campaign archive, map/field-note, wax/seal, and session-ledger cues.
 - Keep SaaS clarity for state-heavy flows.
 - Make campaign log review feel like the primary work.
 - Make mobile first screens answer campaign, session, state, and next action.

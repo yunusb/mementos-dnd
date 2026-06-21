@@ -12,19 +12,33 @@ Mementos DnD uses a DnD-first product register. It should feel unmistakably like
 
 The authenticated app is a repeated-use workspace for private campaign material. Design should support reading, review, correction, publication, and state comprehension. It should not act like a marketing landing page, fantasy game UI, or decorative tabletop prop.
 
+The stronger visual target is an `Adventurer's Dossier`: a productized campaign binder that borrows from DnD paper sheets, parchment handouts, dice, wax seals, map scraps, and rulebook/stat-block hierarchy while remaining an efficient SaaS workspace.
+
 ## Moodboard Direction
 
-Use these cues as written references, not copied external images. The primary direction is `Campaign Archivist`: a DnD-native product workspace that feels like a trusted archive of the table's shared record.
+Use these cues as written references, not copied external images. The primary direction is `Adventurer's Dossier`: a DnD-native product workspace that feels like the table's living campaign binder and official record.
 
 - a quiet document workspace for long-form review;
 - a campaign archive with durable state and version history;
 - a collaborative editorial review surface with calm annotations;
 - `Tabletop Operations` cues for state-heavy flows: compact timelines, session ledgers, status tokens, and clear next actions;
 - `Arcane Field Notes` cues for review flows: subtle annotation marks, source/evidence references, map-line dividers, and field-note labels;
-- clear tabletop materiality through archive panels, glyph-like icon tokens, field-note rails, ledger rows, map-grid traces, wax/seal-like status marks, and campaign/chapter/session language;
+- clear tabletop materiality through parchment-toned record sheets, character-sheet boxes, d20/dice status tokens, binder tabs, bookmark ribbons, ledger rows, map-grid traces, wax/seal-like status marks, and campaign/chapter/session language;
 - private-team SaaS clarity for forms, actions, permissions, and state recovery.
 
-Avoid novelty typefaces, dice hero art, dark blurred stock backgrounds, purple-blue gradients, glassmorphism, bokeh/orbs, and card grids that compete with reading. Parchment, medieval, or arcane cues are allowed only as restrained product-system material: texture, line work, tokens, rails, or section framing that improves hierarchy and never makes the UI feel like a theme park skin.
+Dice, parchment, sheet grids, and wax seals are allowed when they carry state, hierarchy, or identity. They should behave like product-system material, not loose decoration. Avoid novelty typefaces, unreadable fantasy chrome, dark blurred stock backgrounds, purple-blue gradients, glassmorphism, bokeh/orbs, and card grids that compete with reading.
+
+Parchment and paper texture may be stronger than in the earlier direction, especially for campaign-log, official-record, session-ledger, and review surfaces. Keep app chrome calmer so the document surface can carry the DnD feeling without making every control feel aged or noisy.
+
+## External Visual References
+
+These references informed the visual direction only. Do not copy their images, templates, code, logos, names, or trade dress into the product.
+
+- [Etsy vintage DnD character journal listing](https://www.etsy.com/listing/1667433769/vintage-printable-dnd-character-journal): useful for parchment sheets, character-sheet boxes, spell-card/journal density, and printable handout feeling. The listing states personal use only, so it is inspiration only.
+- [Black Chancery](https://fr.fontriver.com/font/black_chancery/): useful as a possible mood reference for display accents. Verify the exact license before bundling any font file; never use blackletter/chancery faces for dense body, controls, transcript, or error text.
+- [Solbera DND5e fonts](https://github.com/jonathonf/solbera-dnd-fonts): useful as sourcebook typography inspiration, but the repository identifies the fonts as CC BY-SA 4.0. Treat bundling or deriving from them as a licensing decision, not a casual styling choice.
+- [Homebrewery PHB-style references](https://www.reddit.com/r/homebrewery/comments/qubn28/phbstyle_including_title_page_credits_page/): useful for sourcebook-like section rhythm, cover/page concepts, and stat-block hierarchy. Do not copy Homebrewery templates or official Player's Handbook trade dress.
+- [Wizards Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy) and [D&D SRD](https://www.dndbeyond.com/srd): do not use official Dungeons & Dragons logos, ampersands, official artwork, official setting/module/place names, monsters, or trademarks in generated examples or product fixtures without explicit legal/product acceptance.
 
 ## Color Direction
 
@@ -42,10 +56,11 @@ The palette should not read as one-note beige/parchment, purple-gradient AI UI, 
 ## Typography Direction
 
 - Product identity and campaign/session titles should be clear and confident.
+- Display accents may use a restrained chancery, blackletter, or old-style fantasy serif feeling for the app wordmark, campaign title, session title, and major document headings.
 - Section headings inside work surfaces should be compact and scannable.
 - Campaign-log body text should prioritize reading comfort.
 - Transcript text should support dense scanning, timestamps, and speaker labels.
-- Avoid novelty fantasy type and over-large hero typography inside authenticated workflow surfaces.
+- Avoid novelty fantasy type for body text, controls, tables, transcript, validation messages, and mobile labels. If a fantasy display face harms scanning at small sizes, replace it with a readable serif or sans.
 
 ## Layout And Density
 
@@ -58,7 +73,8 @@ The palette should not read as one-note beige/parchment, purple-gradient AI UI, 
 ## Elevation, Texture, And Motion
 
 - Elevation should clarify layers, not decorate them.
-- Texture should be subtle if used at all and must not reduce long-text readability.
+- Texture may be visible on document, ledger, and record surfaces: paper grain, parchment wash, worn edges, ink borders, binder tabs, and faint map lines are acceptable.
+- Keep texture out of dense controls and transcript rows unless it remains quiet enough for small text.
 - Motion should communicate async progress or state change, not atmosphere.
 
 ## Component Vocabulary
@@ -69,6 +85,11 @@ Use visual language such as:
 - stable app header;
 - campaign/session context area;
 - document-like campaign-log surface;
+- parchment record sheet;
+- character-sheet stat row or decision grid;
+- d20/dice status token;
+- binder tab or bookmark-ribbon section marker;
+- wax/seal-like official-record marker;
 - supporting transcript surface;
 - review note or attention row;
 - status badge with text;
@@ -108,27 +129,119 @@ The image does not decide:
 - exact color tokens or typography implementation;
 - production interaction behavior.
 
-## M001 UI/UX Hardening Concept
+## M001 UI/UX Hardening Concepts
 
-Generated with `imagegen` on 2026-06-20 as a conversation preview. This prompt should guide `US-022` moodboard and wireframe work until a repo asset is intentionally added.
+Generated with `imagegen` on 2026-06-21 and persisted as visual direction references for `US-022`. The stronger tabletop-sheet concepts supersede the earlier softer concepts as the primary DnD-feel reference.
 
-```text
-Create one high-fidelity UI/UX moodboard image for a SaaS product called Mementos DnD. The moodboard should show a clean, mobile-adapted DnD campaign memory workspace, in between serious B2B SaaS and tabletop roleplaying atmosphere. Include four product UI frames in one image: campaign workspace, session upload/processing timeline, draft campaign-log review, and mobile session review. Visual direction: campaign archivist plus tabletop operations plus subtle arcane field notes. Use neutral document canvas, charcoal ink, muted brass/amber review accents, stable green published accents, restrained red failure accents, soft stone or map-line dividers, small token/map-pin/bookmark style cues, readable modern UI typography, dense but calm work surfaces, clear primary actions, and strong mobile readability. Keep the campaign log as the hero artifact, transcript as supporting evidence, and AI as draft assistance. Avoid parchment, medieval frames, dice hero art, novelty fantasy fonts, dark smoky backgrounds, purple AI gradients, glassmorphism, nested cards, marketing hero layout, and decorative fantasy ornament.
-```
+### Productized DnD Sheet
 
-Interpretation:
+![Productized DnD sheet concept](design/assets/mementos-concept-productized-dnd-sheet-2026-06-21.png)
 
-- Make Mementos feel like a campaign archive and review desk, not a generic productivity app.
-- Use DnD cues in structure, labels, and small visual motifs rather than large fantasy decoration.
-- Let state-heavy flows borrow operational clarity from SaaS, especially upload, processing, retry, deletion, and access denial.
-- Preserve mobile readability by making the session brief, material state, and primary action visible before secondary evidence.
+Primary implementation-facing reference. This concept keeps the stronger parchment, dice, character-sheet, wax-seal, and campaign-binder language while preserving readable SaaS workflows.
+
+Use this concept to guide:
+
+- parchment-toned campaign-log and official-record surfaces;
+- dice and seal tokens for status, review, publication, and failure;
+- character-sheet boxes for decisions, outcomes, session metadata, and compact summaries;
+- session ledger rows that feel like campaign entries rather than generic cards;
+- mobile surfaces with the same tabletop identity but simpler density.
+
+### Adventurer's Dossier
+
+![Adventurer's Dossier concept](design/assets/mementos-concept-adventurers-dossier-2026-06-21.png)
+
+Atmosphere reference. This concept captures the desired tabletop feeling: dice, parchment, character-sheet fragments, wax seals, blackletter accents, and campaign journal materiality.
+
+Use this concept to guide:
+
+- the upper bound of DnD atmosphere;
+- paper, ink, seal, dice, and sheet motifs;
+- campaign-log-as-artifact feeling;
+- visual confidence that Mementos belongs at a tabletop.
+
+Do not copy this concept literally into production. It is too prop-heavy for repeated workflow surfaces; production UI should translate its material language into the cleaner `Productized DnD Sheet` direction.
+
+### Campaign Archivist
+
+![Campaign Archivist concept](design/assets/mementos-concept-campaign-archivist-2026-06-21.png)
+
+Earlier structure reference. This concept remains useful for archive navigation, session timeline, draft campaign log, official record workflow, version history, transcript evidence, and private-table cues.
+
+Use this concept to guide:
+
+- archive-first navigation and session ledger density;
+- campaign-log-as-document hierarchy;
+- official record workflow, version history, and review state treatment;
+- subtle map, seal, field-note, and table-record motifs;
+- stronger DnD feeling without decorative fantasy framing.
+
+### Polished DnD SaaS Workspace
+
+![Polished DnD SaaS workspace concept](design/assets/mementos-concept-polished-saas-2026-06-21.png)
+
+Supporting desktop reference. This concept is useful for app-shell clarity, campaign/session context, transcript evidence placement, publish affordances, and readable review workspace density.
+
+Use this concept to guide:
+
+- desktop information architecture for campaign and session review;
+- side-by-side campaign log, transcript evidence, and source material;
+- clear draft, complete, and official-record state summaries;
+- toolbar/action placement for repeated review work.
+
+### Mobile Table Companion
+
+![Mobile Table Companion concept](design/assets/mementos-concept-mobile-table-companion-2026-06-21.png)
+
+Supporting mobile reference. This concept is useful for mobile hierarchy across campaign workspace, session review, and official record workflows.
+
+Use this concept to guide:
+
+- campaign/session identity before secondary evidence;
+- compact session ledger rows with review and official states;
+- tabbed or segmented access to log, evidence, transcript, and history;
+- reachable save, publish, correction, and navigation actions;
+- privacy and member-only messages that stay visible without exposing private content.
+
+### Prompt Family
+
+These concepts came from the same product direction: Mementos DnD as a campaign archivist workspace, balanced between serious SaaS operations and tabletop roleplaying atmosphere.
+
+The prompt family emphasized:
+
+- clean, mobile-adapted DnD campaign memory workspace;
+- campaign archive, tabletop operations, and subtle arcane field-note cues;
+- neutral document canvas, charcoal ink, muted brass/amber review accents, stable green published accents, and restrained red failure accents;
+- campaign log as the hero artifact, transcript as supporting evidence, and AI as draft assistance;
+- upload, processing, retry, deletion, access denial, review, publication, correction, and history states as first-class product surfaces.
+
+The prompt family explicitly avoided:
+
+- copying Etsy character sheets, Homebrewery templates, official Player's Handbook trade dress, or official Dungeons & Dragons logos/trademarks;
+- official DnD setting, module, place, monster, or character names in product fixtures and generated examples;
+- parchment-heavy full-app chrome that makes controls noisy;
+- decorative medieval ornament that does not carry state or hierarchy;
+- novelty fantasy fonts;
+- dark smoky fantasy dashboards;
+- purple AI gradients;
+- glassmorphism;
+- nested cards;
+- marketing hero layout.
+
+### Interpretation Notes
+
+The images do not decide final routes, component imports, exact copy, data model, behavior, color token names, or implementation files. They are product-surface references for mood, hierarchy, state visibility, and DnD-native visual language.
+
+Image text is not canonical. If image text conflicts with product direction, user stories, architecture direction, or accepted decisions, those docs win.
 
 ## Do's And Don'ts
 
 Do:
 
 - make current campaign, session, access, and material state obvious;
-- make the product visibly DnD-native through archive, field-note, map, seal, and ledger cues;
+- make the product visibly DnD-native through parchment records, dice/status tokens, character-sheet grids, archive, field-note, map, seal, and ledger cues;
+- use stronger parchment and paper-sheet material on campaign-log, official-record, session-ledger, and review surfaces;
+- keep dice and seals functional: status, count, review, publication, failure, or identity;
 - put the campaign log ahead of transcript and raw audio when it exists;
 - keep empty, denied, failed, loading, unavailable, and stale states specific;
 - support long reading and review;
@@ -139,6 +252,9 @@ Do not:
 
 - create a landing page when an app workspace is needed;
 - use decorative fantasy visuals that reduce clarity or privacy;
+- copy official Dungeons & Dragons trade dress, logos, ampersands, artwork, names, monsters, or module references;
+- copy Etsy sheets, Homebrewery templates, or sourcebook layouts;
+- use chancery, blackletter, or novelty fantasy typography for dense body, transcript, controls, or small mobile labels;
 - use repeated card grids where a document/list/table is clearer;
 - hide access or privacy state;
 - expose provider internals to regular table members;
