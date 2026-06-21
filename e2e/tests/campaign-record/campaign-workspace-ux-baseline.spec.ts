@@ -243,6 +243,8 @@ test.describe('Campaign workspace UX hardening baseline evidence', () => {
 		context,
 		page
 	}) => {
+		test.setTimeout(90_000);
+
 		await authenticateAs(context, 'person-member');
 
 		await page.setViewportSize({ width: 1280, height: 900 });
@@ -250,6 +252,7 @@ test.describe('Campaign workspace UX hardening baseline evidence', () => {
 		await expect(
 			page.getByRole('heading', { name: 'Official session record', exact: true })
 		).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Official record workflow' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Version history' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Start correction draft' })).toBeVisible();
 		await captureEvidence(page, 'publication-history-desktop.png');
@@ -259,8 +262,69 @@ test.describe('Campaign workspace UX hardening baseline evidence', () => {
 		await expect(
 			page.getByRole('heading', { name: 'Official session record', exact: true })
 		).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Official record workflow' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Version history' })).toBeVisible();
 		await captureEvidence(page, 'publication-history-mobile.png');
+
+		const correctionPanel = page.locator('[aria-labelledby="session-correction-draft-heading"]');
+		await correctionPanel.getByRole('button', { name: 'Start correction draft' }).click();
+		await expect(
+			correctionPanel.getByRole('heading', { name: /Start correction draft from official v\d+\?/ })
+		).toBeVisible();
+		await captureEvidence(page, 'correction-start-confirmation-mobile.png', { fullPage: false });
+		await correctionPanel.getByRole('button', { name: /Start correction draft from v\d+/ }).click();
+
+		const correctionDraft = page.locator('[aria-labelledby="correction-draft-heading"]');
+		await expect(correctionDraft.getByRole('heading', { name: 'Correction draft' })).toBeVisible();
+		await captureEvidence(page, 'correction-draft-mobile.png', { fullPage: false });
+
+		const correctedText = `Corrected T006 official evidence ${baselineRunId}.`;
+		await correctionDraft.getByRole('textbox', { name: 'Recap' }).fill(correctedText);
+		await correctionDraft.getByRole('button', { name: 'Save draft revision' }).click();
+		await expect(correctionDraft.getByText('Draft revision saved.')).toBeVisible();
+
+		const correctedPublicationPanel = page.locator(
+			'[aria-labelledby="session-corrected-publication-heading"]'
+		);
+		await expect(
+			correctedPublicationPanel.getByRole('heading', { name: 'Corrected publication' })
+		).toBeVisible();
+		await captureEvidence(page, 'corrected-publication-ready-mobile.png', { fullPage: false });
+		await correctedPublicationPanel
+			.getByRole('button', { name: 'Publish corrected version' })
+			.click();
+		await expect(
+			correctedPublicationPanel.getByRole('heading', { name: 'Publish corrected version?' })
+		).toBeVisible();
+		await expect(correctedPublicationPanel).not.toContainText(
+			'draft-campaign-log-revision-correction'
+		);
+		await captureEvidence(page, 'corrected-publication-confirmation-mobile.png', {
+			fullPage: false
+		});
+		await correctedPublicationPanel
+			.getByRole('button', { name: /Publish corrected version v\d+/ })
+			.click();
+
+		await expect(
+			correctedPublicationPanel.getByRole('heading', {
+				name: /Corrected version \d+ published\./
+			})
+		).toBeVisible();
+		await expect(
+			page.locator('[aria-labelledby="material-official"]').getByText(correctedText)
+		).toBeVisible();
+
+		const versionHistory = page.locator('[aria-labelledby="session-version-history-heading"]');
+		await expect(versionHistory.getByText(/current corrected version/)).toBeVisible();
+		await expect(versionHistory.getByText(/Show \d+ older official version/)).toBeVisible();
+		await expect(versionHistory.getByText('Latest official account.')).not.toBeVisible();
+		await versionHistory.scrollIntoViewIfNeeded();
+		await captureEvidence(page, 'version-history-collapsed-mobile.png', { fullPage: false });
+		await versionHistory.getByText(/Show \d+ older official version/).click();
+		await expect(versionHistory.getByText('Latest official account.')).toBeVisible();
+		await versionHistory.scrollIntoViewIfNeeded();
+		await captureEvidence(page, 'version-history-expanded-mobile.png', { fullPage: false });
 	});
 });
 

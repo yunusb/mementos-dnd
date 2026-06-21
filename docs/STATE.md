@@ -1,7 +1,7 @@
 ---
 stage: Implementation
 depth: D2
-recommended_next_skill: svelte-5
+recommended_next_skill: playwright-e2e
 discovery_ready: true
 design_ready: true
 milestone_ready: true
@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-022
-active_task: US022-T006
+active_task: US022-T007
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -28,6 +28,8 @@ The accepted M001 claim is local-only: SvelteKit app, local Docker/OCI app and w
 This does not claim full-recording quality, Hetzner readiness, Cloudflare readiness, production backups, TLS, production operations, or broader production sign-off. Do not choose or implement a Hetzner or Cloudflare deployment target before M003 unless a later accepted decision changes this.
 
 The new active product-surface bar is that M001 should feel more DnD-native while staying clean, simple, mobile-adapted, private, and journey-readable. `US-022` preserves US-021's local readiness evidence and focuses next work on journey-level UI/UX hardening, rare state coverage, and durable desktop/mobile evidence.
+
+The current active task is `US022-T007`: add the US-022 feature-flow E2E and durable evidence matrix after T002-T006 completed the journey-specific UI hardening slices.
 
 ## Stable Facts
 
@@ -72,13 +74,14 @@ The new active product-surface bar is that M001 should feel more DnD-native whil
 - US022-T003 entry/capture UX on 2026-06-21 passed with follow-ups: campaign entry, session ledger, upload-ready, unsupported-format validation, accepted-upload, Better Auth orientation, and vocabulary support surfaces were hardened with light/dark desktop/mobile evidence recorded in [US022-T003 Entry, Capture, And Vocabulary UX](work/M001-US-022/evidence/US022-T003-entry-capture-ux.md). Validation passed: `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run validate:cdlc`, `git diff --check`, and focused light/dark Playwright evidence runs. This completes only the entry/capture/vocabulary slice; state-heavy rare states, review, publication, final feature-flow evidence, and final product-surface review remain open.
 - US022-T004 state/recovery UX on 2026-06-21 passed with follow-ups: active processing, failed retryable, retry-unavailable, ready-review, unpublished deletion, deleted/unavailable, non-member, and unauthenticated surfaces were hardened with light/dark rendered evidence recorded in [US022-T004 State Recovery UX](work/M001-US-022/evidence/US022-T004-state-recovery-ux.md). Validation passed: `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run validate:cdlc`, `git diff --check`, focused state component tests, and focused light/dark Playwright evidence runs. This completes only the processing/retry/deletion/denial slice; review, publication, final feature-flow evidence, and final product-surface review remain open.
 - US022-T005 review UX on 2026-06-21 passed with follow-ups: campaign-log-first review, supporting transcript disclosure, member-safe draft/source labels, unsaved/saved/stale draft states, and review-workspace raw identifier cleanup were hardened with light/dark rendered evidence recorded in [US022-T005 Review UX](work/M001-US-022/evidence/US022-T005-review-ux.md). Validation passed: `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run validate:cdlc`, `git diff --check`, focused component red/green validation, and focused light/dark Playwright evidence runs. This completes only the transcript/campaign-log review slice; publication/correction/history, final feature-flow evidence, and final product-surface review remain open.
+- US022-T006 publication/correction/history UX on 2026-06-21 passed with follow-ups: official record actions were grouped before transcript evidence, corrected-publication confirmation no longer exposes raw draft revision IDs, success states hide duplicate publish actions, current history is compact, older official versions are collapsed, and repeated history records no longer break keyed rendering. Evidence is recorded in [US022-T006 Publication, Correction, And Version-History UX](work/M001-US-022/evidence/US022-T006-publication-ux.md). Validation passed: focused component red/green validation, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:cdlc`, `npm run test:component`, `git diff --check`, focused corrected-publication Playwright, and focused light/dark publication/correction/history evidence runs. This completes only the publication/correction/history slice; final feature-flow evidence and final product-surface review remain open.
 - Real-provider evidence is metadata-only. Do not commit or log raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets.
 - M001 interim retrospective is a documentation/process artifact; it does not change runtime behavior.
 
 ## Release-Readiness Gaps
 
 - Full-recording quality remains unproven. US021-T005/T006 passed the accepted 120-second local real-provider gate, and one 2026-06-20 long-recording retry completed through transcription, campaign-log generation, and `ready_for_review`; no full five-hour/six-hour content-quality claim is made until the resulting transcript and campaign log are reviewed safely.
-- M001 product-surface review under US-021 had no Critical or High blockers, but user feedback raised the UI/UX bar for broader use. US-022 now owns DnD-leaning visual identity, clean mobile review ergonomics, journey-level coverage, internal-looking identifiers in member surfaces, very long mobile session review, and rare waiting/abandoned/stale/retry state evidence. T002 improved the shared DnD visual foundation with light/dark campaign archive theming, T003 improved entry/capture/vocabulary hierarchy with upload validation evidence, T004 improved processing/retry/deletion/denial rare states, and T005 improved campaign-log/transcript review hierarchy, long transcript disclosure, and member-facing draft/source labels. Publication/correction/history quality, final dynamic E2E, final evidence, and final US-022 product-surface review remain blockers for final US-022 readiness until T006-T008 address and review them.
+- M001 product-surface review under US-021 had no Critical or High blockers, but user feedback raised the UI/UX bar for broader use. US-022 now owns DnD-leaning visual identity, clean mobile review ergonomics, journey-level coverage, internal-looking identifiers in member surfaces, very long mobile session review, and rare waiting/abandoned/stale/retry state evidence. T002 improved the shared DnD visual foundation with light/dark campaign archive theming, T003 improved entry/capture/vocabulary hierarchy with upload validation evidence, T004 improved processing/retry/deletion/denial rare states, T005 improved campaign-log/transcript review hierarchy, long transcript disclosure, and member-facing draft/source labels, and T006 improved publication/correction/history clarity. Final dynamic E2E, final evidence, and final US-022 product-surface review remain blockers for final US-022 readiness until T007-T008 address and review them.
 - Docker-backed dynamic E2E was blocked during US022-T001 by a local Docker CLI/daemon hang while bringing up Postgres. Host-only fake-local evidence was acceptable for the baseline audit, but T007 must revisit the dynamic harness before final US-022 evidence.
 - Fast default E2E still uses fake-local auth cookies; real Better Auth is covered by gated/local real-provider paths rather than every fast feature-flow spec.
 - Hetzner deployment readiness is deferred until M003 or later.
@@ -104,4 +107,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-Run `US022-T006`: harden publication, correction, and version-history UX using the T002-T005 surface patterns, keep official-record actions deliberate and source-version context product-labeled, capture desktop/mobile evidence, and run review before advancing.
+Run `US022-T007`: add the US-022 feature-flow E2E and durable evidence matrix using the completed T002-T006 surfaces, revisit dynamic-port/Docker-backed harness behavior, keep seeded/fake substitutions explicit, run privacy/no-leak checks, and preserve desktop/mobile evidence mapped to AC1-AC6 before final review.

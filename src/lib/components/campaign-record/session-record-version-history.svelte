@@ -55,6 +55,15 @@
 					}
 				: null)
 	);
+	const uniqueVersions = $derived(
+		visibleHistory === null ? [] : deduplicateVersionEntries(visibleHistory.versions)
+	);
+	const currentVersions = $derived(uniqueVersions.filter((version) => version.current));
+	const olderVersions = $derived(
+		currentVersions.length > 0
+			? uniqueVersions.filter((version) => !version.current)
+			: uniqueVersions.slice(1)
+	);
 
 	$effect(() => {
 		if (currentLoadKey === loadKey) {
@@ -91,6 +100,27 @@
 		return result !== null && result.ok ? result.history : null;
 	}
 
+	function deduplicateVersionEntries(
+		versions: readonly VersionHistoryDisplayEntry[]
+	): VersionHistoryDisplayEntry[] {
+		const uniqueVersions: VersionHistoryDisplayEntry[] = [];
+		for (const version of versions) {
+			const existingIndex = uniqueVersions.findIndex(
+				(uniqueVersion) => uniqueVersion.recordId === version.recordId
+			);
+			if (existingIndex === -1) {
+				uniqueVersions.push(version);
+				continue;
+			}
+
+			if (!uniqueVersions[existingIndex].current && version.current) {
+				uniqueVersions[existingIndex] = version;
+			}
+		}
+
+		return uniqueVersions;
+	}
+
 	function versionBadge(version: VersionHistoryDisplayEntry): string {
 		if (version.current && 'correctionSource' in version) {
 			return `v${version.versionNumber} current corrected version`;
@@ -101,6 +131,10 @@
 		}
 
 		return `v${version.versionNumber} older official`;
+	}
+
+	function olderVersionSummary(count: number): string {
+		return `Show ${count} older official version${count === 1 ? '' : 's'}`;
 	}
 
 	function unavailableMessage(
@@ -148,33 +182,29 @@
 				</p>
 			{/if}
 			<ol class="space-y-3">
-				{#each visibleHistory.versions as version (version.recordId)}
-					<li class="space-y-2 rounded-md border border-border p-3">
-						<div class="flex flex-wrap items-center gap-2">
-							<Badge
-								variant="outline"
-								class={[
-									version.current && 'border-emerald-200 bg-emerald-50 text-emerald-800',
-									!version.current && 'text-muted-foreground'
-								]}
-							>
-								{versionBadge(version)}
-							</Badge>
-							<span class="text-xs text-muted-foreground">{version.publishedAt}</span>
-						</div>
-						<div class="space-y-1">
-							<p class="text-sm font-medium">{version.title}</p>
-							<p class="text-sm leading-6 text-foreground">{version.body}</p>
-						</div>
-						{#if 'correctionSource' in version}
-							<p class="text-xs leading-5 break-words text-muted-foreground">
-								Corrected from official v{version.correctionSource.sourceOfficialRecord
-									.versionNumber}.
-							</p>
-						{/if}
-					</li>
+				{#each currentVersions as version (version.recordId)}
+					{@render VersionHistoryEntry(version)}
 				{/each}
+				{#if currentVersions.length === 0}
+					{#each uniqueVersions.slice(0, 1) as version (version.recordId)}
+						{@render VersionHistoryEntry(version)}
+					{/each}
+				{/if}
 			</ol>
+			{#if olderVersions.length > 0}
+				<details class="rounded-md border border-border bg-muted/25 px-3 py-3">
+					<summary
+						class="cursor-pointer text-sm leading-6 font-medium text-foreground underline-offset-4 hover:underline"
+					>
+						{olderVersionSummary(olderVersions.length)}
+					</summary>
+					<ol class="mt-3 space-y-3">
+						{#each olderVersions as version (version.recordId)}
+							{@render VersionHistoryEntry(version)}
+						{/each}
+					</ol>
+				</details>
+			{/if}
 		{:else if historyResult !== null && !historyResult.ok}
 			<Alert role="status" class="border-amber-300 bg-amber-50 text-amber-950">
 				<AlertTriangle class="size-4" aria-hidden="true" />
@@ -186,3 +216,35 @@
 		{/if}
 	</CardContent>
 </Card>
+
+{#snippet VersionHistoryEntry(version: VersionHistoryDisplayEntry)}
+	<li class="space-y-2 rounded-md border border-border bg-background p-3">
+		<div class="flex flex-wrap items-center gap-2">
+			<Badge
+				variant="outline"
+				class={[
+					version.current && 'border-emerald-200 bg-emerald-50 text-emerald-800',
+					!version.current && 'text-muted-foreground'
+				]}
+			>
+				{versionBadge(version)}
+			</Badge>
+			<span class="text-xs text-muted-foreground">{version.publishedAt}</span>
+		</div>
+		<div class="space-y-1">
+			<p class="text-sm font-medium">{version.title}</p>
+			{#if version.current}
+				<p class="text-sm leading-6 text-muted-foreground">
+					Current official record is shown above.
+				</p>
+			{:else}
+				<p class="text-sm leading-6 text-foreground">{version.body}</p>
+			{/if}
+		</div>
+		{#if 'correctionSource' in version}
+			<p class="text-xs leading-5 break-words text-muted-foreground">
+				Corrected from official v{version.correctionSource.sourceOfficialRecord.versionNumber}.
+			</p>
+		{/if}
+	</li>
+{/snippet}

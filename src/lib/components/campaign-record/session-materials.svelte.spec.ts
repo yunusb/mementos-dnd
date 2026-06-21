@@ -81,6 +81,56 @@ describe('SessionMaterials retry UI', () => {
 		expect(bodyText.indexOf('Current record')).toBeLessThan(bodyText.indexOf('Processing status'));
 	});
 
+	it('groups official-record actions before transcript evidence', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await expect.element(screen.getByText('Official record workflow')).toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'Publish, inspect history, or start a correction without changing older records.'
+				)
+			)
+			.toBeVisible();
+
+		const bodyText = document.body.textContent ?? '';
+		expect(bodyText.indexOf('Official record workflow')).toBeLessThan(
+			bodyText.lastIndexOf('Draft transcript')
+		);
+	});
+
+	it('deduplicates repeated version-history records before rendering', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			readSessionRecordVersionHistory: vi.fn(
+				async (): Promise<ReadSessionRecordVersionHistoryRemoteResult> =>
+					recordVersionHistory({
+						versions: [
+							versionHistorySourceOfficial({ current: true }),
+							versionHistorySourceOfficial({ current: true }),
+							versionHistorySourceOfficial({ current: false })
+						]
+					})
+			)
+		});
+
+		await expect.element(screen.getByText('Version history')).toBeVisible();
+		await expect.element(screen.getByText('v2 current official')).toBeVisible();
+		await expect
+			.element(screen.getByText(/Show \d+ older official version/))
+			.not.toBeInTheDocument();
+	});
+
 	it('prioritizes active processing state over review actions when a draft is still changing', async () => {
 		expect.hasAssertions();
 
@@ -170,6 +220,9 @@ describe('SessionMaterials retry UI', () => {
 		});
 		const officialRecord = screen.getByRole('region', { name: 'Official session record' });
 		await expect.element(screen.getByText('Official version 3 published.')).toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Publish latest saved draft' }))
+			.not.toBeInTheDocument();
 		await expect.element(officialRecord.getByText('Official v3')).toBeVisible();
 		await expect.element(screen.getByText('Published remote record.')).toBeVisible();
 		await expect
@@ -854,6 +907,9 @@ describe('SessionMaterials retry UI', () => {
 		await expect
 			.element(correctedPanel.getByText('Official v2 and older versions remain available.'))
 			.toBeVisible();
+		expect(document.body.textContent ?? '').not.toContain(
+			'draft-campaign-log-revision-correction-002'
+		);
 		await correctedPanel.getByRole('button', { name: 'Publish corrected version v3' }).click();
 
 		expect(correctedPublication.publishCorrectedSessionRecord).toHaveBeenCalledWith({
@@ -863,6 +919,9 @@ describe('SessionMaterials retry UI', () => {
 			sourcePublishedRecordId: 'published-session-001-v2'
 		});
 		await expect.element(correctedPanel.getByText('Corrected version 3 published.')).toBeVisible();
+		await expect
+			.element(correctedPanel.getByRole('button', { name: 'Publish corrected version' }))
+			.not.toBeInTheDocument();
 		await expect.element(screen.getByText('Official v3')).toBeVisible();
 		await expect
 			.element(
@@ -872,6 +931,11 @@ describe('SessionMaterials retry UI', () => {
 			)
 			.toBeVisible();
 		await expect.element(screen.getByText('v3 current corrected version')).toBeVisible();
+		await expect.element(screen.getByText('Current official record is shown above.')).toBeVisible();
+		await expect.element(screen.getByText('v2 older official')).not.toBeVisible();
+		await expect.element(screen.getByText('Show 1 older official version')).toBeVisible();
+		await expect.element(screen.getByText('Latest official account.')).not.toBeVisible();
+		await screen.getByText('Show 1 older official version').click();
 		await expect.element(screen.getByText('v2 older official')).toBeVisible();
 		await expect.element(screen.getByText('Latest official account.')).toBeVisible();
 		await expect.element(screen.getByText('Compare')).not.toBeInTheDocument();

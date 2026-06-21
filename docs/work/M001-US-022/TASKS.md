@@ -29,6 +29,7 @@
 - US022-T003 entry/capture UX completed on 2026-06-21 with hardened campaign entry, session ledger, upload validation, accepted-upload, vocabulary support, light/dark desktop/mobile evidence, and product-surface review recorded in [US022-T003 Entry, Capture, And Vocabulary UX](evidence/US022-T003-entry-capture-ux.md).
 - US022-T004 state/recovery UX completed on 2026-06-21 with hardened processing, retryable failure, retry-unavailable, deletion, deleted/unavailable, non-member, and unauthenticated states; light/dark rendered evidence and product-surface review are recorded in [US022-T004 State Recovery UX](evidence/US022-T004-state-recovery-ux.md).
 - US022-T005 review UX completed on 2026-06-21 with hardened campaign-log-first review, supporting transcript disclosure, member-safe draft/source labels, save/unsaved/stale states, light/dark rendered evidence, and product-surface review recorded in [US022-T005 Review UX](evidence/US022-T005-review-ux.md).
+- US022-T006 publication/correction/history UX completed on 2026-06-21 with grouped official workflow, member-safe corrected-publication confirmation, collapsed older history, success-state cleanup, duplicate-history hardening, light/dark rendered evidence, and review recorded in [US022-T006 Publication, Correction, And Version-History UX](evidence/US022-T006-publication-ux.md).
 
 ## Task Breakdown Review (2026-06-21)
 
@@ -53,8 +54,8 @@
 | US022-T003 | Harden campaign entry, session ledger, capture, and vocabulary UX     | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + Playwright journey checks              |
 | US022-T004 | Harden processing, retry, deletion, and denied-state UX               | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + Playwright rare-state checks           |
 | US022-T005 | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Complete | US022-T002      | Component + mobile long-review evidence            |
-| US022-T006 | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Active   | US022-T005      | Component + Playwright publication checks          |
-| US022-T007 | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Planned  | US022-T003-T006 | Feature-flow E2E, evidence ledger, privacy scan    |
+| US022-T006 | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Complete | US022-T005      | Component + Playwright publication checks          |
+| US022-T007 | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Active   | US022-T003-T006 | Feature-flow E2E, evidence ledger, privacy scan    |
 | US022-T008 | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Planned  | US022-T007      | Final review verdict, validation summary, state    |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. For visual-only Svelte presentation changes, record why strict TDD is not applicable and cover state behavior with component tests or Playwright evidence.
@@ -426,7 +427,7 @@ Make the review workspace feel like an editorial campaign archive where AI-gener
 
 ### US022-T006 - Harden Publication, Correction, And Version-History UX
 
-**Implementation Status:** Active
+**Implementation Status:** Complete
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -446,6 +447,8 @@ Make the review workspace feel like an editorial campaign archive where AI-gener
 **Substitution Used:** Seeded published records and correction drafts where needed.
 **Real-path Owner:** Existing US-015/US-016/US-017 behavior evidence owns real publication/correction path; T007 owns US-022 journey evidence.
 **Product Surface Evidence:** Desktop/mobile screenshots for publish readiness, publication success/current official, version history, correction draft, corrected publication, and source-conflict/unavailable state if present.
+**Completion Evidence:** [US022-T006 Publication, Correction, And Version-History UX](evidence/US022-T006-publication-ux.md)
+**Validation Status:** Passed. Focused component TDD red/green covered official workflow grouping, privacy-safe corrected-publication confirmation, success-action cleanup, collapsed older history, current-history compaction, and duplicate-history rendering. `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run validate:cdlc`, `npm run test:component`, `git diff --check`, focused corrected-publication Playwright, and light/dark publication/correction/history evidence runs passed against a host-only fake-local Vite runtime.
 
 **Goal:**
 Make official record workflows trustworthy and easy to scan without making history/revision mechanics feel like internal system data.
@@ -486,10 +489,11 @@ Make official record workflows trustworthy and easy to scan without making histo
 **Risks / Assumptions:**
 
 - Seeded correction states must be clearly recorded so story evidence is not mistaken for new release-path proof.
+- T006 closes the publication/correction/history UI slice only. The full US-022 feature-flow evidence matrix, Docker-backed dynamic harness revisit, and final product-surface readiness verdict remain open for T007-T008.
 
 ### US022-T007 - Add US-022 Feature-Flow E2E And Durable Evidence Matrix
 
-**Implementation Status:** Planned
+**Implementation Status:** Active
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** playwright-e2e

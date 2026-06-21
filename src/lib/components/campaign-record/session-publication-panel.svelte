@@ -303,6 +303,13 @@
 						</div>
 					</AlertDescription>
 				</Alert>
+			{:else if feedback?.tone === 'success'}
+				<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+					<Button type="button" variant="outline" onclick={() => void loadPublicationReadiness()}>
+						<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+						<span>Refresh publication context</span>
+					</Button>
+				</div>
 			{:else}
 				<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
 					<Button

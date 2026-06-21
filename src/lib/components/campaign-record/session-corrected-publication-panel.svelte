@@ -313,8 +313,8 @@
 					</AlertTitle>
 					<AlertDescription class="space-y-3">
 						<p>
-							This will create official version {readiness.nextVersionNumber} from correction draft
-							{activeSourceCorrectionDraftRevisionId}.
+							This will create official version {readiness.nextVersionNumber} from the latest saved correction
+							draft.
 						</p>
 						<ul class="list-disc space-y-1 pl-5">
 							<li>
@@ -351,6 +351,17 @@
 						</div>
 					</AlertDescription>
 				</Alert>
+			{:else if feedback?.tone === 'success'}
+				<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+					<Button
+						type="button"
+						variant="outline"
+						onclick={() => void loadCorrectedPublicationReadiness()}
+					>
+						<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+						<span>Refresh corrected-publication context</span>
+					</Button>
+				</div>
 			{:else}
 				<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
 					<Button

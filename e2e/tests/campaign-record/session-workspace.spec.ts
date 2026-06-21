@@ -1168,7 +1168,7 @@ test.describe('Corrected publication workflow', () => {
 	test('an invited member publishes a saved correction draft and keeps older history readable', async ({
 		context,
 		page
-	}) => {
+	}, testInfo) => {
 		await authenticateAs(context, 'person-member');
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -1194,7 +1194,7 @@ test.describe('Corrected publication workflow', () => {
 
 		const correctionDraft = page.locator('[aria-labelledby="correction-draft-heading"]');
 		await expect(correctionDraft.getByRole('heading', { name: 'Correction draft' })).toBeVisible();
-		const correctedText = 'Browser corrected official publication.';
+		const correctedText = `Browser corrected official publication ${testInfo.workerIndex}-${testInfo.retry}-${Date.now()}.`;
 		await correctionDraft.getByRole('textbox', { name: 'Recap' }).fill(correctedText);
 		await correctionDraft.getByRole('button', { name: 'Save draft revision' }).click();
 		let saveOutcome = await waitForCorrectionDraftSaveOutcome(correctionDraft);
@@ -1238,6 +1238,7 @@ test.describe('Corrected publication workflow', () => {
 		await expect(
 			correctedPublicationPanel.getByText(/Official v\d+ and older versions remain available\./)
 		).toBeVisible();
+		await expect(correctedPublicationPanel).not.toContainText('draft-campaign-log-revision-');
 		await correctedPublicationPanel
 			.getByRole('button', { name: /Publish corrected version v\d+/ })
 			.click();
@@ -1253,6 +1254,11 @@ test.describe('Corrected publication workflow', () => {
 
 		const versionHistory = page.locator('[aria-labelledby="session-version-history-heading"]');
 		await expect(versionHistory.getByText(/current corrected version/)).toBeVisible();
+		await expect(
+			versionHistory.locator('[data-slot="badge"]').filter({ hasText: /older official/ })
+		).not.toBeVisible();
+		await expect(versionHistory.getByText(/Show \d+ older official version/)).toBeVisible();
+		await versionHistory.getByText(/Show \d+ older official version/).click();
 		await expect(
 			versionHistory.locator('[data-slot="badge"]').filter({ hasText: /older official/ })
 		).toBeVisible();

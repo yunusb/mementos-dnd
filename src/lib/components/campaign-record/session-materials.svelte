@@ -264,6 +264,12 @@
 	const supportOverview = $derived(describeSupportOverview());
 	const primarySessionAction = $derived(describePrimarySessionAction());
 	const sessionKey = $derived(`${session.campaignId}:${session.sessionId}`);
+	const hasOfficialRecordWorkflow = $derived(
+		materials.campaignLog?.materialType === 'draft_campaign_log' ||
+			materials.publishedRecord?.materialType === 'published_session_record' ||
+			activeCorrectionDraft !== null ||
+			correctedPublicationRecentlyPublished
+	);
 
 	$effect(() => {
 		if (currentSessionKey === sessionKey) {
@@ -768,58 +774,78 @@
 						{saveCampaignLogDraftRevision}
 						onCampaignLogDraftRevisionSaved={handleCampaignLogDraftRevisionSaved}
 					/>
-
-					<SessionPublicationPanel
-						campaignId={session.campaignId}
-						sessionId={session.sessionId}
-						{readSessionPublicationReadiness}
-						{publishSessionRecord}
-						refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
-						onPublished={handleSessionPublished}
-					/>
 				{/if}
 
-				{#if materials.publishedRecord?.materialType === 'published_session_record'}
-					{@render MaterialSection({
-						title: 'Official session record',
-						tone: 'official',
-						icon: BadgeCheck,
-						material: materials.publishedRecord
-					})}
+				{#if hasOfficialRecordWorkflow}
+					<section aria-labelledby="official-record-workflow-heading" class="space-y-4">
+						<div class="flex items-start gap-3">
+							<CampaignIconToken tone="official">
+								<BadgeCheck class="size-4" aria-hidden="true" />
+							</CampaignIconToken>
+							<div class="min-w-0 space-y-1">
+								<h2 id="official-record-workflow-heading" class="text-lg font-semibold">
+									Official record workflow
+								</h2>
+								<p class="text-sm leading-6 text-muted-foreground">
+									Publish, inspect history, or start a correction without changing older records.
+								</p>
+							</div>
+						</div>
 
-					{#key `${sessionKey}:${historyRefreshVersion}:${optimisticVersionHistory?.length ?? 0}`}
-						<SessionRecordVersionHistory
+						{#if activeCorrectionDraft === null}
+							<SessionPublicationPanel
+								campaignId={session.campaignId}
+								sessionId={session.sessionId}
+								{readSessionPublicationReadiness}
+								{publishSessionRecord}
+								refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
+								onPublished={handleSessionPublished}
+							/>
+						{/if}
+
+						{#if materials.publishedRecord?.materialType === 'published_session_record'}
+							{@render MaterialSection({
+								title: 'Official session record',
+								tone: 'official',
+								icon: BadgeCheck,
+								material: materials.publishedRecord
+							})}
+
+							{#key `${sessionKey}:${historyRefreshVersion}:${optimisticVersionHistory?.length ?? 0}`}
+								<SessionRecordVersionHistory
+									campaignId={session.campaignId}
+									sessionId={session.sessionId}
+									{readSessionRecordVersionHistory}
+									optimisticVersions={optimisticVersionHistory}
+									refreshKey={`${sessionKey}:${historyRefreshVersion}`}
+								/>
+							{/key}
+						{/if}
+
+						<SessionCorrectionDraftPanel
 							campaignId={session.campaignId}
 							sessionId={session.sessionId}
-							{readSessionRecordVersionHistory}
-							optimisticVersions={optimisticVersionHistory}
-							refreshKey={`${sessionKey}:${historyRefreshVersion}`}
+							{readSessionCorrectionDraftReadiness}
+							{startSessionCorrectionDraft}
+							{readCampaignLogDraftRevision}
+							{saveCampaignLogDraftRevision}
+							refreshKey={`${sessionKey}:${publicationRefreshVersion}:${correctionRefreshVersion}`}
+							onCorrectionDraftStateChange={handleCorrectionDraftStateChange}
+							onCorrectionDraftSaved={handleCorrectionDraftSaved}
 						/>
-					{/key}
-				{/if}
 
-				<SessionCorrectionDraftPanel
-					campaignId={session.campaignId}
-					sessionId={session.sessionId}
-					{readSessionCorrectionDraftReadiness}
-					{startSessionCorrectionDraft}
-					{readCampaignLogDraftRevision}
-					{saveCampaignLogDraftRevision}
-					refreshKey={`${sessionKey}:${publicationRefreshVersion}:${correctionRefreshVersion}`}
-					onCorrectionDraftStateChange={handleCorrectionDraftStateChange}
-					onCorrectionDraftSaved={handleCorrectionDraftSaved}
-				/>
-
-				{#if activeCorrectionDraft !== null || correctedPublicationRecentlyPublished}
-					<SessionCorrectedPublicationPanel
-						campaignId={session.campaignId}
-						sessionId={session.sessionId}
-						{readSessionCorrectedPublicationReadiness}
-						{publishCorrectedSessionRecord}
-						sourceCorrectionDraftRevisionId={activeCorrectionDraft?.draftRevision.revisionId}
-						refreshKey={`${sessionKey}:${correctedPublicationRefreshVersion}`}
-						onCorrectedPublished={handleCorrectedSessionPublished}
-					/>
+						{#if activeCorrectionDraft !== null || correctedPublicationRecentlyPublished}
+							<SessionCorrectedPublicationPanel
+								campaignId={session.campaignId}
+								sessionId={session.sessionId}
+								{readSessionCorrectedPublicationReadiness}
+								{publishCorrectedSessionRecord}
+								sourceCorrectionDraftRevisionId={activeCorrectionDraft?.draftRevision.revisionId}
+								refreshKey={`${sessionKey}:${correctedPublicationRefreshVersion}`}
+								onCorrectedPublished={handleCorrectedSessionPublished}
+							/>
+						{/if}
+					</section>
 				{/if}
 
 				<SessionDraftTranscript
