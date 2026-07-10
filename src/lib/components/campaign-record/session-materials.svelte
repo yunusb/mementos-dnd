@@ -7,23 +7,13 @@
 		History,
 		LayoutDashboard,
 		Mic,
-		Search,
-		ShieldCheck
+		Search
 	} from '@lucide/svelte';
 
 	import { Button } from '$lib/components/ui/button';
-	import {
-		Card,
-		CardContent,
-		CardDescription,
-		CardHeader,
-		CardTitle
-	} from '$lib/components/ui/card';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
-	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
-	import CampaignContextHeader from '$lib/components/campaign-record/molecules/campaign-context-header.svelte';
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
 	import SessionCorrectionDraftPanel from '$lib/components/campaign-record/session-correction-draft-panel.svelte';
 	import SessionCorrectedPublicationPanel from '$lib/components/campaign-record/session-corrected-publication-panel.svelte';
@@ -46,6 +36,7 @@
 		RemoteCorrectedPublishedSessionRecordVersion,
 		RemotePublishedSessionRecordVersion,
 		RemoteSessionCorrectionDraft,
+		RemoteSessionPublicationReadiness,
 		RemoteSessionRecordVersionHistoryEntry,
 		ReadLatestCampaignLogDraftRevisionRemoteResult,
 		ReadSessionCorrectedPublicationReadinessRemoteResult,
@@ -102,11 +93,22 @@
 		description: string;
 		tone: 'official' | 'draft' | 'processing' | 'supporting' | 'blocked';
 	}
-	interface PrimarySessionAction {
-		mode: SessionMode;
+	interface PublishedChronicleSection {
 		label: string;
-		description: string;
+		lines: string[];
 	}
+
+	const publishedChronicleLabels = [
+		'Recap',
+		'Key events',
+		'NPCs encountered',
+		'Locations visited',
+		'Quest updates',
+		'Loot / rewards',
+		'Character moments',
+		'Unresolved questions',
+		'Next-session hooks'
+	] as const;
 
 	type RetryProcessingStep = (input: {
 		campaignId: string;
@@ -244,6 +246,10 @@
 	let correctedPublicationRecentlyPublished = $state(false);
 	let optimisticVersionHistory = $state<OptimisticVersionHistoryEntry[] | null>(null);
 	let unpublishedSessionDeleted = $state(false);
+	let publicationContextLoadKey = $state('');
+	let publicationReadinessContext = $state<RemoteSessionPublicationReadiness | null>(null);
+	let hasLocalCampaignLogEdits = $state(false);
+	let sessionPublicationRecentlyPublished = $state(false);
 
 	const materials = $derived({
 		rawAudio: session.materials.find((material) => material.materialType === 'raw_audio'),
@@ -264,16 +270,31 @@
 	const shouldPrioritizeCapture = $derived(
 		!hasReviewableMaterials && !unpublishedSessionDeleted && session.processingStatus === null
 	);
-	const recordOverview = $derived(describeRecordOverview());
-	const supportOverview = $derived(describeSupportOverview());
-	const primarySessionAction = $derived(describePrimarySessionAction());
 	const sessionKey = $derived(`${session.campaignId}:${session.sessionId}`);
+	const publicationContextKey = $derived(
+		`${sessionKey}:${publicationRefreshVersion}:${materials.campaignLog?.materialType === 'draft_campaign_log' ? 'draft' : 'no-draft'}:${materials.publishedRecord?.materialType === 'published_session_record' ? materials.publishedRecord.publishedRecord.recordId : 'no-official'}`
+	);
+	const hasNewerDraftThanOfficial = $derived(isDraftNewerThanOfficial());
+	const officialRecordCurrent = $derived(
+		activeCorrectionDraft === null &&
+			materials.publishedRecord?.materialType === 'published_session_record' &&
+			!hasNewerDraftThanOfficial &&
+			!hasLocalCampaignLogEdits
+	);
+	const showStandardPublication = $derived(
+		activeCorrectionDraft === null &&
+			materials.campaignLog?.materialType === 'draft_campaign_log' &&
+			(sessionPublicationRecentlyPublished ||
+				materials.publishedRecord?.materialType !== 'published_session_record' ||
+				hasNewerDraftThanOfficial ||
+				hasLocalCampaignLogEdits)
+	);
 	const hasOfficialRecordWorkflow = $derived(
-		materials.campaignLog?.materialType === 'draft_campaign_log' ||
-			materials.publishedRecord?.materialType === 'published_session_record' ||
+		showStandardPublication ||
 			activeCorrectionDraft !== null ||
 			correctedPublicationRecentlyPublished
 	);
+	const recordOverview = $derived(describeRecordOverview());
 	// The initial mode intentionally snapshots the initial session; the session-key effect resets later sessions.
 	// svelte-ignore state_referenced_locally
 	let activeMode = $state<SessionMode>(defaultSessionMode(session));
@@ -297,7 +318,24 @@
 		correctedPublicationRecentlyPublished = false;
 		optimisticVersionHistory = null;
 		unpublishedSessionDeleted = false;
+		publicationReadinessContext = null;
+		hasLocalCampaignLogEdits = false;
+		sessionPublicationRecentlyPublished = false;
 		activeMode = defaultSessionMode(session);
+	});
+
+	$effect(() => {
+		if (publicationContextLoadKey === publicationContextKey) {
+			return;
+		}
+
+		publicationContextLoadKey = publicationContextKey;
+		if (materials.campaignLog?.materialType !== 'draft_campaign_log') {
+			publicationReadinessContext = null;
+			return;
+		}
+
+		void loadPublicationContext(publicationContextKey);
 	});
 
 	$effect(() => {
@@ -325,6 +363,46 @@
 			};
 		}
 	});
+
+	async function loadPublicationContext(expectedLoadKey: string) {
+		const result = await readSessionPublicationReadiness({
+			campaignId: session.campaignId,
+			sessionId: session.sessionId
+		});
+		if (publicationContextLoadKey !== expectedLoadKey) {
+			return;
+		}
+
+		publicationReadinessContext = result.ok ? result.readiness : null;
+	}
+
+	function isDraftNewerThanOfficial(): boolean {
+		if (materials.campaignLog?.materialType !== 'draft_campaign_log') {
+			return false;
+		}
+
+		if (materials.publishedRecord?.materialType !== 'published_session_record') {
+			return true;
+		}
+
+		const currentOfficial = materials.publishedRecord.publishedRecord;
+		const readiness = publicationReadinessContext;
+		if (
+			readiness === null ||
+			readiness.latestOfficialRecord === null ||
+			readiness.latestOfficialRecord.recordId !== currentOfficial.recordId
+		) {
+			return false;
+		}
+
+		const draftCreatedAt = Date.parse(readiness.latestDraftRevision.createdAt);
+		const officialPublishedAt = Date.parse(currentOfficial.publishedAt);
+		return (
+			Number.isFinite(draftCreatedAt) &&
+			Number.isFinite(officialPublishedAt) &&
+			draftCreatedAt > officialPublishedAt
+		);
+	}
 
 	async function retryFailedStep(failedStep: ProcessingFailedStep) {
 		if (retryState === 'submitting' || retryState === 'active') {
@@ -364,6 +442,7 @@
 	}
 
 	async function handleCampaignLogDraftRevisionSaved() {
+		sessionPublicationRecentlyPublished = false;
 		publicationRefreshVersion += 1;
 		await onSessionRefresh?.();
 	}
@@ -394,6 +473,7 @@
 		correctionRefreshVersion += 1;
 		historyRefreshVersion += 1;
 		correctedPublicationRecentlyPublished = false;
+		sessionPublicationRecentlyPublished = true;
 		await onSessionRefresh?.();
 	}
 
@@ -414,6 +494,7 @@
 		historyRefreshVersion += 1;
 		activeCorrectionDraft = null;
 		correctedPublicationRecentlyPublished = true;
+		sessionPublicationRecentlyPublished = false;
 	}
 
 	async function handleUnpublishedSessionDeleted() {
@@ -426,6 +507,7 @@
 		activeCorrectionDraft = draft;
 		if (draft !== null) {
 			correctedPublicationRecentlyPublished = false;
+			sessionPublicationRecentlyPublished = false;
 			activeMode = 'chronicle';
 		}
 	}
@@ -518,6 +600,45 @@
 		}
 	}
 
+	function publishedChronicleSections(body: string): PublishedChronicleSection[] {
+		const sectionLines: Record<string, string[]> = {};
+		for (const block of body.split(/\n\s*\n/)) {
+			const lines = block
+				.split(/\r?\n/)
+				.map((line) => line.trim())
+				.filter((line) => line.length > 0);
+			const label = publishedChronicleLabels.find((candidate) => candidate === lines[0]);
+			if (label === undefined) {
+				continue;
+			}
+
+			sectionLines[label] = lines
+				.slice(1)
+				.map((line) =>
+					line === 'No entries detected in this draft.'
+						? 'No entries recorded in this official version.'
+						: line
+				);
+		}
+
+		if (Object.keys(sectionLines).length === 0) {
+			sectionLines.Recap = [body.trim() || 'No recap recorded in this official version.'];
+		}
+
+		return publishedChronicleLabels.map((label) => {
+			const lines = sectionLines[label]?.filter((line) => line.length > 0);
+			return {
+				label,
+				lines:
+					lines !== undefined && lines.length > 0
+						? lines
+						: label === 'Recap'
+							? ['No recap recorded in this official version.']
+							: ['No entries recorded in this official version.']
+			};
+		});
+	}
+
 	function describeRecordOverview(): SessionOverviewItem {
 		if (unpublishedSessionDeleted) {
 			return {
@@ -549,11 +670,15 @@
 			};
 		}
 
-		if (materials.publishedRecord?.materialType === 'published_session_record') {
+		if (
+			officialRecordCurrent &&
+			materials.publishedRecord?.materialType === 'published_session_record'
+		) {
 			return {
 				label: 'Current record',
 				value: `Official v${materials.publishedRecord.publishedRecord.versionNumber}`,
-				description: 'The table-visible record is stable; draft changes need publication.',
+				description:
+					'The table-visible record is stable. Start a correction from History to change it.',
 				tone: 'official'
 			};
 		}
@@ -562,8 +687,18 @@
 			return {
 				label: 'Current record',
 				value: 'Draft ready for review',
-				description: 'Review and save the campaign log before creating an official version.',
+				description: 'Review and save the campaign log before publishing an official version.',
 				tone: 'draft'
+			};
+		}
+
+		if (materials.publishedRecord?.materialType === 'published_session_record') {
+			return {
+				label: 'Current record',
+				value: `Official v${materials.publishedRecord.publishedRecord.versionNumber}`,
+				description:
+					'The table-visible record is stable. Start a correction from History to change it.',
+				tone: 'official'
 			};
 		}
 
@@ -572,93 +707,6 @@
 			value: 'No draft yet',
 			description: 'Upload compressed session audio to start the campaign record.',
 			tone: 'supporting'
-		};
-	}
-
-	function describeSupportOverview(): SessionOverviewItem {
-		if (materials.transcript?.materialType === 'draft_transcript') {
-			return {
-				label: 'Supporting material',
-				value: 'Draft transcript available',
-				description: 'Transcript search, correction, and speaker labels support record review.',
-				tone: 'supporting'
-			};
-		}
-
-		if (materials.rawAudio?.materialType === 'raw_audio') {
-			return {
-				label: 'Supporting material',
-				value: 'Raw audio retained',
-				description: 'Private audio is retained for processing and retry paths.',
-				tone: 'supporting'
-			};
-		}
-
-		return {
-			label: 'Supporting material',
-			value: 'Awaiting upload',
-			description: 'No transcript or retained audio is visible for this session yet.',
-			tone: 'supporting'
-		};
-	}
-
-	function describePrimarySessionAction(): PrimarySessionAction {
-		if (unpublishedSessionDeleted) {
-			return {
-				mode: 'overview',
-				label: 'Review deleted state',
-				description: 'This session should stay unavailable after deletion.'
-			};
-		}
-
-		if (activeCorrectionDraft !== null) {
-			return {
-				mode: 'chronicle',
-				label: 'Review correction draft',
-				description: 'Finish the correction draft before publishing a new version.'
-			};
-		}
-
-		if (session.processingStatus?.status === 'failed') {
-			return {
-				mode: 'overview',
-				label: 'Review recovery action',
-				description: 'Retry is available only from supported failed processing states.'
-			};
-		}
-
-		if (
-			session.processingStatus !== null &&
-			session.processingStatus.status !== 'ready_for_review'
-		) {
-			return {
-				mode: 'overview',
-				label: 'Check processing status',
-				description: 'Processing status is durable; you can return later.'
-			};
-		}
-
-		if (materials.campaignLog?.materialType === 'draft_campaign_log') {
-			return {
-				mode: 'chronicle',
-				label: 'Review draft campaign log',
-				description: 'Campaign log review is the primary table workflow.'
-			};
-		}
-
-		if (materials.transcript?.materialType === 'draft_transcript') {
-			return {
-				mode: 'evidence',
-				label: 'Review draft transcript',
-				description:
-					'Transcript material is ready, while campaign-log generation may still be pending.'
-			};
-		}
-
-		return {
-			mode: 'overview',
-			label: 'Upload session audio',
-			description: 'Use one compressed recording to start the local MVP flow.'
 		};
 	}
 
@@ -685,85 +733,55 @@
 	}
 </script>
 
-<section class="space-y-6" aria-labelledby="session-heading">
-	<CampaignContextHeader
-		heading={session.title}
-		headingId="session-heading"
-		description="The campaign log is the table record. Transcript, raw audio, processing, correction, and deletion controls stay supporting."
+<section aria-labelledby="session-heading">
+	<header
+		role="region"
+		aria-label="Session record context"
+		class="grid gap-4 border-b border-campaign-line pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8"
 	>
-		{#snippet kicker()}
-			<span>{campaignName} / Campaign session</span>
-		{/snippet}
-
-		{#snippet badges()}
-			<CampaignStatusBadge tone="official">
-				<ShieldCheck class="size-3.5" aria-hidden="true" />
-				<span>Invited table member</span>
-			</CampaignStatusBadge>
-			<CampaignStatusBadge tone={recordOverview.tone}>
-				{recordOverview.value}
-			</CampaignStatusBadge>
-			<CampaignStatusBadge tone={supportOverview.tone}>
-				{supportOverview.value}
-			</CampaignStatusBadge>
-		{/snippet}
-
-		{#snippet action()}
-			<Button
-				href={resolve('/campaigns/[campaignId]', { campaignId: session.campaignId })}
-				variant="outline"
+		<div class="flex min-w-0 items-start gap-3 sm:gap-4">
+			<span
+				class="campaign-editorial-title mt-0.5 hidden text-[2rem] leading-none text-campaign-field sm:block"
+				aria-hidden="true"
 			>
-				<ArrowLeft data-icon="inline-start" class="size-4" aria-hidden="true" />
-				<span>{campaignName}</span>
-			</Button>
-		{/snippet}
-	</CampaignContextHeader>
+				{campaignName.slice(0, 1).toLocaleUpperCase()}
+			</span>
+			<div class="min-w-0">
+				<p class="campaign-kicker mb-1.5">
+					<span>{campaignName}</span>
+					<span aria-hidden="true">·</span>
+					<span>Invited table member</span>
+				</p>
+				<h1
+					id="session-heading"
+					class="campaign-editorial-title text-[1.75rem] leading-[1.08] text-balance text-foreground sm:text-[2.2rem]"
+				>
+					{session.title}
+				</h1>
+				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+					<CampaignStatusBadge tone={recordOverview.tone}
+						>{recordOverview.value}</CampaignStatusBadge
+					>
+					<p class="text-sm leading-5 text-muted-foreground">{recordOverview.description}</p>
+				</div>
+			</div>
+		</div>
 
-	<section
-		aria-labelledby="session-overview-heading"
-		class="grid grid-cols-2 gap-4 border-y border-campaign-archive-line py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center"
-	>
-		<h2 id="session-overview-heading" class="sr-only">Session review overview</h2>
-		<div class="min-w-0 space-y-1.5">
-			<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-				{recordOverview.label}
-			</p>
-			<CampaignStatusBadge tone={recordOverview.tone}>{recordOverview.value}</CampaignStatusBadge>
-			<p class="hidden text-sm leading-5 text-muted-foreground sm:block">
-				{recordOverview.description}
-			</p>
-		</div>
-		<div class="min-w-0 space-y-1.5">
-			<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-				{supportOverview.label}
-			</p>
-			<CampaignStatusBadge tone={supportOverview.tone}>{supportOverview.value}</CampaignStatusBadge>
-			<p class="hidden text-sm leading-5 text-muted-foreground sm:block">
-				{supportOverview.description}
-			</p>
-		</div>
-		<div
-			class="col-span-2 flex min-w-48 flex-col justify-center gap-1.5 md:col-span-1 md:items-end md:text-right"
+		<Button
+			href={resolve('/campaigns/[campaignId]', { campaignId: session.campaignId })}
+			variant="ghost"
+			class="w-fit justify-self-start px-0 text-primary hover:bg-transparent hover:underline sm:justify-self-end"
 		>
-			<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">Next step</p>
-			<Button
-				onclick={() => {
-					activeMode = primarySessionAction.mode;
-				}}
-			>
-				<span>{primarySessionAction.label}</span>
-			</Button>
-			<p class="hidden max-w-64 text-sm leading-5 text-muted-foreground sm:block">
-				{primarySessionAction.description}
-			</p>
-		</div>
-	</section>
+			<ArrowLeft data-icon="inline-start" class="size-4" aria-hidden="true" />
+			<span>Campaign archive</span>
+		</Button>
+	</header>
 
-	<Tabs.Root bind:value={activeMode} class="gap-5">
+	<Tabs.Root bind:value={activeMode} class="gap-0">
 		<Tabs.List
 			variant="line"
 			aria-label="Session workspace"
-			class="campaign-mode-list grid h-auto w-full grid-cols-4 justify-start border-b border-campaign-archive-line px-0 pb-2 sm:flex sm:px-1"
+			class="campaign-mode-list grid h-auto w-full grid-cols-4 justify-start border-b border-campaign-line px-0 py-1 sm:flex"
 		>
 			<Tabs.Trigger
 				value="overview"
@@ -795,7 +813,7 @@
 			</Tabs.Trigger>
 		</Tabs.List>
 
-		<Tabs.Content value="overview" class="space-y-5" tabindex={0}>
+		<Tabs.Content value="overview" class="space-y-5 pt-5" tabindex={0}>
 			{#if shouldPrioritizeCapture}
 				<SessionAudioUpload
 					campaignId={session.campaignId}
@@ -804,21 +822,23 @@
 				/>
 			{/if}
 
-			<SessionProcessingStatus
-				status={session.processingStatus}
-				idleMode={hasReviewableMaterials ? 'materials_available' : 'awaiting_upload'}
-				onRetry={retryFailedStep}
-				{retryState}
-				{retryStep}
-				{retryFeedback}
-				retryUnavailable={retryUnavailableStep !== null &&
-					session.processingStatus?.status === 'failed' &&
-					session.processingStatus.failedStep === retryUnavailableStep}
-				retryUnavailableMessage={retryFeedback?.tone === 'error' ? retryFeedback.message : null}
-			/>
+			{#if !shouldPrioritizeCapture}
+				<SessionProcessingStatus
+					status={session.processingStatus}
+					idleMode={hasReviewableMaterials ? 'materials_available' : 'awaiting_upload'}
+					onRetry={retryFailedStep}
+					{retryState}
+					{retryStep}
+					{retryFeedback}
+					retryUnavailable={retryUnavailableStep !== null &&
+						session.processingStatus?.status === 'failed' &&
+						session.processingStatus.failedStep === retryUnavailableStep}
+					retryUnavailableMessage={retryFeedback?.tone === 'error' ? retryFeedback.message : null}
+				/>
+			{/if}
 
 			{#if !unpublishedSessionDeleted}
-				<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.42fr)]">
+				<div class="space-y-5">
 					{#if materials.rawAudio?.materialType === 'raw_audio'}
 						{@render MaterialSection({
 							title: 'Raw audio',
@@ -827,32 +847,30 @@
 							material: materials.rawAudio
 						})}
 					{/if}
-					<div class="space-y-4">
-						{#if !shouldPrioritizeCapture}
-							{#if materials.rawAudio?.materialType === 'raw_audio'}
-								<details class="campaign-surface rounded-md border px-3 py-3">
-									<summary
-										class="cursor-pointer text-sm font-medium text-foreground underline-offset-4 hover:underline"
-									>
-										Replace retained audio
-									</summary>
-									<div class="mt-4">
-										<SessionAudioUpload
-											campaignId={session.campaignId}
-											sessionId={session.sessionId}
-											onUploadAccepted={onSessionRefresh}
-										/>
-									</div>
-								</details>
-							{:else}
-								<SessionAudioUpload
-									campaignId={session.campaignId}
-									sessionId={session.sessionId}
-									onUploadAccepted={onSessionRefresh}
-								/>
-							{/if}
+					{#if !shouldPrioritizeCapture}
+						{#if materials.rawAudio?.materialType === 'raw_audio'}
+							<details class="border-y border-campaign-line py-3">
+								<summary
+									class="cursor-pointer text-sm font-semibold text-primary underline-offset-4 hover:underline"
+								>
+									Replace retained audio
+								</summary>
+								<div class="mt-4">
+									<SessionAudioUpload
+										campaignId={session.campaignId}
+										sessionId={session.sessionId}
+										onUploadAccepted={onSessionRefresh}
+									/>
+								</div>
+							</details>
+						{:else}
+							<SessionAudioUpload
+								campaignId={session.campaignId}
+								sessionId={session.sessionId}
+								onUploadAccepted={onSessionRefresh}
+							/>
 						{/if}
-					</div>
+					{/if}
 				</div>
 			{/if}
 
@@ -867,27 +885,14 @@
 			/>
 		</Tabs.Content>
 
-		<Tabs.Content value="chronicle" class="space-y-5" tabindex={0}>
+		<Tabs.Content value="chronicle" class="space-y-5 pt-5" tabindex={0}>
 			{#if unpublishedSessionDeleted}
 				<p class="text-sm text-muted-foreground">This session record is no longer available.</p>
 			{:else}
-				<div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,0.44fr)] xl:items-start">
+				<div class="space-y-6">
 					<div class="min-w-0 space-y-4">
-						{#if activeCorrectionDraft === null}
-							<SessionDraftCampaignLog
-								campaignId={session.campaignId}
-								sessionId={session.sessionId}
-								campaignLog={materials.campaignLog?.materialType === 'draft_campaign_log'
-									? materials.campaignLog.campaignLog
-									: null}
-								processingStatus={session.processingStatus}
-								hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
-								{readCampaignLogDraftRevision}
-								{saveCampaignLogDraftRevision}
-								onCampaignLogDraftRevisionSaved={handleCampaignLogDraftRevisionSaved}
-							/>
-						{:else}
-							<div class="campaign-tone-draft space-y-1 rounded-md border px-3 py-3">
+						{#if activeCorrectionDraft !== null}
+							<div class="campaign-field-note space-y-1 border-y border-campaign-line px-3 py-3">
 								<h2 class="text-sm font-semibold">Active correction draft</h2>
 								<p class="text-sm leading-6">
 									Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}.
@@ -915,18 +920,44 @@
 									`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}`
 								]}
 							/>
+						{:else if officialRecordCurrent && materials.publishedRecord?.materialType === 'published_session_record'}
+							{@render MaterialSection({
+								title: 'Official session record',
+								tone: 'official',
+								icon: BadgeCheck,
+								material: materials.publishedRecord
+							})}
+						{:else}
+							<SessionDraftCampaignLog
+								campaignId={session.campaignId}
+								sessionId={session.sessionId}
+								campaignLog={materials.campaignLog?.materialType === 'draft_campaign_log'
+									? materials.campaignLog.campaignLog
+									: null}
+								processingStatus={session.processingStatus}
+								hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
+								{readCampaignLogDraftRevision}
+								{saveCampaignLogDraftRevision}
+								onCampaignLogDraftRevisionSaved={handleCampaignLogDraftRevisionSaved}
+								onUnsavedChangesChange={(hasUnsavedChanges) =>
+									(hasLocalCampaignLogEdits = hasUnsavedChanges)}
+							/>
 						{/if}
 					</div>
 
 					{#if hasOfficialRecordWorkflow}
-						<aside aria-labelledby="official-record-workflow-heading" class="space-y-4">
-							<div class="flex items-start gap-3">
-								<CampaignIconToken tone="official">
-									<BadgeCheck class="size-4" aria-hidden="true" />
-								</CampaignIconToken>
+						<section
+							aria-labelledby="official-record-workflow-heading"
+							class="space-y-4 border-t border-campaign-line pt-5"
+						>
+							<div class="flex items-start gap-2.5">
+								<BadgeCheck class="mt-0.5 size-4 text-campaign-official-fg" aria-hidden="true" />
 								<div class="min-w-0 space-y-1">
-									<h2 id="official-record-workflow-heading" class="text-lg font-semibold">
-										Official record
+									<h2
+										id="official-record-workflow-heading"
+										class="campaign-editorial-title text-xl"
+									>
+										Publication
 									</h2>
 									<p class="text-sm leading-6 text-muted-foreground">
 										Publish the saved chronicle or read the latest table-visible version.
@@ -934,7 +965,7 @@
 								</div>
 							</div>
 
-							{#if activeCorrectionDraft === null}
+							{#if showStandardPublication}
 								<SessionPublicationPanel
 									campaignId={session.campaignId}
 									sessionId={session.sessionId}
@@ -945,7 +976,7 @@
 								/>
 							{/if}
 
-							{#if materials.publishedRecord?.materialType === 'published_session_record'}
+							{#if materials.publishedRecord?.materialType === 'published_session_record' && !officialRecordCurrent}
 								{@render MaterialSection({
 									title: 'Official session record',
 									tone: 'official',
@@ -965,13 +996,13 @@
 									onCorrectedPublished={handleCorrectedSessionPublished}
 								/>
 							{/if}
-						</aside>
+						</section>
 					{/if}
 				</div>
 			{/if}
 		</Tabs.Content>
 
-		<Tabs.Content value="evidence" class="space-y-4" tabindex={0}>
+		<Tabs.Content value="evidence" class="space-y-4 pt-5" tabindex={0}>
 			{#if unpublishedSessionDeleted}
 				<p class="text-sm text-muted-foreground">Supporting evidence is no longer available.</p>
 			{:else}
@@ -990,11 +1021,11 @@
 			{/if}
 		</Tabs.Content>
 
-		<Tabs.Content value="history" class="space-y-4" tabindex={0}>
+		<Tabs.Content value="history" class="space-y-4 pt-5" tabindex={0}>
 			{#if unpublishedSessionDeleted}
 				<p class="text-sm text-muted-foreground">Session history is no longer available.</p>
 			{:else if materials.publishedRecord?.materialType === 'published_session_record'}
-				<div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,0.44fr)] xl:items-start">
+				<div class="space-y-6">
 					{#key `${sessionKey}:${historyRefreshVersion}:${optimisticVersionHistory?.length ?? 0}`}
 						<SessionRecordVersionHistory
 							campaignId={session.campaignId}
@@ -1004,28 +1035,30 @@
 							refreshKey={`${sessionKey}:${historyRefreshVersion}`}
 						/>
 					{/key}
-					<SessionCorrectionDraftPanel
-						campaignId={session.campaignId}
-						sessionId={session.sessionId}
-						{readSessionCorrectionDraftReadiness}
-						{startSessionCorrectionDraft}
-						{readCampaignLogDraftRevision}
-						{saveCampaignLogDraftRevision}
-						refreshKey={`${sessionKey}:${publicationRefreshVersion}:${correctionRefreshVersion}`}
-						onCorrectionDraftStateChange={handleCorrectionDraftStateChange}
-						onCorrectionDraftSaved={handleCorrectionDraftSaved}
-						showEditor={false}
-					/>
+					<div class="border-t border-campaign-line pt-5">
+						<SessionCorrectionDraftPanel
+							campaignId={session.campaignId}
+							sessionId={session.sessionId}
+							{readSessionCorrectionDraftReadiness}
+							{startSessionCorrectionDraft}
+							{readCampaignLogDraftRevision}
+							{saveCampaignLogDraftRevision}
+							refreshKey={`${sessionKey}:${publicationRefreshVersion}:${correctionRefreshVersion}`}
+							onCorrectionDraftStateChange={handleCorrectionDraftStateChange}
+							onCorrectionDraftSaved={handleCorrectionDraftSaved}
+							showEditor={false}
+						/>
+					</div>
 				</div>
 			{:else}
-				<Card class="campaign-surface shadow-none ring-0">
-					<CardHeader>
-						<CardTitle>No official history yet</CardTitle>
-						<CardDescription>
-							Publish the saved chronicle to create the table's first stable version.
-						</CardDescription>
-					</CardHeader>
-				</Card>
+				<section class="border-y border-campaign-line py-5" aria-labelledby="empty-history-heading">
+					<h2 id="empty-history-heading" class="campaign-editorial-title text-xl">
+						No official history yet
+					</h2>
+					<p class="mt-1 text-sm leading-6 text-muted-foreground">
+						Publish the saved chronicle to create the table's first stable version.
+					</p>
+				</section>
 			{/if}
 		</Tabs.Content>
 	</Tabs.Root>
@@ -1042,44 +1075,77 @@
 	icon: typeof BadgeCheck;
 	material: RemoteCampaignSessionMaterial;
 })}
-	<Card aria-labelledby={`material-${tone}`} role="region">
-		<CardHeader class="flex flex-row items-start gap-2">
-			<CampaignIconToken tone={tone === 'official' ? 'official' : 'processing'}>
-				<Icon class="size-4" aria-hidden="true" />
-			</CampaignIconToken>
-			<div class="min-w-0 space-y-1">
-				<CardTitle id={`material-${tone}`} role="heading" aria-level={2}>{title}</CardTitle>
-				<CardDescription class="text-xs">{materialDescription(material)}</CardDescription>
+	<section
+		aria-labelledby={`material-${tone}`}
+		class={tone === 'official'
+			? 'campaign-document-surface overflow-hidden'
+			: 'border-y border-campaign-line py-4'}
+	>
+		<header class={['flex items-start gap-2.5', tone === 'official' && 'px-4 py-4 sm:px-5']}>
+			<Icon
+				class={[
+					'mt-0.5 size-4 shrink-0',
+					tone === 'official' ? 'text-campaign-official-fg' : 'text-campaign-processing-fg'
+				]}
+				aria-hidden="true"
+			/>
+			<div class="min-w-0">
+				<h2 id={`material-${tone}`} class="campaign-editorial-title text-xl">{title}</h2>
+				<p class="mt-0.5 text-xs text-muted-foreground">{materialDescription(material)}</p>
 			</div>
-		</CardHeader>
+		</header>
 
-		<CardContent>
-			{#if material.materialType === 'raw_audio'}
-				<dl class="grid gap-2 text-sm">
-					<div>
-						<dt class="text-muted-foreground">File</dt>
-						<dd class="font-medium">
-							{material.rawAudio.fileName ?? material.rawAudio.referenceId}
-						</dd>
-					</div>
-					<div class="grid grid-cols-2 gap-3">
-						<div>
-							<dt class="text-muted-foreground">Type</dt>
-							<dd>{material.rawAudio.contentType ?? 'Private audio reference'}</dd>
-						</div>
-						<div>
-							<dt class="text-muted-foreground">Duration</dt>
-							<dd>{formatDuration(material.rawAudio.durationSeconds)}</dd>
-						</div>
-					</div>
-				</dl>
-			{:else if material.materialType === 'published_session_record'}
-				<CampaignStatusBadge tone="official" class="mb-3">
-					Official v{material.publishedRecord.versionNumber}
-				</CampaignStatusBadge>
-				<h3 class="mb-2 text-sm font-medium">{material.publishedRecord.title}</h3>
-				<p class="text-sm leading-6 text-foreground">{material.publishedRecord.body}</p>
-			{/if}
-		</CardContent>
-	</Card>
+		{#if material.materialType === 'raw_audio'}
+			<dl class="mt-4 grid gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-6">
+				<div class="min-w-0">
+					<dt class="text-xs font-medium text-muted-foreground">File</dt>
+					<dd class="mt-0.5 truncate font-medium">
+						{material.rawAudio.fileName ?? 'Private session recording'}
+					</dd>
+				</div>
+				<div>
+					<dt class="text-xs font-medium text-muted-foreground">Type</dt>
+					<dd class="mt-0.5">{material.rawAudio.contentType ?? 'Private audio'}</dd>
+				</div>
+				<div>
+					<dt class="text-xs font-medium text-muted-foreground">Duration</dt>
+					<dd class="mt-0.5 tabular-nums">{formatDuration(material.rawAudio.durationSeconds)}</dd>
+				</div>
+			</dl>
+		{:else if material.materialType === 'published_session_record'}
+			<div class="border-t border-campaign-record-line">
+				<div class="px-4 py-4 sm:px-5">
+					<CampaignStatusBadge tone="official">
+						Official v{material.publishedRecord.versionNumber}
+					</CampaignStatusBadge>
+					<h3 class="campaign-editorial-title mt-3 text-xl">
+						{material.publishedRecord.title}
+					</h3>
+				</div>
+				<div class="border-t border-campaign-record-line">
+					{#each publishedChronicleSections(material.publishedRecord.body) as section, index (section.label)}
+						<section
+							data-official-chronicle-section-index={String(index + 1).padStart(2, '0')}
+							class="grid grid-cols-[3rem_minmax(0,1fr)] border-b border-campaign-record-line last:border-b-0 sm:grid-cols-[4rem_minmax(0,1fr)]"
+						>
+							<p
+								class="text-campaign-record-muted px-3 py-4 text-center text-xs font-semibold tracking-[0.16em] tabular-nums sm:px-4 sm:py-5"
+								aria-hidden="true"
+							>
+								{String(index + 1).padStart(2, '0')}
+							</p>
+							<div class="border-l border-campaign-record-line px-4 py-4 sm:px-5 sm:py-5">
+								<h4 class="campaign-editorial-title text-lg leading-tight">{section.label}</h4>
+								<div class="mt-2 max-w-[70ch] space-y-2">
+									{#each section.lines as line, lineIndex (lineIndex)}
+										<p class="campaign-editorial-copy text-base leading-7">{line}</p>
+									{/each}
+								</div>
+							</div>
+						</section>
+					{/each}
+				</div>
+			</div>
+		{/if}
+	</section>
 {/snippet}

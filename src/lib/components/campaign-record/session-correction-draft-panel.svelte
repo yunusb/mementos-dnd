@@ -2,9 +2,7 @@
 	import { AlertTriangle, BadgeCheck, FileClock, LoaderCircle, RotateCcw } from '@lucide/svelte';
 
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
 	import type {
 		ReadLatestCampaignLogDraftRevisionRemoteResult,
@@ -238,24 +236,38 @@
 
 {#if activeCorrectionDraft !== null}
 	<div class="space-y-4">
-		<Alert role={feedback?.tone === 'success' ? 'status' : undefined}>
-			<FileClock class="size-4" aria-hidden="true" />
-			<AlertTitle role="heading" aria-level={headingLevel}>
-				{activeCorrectionDraft.status === 'active'
-					? 'Active correction draft'
-					: 'Correction draft started'}
-			</AlertTitle>
-			<AlertDescription class="space-y-2">
-				<p>
-					Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}. Published
-					versions remain unchanged.
-				</p>
-				<p>Transcript evidence remains available for this correction draft.</p>
-				{#if feedback?.tone === 'success'}
-					<p>{feedback.message}</p>
-				{/if}
-			</AlertDescription>
-		</Alert>
+		<section
+			aria-labelledby="active-correction-context-heading"
+			class="border-y border-campaign-line py-3"
+		>
+			<div class="flex items-start gap-2 text-campaign-draft-fg">
+				<FileClock class="mt-1 size-4 shrink-0" aria-hidden="true" />
+				<div class="min-w-0 space-y-1">
+					<div
+						id="active-correction-context-heading"
+						class="text-sm leading-6 font-semibold"
+						role="heading"
+						aria-level={headingLevel}
+					>
+						{activeCorrectionDraft.status === 'active'
+							? 'Active correction draft'
+							: 'Correction draft started'}
+					</div>
+					<p class="text-sm leading-6 text-foreground">
+						Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}. Published
+						versions remain unchanged.
+					</p>
+					<p class="text-sm leading-6 text-muted-foreground">
+						Transcript evidence remains available for this correction draft.
+					</p>
+					{#if feedback?.tone === 'success'}
+						<p role="status" class="text-sm leading-6 text-campaign-official-fg">
+							{feedback.message}
+						</p>
+					{/if}
+				</div>
+			</div>
+		</section>
 
 		{#if showEditor}
 			<SessionDraftCampaignLog
@@ -283,41 +295,49 @@
 		{/if}
 	</div>
 {:else}
-	<Card aria-labelledby="session-correction-draft-heading" class="border-sky-200/70">
-		<CardHeader class="flex flex-row items-start gap-3">
-			<span
-				class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-700"
-			>
-				<FileClock class="size-4" aria-hidden="true" />
-			</span>
-			<div class="min-w-0 space-y-2">
-				<CardTitle id="session-correction-draft-heading" role="heading" aria-level={headingLevel}>
+	<section
+		aria-labelledby="session-correction-draft-heading"
+		class="border-t border-campaign-line pt-4"
+	>
+		<header class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+			<div class="min-w-0">
+				<p class="text-xs leading-5 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+					Correction workflow
+				</p>
+				<div
+					id="session-correction-draft-heading"
+					class="mt-1 flex items-center gap-2 text-base leading-6 font-semibold text-foreground"
+					role="heading"
+					aria-level={headingLevel}
+				>
+					<FileClock class="size-4 shrink-0 text-campaign-draft-fg" aria-hidden="true" />
 					{#if readinessResult !== null && !readinessResult.ok}
 						Correction unavailable
 					{:else}
 						Start correction draft
 					{/if}
-				</CardTitle>
-				<div class="flex flex-wrap gap-2">
-					{#if latestOfficialRecord !== null}
-						<Badge variant="outline" class="max-w-full whitespace-normal">
-							Based on official v{latestOfficialRecord.versionNumber}
-						</Badge>
-					{:else if loadState === 'loading'}
-						<Badge variant="outline">Loading correction context</Badge>
-					{:else}
-						<Badge variant="outline" class="border-amber-200 bg-amber-50 text-amber-900">
-							Unavailable
-						</Badge>
-					{/if}
 				</div>
 			</div>
-		</CardHeader>
+			<div class="shrink-0 text-sm leading-6 font-semibold">
+				{#if latestOfficialRecord !== null}
+					<span class="text-campaign-official-fg">
+						Based on official v{latestOfficialRecord.versionNumber}
+					</span>
+				{:else if loadState === 'loading'}
+					<span class="text-campaign-processing-fg">Loading correction context</span>
+				{:else}
+					<span class="text-campaign-draft-fg">Unavailable</span>
+				{/if}
+			</div>
+		</header>
 
-		<CardContent class="space-y-4">
+		<div class="mt-3 space-y-4 border-t border-campaign-line pt-3">
 			{#if loadState === 'loading'}
 				<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
-					<LoaderCircle class="mt-1 size-4 shrink-0 animate-spin" aria-hidden="true" />
+					<LoaderCircle
+						class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
+						aria-hidden="true"
+					/>
 					<span>Loading correction context...</span>
 				</p>
 			{:else if latestOfficialRecord !== null}
@@ -348,8 +368,9 @@
 					<Alert
 						role={feedback.tone === 'success' ? 'status' : 'alert'}
 						class={[
-							feedback.tone === 'success' && 'border-emerald-200 bg-emerald-50 text-emerald-950',
-							feedback.tone === 'error' && 'border-amber-300 bg-amber-50 text-amber-950'
+							'rounded-sm',
+							feedback.tone === 'success' && 'campaign-tone-official',
+							feedback.tone === 'error' && 'campaign-tone-blocked'
 						]}
 					>
 						{#if feedback.tone === 'success'}
@@ -370,7 +391,7 @@
 				{/if}
 
 				{#if confirmationOpen && !hasSourceConflict}
-					<Alert class="border-sky-200 bg-sky-50 text-sky-950">
+					<Alert class="campaign-tone-processing rounded-sm">
 						<FileClock class="size-4" aria-hidden="true" />
 						<AlertTitle role="heading" aria-level={headingLevel + 1}>
 							Start correction draft from official v{latestOfficialRecord.versionNumber}?
@@ -433,7 +454,7 @@
 					</div>
 				{/if}
 			{:else if readinessResult !== null && !readinessResult.ok}
-				<Alert role="status" class="border-amber-300 bg-amber-50 text-amber-950">
+				<Alert role="status" class="campaign-tone-draft rounded-sm">
 					<AlertTriangle class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
 						Correction cannot start
@@ -441,6 +462,6 @@
 					<AlertDescription>{correctionUnavailableMessage(readinessResult)}</AlertDescription>
 				</Alert>
 			{/if}
-		</CardContent>
-	</Card>
+		</div>
+	</section>
 {/if}

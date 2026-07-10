@@ -13,9 +13,7 @@
 	} from '@lucide/svelte';
 
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import { Label } from '$lib/components/ui/label';
 	import type {
 		RemoteCampaignSessionProcessingStatus,
@@ -55,6 +53,7 @@
 		onCampaignLogDraftRevisionSaved?: (
 			draftRevision: RemoteCampaignLogDraftRevision
 		) => void | Promise<void>;
+		onUnsavedChangesChange?: (hasUnsavedChanges: boolean) => void;
 		headingLevel?: 2 | 3 | 4;
 		headingId?: string;
 		headingTitle?: string;
@@ -100,6 +99,7 @@
 		readCampaignLogDraftRevision = undefined,
 		saveCampaignLogDraftRevision = undefined,
 		onCampaignLogDraftRevisionSaved = undefined,
+		onUnsavedChangesChange = undefined,
 		headingLevel = 2,
 		headingId = 'draft-campaign-log-heading',
 		headingTitle = 'Draft campaign log',
@@ -126,6 +126,7 @@
 	let staleConflictLoadState: StaleConflictLoadState = $state('idle');
 	let chronicleEditMode = $state(false);
 	let selectedSection = $state<keyof RemoteDraftCampaignLogSections>('recap');
+	let lastReportedUnsavedChanges = $state<boolean | null>(null);
 	const visibleCampaignLog = $derived(
 		shouldHideCurrentCampaignLog(campaignLog, processingStatus) ? null : campaignLog
 	);
@@ -171,6 +172,16 @@
 	const editorKey = $derived(
 		`${loadedDraftRevision?.revisionId ?? ''}:${currentCampaignLog?.updatedAt ?? ''}:${currentCampaignLog?.content ?? ''}`
 	);
+	const headingTag = $derived(`h${headingLevel}`);
+
+	$effect(() => {
+		if (lastReportedUnsavedChanges === hasUnsavedChanges) {
+			return;
+		}
+
+		lastReportedUnsavedChanges = hasUnsavedChanges;
+		onUnsavedChangesChange?.(hasUnsavedChanges);
+	});
 
 	$effect(() => {
 		if (
@@ -913,29 +924,16 @@
 		}).format(parsed);
 	}
 
-	function badgeToneClass(tone: CampaignLogTone): string {
+	function stateToneClass(tone: CampaignLogTone): string {
 		switch (tone) {
 			case 'ready':
-				return 'campaign-tone-draft';
+				return 'text-campaign-brass-ink';
 			case 'pending':
-				return 'campaign-tone-processing';
+				return 'text-campaign-slate';
 			case 'failed':
-				return 'campaign-tone-blocked';
+				return 'text-campaign-oxblood';
 			case 'empty':
-				return 'campaign-tone-supporting';
-		}
-	}
-
-	function iconToneClass(tone: CampaignLogTone): string {
-		switch (tone) {
-			case 'ready':
-				return 'campaign-tone-draft';
-			case 'pending':
-				return 'campaign-tone-processing';
-			case 'failed':
-				return 'campaign-tone-blocked';
-			case 'empty':
-				return 'campaign-tone-supporting';
+				return 'text-campaign-muted-ink';
 		}
 	}
 
@@ -1009,132 +1007,139 @@
 	}
 </script>
 
-<Card aria-labelledby={headingId} class="campaign-document-surface">
-	<CardHeader class="flex flex-row items-start gap-3">
-		<span
-			class={[
-				'campaign-icon-token inline-flex size-8 shrink-0 items-center justify-center border',
-				iconToneClass(campaignLogState.tone)
-			]}
-		>
-			{#if campaignLogState.tone === 'failed'}
-				<AlertTriangle class="size-4" aria-hidden="true" />
-			{:else if campaignLogState.tone === 'pending'}
-				<FileClock class="size-4" aria-hidden="true" />
-			{:else}
-				<ScrollText class="size-4" aria-hidden="true" />
-			{/if}
-		</span>
+{#snippet ChronicleEditActions(mobile: boolean)}
+	<Button
+		type="button"
+		class={mobile ? 'w-full' : undefined}
+		aria-label={mobile ? 'Save section changes' : undefined}
+		disabled={!hasUnsavedChanges || saveState === 'submitting' || hasStaleConflict}
+		onclick={() => void saveDraftRevision()}
+	>
+		{#if saveState === 'submitting'}
+			<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+			<span>Saving draft revision</span>
+		{:else}
+			<Save data-icon="inline-start" class="size-4" aria-hidden="true" />
+			<span>Save draft revision</span>
+		{/if}
+	</Button>
+	<Button
+		type="button"
+		variant="outline"
+		class={mobile ? 'w-full' : undefined}
+		aria-label={mobile ? 'Discard section changes' : undefined}
+		disabled={!hasUnsavedChanges || saveState === 'submitting' || hasStaleConflict}
+		onclick={discardDraftChanges}
+	>
+		<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+		<span>Discard changes</span>
+	</Button>
+	<Button
+		type="button"
+		variant="ghost"
+		class={mobile ? 'w-full' : undefined}
+		aria-label={mobile ? 'Finish section editing' : undefined}
+		disabled={hasUnsavedChanges || saveState === 'submitting'}
+		onclick={() => {
+			chronicleEditMode = false;
+		}}
+	>
+		<ScrollText data-icon="inline-start" class="size-4" aria-hidden="true" />
+		<span>Return to reading</span>
+	</Button>
+{/snippet}
 
-		<div class="min-w-0 space-y-2">
-			<CardTitle
-				id={headingId}
-				role="heading"
-				aria-level={headingLevel}
-				class="campaign-editorial-title text-xl"
-			>
-				{headingTitle}
-			</CardTitle>
-			<div class="flex flex-wrap gap-2">
-				<Badge
-					variant="outline"
+<article aria-labelledby={headingId} class="campaign-document-surface overflow-clip">
+	<header class="border-b border-campaign-record-line px-4 py-5 sm:px-7 sm:py-6">
+		<div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+			<div class="min-w-0">
+				<p
+					class="text-[0.6875rem] leading-4 font-semibold tracking-[0.12em] text-campaign-muted-ink uppercase"
+				>
+					Session chronicle · table record
+				</p>
+				<svelte:element
+					this={headingTag}
+					id={headingId}
+					class="campaign-editorial-title mt-2 text-2xl leading-tight sm:text-3xl"
+				>
+					{headingTitle}
+				</svelte:element>
+			</div>
+
+			<div class="min-w-0 sm:max-w-64 sm:text-right">
+				<p
 					class={[
-						'campaign-status-badge max-w-full whitespace-normal',
-						badgeToneClass(campaignLogState.tone)
+						'inline-flex items-center gap-2 text-xs leading-5 font-semibold tracking-[0.08em] uppercase',
+						stateToneClass(campaignLogState.tone)
 					]}
 				>
-					{campaignLogState.badge}
-				</Badge>
+					{#if campaignLogState.tone === 'failed'}
+						<AlertTriangle class="size-3.5 shrink-0" aria-hidden="true" />
+					{:else if campaignLogState.tone === 'pending'}
+						<FileClock class="size-3.5 shrink-0" aria-hidden="true" />
+					{:else}
+						<ScrollText class="size-3.5 shrink-0" aria-hidden="true" />
+					{/if}
+					<span>{campaignLogState.badge}</span>
+				</p>
 				{#if loadedDraftRevision !== null}
-					<Badge variant="outline" class="campaign-status-badge max-w-full whitespace-normal">
-						Latest saved draft
-					</Badge>
+					<p class="mt-1 text-xs leading-5 text-campaign-muted-ink">Latest saved draft</p>
 				{:else if currentCampaignLog !== null}
-					<Badge variant="outline" class="campaign-status-badge max-w-full whitespace-normal">
-						Generated draft material
-					</Badge>
+					<p class="mt-1 text-xs leading-5 text-campaign-muted-ink">Generated draft material</p>
 				{/if}
 				{#each extraBadges as badge (badge)}
-					<Badge variant="outline" class="campaign-status-badge max-w-full whitespace-normal">
-						{badge}
-					</Badge>
+					<p class="text-xs leading-5 text-campaign-muted-ink">{badge}</p>
 				{/each}
 			</div>
 		</div>
-	</CardHeader>
 
-	<CardContent class="space-y-5">
-		<div class="space-y-1">
-			<p class="text-sm leading-6 text-foreground">{campaignLogState.description}</p>
-			<p class="text-sm leading-6 text-muted-foreground">{campaignLogState.detail}</p>
+		<div class="mt-5 max-w-[72ch] space-y-1">
+			<p class="font-serif text-[1.0625rem] leading-[1.6] text-campaign-record-ink">
+				{campaignLogState.description}
+			</p>
+			<p class="text-sm leading-6 text-campaign-muted-ink">{campaignLogState.detail}</p>
 			{#if currentCampaignLog !== null && (currentCampaignLog.language || updatedText)}
-				<p class="text-xs leading-5 text-muted-foreground">
+				<p class="pt-1 text-xs leading-5 text-campaign-muted-ink" data-tabular>
 					{currentCampaignLog.language ?? 'Draft'}{#if updatedText}
 						· Updated {updatedText}{/if}
 				</p>
 			{/if}
 		</div>
+	</header>
 
-		{#if revisionLoadState === 'loading'}
-			<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
-				<LoaderCircle class="mt-1 size-4 shrink-0" aria-hidden="true" />
-				<span>Loading latest saved draft...</span>
-			</p>
-		{/if}
+	{#if revisionLoadState === 'loading'}
+		<p
+			role="status"
+			class="flex gap-2 border-b border-campaign-record-line px-4 py-3 text-sm leading-6 text-campaign-muted-ink sm:px-7"
+		>
+			<LoaderCircle class="mt-1 size-4 shrink-0" aria-hidden="true" />
+			<span>Loading latest saved draft...</span>
+		</p>
+	{/if}
 
-		{#if editorEnabled && loadedDraftRevision !== null}
-			<div class="campaign-field-note space-y-3 p-3">
+	{#if editorEnabled && loadedDraftRevision !== null}
+		<section aria-label="Chronicle editing status" class="border-b border-campaign-record-line">
+			<div class="space-y-3 px-4 py-4 sm:px-7">
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 					<div class="min-w-0 space-y-1">
-						<p class="text-sm leading-6 font-medium text-foreground">
+						<p class="text-sm leading-6 font-semibold text-campaign-record-ink">
 							{chronicleEditMode ? editingRevisionText() : 'Reviewing latest saved draft.'}
 						</p>
-						<p class="text-sm leading-6 text-muted-foreground">
+						<p class="text-sm leading-6 text-campaign-muted-ink">
 							{chronicleEditMode
 								? editingRevisionDescription
 								: 'Read one section at a time. Open the editor only when the table record needs a change.'}
 						</p>
 						{#if hasUnsavedChanges}
-							<p class="text-sm leading-6 text-campaign-draft-fg">
+							<p class="text-sm leading-6 font-medium text-campaign-brass-ink">
 								Unsaved changes are only visible to you until saved.
 							</p>
 						{/if}
 					</div>
-					<div class="flex flex-col gap-2 sm:flex-row">
+					<div class={['flex flex-col gap-2 sm:flex-row', chronicleEditMode && 'hidden sm:flex']}>
 						{#if chronicleEditMode}
-							<Button
-								type="button"
-								disabled={!hasUnsavedChanges || saveState === 'submitting' || hasStaleConflict}
-								onclick={() => void saveDraftRevision()}
-							>
-								{#if saveState === 'submitting'}
-									<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
-									<span>Saving draft revision</span>
-								{:else}
-									<Save data-icon="inline-start" class="size-4" aria-hidden="true" />
-									<span>Save draft revision</span>
-								{/if}
-							</Button>
-							<Button
-								type="button"
-								variant="outline"
-								disabled={!hasUnsavedChanges || saveState === 'submitting' || hasStaleConflict}
-								onclick={discardDraftChanges}
-							>
-								<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-								<span>Discard changes</span>
-							</Button>
-							<Button
-								type="button"
-								variant="ghost"
-								disabled={hasUnsavedChanges || saveState === 'submitting'}
-								onclick={() => {
-									chronicleEditMode = false;
-								}}
-							>
-								<ScrollText data-icon="inline-start" class="size-4" aria-hidden="true" />
-								<span>Return to reading</span>
-							</Button>
+							{@render ChronicleEditActions(false)}
 						{:else}
 							<Button type="button" onclick={() => void beginChronicleEditing()}>
 								<PencilLine data-icon="inline-start" class="size-4" aria-hidden="true" />
@@ -1203,7 +1208,7 @@
 							id="campaign-log-draft-revision-saved-status"
 							role="status"
 							tabindex="-1"
-							class="flex gap-2 text-sm leading-6 text-emerald-700 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+							class="flex gap-2 text-sm leading-6 text-campaign-moss outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
 						>
 							<CheckCircle class="mt-1 size-4 shrink-0" aria-hidden="true" />
 							<span>{saveFeedback.message}</span>
@@ -1220,11 +1225,11 @@
 				{/if}
 
 				{#if revisionHistory.length > 0}
-					<div class="space-y-1">
-						<p class="text-xs font-medium tracking-normal text-muted-foreground">
+					<div class="border-t border-campaign-record-line pt-3">
+						<p class="text-xs font-semibold tracking-normal text-campaign-muted-ink">
 							Saved draft timeline
 						</p>
-						<ul class="space-y-1 text-xs leading-5 text-muted-foreground">
+						<ul class="mt-1 space-y-1 text-xs leading-5 text-campaign-muted-ink">
 							{#each revisionHistory as revision, revisionIndex (revision.revisionId)}
 								<li class="break-words">
 									{revisionTimelineText(revision, revisionIndex)}
@@ -1234,101 +1239,122 @@
 					</div>
 				{/if}
 			</div>
-		{:else if saveFeedback !== null && saveFeedback.tone === 'error'}
-			<Alert role="alert" variant="destructive" class="py-2">
-				<AlertDescription>{saveFeedback.message}</AlertDescription>
-			</Alert>
-		{/if}
+		</section>
+	{:else if saveFeedback !== null && saveFeedback.tone === 'error'}
+		<Alert role="alert" variant="destructive" class="m-4 py-2 sm:m-7">
+			<AlertDescription>{saveFeedback.message}</AlertDescription>
+		</Alert>
+	{/if}
 
-		{#if currentCampaignLog !== null && currentCampaignLog.sections !== undefined}
-			<nav
-				aria-label="Campaign log section overview"
-				class="campaign-map-panel hidden min-w-0 px-3 py-3 sm:block"
-			>
-				<p class="text-sm font-medium text-foreground">Sections to review</p>
-				<ul class="mt-3 flex flex-wrap gap-2">
-					{#each sectionDescriptors as section (section.key)}
-						<li class="min-w-0">
-							<a
-								href={`#${section.id}`}
-								onclick={() => {
-									selectedSection = section.key;
-								}}
-								class="campaign-source-chip break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+	{#if currentCampaignLog !== null && currentCampaignLog.sections !== undefined}
+		<nav
+			aria-label="Campaign log section overview"
+			class="hidden min-w-0 border-b border-campaign-record-line px-4 py-3 sm:block sm:px-7"
+		>
+			<p class="text-xs font-semibold tracking-[0.08em] text-campaign-muted-ink uppercase">
+				Sections to review
+			</p>
+			<ol class="mt-3 grid gap-x-5 gap-y-2 md:grid-cols-3">
+				{#each sectionDescriptors as section, sectionIndex (section.key)}
+					<li class="min-w-0 border-t border-campaign-record-line pt-2">
+						<a
+							href={`#${section.id}`}
+							onclick={() => {
+								selectedSection = section.key;
+							}}
+							class="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 text-xs leading-5 text-campaign-record-ink underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+						>
+							<span aria-hidden="true" class="font-semibold text-campaign-muted-ink" data-tabular
+								>{String(sectionIndex + 1).padStart(2, '0')}</span
 							>
-								{section.label}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</nav>
-		{/if}
+							<span>{section.label}</span>
+						</a>
+					</li>
+				{/each}
+			</ol>
+		</nav>
+	{/if}
 
-		{#if uncertainties.length > 0}
-			<section
-				aria-labelledby="campaign-log-uncertainties"
-				class="campaign-tone-draft min-w-0 rounded-md border px-3 py-3"
+	{#if uncertainties.length > 0}
+		<section
+			aria-labelledby="campaign-log-uncertainties"
+			class="min-w-0 border-b border-campaign-record-line px-4 py-4 sm:px-7"
+		>
+			<h3
+				id="campaign-log-uncertainties"
+				class="text-xs font-semibold tracking-[0.08em] text-campaign-brass-ink uppercase"
 			>
-				<h3 id="campaign-log-uncertainties" class="text-sm font-medium">Needs table review</h3>
-				<ul class="mt-2 space-y-2">
-					{#each uncertainties as uncertainty, uncertaintyIndex (uncertaintyIndex)}
-						{@const sourceLabels = sourceReferenceLabels(uncertainty.sourceReferences)}
-						<li class="text-sm leading-6 break-words">
-							{uncertainty.description}
-							{#if sourceLabels.length > 0}
-								<p class="mt-1 text-xs leading-5 break-words opacity-80">
-									{#each sourceLabels as sourceLabel, sourceIndex (sourceIndex)}
-										<span>{sourceLabel}</span>{#if sourceIndex < sourceLabels.length - 1}
-											<span aria-hidden="true"> · </span>
-										{/if}
-									{/each}
-								</p>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
+				Needs table review
+			</h3>
+			<ul class="mt-2 max-w-[72ch] space-y-2">
+				{#each uncertainties as uncertainty, uncertaintyIndex (uncertaintyIndex)}
+					{@const sourceLabels = sourceReferenceLabels(uncertainty.sourceReferences)}
+					<li class="font-serif text-base leading-[1.6] break-words text-campaign-record-ink">
+						{uncertainty.description}
+						{#if sourceLabels.length > 0}
+							<p class="mt-1 font-sans text-xs leading-5 break-words text-campaign-slate">
+								{#each sourceLabels as sourceLabel, sourceIndex (sourceIndex)}
+									<span>{sourceLabel}</span>{#if sourceIndex < sourceLabels.length - 1}
+										<span aria-hidden="true"> · </span>
+									{/if}
+								{/each}
+							</p>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
-		{#if currentCampaignLog !== null && currentCampaignLog.sections !== undefined}
-			<div class="grid gap-x-5 md:grid-cols-2" aria-label="Draft campaign log sections">
-				{#each sectionDescriptors as section (section.key)}
-					{@const expanded = Object.is(section.key, selectedSection)}
-					<section
-						aria-labelledby={section.id}
-						class={[
-							'min-w-0 border-t border-border py-3 first:border-t-0 first:pt-0',
-							expanded && 'md:col-span-2'
-						]}
+	{#if currentCampaignLog !== null && currentCampaignLog.sections !== undefined}
+		<div aria-label="Draft campaign log sections">
+			{#each sectionDescriptors as section, sectionIndex (section.key)}
+				{@const expanded = Object.is(section.key, selectedSection)}
+				<section
+					aria-labelledby={section.id}
+					data-chronicle-section-index={String(sectionIndex + 1).padStart(2, '0')}
+					class="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] border-b border-campaign-record-line last:border-b-0 sm:grid-cols-[4.25rem_minmax(0,1fr)]"
+				>
+					<div
+						aria-hidden="true"
+						class="border-r border-campaign-record-line px-2 py-4 text-center text-xs leading-6 font-semibold tracking-[0.12em] text-campaign-muted-ink sm:py-5"
+						data-tabular
 					>
+						{String(sectionIndex + 1).padStart(2, '0')}
+					</div>
+
+					<div class="min-w-0 px-4 py-4 sm:px-6 sm:py-5">
 						<h3 id={section.id}>
 							<button
 								type="button"
 								aria-expanded={expanded}
 								aria-controls={`${section.id}-content`}
-								class="flex w-full items-center justify-between gap-3 rounded-sm py-1 text-left text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+								class="flex w-full items-center justify-between gap-3 rounded-sm text-left text-campaign-record-ink outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
 								onclick={() => {
 									selectedSection = section.key;
 								}}
 							>
 								<span class="campaign-document-section-title">{section.label}</span>
 								<ChevronDown
-									class={['size-4 shrink-0 transition-transform', expanded && 'rotate-180']}
+									class={[
+										'size-4 shrink-0 text-campaign-muted-ink transition-transform',
+										expanded && 'rotate-180'
+									]}
 									aria-hidden="true"
 								/>
 							</button>
 						</h3>
 
 						{#if expanded}
-							<div id={`${section.id}-content`} class="pb-2">
+							<div id={`${section.id}-content`} class="max-w-[72ch] pt-2">
 								{#if section.recap !== undefined}
 									{@const sourceLabels = sourceReferenceLabels(section.sourceReferences)}
 									{#if sectionEditorActive}
-										<div class="mt-3 space-y-2">
+										<div class="space-y-2">
 											<Label for={`${section.id}-editor`}>Recap</Label>
 											<textarea
 												id={`${section.id}-editor`}
-												class="min-h-28 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+												class="min-h-32 w-full resize-y rounded-sm border border-campaign-input-line bg-transparent px-3 py-2 font-serif text-base leading-[1.6] text-campaign-record-ink outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 												value={section.recap}
 												disabled={saveState === 'submitting'}
 												aria-invalid={saveFeedback?.tone === 'error'}
@@ -1337,13 +1363,13 @@
 										</div>
 									{:else}
 										<p
-											class="mt-2 text-sm leading-6 break-words whitespace-pre-wrap text-foreground"
+											class="font-serif text-[1.0625rem] leading-[1.65] break-words whitespace-pre-wrap text-campaign-record-ink"
 										>
 											{section.recap}
 										</p>
 									{/if}
 									{#if sourceLabels.length > 0}
-										<p class="mt-1 text-xs leading-5 break-words text-muted-foreground">
+										<p class="mt-2 font-sans text-xs leading-5 break-words text-campaign-slate">
 											{#each sourceLabels as sourceLabel, sourceIndex (sourceIndex)}
 												<span>{sourceLabel}</span>{#if sourceIndex < sourceLabels.length - 1}
 													<span aria-hidden="true"> · </span>
@@ -1352,12 +1378,14 @@
 										</p>
 									{/if}
 								{:else if section.items.length > 0}
-									<ol class="mt-3 space-y-3">
+									<ol class="space-y-4">
 										{#each section.items as item, itemIndex (itemIndex)}
 											{@const sourceLabels = sourceReferenceLabels(item.sourceReferences)}
 											<li class="min-w-0">
 												{#if itemLabel(item) !== null}
-													<p class="text-sm font-medium break-words text-foreground">
+													<p
+														class="font-serif text-base leading-6 font-semibold break-words text-campaign-record-ink"
+													>
 														{itemLabel(item)}
 													</p>
 												{/if}
@@ -1368,7 +1396,7 @@
 														</Label>
 														<textarea
 															id={`${section.id}-item-${itemIndex}-editor`}
-															class="min-h-24 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+															class="min-h-28 w-full resize-y rounded-sm border border-campaign-input-line bg-transparent px-3 py-2 font-serif text-base leading-[1.6] text-campaign-record-ink outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 															value={item.description}
 															disabled={saveState === 'submitting'}
 															aria-invalid={saveFeedback?.tone === 'error'}
@@ -1382,13 +1410,15 @@
 													</div>
 												{:else}
 													<p
-														class="mt-1 text-sm leading-6 break-words whitespace-pre-wrap text-foreground"
+														class="mt-1 font-serif text-[1.0625rem] leading-[1.65] break-words whitespace-pre-wrap text-campaign-record-ink"
 													>
 														{item.description}
 													</p>
 												{/if}
 												{#if item.involvedNames !== undefined || item.confidence !== undefined}
-													<p class="mt-1 text-xs leading-5 break-words text-muted-foreground">
+													<p
+														class="mt-1 font-sans text-xs leading-5 break-words text-campaign-muted-ink"
+													>
 														{#if item.involvedNames !== undefined}
 															Involved: {item.involvedNames.join(', ')}
 														{/if}
@@ -1399,7 +1429,9 @@
 													</p>
 												{/if}
 												{#if sourceLabels.length > 0}
-													<p class="mt-1 text-xs leading-5 break-words text-muted-foreground">
+													<p
+														class="mt-1 font-sans text-xs leading-5 break-words text-campaign-slate"
+													>
 														{#each sourceLabels as sourceLabel, sourceIndex (sourceIndex)}
 															<span>{sourceLabel}</span>{#if sourceIndex < sourceLabels.length - 1}
 																<span aria-hidden="true"> · </span>
@@ -1411,11 +1443,11 @@
 										{/each}
 									</ol>
 								{:else if sectionEditorActive}
-									<div class="mt-3 space-y-2">
+									<div class="space-y-2">
 										<Label for={`${section.id}-empty-editor`}>{section.label} notes</Label>
 										<textarea
 											id={`${section.id}-empty-editor`}
-											class="min-h-24 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+											class="min-h-28 w-full resize-y rounded-sm border border-campaign-input-line bg-transparent px-3 py-2 font-serif text-base leading-[1.6] text-campaign-record-ink outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 											value=""
 											disabled={saveState === 'submitting'}
 											placeholder={section.emptyCopy}
@@ -1424,21 +1456,44 @@
 										></textarea>
 									</div>
 								{:else}
-									<p class="mt-2 text-sm leading-6 text-muted-foreground">{section.emptyCopy}</p>
+									<p class="font-serif text-base leading-[1.6] text-campaign-muted-ink">
+										{section.emptyCopy}
+									</p>
+								{/if}
+
+								{#if sectionEditorActive}
+									<div
+										role="group"
+										aria-label="Mobile chronicle actions"
+										class="mt-4 grid gap-2 border-t border-campaign-record-line pt-3 sm:hidden"
+									>
+										<p class="text-xs leading-5 text-campaign-muted-ink">
+											{hasUnsavedChanges
+												? 'Unsaved changes stay private until saved.'
+												: 'No unsaved changes in this section.'}
+										</p>
+										{@render ChronicleEditActions(true)}
+									</div>
 								{/if}
 							</div>
 						{:else}
-							<p class="line-clamp-2 pt-2 text-sm leading-6 text-muted-foreground">
+							<p
+								class="line-clamp-2 max-w-[72ch] pt-2 font-serif text-base leading-[1.6] text-campaign-muted-ink"
+							>
 								{sectionPreview(section)}
 							</p>
 						{/if}
-					</section>
-				{/each}
-			</div>
-		{:else if currentCampaignLog !== null}
-			<p class="text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
+					</div>
+				</section>
+			{/each}
+		</div>
+	{:else if currentCampaignLog !== null}
+		<div class="px-4 py-5 sm:px-7 sm:py-6">
+			<p
+				class="max-w-[72ch] font-serif text-[1.0625rem] leading-[1.65] break-words whitespace-pre-wrap text-campaign-record-ink"
+			>
 				{currentCampaignLog.content}
 			</p>
-		{/if}
-	</CardContent>
-</Card>
+		</div>
+	{/if}
+</article>

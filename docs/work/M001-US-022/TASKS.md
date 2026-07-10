@@ -761,7 +761,7 @@ Establish the production Editorial Ledger typography, semantic visual system, sh
 
 ### US022-T006D - Recompose The Session Workspace As An Editorial Ledger
 
-**Implementation Status:** Active
+**Implementation Status:** Complete
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -838,9 +838,19 @@ Make the complete production session workspace visibly conform to the accepted E
 - `session-materials.svelte`, the campaign log, and transcript components are large; constrain extraction to presentation boundaries and preserve behavior with focused regression tests.
 - Existing fixture/setup helpers may encode the rejected visual layout. Reuse state setup, not stale all-in-one assertions.
 
+**Implementation Result:** The complete session workspace now uses the accepted Editorial Ledger running head, continuous `01–09` draft/official/corrected folio, flat Evidence and History ledgers, compact Overview state rail, closed destructive controls, safe mobile edit actions, semantic rare states, and member-safe raw-audio fallback while preserving the established workflow and privacy contracts.
+
+**TDD Evidence:** Changed behavior was driven through focused failing component/browser assertions for repeated summary and raw-reference removal, closed destructive disclosure, official-current routing, corrected-publication success copy, and the stable `01–09` official folio. The mobile action stack and delayed freshness regression were added as post-review regression coverage; strict TDD was not applicable to typography, color, spacing, and flat visual composition.
+
+**Validation Evidence:** `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:unit` (195), `npm run test:integration` (242 passed, 2 gated skips), `npm run test:component` (114), `npm run build`, `npm run validate:cdlc`, `git diff --check`, and focused isolated light/dark Playwright matrices (8/8 each) passed. Evidence: [US022-T006D Editorial Ledger Session](evidence/US022-T006D-editorial-ledger-session.md).
+
+**Product-Surface Review:** Pass with follow-ups. Independent mixed review of 29 sanitized artifacts per theme found no unresolved Critical, High, or Medium finding. The handoff resolves its only Low finding, a stale milestone workflow pointer. Legacy unstructured official bodies retain a safe nine-section fallback.
+
+**Remaining Release Gap:** T007 owns actor-driven terminal flow, reload/revisit, durable-side-effect, and complete access-denial/privacy evidence. T008 owns the final story-level skeptical verdict and substitution ledger; T006D does not claim final US-022 or broader production readiness.
+
 ### US022-T007 - Add US-022 Feature-Flow E2E And Durable Evidence Matrix
 
-**Implementation Status:** Planned
+**Implementation Status:** Active
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** playwright-e2e

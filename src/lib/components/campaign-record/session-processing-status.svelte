@@ -9,7 +9,6 @@
 	} from '@lucide/svelte';
 
 	import { Button } from '$lib/components/ui/button';
-	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import type { RemoteCampaignSessionProcessingStatus } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
@@ -51,6 +50,13 @@
 		message: string;
 		tone: CampaignTone;
 	}
+	type ProcessingRailState = 'complete' | 'current' | 'upcoming' | 'failed';
+
+	interface ProcessingRailStep {
+		index: string;
+		label: string;
+		state: ProcessingRailState;
+	}
 
 	let {
 		status,
@@ -71,6 +77,9 @@
 	const activeRetryStep = $derived(retryStep ?? failedStepForAction);
 	const descriptor = $derived(describeStatus(status, idleMode, retryState, activeRetryStep));
 	const guardrail = $derived(describeGuardrail(status, idleMode, retryState, activeRetryStep));
+	const processingRail = $derived(
+		describeProcessingRail(status, idleMode, retryState, activeRetryStep)
+	);
 	const updatedText = $derived(status === null ? null : formatUpdatedAt(status.updatedAt));
 	const headingTag = $derived(`h${headingLevel}`);
 	const canShowRetryAction = $derived(
@@ -298,10 +307,6 @@
 		}).format(parsed);
 	}
 
-	function panelToneClass(tone: StatusTone): string {
-		return `campaign-tone-${campaignToneForStatus(tone)}`;
-	}
-
 	function campaignToneForStatus(tone: StatusTone): CampaignTone {
 		switch (tone) {
 			case 'idle':
@@ -320,16 +325,126 @@
 	function retryMessageClass(tone: RetryFeedbackTone): string {
 		switch (tone) {
 			case 'status':
-				return 'campaign-tone-processing';
+				return 'border-campaign-slate text-campaign-slate';
 			case 'success':
-				return 'campaign-tone-official';
+				return 'border-campaign-moss text-campaign-moss';
 			case 'error':
-				return 'campaign-tone-blocked';
+				return 'border-campaign-oxblood text-campaign-oxblood';
+		}
+	}
+
+	function guardrailClass(tone: CampaignTone): string {
+		switch (tone) {
+			case 'official':
+				return 'border-campaign-moss text-campaign-moss';
+			case 'draft':
+				return 'border-campaign-brass text-campaign-brass';
+			case 'processing':
+				return 'border-campaign-slate text-campaign-slate';
+			case 'blocked':
+				return 'border-campaign-oxblood text-campaign-oxblood';
+			case 'supporting':
+				return 'border-border text-foreground';
 		}
 	}
 
 	function retryFeedbackMessage(tone: RetryFeedbackTone, message: string): RetryFeedback {
 		return { tone, message };
+	}
+
+	function describeProcessingRail(
+		processingStatus: RemoteCampaignSessionProcessingStatus | null,
+		currentIdleMode: IdleMode,
+		currentRetryState: RetryUiState,
+		currentRetryStep: ProcessingFailedStep | null
+	): ProcessingRailStep[] {
+		const states: ProcessingRailState[] = ['upcoming', 'upcoming', 'upcoming'];
+
+		if (currentRetryState === 'active' && currentRetryStep !== null) {
+			states[0] = 'complete';
+			states[1] = currentRetryStep === 'transcription' ? 'current' : 'complete';
+			states[2] = currentRetryStep === 'campaign_log_generation' ? 'current' : 'upcoming';
+		} else if (processingStatus === null) {
+			if (currentIdleMode === 'materials_available') {
+				states.fill('complete');
+			} else {
+				states[0] = 'current';
+			}
+		} else {
+			switch (processingStatus.status) {
+				case 'transcribing':
+					states[0] = 'complete';
+					states[1] = 'current';
+					break;
+				case 'generating_campaign_log':
+					states[0] = 'complete';
+					states[1] = 'complete';
+					states[2] = 'current';
+					break;
+				case 'ready_for_review':
+					states.fill('complete');
+					break;
+				case 'failed':
+					states[0] = 'complete';
+					if (processingStatus.failedStep === 'campaign_log_generation') {
+						states[1] = 'complete';
+						states[2] = 'failed';
+					} else {
+						states[1] = 'failed';
+					}
+					break;
+				case 'abandoned':
+					states[0] = 'complete';
+					break;
+			}
+		}
+
+		return [
+			{ index: '01', label: 'Capture', state: states[0] },
+			{ index: '02', label: 'Transcript', state: states[1] },
+			{ index: '03', label: 'Campaign log', state: states[2] }
+		];
+	}
+
+	function railStateLabel(state: ProcessingRailState): string {
+		switch (state) {
+			case 'complete':
+				return 'Complete';
+			case 'current':
+				return 'Current';
+			case 'upcoming':
+				return 'Up next';
+			case 'failed':
+				return 'Failed';
+		}
+	}
+
+	function railStateClass(state: ProcessingRailState): string {
+		switch (state) {
+			case 'complete':
+				return 'border-campaign-moss text-campaign-moss';
+			case 'current':
+				return 'border-campaign-slate text-campaign-slate';
+			case 'failed':
+				return 'border-campaign-oxblood text-campaign-oxblood';
+			case 'upcoming':
+				return 'border-border text-muted-foreground';
+		}
+	}
+
+	function statusTextClass(tone: StatusTone): string {
+		switch (tone) {
+			case 'idle':
+				return 'text-foreground';
+			case 'transcribing':
+				return 'text-campaign-slate';
+			case 'generating':
+				return 'text-campaign-brass';
+			case 'ready':
+				return 'text-campaign-moss';
+			case 'failed':
+				return 'text-campaign-oxblood';
+		}
 	}
 </script>
 
@@ -341,43 +456,60 @@
 {:else}
 	<section
 		aria-labelledby="session-processing-status-heading"
-		class={[
-			'rounded-lg border px-4 py-4 shadow-sm',
-			'grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start',
-			panelToneClass(descriptor.tone)
-		]}
+		class="grid grid-cols-[2.75rem_minmax(0,1fr)] border-y border-border"
 	>
-		<CampaignIconToken tone={campaignToneForStatus(descriptor.tone)} size="lg">
-			{@render StatusIcon({ className: 'size-5' })}
-		</CampaignIconToken>
+		<div
+			class={[
+				'flex justify-end border-r border-border pt-5 pr-3',
+				statusTextClass(descriptor.tone)
+			]}
+			aria-hidden="true"
+		>
+			{@render StatusIcon({ className: 'size-4 shrink-0' })}
+		</div>
 
-		<div class="min-w-0 space-y-2">
+		<div class="min-w-0 space-y-4 py-5 pl-4 sm:pl-5">
 			<svelte:element
 				this={headingTag}
 				id="session-processing-status-heading"
-				class="text-sm font-medium text-muted-foreground"
+				class="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase"
 			>
 				Processing status
 			</svelte:element>
-			<div class="flex flex-wrap items-center gap-2">
-				<p class="text-xl font-semibold tracking-normal text-foreground">{descriptor.label}</p>
+			<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+				<p class="text-xl leading-tight font-semibold tracking-tight">{descriptor.label}</p>
 				{#if updatedText}
-					<span class="text-xs leading-5 text-muted-foreground">Last updated {updatedText}</span>
+					<time class="text-xs leading-5 text-muted-foreground" datetime={status?.updatedAt}>
+						Last updated {updatedText}
+					</time>
 				{/if}
 			</div>
-			<p class="text-sm leading-6 text-foreground">{descriptor.description}</p>
-			<p class="text-sm leading-6 text-muted-foreground">{descriptor.nextAction}</p>
-			<div class="campaign-field-note flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
-				<CampaignStatusBadge tone={guardrail.tone}>{guardrail.label}</CampaignStatusBadge>
-				<p class="text-sm leading-6 text-muted-foreground">{guardrail.message}</p>
+			<div class="max-w-3xl space-y-1">
+				<p class="text-sm leading-6 text-foreground">{descriptor.description}</p>
+				<p class="text-sm leading-6 text-muted-foreground">{descriptor.nextAction}</p>
+			</div>
+
+			<ol class="grid grid-cols-3 border-y border-border" aria-label="Processing steps">
+				{#each processingRail as step (step.index)}
+					<li
+						class={['border-l-2 py-2.5 pl-2 first:border-l-0 sm:pl-3', railStateClass(step.state)]}
+					>
+						<p class="text-[0.65rem] font-semibold tracking-[0.12em] uppercase tabular-nums">
+							{step.index} / {railStateLabel(step.state)}
+						</p>
+						<p class="mt-0.5 text-xs font-semibold sm:text-sm">{step.label}</p>
+					</li>
+				{/each}
+			</ol>
+
+			<div class={['border-l-2 pl-3', guardrailClass(guardrail.tone)]}>
+				<p class="text-sm font-semibold">{guardrail.label}</p>
+				<p class="mt-0.5 text-sm leading-6 text-muted-foreground">{guardrail.message}</p>
 			</div>
 			{#if retryMessage !== null}
 				<p
 					role={retryMessage.tone === 'error' ? 'alert' : 'status'}
-					class={[
-						'rounded-md border px-3 py-2 text-sm leading-6',
-						retryMessageClass(retryMessage.tone)
-					]}
+					class={['border-l-2 py-1 pl-3 text-sm leading-6', retryMessageClass(retryMessage.tone)]}
 				>
 					{retryMessage.message}
 				</p>

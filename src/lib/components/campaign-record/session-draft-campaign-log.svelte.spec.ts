@@ -40,6 +40,11 @@ describe('SessionDraftCampaignLog', () => {
 			.element(screen.getByText('Use the draft transcript below as supporting material.'))
 			.toBeVisible();
 
+		const sectionIndexes = Array.from(
+			document.querySelectorAll<HTMLElement>('[data-chronicle-section-index]')
+		).map((section) => section.dataset.chronicleSectionIndex);
+		expect(sectionIndexes).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09']);
+
 		const bodyText = document.body.textContent ?? '';
 		expect(bodyText.indexOf('Recap')).toBeLessThan(bodyText.indexOf('Key events'));
 		expect(bodyText.indexOf('Key events')).toBeLessThan(bodyText.indexOf('NPCs encountered'));

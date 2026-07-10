@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { AlertTriangle, History, LoaderCircle } from '@lucide/svelte';
+	import { AlertTriangle, CheckCircle, LoaderCircle } from '@lucide/svelte';
 
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import type {
 		RemoteOfficialPublishedSessionRecordSummary,
 		ReadSessionRecordVersionHistoryRemoteResult,
@@ -168,37 +166,51 @@
 	}
 </script>
 
-<Card role="region" aria-labelledby="session-version-history-heading">
-	<CardHeader class="flex flex-row items-start gap-3">
-		<span
-			class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-700"
+<section aria-labelledby="session-version-history-heading" class="min-w-0">
+	<header class="border-b border-campaign-line pb-4">
+		<p class="text-xs leading-5 font-semibold tracking-[0.12em] text-campaign-slate uppercase">
+			Official record history
+		</p>
+		<div
+			id="session-version-history-heading"
+			class="font-record mt-2 text-2xl leading-tight font-medium tracking-[-0.015em] text-foreground"
+			role="heading"
+			aria-level={headingLevel}
 		>
-			<History class="size-4" aria-hidden="true" />
-		</span>
-		<div class="min-w-0 space-y-2">
-			<CardTitle id="session-version-history-heading" role="heading" aria-level={headingLevel}>
-				Version history
-			</CardTitle>
-			<p class="text-sm leading-6 text-muted-foreground">
-				Current and older official records remain readable without mutation controls.
-			</p>
+			Version history
 		</div>
-	</CardHeader>
+		<p class="mt-1 text-sm leading-6 text-muted-foreground">
+			Current official record first. Earlier versions remain unchanged.
+		</p>
+	</header>
 
-	<CardContent class="space-y-4">
+	<div class="space-y-3">
 		{#if loadState === 'loading' && visibleHistory === null}
-			<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
-				<LoaderCircle class="mt-1 size-4 shrink-0 animate-spin" aria-hidden="true" />
+			<p role="status" class="flex gap-2 py-4 text-sm leading-6 text-muted-foreground">
+				<LoaderCircle
+					class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
+					aria-hidden="true"
+				/>
 				<span>Loading version history...</span>
 			</p>
 		{:else if visibleHistory !== null}
 			{#if loadState === 'loading'}
-				<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
-					<LoaderCircle class="mt-1 size-4 shrink-0 animate-spin" aria-hidden="true" />
+				<p role="status" class="flex gap-2 pt-3 text-sm leading-6 text-muted-foreground">
+					<LoaderCircle
+						class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
+						aria-hidden="true"
+					/>
 					<span>Refreshing version history...</span>
 				</p>
 			{/if}
-			<ol class="space-y-3">
+			<div
+				class="hidden grid-cols-[4.5rem_minmax(0,1fr)_minmax(10rem,0.6fr)] border-b border-campaign-line py-2 text-xs leading-5 font-semibold tracking-[0.1em] text-muted-foreground uppercase md:grid"
+			>
+				<span>Version</span>
+				<span>Publication</span>
+				<span>Origin</span>
+			</div>
+			<ol class="divide-y divide-campaign-line border-b border-campaign-line">
 				{#each currentVersions as version (version.recordId)}
 					{@render VersionHistoryEntry(version)}
 				{/each}
@@ -209,13 +221,13 @@
 				{/if}
 			</ol>
 			{#if olderVersions.length > 0}
-				<details class="rounded-md border border-border bg-muted/25 px-3 py-3">
+				<details class="border-b border-campaign-line">
 					<summary
-						class="cursor-pointer text-sm leading-6 font-medium text-foreground underline-offset-4 hover:underline"
+						class="cursor-pointer py-3 text-sm leading-6 font-semibold text-campaign-forest underline-offset-4 hover:underline"
 					>
 						{olderVersionSummary(olderVersions.length)}
 					</summary>
-					<ol class="mt-3 space-y-3">
+					<ol class="divide-y divide-campaign-line border-t border-campaign-line">
 						{#each olderVersions as version (version.recordId)}
 							{@render VersionHistoryEntry(version)}
 						{/each}
@@ -223,7 +235,7 @@
 				</details>
 			{/if}
 		{:else if historyResult !== null && !historyResult.ok}
-			<Alert role="status" class="border-amber-300 bg-amber-50 text-amber-950">
+			<Alert role="status" class="campaign-tone-draft mt-3 rounded-sm">
 				<AlertTriangle class="size-4" aria-hidden="true" />
 				<AlertTitle role="heading" aria-level={headingLevel + 1}>
 					Version history unavailable
@@ -231,27 +243,35 @@
 				<AlertDescription>{unavailableMessage(historyResult)}</AlertDescription>
 			</Alert>
 		{/if}
-	</CardContent>
-</Card>
+	</div>
+</section>
 
 {#snippet VersionHistoryEntry(version: VersionHistoryDisplayEntry)}
-	<li class="space-y-2 rounded-md border border-border bg-background p-3">
-		<div class="flex flex-wrap items-center gap-2">
-			<Badge
-				variant="outline"
+	<li
+		class="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] gap-y-2 py-4 md:grid-cols-[4.5rem_minmax(0,1fr)_minmax(10rem,0.6fr)]"
+	>
+		<div class="font-record text-xl leading-6 font-medium text-foreground tabular-nums">
+			v{String(version.versionNumber).padStart(2, '0')}
+		</div>
+		<div class="min-w-0 space-y-1 pr-3">
+			<p
 				class={[
-					version.current && 'border-emerald-200 bg-emerald-50 text-emerald-800',
-					!version.current && 'text-muted-foreground'
+					'flex items-center gap-2 text-sm leading-5 font-semibold',
+					version.current ? 'text-campaign-official-fg' : 'text-foreground'
 				]}
 			>
-				{versionBadge(version)}
-			</Badge>
-			<time datetime={version.publishedAt} class="text-xs text-muted-foreground tabular-nums">
-				{formattedPublicationDate(version.publishedAt)}
+				{#if version.current}
+					<CheckCircle class="size-4 shrink-0" aria-hidden="true" />
+				{/if}
+				<span>{versionBadge(version)}</span>
+			</p>
+			<p class="text-sm leading-5 font-medium text-foreground">{version.title}</p>
+			<time
+				datetime={version.publishedAt}
+				class="block text-xs leading-5 text-muted-foreground tabular-nums"
+			>
+				Published {formattedPublicationDate(version.publishedAt)}
 			</time>
-		</div>
-		<div class="space-y-1">
-			<p class="text-sm font-medium">{version.title}</p>
 			{#if version.current}
 				<p class="text-sm leading-6 text-muted-foreground">
 					This is the current table-visible record.
@@ -260,14 +280,14 @@
 				<p class="text-sm leading-6 text-foreground">{version.body}</p>
 			{/if}
 		</div>
-		{#if 'correctionSource' in version}
-			<p class="text-xs leading-5 break-words text-muted-foreground">
-				Corrected from official v{version.correctionSource.sourceOfficialRecord.versionNumber}.
-			</p>
-		{:else}
-			<p class="text-xs leading-5 text-muted-foreground">
-				Published from the reviewed campaign log.
-			</p>
-		{/if}
+		<div class="col-start-2 min-w-0 text-xs leading-5 text-muted-foreground md:col-start-auto">
+			{#if 'correctionSource' in version}
+				<p class="break-words">
+					Corrected from official v{version.correctionSource.sourceOfficialRecord.versionNumber}.
+				</p>
+			{:else}
+				<p>Published from the reviewed campaign log.</p>
+			{/if}
+		</div>
 	</li>
 {/snippet}

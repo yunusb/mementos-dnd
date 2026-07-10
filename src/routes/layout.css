@@ -300,6 +300,13 @@
 		letter-spacing: -0.022em;
 	}
 
+	.campaign-editorial-copy {
+		font-family: var(--font-record);
+		font-optical-sizing: auto;
+		color: var(--campaign-record-ink);
+		font-weight: 430;
+	}
+
 	.campaign-kicker {
 		display: flex;
 		flex-wrap: wrap;

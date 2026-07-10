@@ -2,9 +2,7 @@
 	import { AlertTriangle, BadgeCheck, FileClock, LoaderCircle, RotateCcw } from '@lucide/svelte';
 
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import type {
 		PublishCorrectedSessionRecordRemoteResult,
 		ReadSessionCorrectedPublicationReadinessRemoteResult,
@@ -78,6 +76,7 @@
 			? null
 			: (sourceCorrectionDraftRevisionId ?? readiness.correctionDraft.draftRevision.revisionId)
 	);
+	const headingTag = $derived(`h${headingLevel}`);
 
 	$effect(() => {
 		if (currentLoadKey === loadKey) {
@@ -213,92 +212,104 @@
 	}
 </script>
 
-<Card
-	role="region"
+<section
 	aria-labelledby="session-corrected-publication-heading"
-	class="border-emerald-200/70"
+	class="border-y border-campaign-line bg-campaign-surface"
 >
-	<CardHeader class="flex flex-row items-start gap-3">
-		<span
-			class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700"
-		>
-			<BadgeCheck class="size-4" aria-hidden="true" />
-		</span>
-		<div class="min-w-0 space-y-2">
-			<CardTitle
+	<header
+		class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5"
+	>
+		<div class="min-w-0">
+			<p class="text-[0.6875rem] font-semibold tracking-[0.1em] text-campaign-moss uppercase">
+				Official correction
+			</p>
+			<svelte:element
+				this={headingTag}
 				id="session-corrected-publication-heading"
-				role="heading"
-				aria-level={headingLevel}
+				class="campaign-editorial-title mt-1 flex items-center gap-2 text-xl leading-tight"
 			>
-				Corrected publication
-			</CardTitle>
-			<div class="flex flex-wrap gap-2">
-				{#if readiness !== null}
-					<Badge variant="outline" class="border-emerald-200 bg-emerald-50 text-emerald-800">
-						Create official version {readiness.nextVersionNumber}
-					</Badge>
-					<Badge variant="outline" class="max-w-full whitespace-normal">
-						Based on official v{readiness.latestOfficialRecord.versionNumber}
-					</Badge>
-				{:else if loadState === 'loading'}
-					<Badge variant="outline">Loading corrected-publication context</Badge>
-				{:else}
-					<Badge variant="outline" class="border-amber-200 bg-amber-50 text-amber-900">
-						Unavailable
-					</Badge>
-				{/if}
-			</div>
+				<BadgeCheck class="size-4 shrink-0 text-campaign-moss" aria-hidden="true" />
+				<span>Corrected publication</span>
+			</svelte:element>
 		</div>
-	</CardHeader>
 
-	<CardContent class="space-y-4">
-		{#if loadState === 'loading'}
+		<div class="min-w-0 text-xs leading-5 sm:max-w-64 sm:text-right">
+			{#if feedback?.tone === 'success'}
+				<p class="font-semibold text-campaign-moss">Official record updated</p>
+				<p class="text-campaign-muted-ink">Available in History</p>
+			{:else if readiness !== null}
+				<p class="font-semibold text-campaign-moss">
+					Create official version {readiness.nextVersionNumber}
+				</p>
+				<p class="text-campaign-muted-ink">
+					Based on official v{readiness.latestOfficialRecord.versionNumber}
+				</p>
+			{:else if loadState === 'loading'}
+				<p class="text-campaign-slate">Loading corrected-publication context</p>
+			{:else}
+				<p class="font-semibold text-campaign-brass-ink">Unavailable</p>
+			{/if}
+		</div>
+	</header>
+
+	<div class="space-y-4 border-t border-campaign-line px-4 py-4 sm:px-5">
+		{#if feedback?.tone === 'success'}
+			<Alert role="status" class="campaign-tone-official">
+				<BadgeCheck class="size-4" aria-hidden="true" />
+				<AlertTitle role="heading" aria-level={headingLevel + 1}>
+					{feedback.title}
+				</AlertTitle>
+				<AlertDescription class="space-y-2">
+					<p>{feedback.message}</p>
+					<p>Older official versions remain available in History.</p>
+				</AlertDescription>
+			</Alert>
+		{:else if loadState === 'loading'}
 			<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
-				<LoaderCircle class="mt-1 size-4 shrink-0 animate-spin" aria-hidden="true" />
+				<LoaderCircle
+					class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
+					aria-hidden="true"
+				/>
 				<span>Loading corrected-publication context...</span>
 			</p>
 		{:else if readiness !== null}
-			<div class="space-y-2 text-sm leading-6">
-				<p>Publish the latest saved correction draft as the next official table-visible version.</p>
-				{#if activeSourceCorrectionDraftRevisionId !== null}
-					<p class="text-muted-foreground">Latest saved correction draft selected</p>
-				{/if}
-				<p class="text-muted-foreground">
-					Based on official v{readiness.latestOfficialRecord.versionNumber}. Older versions remain
-					available and unchanged.
+			<div class="max-w-[72ch] space-y-2 text-sm leading-6">
+				<p class="font-medium">
+					Publish the latest saved correction draft as the next official table-visible version.
 				</p>
-				<p class="text-muted-foreground">
-					Transcript evidence will be snapshotted for this corrected official version.
-				</p>
-				<p class="text-muted-foreground">Raw audio is excluded from this published version.</p>
-				<p class="text-muted-foreground">
-					Unsaved local correction edits are not included. Save the correction draft first to
-					publish them.
-				</p>
+				<ul
+					class="divide-y divide-campaign-line border-y border-campaign-line text-muted-foreground"
+				>
+					{#if activeSourceCorrectionDraftRevisionId !== null}
+						<li class="py-2">Latest saved correction draft selected</li>
+					{/if}
+					<li class="py-2">
+						Based on official v{readiness.latestOfficialRecord.versionNumber}. Older versions remain
+						available and unchanged.
+					</li>
+					<li class="py-2">
+						Transcript evidence will be snapshotted for this corrected official version.
+					</li>
+					<li class="py-2">Raw audio is excluded from this published version.</li>
+					<li class="py-2">
+						Unsaved local correction edits are not included. Save the correction draft first to
+						publish them.
+					</li>
+				</ul>
 			</div>
 
-			{#if feedback !== null}
-				<Alert
-					role={feedback.tone === 'success' ? 'status' : 'alert'}
-					class={[
-						feedback.tone === 'success' && 'border-emerald-200 bg-emerald-50 text-emerald-950',
-						feedback.tone === 'error' && 'border-amber-300 bg-amber-50 text-amber-950'
-					]}
-				>
-					{#if feedback.tone === 'success'}
-						<BadgeCheck class="size-4" aria-hidden="true" />
-					{:else}
-						<AlertTriangle class="size-4" aria-hidden="true" />
-					{/if}
+			{#if feedback?.tone === 'error'}
+				<Alert role="alert" class="campaign-tone-draft">
+					<AlertTriangle class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
 						{feedback.title}
 					</AlertTitle>
 					<AlertDescription class="space-y-2">
 						<p>{feedback.message}</p>
-						{#if feedback.tone === 'error' && feedback.latestCorrectionDraftRevision !== undefined}
+						{#if feedback.latestCorrectionDraftRevision !== undefined}
 							<p class="break-words">{revisionSummary(feedback.latestCorrectionDraftRevision)}</p>
 						{/if}
-						{#if feedback.tone === 'error' && feedback.latestOfficialRecord !== undefined}
+						{#if feedback.latestOfficialRecord !== undefined}
 							<p>Latest official v{feedback.latestOfficialRecord.versionNumber}</p>
 						{/if}
 					</AlertDescription>
@@ -306,7 +317,7 @@
 			{/if}
 
 			{#if confirmationOpen}
-				<Alert class="border-emerald-200 bg-emerald-50 text-emerald-950">
+				<Alert class="campaign-tone-official">
 					<FileClock class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
 						Publish corrected version?
@@ -351,17 +362,6 @@
 						</div>
 					</AlertDescription>
 				</Alert>
-			{:else if feedback?.tone === 'success'}
-				<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-					<Button
-						type="button"
-						variant="outline"
-						onclick={() => void loadCorrectedPublicationReadiness()}
-					>
-						<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>Refresh corrected-publication context</span>
-					</Button>
-				</div>
 			{:else}
 				<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
 					<Button
@@ -384,7 +384,7 @@
 				</div>
 			{/if}
 		{:else if readinessResult !== null && !readinessResult.ok}
-			<Alert role="status" class="border-amber-300 bg-amber-50 text-amber-950">
+			<Alert role="status" class="campaign-tone-draft">
 				<AlertTriangle class="size-4" aria-hidden="true" />
 				<AlertTitle role="heading" aria-level={headingLevel + 1}>
 					Corrected publication unavailable
@@ -392,5 +392,5 @@
 				<AlertDescription>{unavailableMessage(readinessResult)}</AlertDescription>
 			</Alert>
 		{/if}
-	</CardContent>
-</Card>
+	</div>
+</section>

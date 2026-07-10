@@ -99,32 +99,114 @@ describe('SessionMaterials retry UI', () => {
 		await expect.element(screen.getByText('Retained private recording')).toBeVisible();
 	});
 
-	it('shows campaign identity, current record state, and primary action before operational panels', async () => {
+	it('keeps the current official version authoritative when no newer draft can be proven', async () => {
 		expect.hasAssertions();
 
 		const screen = await render(SessionMaterials, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
-			...campaignLogDraftRevisionRemotes()
+			...campaignLogDraftRevisionRemotes(),
+			...publicationRemotes({ readinessResult: currentOfficialPublicationReadiness() })
 		});
 
-		const overview = screen.getByRole('region', { name: 'Session review overview' });
-		await expect.element(screen.getByText('Campaign M001 / Campaign session')).toBeVisible();
+		const runningHead = screen.getByRole('region', { name: 'Session record context' });
+		await expect.element(runningHead.getByText('Campaign M001')).toBeVisible();
 		await expect.element(screen.getByRole('heading', { name: 'The old bridge' })).toBeVisible();
-		await expect.element(overview.getByText('Current record', { exact: true })).toBeVisible();
-		await expect.element(overview.getByText('Supporting material', { exact: true })).toBeVisible();
-		await expect.element(overview.getByText('Next step', { exact: true })).toBeVisible();
+		await expect.element(runningHead.getByText('Invited table member')).toBeVisible();
+		await expect.element(runningHead.getByText('Official v2', { exact: true })).toBeVisible();
+		await expect
+			.element(runningHead.getByText('Draft ready for review', { exact: true }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(runningHead.getByText('Supporting material', { exact: true }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(runningHead.getByText('Next step', { exact: true }))
+			.not.toBeInTheDocument();
 		await expect
 			.element(
-				screen.getByText('The table-visible record is stable; draft changes need publication.')
+				runningHead.getByText(
+					'The table-visible record is stable. Start a correction from History to change it.'
+				)
 			)
 			.toBeVisible();
 		await expect
 			.element(screen.getByRole('button', { name: 'Review draft campaign log' }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('region', { name: 'Official session record', exact: true }))
 			.toBeVisible();
+		expect(document.querySelectorAll('[data-official-chronicle-section-index]')).toHaveLength(9);
+		await expect
+			.element(screen.getByRole('heading', { name: 'Draft campaign log' }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('button', { name: 'Edit chronicle' }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('button', { name: 'Publish latest saved draft' }))
+			.not.toBeInTheDocument();
 
 		const bodyText = document.body.textContent ?? '';
-		expect(bodyText.indexOf('Current record')).toBeLessThan(bodyText.indexOf('Processing status'));
+		expect(bodyText.indexOf('The old bridge')).toBeLessThan(bodyText.indexOf('Chronicle'));
+	});
+
+	it('keeps a newer draft mounted while publication context refreshes after save', async () => {
+		expect.hasAssertions();
+		let holdPublicationRefresh = false;
+		let releasePublicationRefresh:
+			| ((result: ReadSessionPublicationReadinessRemoteResult) => void)
+			| undefined;
+		const readSessionPublicationReadiness = vi.fn(
+			async (): Promise<ReadSessionPublicationReadinessRemoteResult> => {
+				if (!holdPublicationRefresh) {
+					return newerDraftPublicationReadiness();
+				}
+
+				return new Promise((resolve) => {
+					releasePublicationRefresh = resolve;
+				});
+			}
+		);
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			readSessionPublicationReadiness
+		});
+
+		await expect.element(screen.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
+		await screen.getByRole('button', { name: 'Edit chronicle' }).click();
+		await screen.getByRole('textbox', { name: 'Recap' }).fill('Saved without losing the editor.');
+		holdPublicationRefresh = true;
+		await screen.getByRole('button', { name: 'Save draft revision' }).click();
+
+		const savedStatus = screen.getByRole('status').filter({ hasText: 'Draft revision saved.' });
+		await expect.element(savedStatus).toBeVisible();
+		await expect.element(savedStatus).toHaveFocus();
+		await expect.element(screen.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
+
+		releasePublicationRefresh?.(newerDraftPublicationReadiness());
+	});
+
+	it('never falls back to an internal raw-audio reference when the file name is unavailable', async () => {
+		expect.hasAssertions();
+		const session = failedTranscriptionSession();
+		const rawAudio = session.materials[0];
+		if (rawAudio?.materialType !== 'raw_audio') {
+			throw new Error('Expected a raw-audio fixture.');
+		}
+		rawAudio.rawAudio.fileName = undefined;
+
+		const screen = await render(SessionMaterials, {
+			session,
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await expect.element(screen.getByText('Private session recording')).toBeVisible();
+		await expect.element(screen.getByText('raw-audio-session-001')).not.toBeInTheDocument();
 	});
 
 	it('keeps official-record actions in Chronicle and transcript support in Evidence', async () => {
@@ -190,15 +272,18 @@ describe('SessionMaterials retry UI', () => {
 			...campaignLogDraftRevisionRemotes()
 		});
 
-		const overview = screen.getByRole('region', { name: 'Session review overview' });
-		await expect.element(overview.getByText('Current record', { exact: true })).toBeVisible();
-		await expect.element(overview.getByText('Transcribing', { exact: true })).toBeVisible();
+		const runningHead = screen.getByRole('region', { name: 'Session record context' });
+		await expect.element(runningHead.getByText('Transcribing', { exact: true })).toBeVisible();
 		await expect
-			.element(overview.getByText('Processing is building the draft campaign record.'))
+			.element(runningHead.getByText('Processing is building the draft campaign record.'))
 			.toBeVisible();
 		await expect
 			.element(screen.getByRole('button', { name: 'Check processing status' }))
-			.toBeVisible();
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('tab', { name: 'Overview' }))
+			.toHaveAttribute('aria-selected', 'true');
+		await expect.element(screen.getByRole('region', { name: 'Processing status' })).toBeVisible();
 	});
 
 	it('keeps long transcript evidence folded under the campaign-log review workspace', async () => {
@@ -244,6 +329,8 @@ describe('SessionMaterials retry UI', () => {
 		expect(document.body.textContent ?? '').not.toContain('draft-campaign-log-revision-');
 		expect(document.body.textContent ?? '').not.toContain('draft-transcript-snapshot-');
 
+		const readinessCallsBeforePublish =
+			publication.readSessionPublicationReadiness.mock.calls.length;
 		await screen.getByRole('button', { name: 'Publish latest saved draft' }).click();
 
 		await expect.element(screen.getByText('Publish official session record?')).toBeVisible();
@@ -267,10 +354,14 @@ describe('SessionMaterials retry UI', () => {
 			sourceDraftRevisionId: 'draft-campaign-log-revision-001'
 		});
 		await vi.waitFor(() => {
-			expect(publication.readSessionPublicationReadiness).toHaveBeenCalledTimes(2);
+			expect(publication.readSessionPublicationReadiness.mock.calls.length).toBeGreaterThan(
+				readinessCallsBeforePublish
+			);
 		});
 		const officialRecord = screen.getByRole('region', { name: 'Official session record' });
 		await expect.element(screen.getByText('Official version 3 published.')).toBeVisible();
+		await expect.element(screen.getByText('Official record updated')).toBeVisible();
+		await expect.element(screen.getByText('Create official version 3')).not.toBeInTheDocument();
 		await expect
 			.element(screen.getByRole('button', { name: 'Publish latest saved draft' }))
 			.not.toBeInTheDocument();
@@ -350,7 +441,7 @@ describe('SessionMaterials retry UI', () => {
 		expect.hasAssertions();
 
 		const screen = await render(SessionMaterials, {
-			session: readyMaterialsSession(),
+			session: unpublishedMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
 			...publicationRemotes({
@@ -380,6 +471,30 @@ describe('SessionMaterials retry UI', () => {
 		await expect.element(screen.getByText('Delete published version')).not.toBeInTheDocument();
 	});
 
+	it('keeps destructive session controls behind a deliberate disclosure', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: unpublishedMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...deletionRemotes()
+		});
+
+		await screen.getByRole('tab', { name: 'Overview' }).click();
+		const sessionControls = screen.getByText('Session controls', { exact: true });
+		await expect.element(sessionControls).toBeVisible();
+		await expect
+			.element(screen.getByRole('heading', { name: 'Delete unpublished draft' }))
+			.not.toBeInTheDocument();
+
+		await sessionControls.click();
+
+		await expect
+			.element(screen.getByRole('heading', { name: 'Delete unpublished draft' }))
+			.toBeVisible();
+	});
+
 	it('deletes an unpublished draft only after explicit confirmation and hides removed artifacts', async () => {
 		expect.hasAssertions();
 		const deletion = deletionRemotes();
@@ -394,6 +509,7 @@ describe('SessionMaterials retry UI', () => {
 		});
 
 		await screen.getByRole('tab', { name: 'Overview' }).click();
+		await screen.getByText('Session controls', { exact: true }).click();
 		await expect
 			.element(screen.getByRole('heading', { name: 'Delete unpublished draft' }))
 			.toBeVisible();
@@ -472,6 +588,7 @@ describe('SessionMaterials retry UI', () => {
 		});
 
 		await screen.getByRole('tab', { name: 'Overview' }).click();
+		await screen.getByText('Session controls', { exact: true }).click();
 		await expect
 			.element(screen.getByRole('heading', { name: 'Published record deletion deferred' }))
 			.toBeVisible();
@@ -537,6 +654,7 @@ describe('SessionMaterials retry UI', () => {
 				...deletion
 			});
 
+			await screen.getByText('Session controls', { exact: true }).click();
 			await expect
 				.element(screen.getByRole('heading', { name: 'Delete in-progress draft' }))
 				.toBeVisible();
@@ -625,6 +743,7 @@ describe('SessionMaterials retry UI', () => {
 			...deletion
 		});
 
+		await screen.getByText('Session controls', { exact: true }).click();
 		await screen.getByRole('button', { name: 'Delete in-progress draft' }).click();
 		await screen.getByRole('button', { name: 'Delete in-progress draft' }).click();
 
@@ -669,6 +788,7 @@ describe('SessionMaterials retry UI', () => {
 			})
 		});
 
+		await screen.getByText('Session controls', { exact: true }).click();
 		await expect
 			.element(screen.getByRole('heading', { name: 'Deletion unavailable while processing' }))
 			.toBeVisible();
@@ -741,6 +861,7 @@ describe('SessionMaterials retry UI', () => {
 			});
 
 			await screen.getByRole('tab', { name: 'Overview' }).click();
+			await screen.getByText('Session controls', { exact: true }).click();
 			await expect.element(screen.getByRole('heading', { name: heading })).toBeVisible();
 			await expect.element(screen.getByText(message)).toBeVisible();
 			await expect
@@ -987,6 +1108,18 @@ describe('SessionMaterials retry UI', () => {
 			sourcePublishedRecordId: 'published-session-001-v2'
 		});
 		await expect.element(correctedPanel.getByText('Corrected version 3 published.')).toBeVisible();
+		await expect.element(correctedPanel.getByText('Official record updated')).toBeVisible();
+		await expect
+			.element(correctedPanel.getByText('Create official version 3'))
+			.not.toBeInTheDocument();
+		await expect.element(correctedPanel.getByText('Based on official v2')).not.toBeInTheDocument();
+		await expect
+			.element(
+				correctedPanel.getByText(
+					'Publish the latest saved correction draft as the next official table-visible version.'
+				)
+			)
+			.not.toBeInTheDocument();
 		await expect
 			.element(correctedPanel.getByRole('button', { name: 'Publish corrected version' }))
 			.not.toBeInTheDocument();
@@ -996,6 +1129,20 @@ describe('SessionMaterials retry UI', () => {
 				screen
 					.getByRole('region', { name: 'Official session record' })
 					.getByText('Corrected official publication.')
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				screen
+					.getByRole('region', { name: 'Official session record', exact: true })
+					.getByRole('heading', { name: 'Recap' })
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				screen
+					.getByRole('region', { name: 'Official session record', exact: true })
+					.getByRole('heading', { name: 'Key events' })
 			)
 			.toBeVisible();
 		await screen.getByRole('tab', { name: 'History' }).click();
@@ -1906,6 +2053,56 @@ function publicationRemotes(
 					}
 				}
 		)
+	};
+}
+
+function currentOfficialPublicationReadiness(): ReadSessionPublicationReadinessRemoteResult {
+	return {
+		ok: true,
+		readiness: {
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			latestDraftRevision: campaignLogDraftRevisionMetadata({
+				createdAt: '2026-06-07T11:45:00.000Z'
+			}),
+			latestOfficialRecord: {
+				recordId: 'published-session-001-v2',
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				versionNumber: 2,
+				title: 'The ambush at dawn',
+				publishedAt: '2026-06-07T12:00:00.000Z',
+				isOfficial: true
+			},
+			nextVersionNumber: 3,
+			supportingTranscriptSnapshotReferenceId:
+				'draft-transcript-snapshot-campaign-m001-session-001-2026-06-07T11:45:00.000Z'
+		}
+	};
+}
+
+function newerDraftPublicationReadiness(): ReadSessionPublicationReadinessRemoteResult {
+	return {
+		ok: true,
+		readiness: {
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			latestDraftRevision: campaignLogDraftRevisionMetadata({
+				createdAt: '2026-06-14T14:00:00.000Z'
+			}),
+			latestOfficialRecord: {
+				recordId: 'published-session-001-v2',
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				versionNumber: 2,
+				title: 'The ambush at dawn',
+				publishedAt: '2026-06-07T12:00:00.000Z',
+				isOfficial: true
+			},
+			nextVersionNumber: 3,
+			supportingTranscriptSnapshotReferenceId:
+				'draft-transcript-snapshot-campaign-m001-session-001-2026-06-13T10:05:00.000Z'
+		}
 	};
 }
 

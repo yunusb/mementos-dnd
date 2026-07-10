@@ -1,18 +1,15 @@
 <script lang="ts">
-	import { AlertTriangle, CheckCircle2, LoaderCircle, RotateCcw, Trash2 } from '@lucide/svelte';
+	import {
+		AlertTriangle,
+		CheckCircle2,
+		ChevronDown,
+		LoaderCircle,
+		RotateCcw,
+		Trash2
+	} from '@lucide/svelte';
 
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import {
-		Card,
-		CardContent,
-		CardDescription,
-		CardHeader,
-		CardTitle
-	} from '$lib/components/ui/card';
-	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
-	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import type {
 		DeleteUnpublishedSessionDraftRemoteResult,
 		ReadUnpublishedSessionDeletionReadinessRemoteResult,
@@ -88,6 +85,7 @@
 			: 'Deleting in-progress draft. Late processing results will not recreate this draft.'
 	);
 	const displaySessionTitle = $derived(readiness?.title ?? sessionTitle);
+	const headingTag = $derived(`h${headingLevel}`);
 	const unavailableDisplay = $derived(
 		readinessResult !== null && !readinessResult.ok
 			? deletionUnavailableDisplay(readinessResult)
@@ -274,258 +272,281 @@
 				return 'Generating campaign log';
 		}
 	}
-
-	function panelToneClass(tone: DeletionTone): string {
-		switch (tone) {
-			case 'ready':
-				return 'border-red-200/80';
-			case 'danger':
-				return 'campaign-tone-blocked';
-			case 'success':
-				return 'campaign-tone-official';
-			case 'unavailable':
-				return 'campaign-tone-draft';
-		}
-	}
 </script>
 
-<Card
-	aria-labelledby="unpublished-session-deletion-heading"
-	role="region"
-	class={panelToneClass(
-		deleteState === 'deleted'
-			? 'success'
-			: feedback?.tone === 'error'
-				? 'danger'
-				: (unavailableDisplay?.tone ?? 'ready')
-	)}
->
-	<CardHeader class="flex flex-row items-start gap-3">
-		<CampaignIconToken
-			tone={deleteState === 'deleted' || unavailableDisplay?.tone === 'success'
-				? 'official'
-				: unavailableDisplay !== null
-					? 'draft'
-					: 'blocked'}
+<section class="border-y border-border">
+	<details class="group">
+		<summary
+			class="grid cursor-pointer list-none grid-cols-[2.75rem_minmax(0,1fr)] [&::-webkit-details-marker]:hidden"
 		>
-			{#if deleteState === 'deleted' || unavailableDisplay?.tone === 'success'}
-				<CheckCircle2 class="size-4" aria-hidden="true" />
-			{:else if unavailableDisplay !== null}
-				<AlertTriangle class="size-4" aria-hidden="true" />
-			{:else}
-				<Trash2 class="size-4" aria-hidden="true" />
-			{/if}
-		</CampaignIconToken>
-		<div class="min-w-0 space-y-2">
-			<CardTitle id="unpublished-session-deletion-heading" role="heading" aria-level={headingLevel}>
-				{#if feedback?.tone === 'success'}
-					{feedback.title}
-				{:else if unavailableDisplay !== null}
-					{unavailableDisplay.title}
-				{:else if activeProcessing !== null}
-					Delete in-progress draft
-				{:else}
-					Delete unpublished draft
-				{/if}
-			</CardTitle>
-			<CardDescription>
-				{#if deleteState === 'deleted'}
-					Removed from the campaign workspace.
-				{:else if activeProcessing !== null}
-					Delete this in-progress draft from the campaign workspace.
-				{:else if readiness !== null}
-					Available only while this session has no official published record and no active
-					processing.
-				{:else if loadState === 'loading'}
-					Loading deletion context.
-				{:else}
-					Deletion is not available for this session state.
-				{/if}
-			</CardDescription>
-			<div class="flex flex-wrap gap-2">
-				<CampaignStatusBadge
-					tone={deleteState === 'deleted' || unavailableDisplay?.tone === 'success'
-						? 'official'
-						: unavailableDisplay !== null
-							? 'draft'
-							: 'blocked'}
-				>
-					Deletion guardrail
-				</CampaignStatusBadge>
-				{#if activeProcessing !== null}
-					<CampaignStatusBadge tone="processing">Active processing</CampaignStatusBadge>
-				{:else if readiness !== null}
-					<CampaignStatusBadge tone="supporting">Unpublished only</CampaignStatusBadge>
-				{:else}
-					<CampaignStatusBadge tone="supporting">No destructive action</CampaignStatusBadge>
-				{/if}
-			</div>
-		</div>
-	</CardHeader>
-
-	<CardContent class="space-y-4">
-		{#if loadState === 'loading'}
-			<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
-				<LoaderCircle class="mt-1 size-4 shrink-0 animate-spin" aria-hidden="true" />
-				<span>Loading deletion context...</span>
-			</p>
-		{:else if feedback !== null}
-			<Alert
-				role={feedback.tone === 'success' ? 'status' : 'alert'}
-				class={[
-					feedback.tone === 'success' && 'campaign-tone-official',
-					feedback.tone === 'error' && 'campaign-tone-blocked'
-				]}
+			<span
+				class="border-r border-border pt-4 pr-3 text-right text-[0.65rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase"
+				aria-hidden="true"
 			>
-				{#if feedback.tone === 'success'}
-					<CheckCircle2 class="size-4" aria-hidden="true" />
-				{:else}
-					<AlertTriangle class="size-4" aria-hidden="true" />
-				{/if}
-				{#if feedback.tone === 'error'}
-					<AlertTitle role="heading" aria-level={headingLevel + 1}>
-						{feedback.title}
-					</AlertTitle>
-				{/if}
-				<AlertDescription>{feedback.message}</AlertDescription>
-			</Alert>
-		{/if}
+				Ctl
+			</span>
+			<span class="flex min-w-0 items-start gap-3 py-4 pl-4 sm:pl-5">
+				<span
+					class={[
+						'mt-0.5 shrink-0',
+						deleteState === 'deleted' || unavailableDisplay?.tone === 'success'
+							? 'text-campaign-moss'
+							: unavailableDisplay !== null
+								? 'text-campaign-brass'
+								: 'text-campaign-oxblood'
+					]}
+				>
+					{#if deleteState === 'deleted' || unavailableDisplay?.tone === 'success'}
+						<CheckCircle2 class="size-4" aria-hidden="true" />
+					{:else if unavailableDisplay !== null}
+						<AlertTriangle class="size-4" aria-hidden="true" />
+					{:else}
+						<Trash2 class="size-4" aria-hidden="true" />
+					{/if}
+				</span>
+				<span class="min-w-0 flex-1">
+					<span class="block text-base font-semibold tracking-tight">Session controls</span>
+					<span class="mt-0.5 block text-xs leading-5 text-muted-foreground">
+						{#if deleteState === 'deleted'}
+							Draft removed from the campaign workspace.
+						{:else if activeProcessing !== null}
+							In-progress draft deletion and cleanup.
+						{:else if readiness !== null}
+							Unpublished draft deletion and retained material.
+						{:else if loadState === 'loading'}
+							Loading deletion guardrail.
+						{:else}
+							Deletion availability and privacy guardrails.
+						{/if}
+					</span>
+				</span>
+				<ChevronDown
+					class="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+					aria-hidden="true"
+				/>
+			</span>
+		</summary>
 
-		{#if readiness !== null && deleteState !== 'deleted'}
-			<div class="space-y-3 text-sm leading-6">
-				{#if activeProcessing !== null}
-					<div class="space-y-2">
-						<p>Processing for this draft will no longer update the workspace.</p>
-						<p>Late processing results will not recreate the draft.</p>
-						<p class="text-muted-foreground">
-							Private cleanup stays behind the workspace boundary.
-						</p>
-					</div>
-				{:else}
-					<p>
-						Deleting removes the unpublished draft from the campaign workspace for table members.
+		<div class="grid grid-cols-[2.75rem_minmax(0,1fr)] border-t border-border">
+			<div class="border-r border-border" aria-hidden="true"></div>
+			<div
+				role="region"
+				aria-labelledby="unpublished-session-deletion-heading"
+				class="min-w-0 space-y-4 py-5 pl-4 sm:pl-5"
+			>
+				<header class="min-w-0">
+					<svelte:element
+						this={headingTag}
+						id="unpublished-session-deletion-heading"
+						class="text-xl font-semibold tracking-tight"
+					>
+						{#if feedback?.tone === 'success'}
+							{feedback.title}
+						{:else if unavailableDisplay !== null}
+							{unavailableDisplay.title}
+						{:else if activeProcessing !== null}
+							Delete in-progress draft
+						{:else}
+							Delete unpublished draft
+						{/if}
+					</svelte:element>
+					<p class="mt-1 text-sm leading-6 text-muted-foreground">
+						{#if deleteState === 'deleted'}
+							Removed from the campaign workspace.
+						{:else if activeProcessing !== null}
+							Delete this in-progress draft from the campaign workspace.
+						{:else if readiness !== null}
+							Available only while this session has no official published record and no active
+							processing.
+						{:else if loadState === 'loading'}
+							Loading deletion context.
+						{:else}
+							Deletion is not available for this session state.
+						{/if}
 					</p>
-					<p class="text-muted-foreground">
-						Official records stay unchanged; private draft materials stop appearing in member views.
+					<p class="mt-2 text-xs font-semibold text-muted-foreground">
+						Deletion guardrail ·
+						{activeProcessing !== null
+							? 'Active processing'
+							: readiness !== null
+								? 'Unpublished only'
+								: 'No destructive action'}
 					</p>
-				{/if}
-				<div class="flex flex-wrap gap-2" aria-label="Deletion scope">
-					{#each readiness.productAccessibleMaterials as materialClass (materialClass)}
-						<Badge variant="outline" class="campaign-tone-blocked">
-							{materialLabel(materialClass)}
-						</Badge>
-					{/each}
-				</div>
-			</div>
+				</header>
 
-			{#if confirmationOpen}
-				<Alert class="campaign-tone-blocked">
-					<Trash2 class="size-4" aria-hidden="true" />
-					<AlertTitle role="heading" aria-level={headingLevel + 1}>
-						{activeProcessing === null
-							? `Delete ${displaySessionTitle}?`
-							: 'Delete in-progress draft?'}
-					</AlertTitle>
-					<AlertDescription class="space-y-3">
+				{#if loadState === 'loading'}
+					<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
+						<LoaderCircle
+							class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
+							aria-hidden="true"
+						/>
+						<span>Loading deletion context...</span>
+					</p>
+				{:else if feedback !== null}
+					<Alert
+						role={feedback.tone === 'success' ? 'status' : 'alert'}
+						class={[
+							feedback.tone === 'success' && 'campaign-tone-official',
+							feedback.tone === 'error' && 'campaign-tone-blocked'
+						]}
+					>
+						{#if feedback.tone === 'success'}
+							<CheckCircle2 class="size-4" aria-hidden="true" />
+						{:else}
+							<AlertTriangle class="size-4" aria-hidden="true" />
+						{/if}
+						{#if feedback.tone === 'error'}
+							<AlertTitle role="heading" aria-level={headingLevel + 1}>
+								{feedback.title}
+							</AlertTitle>
+						{/if}
+						<AlertDescription>{feedback.message}</AlertDescription>
+					</Alert>
+				{/if}
+
+				{#if readiness !== null && deleteState !== 'deleted'}
+					<div class="space-y-3 text-sm leading-6">
 						{#if activeProcessing !== null}
-							<p>{displaySessionTitle} is still processing.</p>
-							{#if activeStepDisplay !== null}
-								<p>Active step: {activeStepDisplay}</p>
-							{/if}
-							<p>This removes the unpublished draft from the campaign workspace now.</p>
+							<div class="space-y-2">
+								<p>Processing for this draft will no longer update the workspace.</p>
+								<p>Late processing results will not recreate the draft.</p>
+								<p class="text-muted-foreground">
+									Private cleanup stays behind the workspace boundary.
+								</p>
+							</div>
 						{:else}
 							<p>
-								This removes the unpublished draft from the campaign workspace for table members.
+								Deleting removes the unpublished draft from the campaign workspace for table
+								members.
+							</p>
+							<p class="text-muted-foreground">
+								Official records stay unchanged; private draft materials stop appearing in member
+								views.
 							</p>
 						{/if}
-						<ul class="list-disc space-y-1 pl-5">
-							<li>
+						<div
+							class="flex flex-wrap gap-x-4 gap-y-1 border-y border-border py-2 text-xs text-muted-foreground"
+							aria-label="Deletion scope"
+						>
+							{#each readiness.productAccessibleMaterials as materialClass (materialClass)}
+								<span class="border-l-2 border-campaign-oxblood pl-2">
+									{materialLabel(materialClass)}
+								</span>
+							{/each}
+						</div>
+					</div>
+
+					{#if confirmationOpen}
+						<Alert class="campaign-tone-blocked">
+							<Trash2 class="size-4" aria-hidden="true" />
+							<AlertTitle role="heading" aria-level={headingLevel + 1}>
 								{activeProcessing === null
-									? 'Product-accessible raw audio stops appearing in workspace views.'
-									: 'Raw audio references stop appearing in workspace views.'}
-							</li>
-							<li>
-								Draft transcript and generated campaign log stop appearing in workspace views.
-							</li>
-							<li>Generated draft revisions stop appearing in workspace views.</li>
-							<li>Published official records are not changed by this action.</li>
-							{#if activeProcessing !== null}
-								<li>Late processing results will be ignored for this deleted draft.</li>
-								<li>Background processing cleanup is handled separately.</li>
-							{/if}
-						</ul>
-						{#if deleteState === 'submitting'}
-							<p role="status" class="flex gap-2 text-sm leading-6">
-								<LoaderCircle class="mt-1 size-4 shrink-0 animate-spin" aria-hidden="true" />
-								<span>{submittingMessage}</span>
-							</p>
-						{/if}
-						<div class="flex flex-col gap-2 sm:flex-row">
-							<Button
-								type="button"
-								variant="destructive"
-								disabled={deleteState === 'submitting'}
-								onclick={() => void confirmDeletion()}
-							>
-								{#if deleteState === 'submitting'}
-									<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+									? `Delete ${displaySessionTitle}?`
+									: 'Delete in-progress draft?'}
+							</AlertTitle>
+							<AlertDescription class="space-y-3">
+								{#if activeProcessing !== null}
+									<p>{displaySessionTitle} is still processing.</p>
+									{#if activeStepDisplay !== null}
+										<p>Active step: {activeStepDisplay}</p>
+									{/if}
+									<p>This removes the unpublished draft from the campaign workspace now.</p>
 								{:else}
-									<Trash2 data-icon="inline-start" class="size-4" aria-hidden="true" />
+									<p>
+										This removes the unpublished draft from the campaign workspace for table
+										members.
+									</p>
 								{/if}
-								<span
-									>{activeProcessing === null
-										? 'Confirm deletion'
-										: 'Delete in-progress draft'}</span
-								>
-							</Button>
+								<ul class="list-disc space-y-1 pl-5">
+									<li>
+										{activeProcessing === null
+											? 'Product-accessible raw audio stops appearing in workspace views.'
+											: 'Raw audio references stop appearing in workspace views.'}
+									</li>
+									<li>
+										Draft transcript and generated campaign log stop appearing in workspace views.
+									</li>
+									<li>Generated draft revisions stop appearing in workspace views.</li>
+									<li>Published official records are not changed by this action.</li>
+									{#if activeProcessing !== null}
+										<li>Late processing results will be ignored for this deleted draft.</li>
+										<li>Background processing cleanup is handled separately.</li>
+									{/if}
+								</ul>
+								{#if deleteState === 'submitting'}
+									<p role="status" class="flex gap-2 text-sm leading-6">
+										<LoaderCircle
+											class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
+											aria-hidden="true"
+										/>
+										<span>{submittingMessage}</span>
+									</p>
+								{/if}
+								<div class="flex flex-col gap-2 sm:flex-row">
+									<Button
+										type="button"
+										variant="destructive"
+										disabled={deleteState === 'submitting'}
+										onclick={() => void confirmDeletion()}
+									>
+										{#if deleteState === 'submitting'}
+											<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
+										{:else}
+											<Trash2 data-icon="inline-start" class="size-4" aria-hidden="true" />
+										{/if}
+										<span
+											>{activeProcessing === null
+												? 'Confirm deletion'
+												: 'Delete in-progress draft'}</span
+										>
+									</Button>
+									<Button
+										type="button"
+										variant="outline"
+										disabled={deleteState === 'submitting'}
+										onclick={() => (confirmationOpen = false)}
+									>
+										Cancel deletion
+									</Button>
+								</div>
+							</AlertDescription>
+						</Alert>
+					{:else}
+						<div class="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:flex-wrap">
 							<Button
 								type="button"
 								variant="outline"
+								class="border-campaign-oxblood text-campaign-oxblood hover:bg-campaign-oxblood-soft hover:text-campaign-oxblood"
 								disabled={deleteState === 'submitting'}
-								onclick={() => (confirmationOpen = false)}
+								onclick={() => (confirmationOpen = true)}
 							>
-								Cancel deletion
+								<Trash2 data-icon="inline-start" class="size-4" aria-hidden="true" />
+								<span>{actionLabel}</span>
+							</Button>
+							<Button
+								type="button"
+								variant="ghost"
+								disabled={deleteState === 'submitting'}
+								onclick={() => void loadDeletionReadiness()}
+							>
+								<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
+								<span>Refresh deletion context</span>
 							</Button>
 						</div>
-					</AlertDescription>
-				</Alert>
-			{:else}
-				<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-					<Button
-						type="button"
-						variant="destructive"
-						disabled={deleteState === 'submitting'}
-						onclick={() => (confirmationOpen = true)}
+					{/if}
+				{:else if unavailableDisplay !== null && feedback === null}
+					<div
+						role="status"
+						class={[
+							'border-l-2 py-1 pl-3 text-sm leading-6',
+							unavailableDisplay.tone === 'success' && 'border-campaign-moss text-campaign-moss',
+							unavailableDisplay.tone !== 'success' && 'border-campaign-brass text-campaign-brass'
+						]}
 					>
-						<Trash2 data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>{actionLabel}</span>
-					</Button>
-					<Button
-						type="button"
-						variant="outline"
-						disabled={deleteState === 'submitting'}
-						onclick={() => void loadDeletionReadiness()}
-					>
-						<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>Refresh deletion context</span>
-					</Button>
-				</div>
-			{/if}
-		{:else if unavailableDisplay !== null && feedback === null}
-			<Alert
-				role="status"
-				class={[
-					unavailableDisplay.tone === 'success' && 'campaign-tone-official',
-					unavailableDisplay.tone !== 'success' && 'campaign-tone-draft'
-				]}
-			>
-				{#if unavailableDisplay.tone === 'success'}
-					<CheckCircle2 class="size-4" aria-hidden="true" />
-				{:else}
-					<AlertTriangle class="size-4" aria-hidden="true" />
+						{unavailableDisplay.message}
+					</div>
 				{/if}
-				<AlertDescription>{unavailableDisplay.message}</AlertDescription>
-			</Alert>
-		{/if}
-	</CardContent>
-</Card>
+			</div>
+		</div>
+	</details>
+</section>

@@ -2,9 +2,7 @@
 	import { AlertTriangle, BadgeCheck, FileClock, LoaderCircle, RotateCcw } from '@lucide/svelte';
 
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import type {
 		PublishSessionRecordRemoteResult,
 		ReadSessionPublicationReadinessRemoteResult,
@@ -66,6 +64,7 @@
 
 	const loadKey = $derived(`${campaignId}:${sessionId}:${refreshKey}`);
 	const readiness = $derived(publicationReadiness(readinessResult));
+	const headingTag = $derived(`h${headingLevel}`);
 
 	$effect(() => {
 		if (currentLoadKey === loadKey) {
@@ -182,78 +181,94 @@
 	}
 </script>
 
-<Card aria-labelledby="session-publication-heading" class="border-emerald-200/70">
-	<CardHeader class="flex flex-row items-start gap-3">
-		<span
-			class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700"
-		>
-			<BadgeCheck class="size-4" aria-hidden="true" />
-		</span>
-		<div class="min-w-0 space-y-2">
-			<CardTitle id="session-publication-heading" role="heading" aria-level={headingLevel}>
-				Publish official session record
-			</CardTitle>
-			<div class="flex flex-wrap gap-2">
-				{#if readiness !== null}
-					<Badge variant="outline" class="border-emerald-200 bg-emerald-50 text-emerald-800">
-						Create official version {readiness.nextVersionNumber}
-					</Badge>
-					{#if readiness.latestOfficialRecord !== null}
-						<Badge variant="outline" class="max-w-full whitespace-normal">
-							Latest official v{readiness.latestOfficialRecord.versionNumber}
-						</Badge>
-					{/if}
-				{:else if loadState === 'loading'}
-					<Badge variant="outline">Loading publication context</Badge>
-				{:else}
-					<Badge variant="outline" class="border-amber-200 bg-amber-50 text-amber-900">
-						Publication unavailable
-					</Badge>
-				{/if}
-			</div>
+<section
+	aria-labelledby="session-publication-heading"
+	class="border-y border-campaign-line bg-campaign-surface"
+>
+	<header
+		class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5"
+	>
+		<div class="min-w-0">
+			<p class="text-[0.6875rem] font-semibold tracking-[0.1em] text-campaign-moss uppercase">
+				Official record
+			</p>
+			<svelte:element
+				this={headingTag}
+				id="session-publication-heading"
+				class="campaign-editorial-title mt-1 flex items-center gap-2 text-xl leading-tight"
+			>
+				<BadgeCheck class="size-4 shrink-0 text-campaign-moss" aria-hidden="true" />
+				<span>Publish official session record</span>
+			</svelte:element>
 		</div>
-	</CardHeader>
 
-	<CardContent class="space-y-4">
-		{#if loadState === 'loading'}
+		<div class="min-w-0 text-xs leading-5 sm:max-w-64 sm:text-right">
+			{#if feedback?.tone === 'success'}
+				<p class="font-semibold text-campaign-moss">Official record updated</p>
+				<p class="text-campaign-muted-ink">Available in History</p>
+			{:else if readiness !== null}
+				<p class="font-semibold text-campaign-moss">
+					Create official version {readiness.nextVersionNumber}
+				</p>
+				{#if readiness.latestOfficialRecord !== null}
+					<p class="text-campaign-muted-ink">
+						Latest official v{readiness.latestOfficialRecord.versionNumber}
+					</p>
+				{/if}
+			{:else if loadState === 'loading'}
+				<p class="text-campaign-slate">Loading publication context</p>
+			{:else}
+				<p class="font-semibold text-campaign-brass-ink">Publication unavailable</p>
+			{/if}
+		</div>
+	</header>
+
+	<div class="space-y-4 border-t border-campaign-line px-4 py-4 sm:px-5">
+		{#if feedback?.tone === 'success'}
+			<Alert role="status" class="campaign-tone-official">
+				<BadgeCheck class="size-4" aria-hidden="true" />
+				<AlertTitle role="heading" aria-level={headingLevel + 1}>
+					{feedback.title}
+				</AlertTitle>
+				<AlertDescription class="space-y-2">
+					<p>{feedback.message}</p>
+					<p>Older official versions remain available in History.</p>
+				</AlertDescription>
+			</Alert>
+		{:else if loadState === 'loading'}
 			<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
-				<LoaderCircle class="mt-1 size-4 shrink-0 animate-spin" aria-hidden="true" />
+				<LoaderCircle
+					class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
+					aria-hidden="true"
+				/>
 				<span>Loading publication context...</span>
 			</p>
 		{:else if readiness !== null}
-			<div class="space-y-2 text-sm leading-6">
-				<p class="text-foreground">
+			<div class="max-w-[72ch] space-y-2 text-sm leading-6">
+				<p class="font-medium text-foreground">
 					This creates the latest official table-visible record from the latest saved draft.
 				</p>
-				<p class="text-muted-foreground">Latest saved draft selected</p>
-				<p class="text-muted-foreground">
-					Transcript evidence will be snapshotted for this official version.
-				</p>
-				<p class="text-muted-foreground">Raw audio is excluded from this published version.</p>
-				<p class="text-muted-foreground">
-					Unsaved local edits are not included. Save a draft revision first to publish them.
-				</p>
+				<ul
+					class="divide-y divide-campaign-line border-y border-campaign-line text-muted-foreground"
+				>
+					<li class="py-2">Latest saved draft selected</li>
+					<li class="py-2">Transcript evidence will be snapshotted for this official version.</li>
+					<li class="py-2">Raw audio is excluded from this published version.</li>
+					<li class="py-2">
+						Unsaved local edits are not included. Save a draft revision first to publish them.
+					</li>
+				</ul>
 			</div>
 
-			{#if feedback !== null}
-				<Alert
-					role={feedback.tone === 'success' ? 'status' : 'alert'}
-					class={[
-						feedback.tone === 'success' && 'border-emerald-200 bg-emerald-50 text-emerald-950',
-						feedback.tone === 'error' && 'border-amber-300 bg-amber-50 text-amber-950'
-					]}
-				>
-					{#if feedback.tone === 'success'}
-						<BadgeCheck class="size-4" aria-hidden="true" />
-					{:else}
-						<AlertTriangle class="size-4" aria-hidden="true" />
-					{/if}
+			{#if feedback?.tone === 'error'}
+				<Alert role="alert" class="campaign-tone-draft">
+					<AlertTriangle class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
 						{feedback.title}
 					</AlertTitle>
 					<AlertDescription class="space-y-2">
 						<p>{feedback.message}</p>
-						{#if feedback.tone === 'error' && feedback.latestDraftRevision !== undefined}
+						{#if feedback.latestDraftRevision !== undefined}
 							<p>{newerDraftSummary()}</p>
 						{/if}
 					</AlertDescription>
@@ -261,7 +276,7 @@
 			{/if}
 
 			{#if confirmationOpen}
-				<Alert class="border-emerald-200 bg-emerald-50 text-emerald-950">
+				<Alert class="campaign-tone-official">
 					<FileClock class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
 						Publish official session record?
@@ -303,13 +318,6 @@
 						</div>
 					</AlertDescription>
 				</Alert>
-			{:else if feedback?.tone === 'success'}
-				<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-					<Button type="button" variant="outline" onclick={() => void loadPublicationReadiness()}>
-						<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>Refresh publication context</span>
-					</Button>
-				</div>
 			{:else}
 				<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
 					<Button
@@ -332,7 +340,7 @@
 				</div>
 			{/if}
 		{:else if readinessResult !== null && !readinessResult.ok}
-			<Alert role="status" class="border-amber-300 bg-amber-50 text-amber-950">
+			<Alert role="status" class="campaign-tone-draft">
 				<AlertTriangle class="size-4" aria-hidden="true" />
 				<AlertTitle role="heading" aria-level={headingLevel + 1}>
 					Publication unavailable
@@ -340,5 +348,5 @@
 				<AlertDescription>{unavailableMessage(readinessResult)}</AlertDescription>
 			</Alert>
 		{/if}
-	</CardContent>
-</Card>
+	</div>
+</section>

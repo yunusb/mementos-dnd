@@ -15,9 +15,7 @@
 	} from '@lucide/svelte';
 
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import type {
@@ -707,52 +705,53 @@
 	function badgeToneClass(tone: TranscriptStateTone): string {
 		switch (tone) {
 			case 'ready':
-				return 'campaign-tone-official';
+				return 'text-campaign-supporting-fg';
 			case 'pending':
-				return 'campaign-tone-processing';
+				return 'text-campaign-processing-fg';
 			case 'failed':
-				return 'campaign-tone-blocked';
+				return 'text-campaign-blocked-fg';
 			case 'empty':
-				return 'campaign-tone-supporting';
+				return 'text-muted-foreground';
 		}
 	}
 </script>
 
-<Card aria-labelledby="draft-transcript-heading" class="campaign-surface shadow-none ring-0">
-	<CardHeader class="flex flex-row items-start gap-3">
-		<span
-			class={[
-				'campaign-icon-token inline-flex size-8 shrink-0 items-center justify-center border',
-				badgeToneClass(transcriptState.tone)
-			]}
-		>
-			{#if transcriptState.tone === 'failed'}
-				<AlertTriangle class="size-4" aria-hidden="true" />
-			{:else if transcriptState.tone === 'pending'}
-				<LoaderCircle class="size-4" aria-hidden="true" />
-			{:else}
-				<FileText class="size-4" aria-hidden="true" />
-			{/if}
-		</span>
-
-		<div class="min-w-0 space-y-2">
-			<CardTitle id="draft-transcript-heading" role="heading" aria-level={headingLevel}>
-				Draft transcript
-			</CardTitle>
-			<Badge
-				variant="outline"
+<section aria-labelledby="draft-transcript-heading" class="min-w-0">
+	<header class="border-b border-campaign-line pb-4">
+		<p class="mb-2 text-xs leading-5 font-semibold tracking-[0.12em] text-campaign-slate uppercase">
+			Table evidence
+		</p>
+		<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+			<div class="min-w-0">
+				<div
+					id="draft-transcript-heading"
+					class="font-record text-2xl leading-tight font-medium tracking-[-0.015em] text-foreground"
+					role="heading"
+					aria-level={headingLevel}
+				>
+					Draft transcript
+				</div>
+			</div>
+			<span
 				class={[
-					'campaign-status-badge max-w-full whitespace-normal',
+					'inline-flex shrink-0 items-center gap-2 text-sm leading-6 font-semibold',
 					badgeToneClass(transcriptState.tone)
 				]}
 			>
-				{transcriptState.badge}
-			</Badge>
+				{#if transcriptState.tone === 'failed'}
+					<AlertTriangle class="size-4" aria-hidden="true" />
+				{:else if transcriptState.tone === 'pending'}
+					<LoaderCircle class="size-4" aria-hidden="true" />
+				{:else}
+					<FileText class="size-4" aria-hidden="true" />
+				{/if}
+				<span>{transcriptState.badge}</span>
+			</span>
 		</div>
-	</CardHeader>
+	</header>
 
-	<CardContent class="flex flex-col gap-4">
-		<div class="order-1 space-y-1">
+	<div class="flex flex-col">
+		<div class="order-1 space-y-1 border-b border-campaign-line py-3">
 			<p class="text-sm leading-6 text-foreground">{transcriptState.description}</p>
 			<p class="text-sm leading-6 text-muted-foreground">{transcriptState.detail}</p>
 			{#if currentTranscript !== null && (currentTranscript.language || updatedText)}
@@ -762,24 +761,32 @@
 				</p>
 			{/if}
 			{#if progressiveDisclosure && currentTranscript !== null}
-				<p class="campaign-field-note mt-2 px-3 py-2 text-sm leading-6 text-muted-foreground">
+				<p class="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
 					Transcript evidence supports campaign-log review; it is not the official session record.
 				</p>
 			{/if}
 		</div>
 
 		{#if canMapSpeakerLabels && !isEditingTranscript}
-			<div class="order-4 space-y-3 rounded-md border border-border bg-muted/25 p-3">
+			<div
+				class={[
+					'space-y-3 border-b border-campaign-line py-3',
+					speakerLabelMappingState === 'idle' ? 'order-4' : 'order-2'
+				]}
+			>
 				{#if speakerLabelMappingState === 'idle'}
-					<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div class="min-w-0 space-y-1">
-							<p class="text-sm leading-6 font-medium text-foreground">Map speaker labels</p>
+							<p
+								class="text-xs leading-5 font-semibold tracking-[0.1em] text-muted-foreground uppercase"
+							>
+								Transcript utility
+							</p>
 							<p class="text-sm leading-6 text-muted-foreground">
-								Saves update only the current draft transcript labels, without regenerating the
-								campaign log or changing official versions.
+								Map uncertain speaker labels in the current draft transcript.
 							</p>
 						</div>
-						<Button type="button" onclick={startSpeakerLabelMapping}>
+						<Button type="button" variant="outline" onclick={startSpeakerLabelMapping}>
 							<Pencil data-icon="inline-start" class="size-4" aria-hidden="true" />
 							<span>Map speaker labels</span>
 						</Button>
@@ -797,7 +804,11 @@
 								<span>{speakerLabelMappingFeedback.message}</span>
 							</p>
 						{:else if speakerLabelMappingFeedback.tone === 'error'}
-							<Alert role="alert" variant="destructive" class="py-2">
+							<Alert
+								role="alert"
+								variant="destructive"
+								class="campaign-tone-blocked rounded-sm py-2"
+							>
 								<AlertDescription>{speakerLabelMappingFeedback.message}</AlertDescription>
 							</Alert>
 						{:else}
@@ -846,7 +857,11 @@
 
 						{#if speakerLabelMappingFeedback !== null && speakerLabelMappingFeedback.message !== 'Unsaved label changes are only visible to you until saved.'}
 							{#if speakerLabelMappingFeedback.tone === 'error'}
-								<Alert role="alert" variant="destructive" class="py-2">
+								<Alert
+									role="alert"
+									variant="destructive"
+									class="campaign-tone-blocked rounded-sm py-2"
+								>
 									<AlertDescription>{speakerLabelMappingFeedback.message}</AlertDescription>
 								</Alert>
 							{:else}
@@ -879,19 +894,25 @@
 		{/if}
 
 		{#if canCorrectTranscript}
-			<div class="order-5 space-y-3 rounded-md border border-border bg-muted/25 p-3">
+			<div
+				class={[
+					'space-y-3 border-b border-campaign-line py-3',
+					correctionState === 'idle' ? 'order-5' : 'order-2'
+				]}
+			>
 				{#if correctionState === 'idle'}
-					<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div class="min-w-0 space-y-1">
-							<p class="text-sm leading-6 font-medium text-foreground">
-								Correct draft transcript text
+							<p
+								class="text-xs leading-5 font-semibold tracking-[0.1em] text-muted-foreground uppercase"
+							>
+								Transcript utility
 							</p>
 							<p class="text-sm leading-6 text-muted-foreground">
-								Saves update the current draft transcript only, without regenerating the campaign
-								log or changing official versions.
+								Correct wording in the current draft without changing official versions.
 							</p>
 						</div>
-						<Button type="button" onclick={startTranscriptCorrection}>
+						<Button type="button" variant="outline" onclick={startTranscriptCorrection}>
 							<Pencil data-icon="inline-start" class="size-4" aria-hidden="true" />
 							<span>Correct transcript</span>
 						</Button>
@@ -909,7 +930,11 @@
 								<span>{correctionFeedback.message}</span>
 							</p>
 						{:else if correctionFeedback.tone === 'error'}
-							<Alert role="alert" variant="destructive" class="py-2">
+							<Alert
+								role="alert"
+								variant="destructive"
+								class="campaign-tone-blocked rounded-sm py-2"
+							>
 								<AlertDescription>{correctionFeedback.message}</AlertDescription>
 							</Alert>
 						{:else}
@@ -960,7 +985,11 @@
 
 						{#if correctionFeedback !== null && correctionFeedback.message !== 'Unsaved changes are only visible to you until saved.'}
 							{#if correctionFeedback.tone === 'error'}
-								<Alert role="alert" variant="destructive" class="py-2">
+								<Alert
+									role="alert"
+									variant="destructive"
+									class="campaign-tone-blocked rounded-sm py-2"
+								>
 									<AlertDescription>{correctionFeedback.message}</AlertDescription>
 								</Alert>
 							{:else}
@@ -976,7 +1005,7 @@
 
 		{#if canSearchTranscript}
 			<form
-				class="order-2 space-y-3 rounded-md border border-border bg-muted/25 p-3"
+				class="order-2 space-y-3 border-b border-campaign-line py-4"
 				aria-label="Draft transcript search"
 				onsubmit={(event) => {
 					event.preventDefault();
@@ -990,7 +1019,7 @@
 							id="draft-transcript-search"
 							bind:value={searchTerm}
 							type="search"
-							placeholder="Find a name, place, or detail"
+							placeholder="Find a speaker, place, event, or phrase"
 							aria-invalid={searchFeedback?.tone === 'error'}
 							aria-describedby="draft-transcript-search-feedback"
 						/>
@@ -1018,7 +1047,7 @@
 							id="draft-transcript-search-feedback"
 							role="alert"
 							variant="destructive"
-							class="py-2"
+							class="campaign-tone-blocked rounded-sm py-2"
 						>
 							<AlertDescription>{searchFeedback.message}</AlertDescription>
 						</Alert>
@@ -1034,40 +1063,51 @@
 				{/if}
 
 				{#if searchResult !== null && activeMatch !== null}
-					<div class="campaign-evidence-row campaign-tone-official p-3">
-						<div class="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-							<Badge variant="outline" class="campaign-status-badge campaign-tone-official">
-								Match {currentMatchIndex + 1} of {searchResult.matchCount}
-							</Badge>
-							{#if searchResult.matchCount > 1}
-								<div class="flex gap-2">
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										aria-label="Previous match"
-										onclick={showPreviousMatch}
-									>
-										<ChevronLeft class="size-4" aria-hidden="true" />
-									</Button>
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										aria-label="Next match"
-										onclick={showNextMatch}
-									>
-										<ChevronRight class="size-4" aria-hidden="true" />
-									</Button>
-								</div>
+					<div
+						class="grid min-w-0 grid-cols-[4.75rem_minmax(0,1fr)] border-y border-l-2 border-campaign-line border-l-campaign-slate bg-campaign-slate-soft/40"
+					>
+						<div class="px-3 py-3 text-xs leading-5 text-campaign-slate tabular-nums">
+							{#if activeMatch.startOffsetSeconds !== undefined}
+								{formatTranscriptOffset(activeMatch.startOffsetSeconds)}
+							{:else}
+								—
 							{/if}
 						</div>
-						<p class="mb-1 text-xs leading-5 font-medium">
-							{speakerLabelText(activeMatch)}
-						</p>
-						<p class="text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
-							{activeMatch.text}
-						</p>
+						<div class="min-w-0 border-l border-campaign-line px-3 py-3">
+							<div class="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+								<span class="text-xs leading-5 text-muted-foreground tabular-nums">
+									Match {currentMatchIndex + 1} of {searchResult.matchCount}
+								</span>
+								{#if searchResult.matchCount > 1}
+									<div class="flex gap-2">
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											aria-label="Previous match"
+											onclick={showPreviousMatch}
+										>
+											<ChevronLeft class="size-4" aria-hidden="true" />
+										</Button>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											aria-label="Next match"
+											onclick={showNextMatch}
+										>
+											<ChevronRight class="size-4" aria-hidden="true" />
+										</Button>
+									</div>
+								{/if}
+							</div>
+							<p class="mb-1 text-sm leading-5 font-semibold text-foreground">
+								{speakerLabelText(activeMatch)}
+							</p>
+							<p class="text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
+								{activeMatch.text}
+							</p>
+						</div>
 					</div>
 				{/if}
 			</form>
@@ -1076,19 +1116,25 @@
 		{#if currentTranscript !== null}
 			<div class="order-3">
 				{#if segments.length > 0}
-					<ol class="space-y-3" aria-label="Draft transcript segments">
+					<div
+						class="hidden grid-cols-[5.5rem_minmax(0,1fr)] border-b border-campaign-line py-2 text-xs leading-5 font-semibold tracking-[0.1em] text-muted-foreground uppercase sm:grid"
+					>
+						<span class="px-3">Time</span>
+						<span class="border-l border-campaign-line px-3">Speaker / excerpt</span>
+					</div>
+					<ol class="border-b border-campaign-line" aria-label="Draft transcript segments">
 						{#each visibleSegmentEntries as { segment, segmentIndex } (segmentIndex)}
 							{@render TranscriptSegmentRow(segment, segmentIndex)}
 						{/each}
 						{#if foldedSegmentEntries.length > 0}
-							<li class="campaign-evidence-row min-w-0 px-3 py-3">
+							<li class="min-w-0 border-t border-campaign-line px-3 py-3">
 								<details>
 									<summary
-										class="cursor-pointer text-sm leading-6 font-medium text-foreground underline-offset-4 hover:underline"
+										class="cursor-pointer text-sm leading-6 font-semibold text-campaign-forest underline-offset-4 hover:underline"
 									>
 										Show full transcript evidence
 									</summary>
-									<ol class="mt-3 space-y-3">
+									<ol class="mt-3 border-b border-campaign-line">
 										{#each foldedSegmentEntries as { segment, segmentIndex } (segmentIndex)}
 											{@render TranscriptSegmentRow(segment, segmentIndex)}
 										{/each}
@@ -1098,14 +1144,16 @@
 						{/if}
 					</ol>
 				{:else}
-					<p class="text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
+					<p
+						class="border-y border-campaign-line py-4 text-sm leading-6 break-words whitespace-pre-wrap text-foreground"
+					>
 						{currentTranscript.content}
 					</p>
 				{/if}
 			</div>
 		{/if}
-	</CardContent>
-</Card>
+	</div>
+</section>
 
 {#snippet TranscriptSegmentRow(segment: RemoteDraftTranscriptSegment, segmentIndex: number)}
 	{@const searchTone = segmentSearchTone(segmentIndex)}
@@ -1114,33 +1162,39 @@
 		id={`draft-transcript-segment-${segmentIndex}`}
 		aria-current={searchTone === 'active' ? 'true' : undefined}
 		class={[
-			'campaign-evidence-row grid min-w-0 gap-2 px-3 py-3 sm:grid-cols-[minmax(7rem,0.24fr)_minmax(0,1fr)]',
-			searchTone === 'matched' && 'campaign-tone-official',
-			searchTone === 'active' && 'campaign-tone-official ring-2 ring-campaign-official-border'
+			'grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] border-t border-campaign-line',
+			searchTone === 'matched' && 'bg-campaign-slate-soft/25',
+			searchTone === 'active' &&
+				'border-l-2 border-l-campaign-slate bg-campaign-slate-soft/45 ring-2 ring-campaign-slate/30 outline-none ring-inset'
 		]}
 	>
-		<div class="min-w-0 space-y-0.5 text-xs leading-5 text-muted-foreground">
-			<span class="block font-medium break-words">
-				{segment.speakerLabel?.label ?? 'Unlabeled segment'}
-			</span>
+		<div class="min-w-0 px-3 py-3 text-xs leading-5 text-campaign-slate tabular-nums">
 			{#if transcriptRange !== null}
-				<span class="block tabular-nums">{transcriptRange}</span>
+				<span class="block">{transcriptRange}</span>
+			{:else}
+				<span class="block text-muted-foreground">
+					{String(segmentIndex + 1).padStart(2, '0')}
+				</span>
 			{/if}
-			<span class="block">Transcript evidence</span>
 		</div>
-		{#if isEditingTranscript}
-			<textarea
-				id={`draft-transcript-segment-editor-${segmentIndex}`}
-				class="min-h-24 w-full min-w-0 resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm leading-6 text-foreground shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-				aria-label={segmentEditorLabel(segment, segmentIndex)}
-				value={correctedSegmentTexts[segmentIndex] ?? segment.text}
-				disabled={correctionState === 'submitting'}
-				oninput={(event) => updateCorrectedSegmentText(segmentIndex, event.currentTarget.value)}
-			></textarea>
-		{:else}
-			<p class="min-w-0 text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
-				{segment.text}
+		<div class="min-w-0 border-l border-campaign-line px-3 py-3">
+			<p class="mb-1 text-sm leading-5 font-semibold break-words text-foreground">
+				{segment.speakerLabel?.label ?? 'Unlabeled segment'}
 			</p>
-		{/if}
+			{#if isEditingTranscript}
+				<textarea
+					id={`draft-transcript-segment-editor-${segmentIndex}`}
+					class="min-h-24 w-full min-w-0 resize-y rounded-sm border border-input bg-background px-3 py-2 text-sm leading-6 text-foreground shadow-none transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+					aria-label={segmentEditorLabel(segment, segmentIndex)}
+					value={correctedSegmentTexts[segmentIndex] ?? segment.text}
+					disabled={correctionState === 'submitting'}
+					oninput={(event) => updateCorrectedSegmentText(segmentIndex, event.currentTarget.value)}
+				></textarea>
+			{:else}
+				<p class="min-w-0 text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
+					{segment.text}
+				</p>
+			{/if}
+		</div>
 	</li>
 {/snippet}
