@@ -3,17 +3,9 @@
 
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
-	import {
-		Card,
-		CardContent,
-		CardDescription,
-		CardHeader,
-		CardTitle
-	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
-	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import {
 		addCampaignVocabularyHint,
 		editCampaignVocabularyHint,
@@ -194,65 +186,53 @@
 </script>
 
 {#if hintsQuery.loading && !hintsQuery.ready}
-	<Card aria-labelledby="vocabulary-hints-heading" class="campaign-surface shadow-none ring-0">
-		<CardHeader class="flex flex-row items-center gap-2">
-			<CampaignIconToken tone="processing">
+	<section
+		aria-labelledby="vocabulary-hints-heading"
+		class="border-y border-border py-5"
+		aria-busy="true"
+	>
+		<div class="flex items-start gap-3" role="status">
+			<CampaignIconToken tone="processing" class="mt-0.5">
 				<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
 			</CampaignIconToken>
 			<div>
-				<CardTitle id="vocabulary-hints-heading" role="heading" aria-level={2}>
+				<p class="campaign-kicker">Processing context</p>
+				<h2 id="vocabulary-hints-heading" class="campaign-editorial-title mt-1 text-xl">
 					Vocabulary hints
-				</CardTitle>
-				<CardDescription>Loading campaign vocabulary.</CardDescription>
+				</h2>
+				<p class="mt-1 text-sm text-muted-foreground">Loading campaign vocabulary.</p>
 			</div>
-		</CardHeader>
-	</Card>
+		</div>
+	</section>
 {:else if hintsQuery.error}
-	<Card
-		aria-labelledby="vocabulary-hints-failed-heading"
-		class="campaign-surface shadow-none ring-0"
-	>
-		<CardHeader>
-			<CardTitle id="vocabulary-hints-failed-heading" role="heading" aria-level={2}>
-				Vocabulary hints unavailable
-			</CardTitle>
-			<CardDescription>Campaign vocabulary could not be opened for this request.</CardDescription>
-		</CardHeader>
-	</Card>
+	{@render VocabularyUnavailable('vocabulary-hints-failed-heading')}
 {:else if hintsQuery.ready}
 	{@const result = hintsQuery.current}
 	{#if canRenderHints(result)}
-		<Card aria-labelledby="vocabulary-hints-heading" class="campaign-surface shadow-none ring-0">
-			<CardHeader class="flex flex-row items-start gap-3">
-				<CampaignIconToken tone="processing">
+		<section aria-labelledby="vocabulary-hints-heading" class="border-y border-border">
+			<header class="grid gap-3 py-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start">
+				<CampaignIconToken tone="processing" class="mt-0.5">
 					<BookText class="size-4" aria-hidden="true" />
 				</CampaignIconToken>
-				<div class="min-w-0 space-y-2">
-					<CardTitle id="vocabulary-hints-heading" role="heading" aria-level={2}>
+				<div class="min-w-0">
+					<p class="campaign-kicker">Processing context</p>
+					<h2 id="vocabulary-hints-heading" class="campaign-editorial-title mt-1 text-xl">
 						Vocabulary hints
-					</CardTitle>
-					<CardDescription>
-						Names, places, and table-specific terms that help future session processing.
-					</CardDescription>
-					<div class="flex flex-wrap gap-2">
-						<CampaignStatusBadge tone="supporting">
-							{result.hints.length} saved {result.hints.length === 1 ? 'hint' : 'hints'}
-						</CampaignStatusBadge>
-						<CampaignStatusBadge tone="processing">Processing support</CampaignStatusBadge>
-					</div>
-				</div>
-			</CardHeader>
-
-			<CardContent class="space-y-4">
-				<div class="campaign-field-note p-3">
-					<p class="text-sm font-medium">Table vocabulary</p>
-					<p class="mt-1 text-sm leading-6 text-muted-foreground">
-						Add character names, locations, factions, spells, or house terms before processing a
+					</h2>
+					<p class="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+						Save character names, places, factions, spells, or house terms before processing a
 						recording.
 					</p>
 				</div>
+				<p class="text-xs text-muted-foreground tabular-nums sm:text-right">
+					{String(result.hints.length).padStart(2, '0')} saved {result.hints.length === 1
+						? 'hint'
+						: 'hints'}
+				</p>
+			</header>
 
-				<form class="space-y-3" onsubmit={addHint}>
+			<div class="space-y-5 border-t border-border py-5">
+				<form class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end" onsubmit={addHint}>
 					<div class="space-y-1.5">
 						<Label for="campaign-vocabulary-hint">Vocabulary hint</Label>
 						<Input
@@ -263,7 +243,7 @@
 							aria-describedby="campaign-vocabulary-hint-help"
 						/>
 						<p id="campaign-vocabulary-hint-help" class="text-xs leading-5 text-muted-foreground">
-							Add one name, location, or table-specific term at a time.
+							Add one private table term at a time.
 						</p>
 					</div>
 
@@ -299,18 +279,18 @@
 				{/if}
 
 				{#if result.hints.length === 0}
-					<div class="campaign-surface-dashed p-4">
+					<div class="border-t border-border pt-4">
 						<h3 class="text-sm font-medium">No vocabulary hints yet</h3>
 						<p class="mt-1 text-sm leading-6 text-muted-foreground">
 							The campaign remains usable without hints; add names before a lore-heavy session.
 						</p>
 					</div>
 				{:else}
-					<ul class="space-y-3">
+					<ul class="divide-y divide-border border-y border-border">
 						{#each result.hints as hint (hint.hintId)}
-							<li class="campaign-field-note p-3">
+							<li class="py-4">
 								<form
-									class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"
+									class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
 									onsubmit={(event) => {
 										event.preventDefault();
 										void saveHint(hint);
@@ -327,9 +307,7 @@
 											aria-label={`Edit vocabulary hint ${hint.text}`}
 											oninput={(event) => updateEditText(hint.hintId, event)}
 										/>
-										<p class="text-xs text-muted-foreground">
-											Last updated {hint.updatedAt}
-										</p>
+										<p class="text-xs text-muted-foreground">Last updated {hint.updatedAt}</p>
 									</div>
 
 									<div class="flex flex-wrap gap-2 sm:justify-end">
@@ -374,19 +352,21 @@
 						{/each}
 					</ul>
 				{/if}
-			</CardContent>
-		</Card>
+			</div>
+		</section>
 	{:else}
-		<Card
-			aria-labelledby="vocabulary-hints-denied-heading"
-			class="campaign-surface shadow-none ring-0"
-		>
-			<CardHeader>
-				<CardTitle id="vocabulary-hints-denied-heading" role="heading" aria-level={2}>
-					Vocabulary hints unavailable
-				</CardTitle>
-				<CardDescription>Campaign vocabulary could not be opened for this request.</CardDescription>
-			</CardHeader>
-		</Card>
+		{@render VocabularyUnavailable('vocabulary-hints-denied-heading')}
 	{/if}
 {/if}
+
+{#snippet VocabularyUnavailable(headingId: string)}
+	<section aria-labelledby={headingId} class="border-y border-border py-5">
+		<p class="campaign-kicker">Processing context</p>
+		<h2 id={headingId} class="campaign-editorial-title mt-1 text-xl">
+			Vocabulary hints unavailable
+		</h2>
+		<p class="mt-1 text-sm leading-6 text-muted-foreground">
+			Campaign vocabulary could not be opened for this request.
+		</p>
+	</section>
+{/snippet}

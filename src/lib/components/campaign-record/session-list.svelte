@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { BookOpen, Plus, ScrollText, Sparkles, Users } from '@lucide/svelte';
+	import { tick } from 'svelte';
+	import { BookOpen, Plus, ScrollText, Users, X } from '@lucide/svelte';
 
-	import { Button } from '$lib/components/ui/button';
-	import { Card, CardContent } from '$lib/components/ui/card';
-	import { Input } from '$lib/components/ui/input';
-	import { Label } from '$lib/components/ui/label';
 	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
+	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
 	import CampaignContextHeader from '$lib/components/campaign-record/molecules/campaign-context-header.svelte';
 	import SessionLedgerRow from '$lib/components/campaign-record/molecules/session-ledger-row.svelte';
-	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
 	import type {
 		CreateCampaignSessionRemoteResult,
 		RemoteCreatedCampaignSessionView,
@@ -39,6 +39,7 @@
 	let createError = $state<string | null>(null);
 	let createPending = $state(false);
 	let createFormVisible = $state(false);
+	let sessionTitleInput: HTMLInputElement | null = $state(null);
 
 	const campaignName = $derived(campaignTitle ?? campaignDisplayName(campaignId));
 	const visibleCampaignName = $derived(
@@ -51,19 +52,54 @@
 		sessions.filter((session) => session.latestPublishedRecord !== null).length
 	);
 	const activeProcessingCount = $derived(
-		sessions.filter((session) => session.processingStatus !== null).length
+		sessions.filter(
+			(session) =>
+				session.processingStatus?.status === 'transcribing' ||
+				session.processingStatus?.status === 'generating_campaign_log'
+		).length
 	);
 	const reviewReadyCount = $derived(
 		sessions.filter((session) => session.processingStatus?.status === 'ready_for_review').length
 	);
+	const campaignSummary = $derived(summarySentence());
 	const sessionFormHeading = $derived(
 		sessions.length === 0 ? 'Create the first session' : 'Log the next session'
 	);
 	const sessionFormDescription = $derived(
 		sessions.length === 0
 			? `Start a session record for ${campaignName}; upload is the next step after creation.`
-			: 'Add the next table night to the archive, then upload the recording from the session workspace.'
+			: 'Add the next table night to the ledger, then upload its recording from the session workspace.'
 	);
+
+	function summarySentence(): string {
+		if (!canCreateSession && sessions.length === 0) {
+			return 'No private session materials are visible for the current access state.';
+		}
+
+		const details = [
+			`${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}`,
+			`${officialSessionCount} official`,
+			`${activeProcessingCount} processing`
+		];
+		if (reviewReadyCount > 0) {
+			details.push(`${reviewReadyCount} ready for review`);
+		}
+
+		return `${details.join(' · ')}.`;
+	}
+
+	async function showCreateForm() {
+		createFormVisible = true;
+		createError = null;
+		await tick();
+		sessionTitleInput?.focus();
+	}
+
+	function hideCreateForm() {
+		createFormVisible = false;
+		sessionTitle = '';
+		createError = null;
+	}
 
 	async function submitSession(event: SubmitEvent) {
 		event.preventDefault();
@@ -97,13 +133,11 @@
 	}
 </script>
 
-<section aria-labelledby="campaign-sessions-heading" class="space-y-5">
+<section aria-labelledby="campaign-sessions-heading" class="space-y-7">
 	<CampaignContextHeader
 		heading={visibleCampaignName}
 		headingId="campaign-sessions-heading"
-		description={canCreateSession || sessions.length > 0
-			? 'The table chronicle: captured sessions, drafts that need review, and stable official records.'
-			: 'No private session materials are visible for the current access state.'}
+		description={campaignSummary}
 	>
 		{#snippet kicker()}
 			<Users class="size-4" aria-hidden="true" />
@@ -112,36 +146,31 @@
 			<span class="text-foreground">Campaign archive</span>
 		{/snippet}
 
-		{#snippet badges()}
-			<dl class="grid grid-cols-3 gap-1.5 text-sm sm:gap-2">
-				<div class="campaign-stat">
-					<dt class="text-xs font-medium text-muted-foreground">Visible sessions</dt>
-					<dd class="mt-1 font-semibold text-foreground">{sessions.length}</dd>
-				</div>
-				<div class="campaign-stat">
-					<dt class="text-xs font-medium text-muted-foreground">Official records</dt>
-					<dd class="mt-1 font-semibold text-foreground">{officialSessionCount}</dd>
-				</div>
-				<div class="campaign-stat">
-					<dt class="text-xs font-medium text-muted-foreground">Processing now</dt>
-					<dd class="mt-1 font-semibold text-foreground">{activeProcessingCount}</dd>
-				</div>
-			</dl>
-		{/snippet}
-
 		{#snippet action()}
-			{#if canCreateSession}
-				<Button
-					onclick={() => {
-						createFormVisible = !createFormVisible;
-					}}
-					aria-expanded={sessions.length === 0 || createFormVisible}
-					aria-controls="session-capture-panel"
-				>
-					<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>{sessions.length === 0 ? 'Create first session' : 'New session'}</span>
-				</Button>
-			{:else}
+			{#if canCreateSession && sessions.length > 0}
+				{#if createFormVisible}
+					<Button
+						type="button"
+						variant="outline"
+						onclick={hideCreateForm}
+						aria-expanded="true"
+						aria-controls="session-capture-panel"
+					>
+						<X data-icon="inline-start" class="size-4" aria-hidden="true" />
+						<span>Close form</span>
+					</Button>
+				{:else}
+					<Button
+						type="button"
+						onclick={showCreateForm}
+						aria-expanded="false"
+						aria-controls="session-capture-panel"
+					>
+						<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
+						<span>New session</span>
+					</Button>
+				{/if}
+			{:else if !canCreateSession}
 				<Button href="/" variant="outline">Workspace</Button>
 			{/if}
 		{/snippet}
@@ -150,98 +179,99 @@
 	{#if sessions.length === 0 && canCreateSession}
 		{@render SessionCapturePanel()}
 	{:else if sessions.length === 0}
-		<Card class="campaign-surface-dashed shadow-none ring-0">
-			<CardContent>
-				<div class="flex items-start gap-3">
-					<CampaignIconToken tone="supporting" class="mt-0.5">
-						<BookOpen class="size-4" aria-hidden="true" />
-					</CampaignIconToken>
-					<div class="space-y-1">
-						<h2 class="text-base font-medium">No visible sessions</h2>
-						<p class="text-sm leading-6 text-muted-foreground">
-							No campaign sessions are available for the current member.
-						</p>
-					</div>
-				</div>
-			</CardContent>
-		</Card>
+		<section
+			class="flex items-start gap-3 border-y border-border py-5"
+			aria-labelledby="no-visible-sessions-heading"
+		>
+			<CampaignIconToken tone="supporting" class="mt-0.5">
+				<BookOpen class="size-4" aria-hidden="true" />
+			</CampaignIconToken>
+			<div>
+				<h2 id="no-visible-sessions-heading" class="campaign-editorial-title text-xl">
+					No visible sessions
+				</h2>
+				<p class="mt-1 text-sm leading-6 text-muted-foreground">
+					No campaign sessions are available for the current member.
+				</p>
+			</div>
+		</section>
 	{:else}
 		{#if canCreateSession && createFormVisible}
 			{@render SessionCapturePanel()}
 		{/if}
 
-		<section aria-labelledby="session-ledger-heading" class="space-y-3">
-			<div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-				<div class="space-y-1">
+		<section aria-labelledby="session-ledger-heading">
+			<div class="flex items-end justify-between gap-4 pb-3">
+				<div>
 					<p class="campaign-kicker">
 						<ScrollText class="size-4" aria-hidden="true" />
 						<span>Session ledger</span>
 					</p>
-					<h2 id="session-ledger-heading" class="campaign-editorial-title text-2xl">
+					<h2 id="session-ledger-heading" class="campaign-editorial-title mt-1 text-2xl">
 						Table chronicle
 					</h2>
 				</div>
-				{#if reviewReadyCount > 0}
-					<p class="text-sm font-medium text-campaign-field">
-						{reviewReadyCount} ready for table review
-					</p>
-				{/if}
+				<p class="text-xs text-muted-foreground tabular-nums">
+					{String(sessions.length).padStart(2, '0')}
+					{sessions.length === 1 ? 'record' : 'records'}
+				</p>
 			</div>
 
-			<ul class="grid gap-3">
-				{#each sessions as session (session.sessionId)}
-					<SessionLedgerRow {campaignId} {session} />
+			<ol class="divide-y divide-border border-y border-border" aria-label="Campaign sessions">
+				{#each sessions as session, index (session.sessionId)}
+					<SessionLedgerRow {campaignId} {session} index={index + 1} />
 				{/each}
-			</ul>
+			</ol>
 		</section>
 	{/if}
 </section>
 
 {#snippet SessionCapturePanel()}
-	<Card id="session-capture-panel" class="campaign-entry-panel shadow-none ring-0">
-		<CardContent>
-			<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)] lg:items-start">
-				<div class="flex items-start gap-3">
-					<CampaignIconToken tone={sessions.length === 0 ? 'draft' : 'processing'} class="mt-0.5">
-						{#if sessions.length === 0}
-							<BookOpen class="size-4" aria-hidden="true" />
-						{:else}
-							<Sparkles class="size-4" aria-hidden="true" />
-						{/if}
-					</CampaignIconToken>
-					<div class="space-y-1">
-						<div class="space-y-1">
-							<h2 class="text-base font-semibold">{sessionFormHeading}</h2>
-							<p class="text-sm leading-6 text-muted-foreground">
-								{sessionFormDescription}
-							</p>
-						</div>
-					</div>
+	<section
+		id="session-capture-panel"
+		aria-labelledby="session-capture-heading"
+		class="border-y border-border py-5"
+	>
+		<div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.72fr)] lg:items-start">
+			<div class="flex items-start gap-3">
+				<CampaignIconToken tone={sessions.length === 0 ? 'draft' : 'processing'} class="mt-0.5">
+					<BookOpen class="size-4" aria-hidden="true" />
+				</CampaignIconToken>
+				<div>
+					<h2 id="session-capture-heading" class="campaign-editorial-title text-xl">
+						{sessionFormHeading}
+					</h2>
+					<p class="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+						{sessionFormDescription}
+					</p>
 				</div>
-
-				<form class="space-y-3" onsubmit={submitSession}>
-					<div class="space-y-2">
-						<Label for="session-title">Session title</Label>
-						<Input
-							id="session-title"
-							value={sessionTitle}
-							oninput={(event) => {
-								sessionTitle = event.currentTarget.value;
-							}}
-							aria-invalid={createError !== null}
-							aria-describedby={createError === null ? undefined : 'session-title-error'}
-							placeholder="Session zero"
-						/>
-					</div>
-					{#if createError !== null}
-						<p id="session-title-error" class="text-sm text-destructive">{createError}</p>
-					{/if}
-					<Button type="submit" disabled={createPending} class="w-full sm:w-auto">
-						<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>{createPending ? 'Creating session' : 'Create session'}</span>
-					</Button>
-				</form>
 			</div>
-		</CardContent>
-	</Card>
+
+			<form class="space-y-3" onsubmit={submitSession}>
+				<div class="space-y-2">
+					<Label for="session-title">Session title</Label>
+					<Input
+						id="session-title"
+						bind:ref={sessionTitleInput}
+						value={sessionTitle}
+						oninput={(event) => {
+							sessionTitle = event.currentTarget.value;
+						}}
+						aria-invalid={createError !== null}
+						aria-describedby={createError === null ? undefined : 'session-title-error'}
+						placeholder="Session zero"
+					/>
+				</div>
+				{#if createError !== null}
+					<p id="session-title-error" class="text-sm text-destructive" role="alert">
+						{createError}
+					</p>
+				{/if}
+				<Button type="submit" disabled={createPending} class="w-full sm:w-auto">
+					<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
+					<span>{createPending ? 'Creating session' : 'Create session'}</span>
+				</Button>
+			</form>
+		</div>
+	</section>
 {/snippet}

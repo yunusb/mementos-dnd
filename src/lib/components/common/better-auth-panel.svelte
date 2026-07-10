@@ -2,7 +2,6 @@
 	import { LogIn, UserPlus } from '@lucide/svelte';
 
 	import { Button } from '$lib/components/ui/button';
-	import { Card, CardContent } from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 
@@ -195,100 +194,125 @@
 </script>
 
 {#if status === 'checking'}
-	<Card class="campaign-surface-dashed shadow-none ring-0">
-		<CardContent>
-			<p class="text-sm text-muted-foreground">Checking table member identity</p>
-		</CardContent>
-	</Card>
+	<div class="border-y border-campaign-line py-3" role="status" aria-live="polite">
+		<p class="flex items-center gap-3 text-sm text-muted-foreground">
+			<span class="h-px w-6 bg-campaign-slate" aria-hidden="true"></span>
+			<span>Checking table member identity</span>
+		</p>
+	</div>
 {:else if status === 'authenticated'}
-	<div class="campaign-tone-official rounded-md border px-3 py-2 text-sm">
-		<span class="font-medium">Table member signed in</span>{sessionEmail === null
-			? ''
-			: ` as ${sessionEmail}`}
+	<div
+		class="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-campaign-line py-2.5 text-sm"
+		role="status"
+	>
+		<span class="flex items-center gap-2 font-medium text-campaign-official-fg">
+			<span class="size-1.5 rounded-full bg-campaign-moss" aria-hidden="true"></span>
+			Table member
+		</span>
+		<span class="text-muted-foreground">
+			{sessionEmail === null ? 'Signed in' : `Signed in as ${sessionEmail}`}
+		</span>
 	</div>
 {:else if status === 'unauthenticated' || status === 'error'}
-	<Card class="campaign-entry-panel shadow-none ring-0">
-		<CardContent class="space-y-4">
-			<div class="space-y-1">
-				<h2 class="text-base font-medium">Table member identity</h2>
-				<p class="text-sm leading-6 text-muted-foreground">
+	<section aria-labelledby="member-auth-heading" class="border-y border-campaign-line py-6 sm:py-7">
+		<div class="grid gap-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(28rem,1fr)] lg:gap-12">
+			<header class="max-w-lg">
+				<p class="campaign-kicker mb-2">Private table access</p>
+				<h2 id="member-auth-heading" class="campaign-editorial-title text-2xl sm:text-3xl">
+					Table member identity
+				</h2>
+				<p class="mt-2 text-sm leading-6 text-muted-foreground">
 					Sign in before creating or opening private campaign records for the table.
 				</p>
-			</div>
+			</header>
 
-			<div class="flex w-fit rounded-md border border-border p-1">
-				<Button
-					type="button"
-					variant={isSignUp ? 'default' : 'ghost'}
-					size="sm"
-					onclick={() => selectMode('sign_up')}
+			<div class="space-y-5">
+				<div
+					class="flex w-fit border-b border-campaign-line"
+					role="group"
+					aria-label="Identity mode"
 				>
-					<UserPlus data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>Create account</span>
-				</Button>
-				<Button
-					type="button"
-					variant={mode === 'sign_in' ? 'default' : 'ghost'}
-					size="sm"
-					onclick={() => selectMode('sign_in')}
-				>
-					<LogIn data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>Sign in</span>
-				</Button>
-			</div>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						aria-pressed={isSignUp}
+						class={isSignUp
+							? 'rounded-none border-b-2 border-campaign-forest px-2.5 text-campaign-forest shadow-none hover:bg-transparent'
+							: 'rounded-none border-b-2 border-transparent px-2.5 text-muted-foreground shadow-none hover:bg-transparent'}
+						onclick={() => selectMode('sign_up')}
+					>
+						<span>Create account</span>
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						aria-pressed={mode === 'sign_in'}
+						class={mode === 'sign_in'
+							? 'rounded-none border-b-2 border-campaign-forest px-2.5 text-campaign-forest shadow-none hover:bg-transparent'
+							: 'rounded-none border-b-2 border-transparent px-2.5 text-muted-foreground shadow-none hover:bg-transparent'}
+						onclick={() => selectMode('sign_in')}
+					>
+						<span>Sign in</span>
+					</Button>
+				</div>
 
-			<form class="grid max-w-xl gap-3" onsubmit={submitIdentity}>
-				{#if isSignUp}
-					<div class="space-y-2">
-						<Label for="member-name">Display name</Label>
+				<form class="grid max-w-3xl gap-3 sm:grid-cols-2" onsubmit={submitIdentity}>
+					{#if isSignUp}
+						<div class="space-y-2 sm:col-span-2 lg:col-span-1">
+							<Label for="member-name">Display name</Label>
+							<Input
+								id="member-name"
+								value={name}
+								oninput={(event) => {
+									name = event.currentTarget.value;
+								}}
+								autocomplete="name"
+							/>
+						</div>
+					{/if}
+					<div class="space-y-2 {isSignUp ? '' : 'sm:col-span-2 lg:col-span-1'}">
+						<Label for="member-email">Email</Label>
 						<Input
-							id="member-name"
-							value={name}
+							id="member-email"
+							type="email"
+							value={email}
 							oninput={(event) => {
-								name = event.currentTarget.value;
+								email = event.currentTarget.value;
 							}}
-							autocomplete="name"
+							autocomplete="email"
 						/>
 					</div>
-				{/if}
-				<div class="space-y-2">
-					<Label for="member-email">Email</Label>
-					<Input
-						id="member-email"
-						type="email"
-						value={email}
-						oninput={(event) => {
-							email = event.currentTarget.value;
-						}}
-						autocomplete="email"
-					/>
-				</div>
-				<div class="space-y-2">
-					<Label for="member-password">Password</Label>
-					<Input
-						id="member-password"
-						type="password"
-						value={password}
-						oninput={(event) => {
-							password = event.currentTarget.value;
-						}}
-						autocomplete={isSignUp ? 'new-password' : 'current-password'}
-						aria-invalid={error !== null}
-						aria-describedby={error === null ? undefined : 'member-auth-error'}
-					/>
-				</div>
-				{#if error !== null}
-					<p id="member-auth-error" class="text-sm text-destructive">{error}</p>
-				{/if}
-				<Button type="submit" disabled={pending}>
-					{#if isSignUp}
-						<UserPlus data-icon="inline-start" class="size-4" aria-hidden="true" />
-					{:else}
-						<LogIn data-icon="inline-start" class="size-4" aria-hidden="true" />
+					<div class="space-y-2 {isSignUp ? 'sm:col-span-2 lg:col-span-1' : ''}">
+						<Label for="member-password">Password</Label>
+						<Input
+							id="member-password"
+							type="password"
+							value={password}
+							oninput={(event) => {
+								password = event.currentTarget.value;
+							}}
+							autocomplete={isSignUp ? 'new-password' : 'current-password'}
+							aria-invalid={error !== null}
+							aria-describedby={error === null ? undefined : 'member-auth-error'}
+						/>
+					</div>
+					{#if error !== null}
+						<p id="member-auth-error" class="text-sm text-destructive sm:col-span-2">{error}</p>
 					{/if}
-					<span>{pending ? 'Submitting' : isSignUp ? 'Create account' : 'Sign in'}</span>
-				</Button>
-			</form>
-		</CardContent>
-	</Card>
+					<div class="sm:col-span-2">
+						<Button type="submit" disabled={pending} class="w-full sm:w-auto">
+							{#if isSignUp}
+								<UserPlus data-icon="inline-start" class="size-4" aria-hidden="true" />
+							{:else}
+								<LogIn data-icon="inline-start" class="size-4" aria-hidden="true" />
+							{/if}
+							<span>{pending ? 'Submitting' : isSignUp ? 'Create account' : 'Sign in'}</span>
+						</Button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</section>
 {/if}

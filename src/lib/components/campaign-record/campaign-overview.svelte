@@ -38,7 +38,7 @@
 	}
 </script>
 
-<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.42fr)] lg:items-start">
+<div class="space-y-10">
 	<SessionList
 		{campaignId}
 		{campaignTitle}

@@ -25,11 +25,11 @@
 </script>
 
 <header
-	class="campaign-context-header flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+	class="campaign-context-header grid gap-5 border-b border-campaign-line pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8 sm:pb-6"
 >
-	<div class="min-w-0 space-y-2">
+	<div class="min-w-0">
 		{#if kicker}
-			<div class="campaign-kicker">
+			<div class="campaign-kicker mb-2.5">
 				{@render kicker()}
 			</div>
 		{/if}
@@ -37,24 +37,24 @@
 		<svelte:element
 			this={headingTag}
 			id={headingId}
-			class="campaign-editorial-title text-3xl text-balance sm:text-4xl"
+			class="campaign-editorial-title max-w-4xl text-[2rem] leading-[1.04] text-balance sm:text-[2.55rem]"
 		>
 			{heading}
 		</svelte:element>
 
 		{#if description}
-			<p class="max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
+			<p class="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>
 		{/if}
 
 		{#if badges}
-			<div class="flex flex-wrap gap-2">
+			<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
 				{@render badges()}
 			</div>
 		{/if}
 	</div>
 
 	{#if action}
-		<div class="shrink-0">
+		<div class="shrink-0 *:w-full sm:*:w-auto">
 			{@render action()}
 		</div>
 	{/if}

@@ -1,141 +1,149 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn-svelte/tailwind.css';
-@import '@fontsource-variable/geist';
+@import '@fontsource-variable/public-sans/wght.css';
+@import '@fontsource-variable/public-sans/wght-italic.css';
+@import '@fontsource-variable/newsreader/standard.css';
+@import '@fontsource-variable/newsreader/standard-italic.css';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-	--background: oklch(0.985 0.003 235);
-	--foreground: oklch(0.18 0.013 160);
-	--card: oklch(0.998 0.001 235);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.28 0.045 155);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.95 0.006 210);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.94 0.006 210);
-	--muted-foreground: oklch(0.47 0.018 170);
-	--accent: oklch(0.92 0.028 150);
-	--accent-foreground: oklch(0.25 0.04 155);
-	--destructive: oklch(0.55 0.18 28);
-	--border: oklch(0.86 0.01 210);
-	--input: oklch(0.86 0.01 210);
-	--ring: oklch(0.5 0.075 155);
-	--chart-1: oklch(0.87 0 0);
-	--chart-2: oklch(0.556 0 0);
-	--chart-3: oklch(0.439 0 0);
-	--chart-4: oklch(0.371 0 0);
-	--chart-5: oklch(0.269 0 0);
-	--radius: 0.5rem;
-	--campaign-archive-canvas: oklch(0.975 0.004 235);
-	--campaign-archive-surface: oklch(0.998 0.001 235);
-	--campaign-archive-line: oklch(0.82 0.014 210);
-	--campaign-archive-ink: oklch(0.24 0.024 165);
-	--campaign-brass: oklch(0.56 0.11 78);
-	--campaign-brass-soft: oklch(0.94 0.055 86);
-	--campaign-field: oklch(0.41 0.07 154);
-	--campaign-field-soft: oklch(0.94 0.04 152);
-	--campaign-rune: oklch(0.47 0.055 230);
-	--campaign-rune-soft: oklch(0.94 0.035 230);
-	--campaign-paper: oklch(0.97 0.018 88);
-	--campaign-paper-line: oklch(0.82 0.035 82);
-	--campaign-danger-soft: oklch(0.95 0.035 28);
-	--campaign-official-border: oklch(0.79 0.07 154);
-	--campaign-official-bg: oklch(0.94 0.04 152);
-	--campaign-official-fg: oklch(0.24 0.06 154);
-	--campaign-draft-border: oklch(0.8 0.09 78);
-	--campaign-draft-bg: oklch(0.94 0.055 86);
-	--campaign-draft-fg: oklch(0.32 0.075 76);
-	--campaign-processing-border: oklch(0.78 0.055 230);
-	--campaign-processing-bg: oklch(0.94 0.035 230);
-	--campaign-processing-fg: oklch(0.27 0.06 230);
-	--campaign-supporting-border: oklch(0.82 0.014 210);
-	--campaign-supporting-bg: oklch(0.97 0.004 235 / 85%);
-	--campaign-supporting-fg: oklch(0.24 0.024 165);
-	--campaign-blocked-border: oklch(0.8 0.09 28);
-	--campaign-blocked-bg: oklch(0.95 0.035 28);
-	--campaign-blocked-fg: oklch(0.34 0.11 28);
-	--campaign-record: oklch(0.985 0.012 88);
-	--campaign-record-ink: oklch(0.22 0.025 78);
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.145 0 0);
-	--sidebar-primary: oklch(0.205 0 0);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.97 0 0);
-	--sidebar-accent-foreground: oklch(0.205 0 0);
-	--sidebar-border: oklch(0.922 0 0);
-	--sidebar-ring: oklch(0.708 0 0);
+	color-scheme: light;
+
+	--font-ui:
+		'Public Sans Variable', 'Public Sans', ui-sans-serif, system-ui, -apple-system,
+		BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	--font-record: 'Newsreader Variable', Newsreader, ui-serif, Georgia, Cambria, serif;
+
+	/* Editorial Ledger role anchors. */
+	--campaign-canvas: #f1f3ef;
+	--campaign-surface: #fcfcf8;
+	--campaign-muted-surface: #e7ebe5;
+	--campaign-ink: #1d211c;
+	--campaign-muted-ink: #5d665f;
+	--campaign-line: #cbd1c9;
+	--campaign-input-line: #aeb7af;
+	--campaign-record: #fbf6e9;
+	--campaign-record-ink: var(--campaign-ink);
+	--campaign-record-line: #d8ceb9;
+	--campaign-forest: #234b3b;
+	--campaign-forest-soft: #e2ebe3;
+	--campaign-brass: #966c2c;
+	--campaign-brass-ink: #76501f;
+	--campaign-brass-soft: #f2e8d5;
+	--campaign-moss: #3f664a;
+	--campaign-moss-soft: #e4ece3;
+	--campaign-slate: #526a7a;
+	--campaign-slate-soft: #e3e9ec;
+	--campaign-oxblood: #7a3436;
+	--campaign-oxblood-soft: #f1e1df;
+
+	/* shadcn-svelte compatibility tokens. */
+	--background: var(--campaign-canvas);
+	--foreground: var(--campaign-ink);
+	--card: var(--campaign-surface);
+	--card-foreground: var(--campaign-ink);
+	--popover: var(--campaign-surface);
+	--popover-foreground: var(--campaign-ink);
+	--primary: var(--campaign-forest);
+	--primary-foreground: #fcfcf8;
+	--secondary: var(--campaign-muted-surface);
+	--secondary-foreground: var(--campaign-ink);
+	--muted: var(--campaign-muted-surface);
+	--muted-foreground: var(--campaign-muted-ink);
+	--accent: var(--campaign-forest-soft);
+	--accent-foreground: var(--campaign-forest);
+	--destructive: var(--campaign-oxblood);
+	--destructive-foreground: #fff9f5;
+	--border: var(--campaign-line);
+	--input: var(--campaign-input-line);
+	--ring: var(--campaign-forest);
+	--chart-1: var(--campaign-forest);
+	--chart-2: var(--campaign-brass);
+	--chart-3: var(--campaign-slate);
+	--chart-4: var(--campaign-moss);
+	--chart-5: var(--campaign-oxblood);
+	--radius: 0.375rem;
+
+	/* Compatibility aliases for the existing campaign-record presentation layer. */
+	--campaign-archive-canvas: var(--campaign-canvas);
+	--campaign-archive-surface: var(--campaign-surface);
+	--campaign-archive-line: var(--campaign-line);
+	--campaign-archive-ink: var(--campaign-ink);
+	--campaign-field: var(--campaign-forest);
+	--campaign-field-soft: var(--campaign-forest-soft);
+	--campaign-rune: var(--campaign-slate);
+	--campaign-rune-soft: var(--campaign-slate-soft);
+	--campaign-paper: var(--campaign-record);
+	--campaign-paper-line: var(--campaign-record-line);
+	--campaign-danger-soft: var(--campaign-oxblood-soft);
+	--campaign-official-border: color-mix(in srgb, var(--campaign-moss) 58%, var(--campaign-surface));
+	--campaign-official-bg: var(--campaign-moss-soft);
+	--campaign-official-fg: var(--campaign-moss);
+	--campaign-draft-border: color-mix(in srgb, var(--campaign-brass) 58%, var(--campaign-surface));
+	--campaign-draft-bg: var(--campaign-brass-soft);
+	--campaign-draft-fg: var(--campaign-brass-ink);
+	--campaign-processing-border: color-mix(
+		in srgb,
+		var(--campaign-slate) 58%,
+		var(--campaign-surface)
+	);
+	--campaign-processing-bg: var(--campaign-slate-soft);
+	--campaign-processing-fg: var(--campaign-slate);
+	--campaign-supporting-border: var(--campaign-line);
+	--campaign-supporting-bg: var(--campaign-surface);
+	--campaign-supporting-fg: var(--campaign-muted-ink);
+	--campaign-blocked-border: color-mix(
+		in srgb,
+		var(--campaign-oxblood) 58%,
+		var(--campaign-surface)
+	);
+	--campaign-blocked-bg: var(--campaign-oxblood-soft);
+	--campaign-blocked-fg: var(--campaign-oxblood);
+
+	--sidebar: var(--campaign-surface);
+	--sidebar-foreground: var(--campaign-ink);
+	--sidebar-primary: var(--campaign-forest);
+	--sidebar-primary-foreground: #fcfcf8;
+	--sidebar-accent: var(--campaign-forest-soft);
+	--sidebar-accent-foreground: var(--campaign-forest);
+	--sidebar-border: var(--campaign-line);
+	--sidebar-ring: var(--campaign-forest);
 }
 
 .dark {
-	--background: oklch(0.17 0.018 245);
-	--foreground: oklch(0.95 0.012 95);
-	--card: oklch(0.21 0.018 245);
-	--card-foreground: oklch(0.95 0.012 95);
-	--popover: oklch(0.21 0.018 245);
-	--popover-foreground: oklch(0.95 0.012 95);
-	--primary: oklch(0.73 0.09 150);
-	--primary-foreground: oklch(0.16 0.018 245);
-	--secondary: oklch(0.25 0.018 245);
-	--secondary-foreground: oklch(0.93 0.012 95);
-	--muted: oklch(0.25 0.018 245);
-	--muted-foreground: oklch(0.74 0.015 95);
-	--accent: oklch(0.32 0.04 150);
-	--accent-foreground: oklch(0.96 0.012 95);
-	--destructive: oklch(0.67 0.16 28);
-	--border: oklch(0.36 0.02 240);
-	--input: oklch(0.36 0.02 240);
-	--ring: oklch(0.68 0.08 150);
-	--campaign-archive-canvas: oklch(0.16 0.018 245);
-	--campaign-archive-surface: oklch(0.21 0.018 245);
-	--campaign-archive-line: oklch(0.39 0.022 235);
-	--campaign-archive-ink: oklch(0.9 0.014 95);
-	--campaign-brass: oklch(0.76 0.11 82);
-	--campaign-brass-soft: oklch(0.31 0.05 82);
-	--campaign-field: oklch(0.74 0.09 150);
-	--campaign-field-soft: oklch(0.29 0.055 150);
-	--campaign-rune: oklch(0.76 0.07 230);
-	--campaign-rune-soft: oklch(0.3 0.045 230);
-	--campaign-paper: oklch(0.24 0.024 82);
-	--campaign-paper-line: oklch(0.43 0.04 82);
-	--campaign-danger-soft: oklch(0.28 0.055 28);
-	--campaign-official-border: oklch(0.52 0.08 150);
-	--campaign-official-bg: oklch(0.26 0.055 150);
-	--campaign-official-fg: oklch(0.91 0.06 150);
-	--campaign-draft-border: oklch(0.56 0.09 82);
-	--campaign-draft-bg: oklch(0.29 0.05 82);
-	--campaign-draft-fg: oklch(0.94 0.08 88);
-	--campaign-processing-border: oklch(0.52 0.065 230);
-	--campaign-processing-bg: oklch(0.27 0.045 230);
-	--campaign-processing-fg: oklch(0.91 0.055 230);
-	--campaign-supporting-border: oklch(0.39 0.022 235);
-	--campaign-supporting-bg: oklch(0.22 0.018 245 / 90%);
-	--campaign-supporting-fg: oklch(0.87 0.014 95);
-	--campaign-blocked-border: oklch(0.52 0.09 28);
-	--campaign-blocked-bg: oklch(0.28 0.055 28);
-	--campaign-blocked-fg: oklch(0.92 0.07 28);
-	--campaign-record: oklch(0.205 0.018 82);
-	--campaign-record-ink: oklch(0.93 0.018 88);
-	--chart-1: oklch(0.87 0 0);
-	--chart-2: oklch(0.556 0 0);
-	--chart-3: oklch(0.439 0 0);
-	--chart-4: oklch(0.371 0 0);
-	--chart-5: oklch(0.269 0 0);
-	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.488 0.243 264.376);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.269 0 0);
-	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.556 0 0);
+	color-scheme: dark;
+
+	--campaign-canvas: #141814;
+	--campaign-surface: #1c211d;
+	--campaign-muted-surface: #272d28;
+	--campaign-ink: #f2f0e8;
+	--campaign-muted-ink: #b8bdb5;
+	--campaign-line: #3a433b;
+	--campaign-input-line: #566158;
+	--campaign-record: #23231e;
+	--campaign-record-line: #504c3e;
+	--campaign-forest: #94bca0;
+	--campaign-forest-soft: #29382e;
+	--campaign-brass: #d5ad65;
+	--campaign-brass-ink: #d5ad65;
+	--campaign-brass-soft: #382f20;
+	--campaign-moss: #9bc19d;
+	--campaign-moss-soft: #2b392d;
+	--campaign-slate: #91a9b9;
+	--campaign-slate-soft: #29343a;
+	--campaign-oxblood: #db8d89;
+	--campaign-oxblood-soft: #3b2727;
+
+	--primary-foreground: #141814;
+	--destructive-foreground: #1c1111;
+	--sidebar-primary-foreground: #141814;
 }
 
 @theme inline {
-	--font-sans: 'Geist Variable', sans-serif;
+	--font-sans: var(--font-ui);
+	--font-serif: var(--font-record);
 	--color-sidebar-ring: var(--sidebar-ring);
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -152,6 +160,7 @@
 	--color-ring: var(--ring);
 	--color-input: var(--input);
 	--color-border: var(--border);
+	--color-destructive-foreground: var(--destructive-foreground);
 	--color-destructive: var(--destructive);
 	--color-accent-foreground: var(--accent-foreground);
 	--color-accent: var(--accent);
@@ -167,6 +176,23 @@
 	--color-card: var(--card);
 	--color-foreground: var(--foreground);
 	--color-background: var(--background);
+	--color-campaign-oxblood-soft: var(--campaign-oxblood-soft);
+	--color-campaign-oxblood: var(--campaign-oxblood);
+	--color-campaign-slate-soft: var(--campaign-slate-soft);
+	--color-campaign-slate: var(--campaign-slate);
+	--color-campaign-moss-soft: var(--campaign-moss-soft);
+	--color-campaign-moss: var(--campaign-moss);
+	--color-campaign-forest-soft: var(--campaign-forest-soft);
+	--color-campaign-forest: var(--campaign-forest);
+	--color-campaign-brass-ink: var(--campaign-brass-ink);
+	--color-campaign-record-line: var(--campaign-record-line);
+	--color-campaign-input-line: var(--campaign-input-line);
+	--color-campaign-line: var(--campaign-line);
+	--color-campaign-muted-ink: var(--campaign-muted-ink);
+	--color-campaign-muted-surface: var(--campaign-muted-surface);
+	--color-campaign-ink: var(--campaign-ink);
+	--color-campaign-surface: var(--campaign-surface);
+	--color-campaign-canvas: var(--campaign-canvas);
 	--color-campaign-blocked-fg: var(--campaign-blocked-fg);
 	--color-campaign-record-ink: var(--campaign-record-ink);
 	--color-campaign-record: var(--campaign-record);
@@ -197,30 +223,61 @@
 	--color-campaign-archive-line: var(--campaign-archive-line);
 	--color-campaign-archive-surface: var(--campaign-archive-surface);
 	--color-campaign-archive-canvas: var(--campaign-archive-canvas);
-	--radius-sm: calc(var(--radius) * 0.6);
-	--radius-md: calc(var(--radius) * 0.8);
+	--radius-sm: calc(var(--radius) - 0.125rem);
+	--radius-md: calc(var(--radius) - 0.0625rem);
 	--radius-lg: var(--radius);
-	--radius-xl: calc(var(--radius) * 1.4);
-	--radius-2xl: calc(var(--radius) * 1.8);
-	--radius-3xl: calc(var(--radius) * 2.2);
-	--radius-4xl: calc(var(--radius) * 2.6);
+	--radius-xl: calc(var(--radius) + 0.125rem);
+	--radius-2xl: calc(var(--radius) + 0.25rem);
+	--radius-3xl: calc(var(--radius) + 0.5rem);
+	--radius-4xl: calc(var(--radius) + 0.75rem);
 }
 
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
 	}
-	body {
-		@apply bg-background text-foreground;
-	}
+
 	html {
 		@apply font-sans;
+		background: var(--background);
+		font-optical-sizing: auto;
+		text-rendering: optimizeLegibility;
+	}
+
+	body {
+		@apply bg-background text-foreground;
+		min-width: 20rem;
+		min-height: 100svh;
+		font-family: var(--font-ui);
+		font-synthesis: none;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	button,
+	input,
+	select,
+	textarea {
+		font: inherit;
+	}
+
+	:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 3px;
+	}
+
+	::selection {
+		background: var(--campaign-forest-soft);
+		color: var(--campaign-ink);
+	}
+
+	:where(time, [data-tabular]) {
+		font-variant-numeric: tabular-nums;
 	}
 }
 
 @layer components {
 	.campaign-archive-shell {
-		background: var(--campaign-archive-canvas);
+		background: var(--campaign-canvas);
 	}
 
 	.campaign-archive-frame {
@@ -228,29 +285,19 @@
 	}
 
 	.campaign-archive-frame::before {
-		content: '';
-		position: absolute;
-		inset: 0 1rem auto;
-		height: 3px;
-		border-radius: 999px;
-		background: linear-gradient(
-			90deg,
-			var(--campaign-field),
-			var(--campaign-brass),
-			var(--campaign-rune)
-		);
-		opacity: 0.55;
+		content: none;
 	}
 
 	.campaign-context-header {
-		border-bottom: 1px solid var(--campaign-archive-line);
+		border-bottom: 1px solid var(--campaign-line);
 		padding-bottom: 1rem;
 	}
 
 	.campaign-editorial-title {
-		font-family: ui-serif, Georgia, Cambria, 'Times New Roman', serif;
-		font-weight: 650;
-		letter-spacing: -0.025em;
+		font-family: var(--font-record);
+		font-optical-sizing: auto;
+		font-weight: 560;
+		letter-spacing: -0.022em;
 	}
 
 	.campaign-kicker {
@@ -258,146 +305,144 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.5rem;
-		color: var(--campaign-field);
-		font-size: 0.875rem;
+		color: var(--campaign-forest);
+		font-family: var(--font-ui);
+		font-size: 0.8125rem;
 		font-weight: 650;
+		line-height: 1.4;
 	}
 
 	.campaign-binder-label {
 		display: inline-flex;
 		max-width: 100%;
 		align-items: center;
-		border: 1px solid color-mix(in oklch, var(--campaign-paper-line) 72%, transparent);
-		border-radius: var(--radius-sm);
-		background: color-mix(in oklch, var(--campaign-paper) 58%, transparent);
-		padding: 0.125rem 0.45rem;
-		color: var(--campaign-brass);
+		border: 0;
+		border-left: 2px solid var(--campaign-brass);
+		border-radius: 0;
+		background: transparent;
+		padding: 0.0625rem 0 0.0625rem 0.5rem;
+		color: var(--campaign-brass-ink);
 		font-size: 0.75rem;
-		font-weight: 700;
-		line-height: 1.35;
+		font-weight: 650;
+		line-height: 1.4;
 	}
 
 	.campaign-surface {
-		border: 1px solid var(--campaign-archive-line) !important;
-		border-radius: var(--radius);
-		background:
-			linear-gradient(180deg, color-mix(in oklch, var(--card) 94%, white), var(--card)),
-			var(--campaign-archive-surface) !important;
-		box-shadow: 0 1px 2px oklch(0.25 0.02 80 / 6%) !important;
+		border: 1px solid var(--campaign-line) !important;
+		border-radius: var(--radius-sm);
+		background: var(--campaign-surface) !important;
+		box-shadow: none !important;
 	}
 
 	.campaign-document-surface {
-		border: 1px solid
-			color-mix(in oklch, var(--campaign-draft-border) 58%, var(--campaign-archive-line)) !important;
+		border: 1px solid var(--campaign-record-line) !important;
+		border-radius: 0.125rem;
 		background: var(--campaign-record) !important;
 		color: var(--campaign-record-ink);
-		box-shadow:
-			0 1px 2px oklch(0.25 0.02 80 / 6%),
-			inset 0 2px 0 color-mix(in oklch, var(--campaign-brass) 42%, transparent) !important;
+		box-shadow: inset 0 2px 0 color-mix(in srgb, var(--campaign-brass) 45%, transparent) !important;
 	}
 
+	/* Kept as a compatibility name; only real drop targets should add border-dashed themselves. */
 	.campaign-surface-dashed {
-		border: 1px dashed var(--campaign-archive-line) !important;
-		border-radius: var(--radius);
-		background:
-			linear-gradient(135deg, oklch(0.94 0.055 86 / 16%) 0 1px, transparent 1px 10px),
-			color-mix(in oklch, var(--campaign-archive-surface) 88%, transparent) !important;
+		border: 1px solid var(--campaign-line) !important;
+		border-radius: var(--radius-sm);
+		background: color-mix(in srgb, var(--campaign-surface) 72%, transparent) !important;
+		box-shadow: none !important;
 	}
 
 	.campaign-stat {
-		border: 1px solid var(--campaign-archive-line);
-		border-radius: var(--radius);
-		background: color-mix(in oklch, var(--campaign-archive-surface) 78%, transparent);
-		padding: 0.625rem 0.75rem;
+		border: 0;
+		border-top: 1px solid var(--campaign-line);
+		border-radius: 0;
+		background: transparent;
+		padding: 0.625rem 0;
 	}
 
 	.campaign-ledger-card {
-		border-color: var(--campaign-archive-line) !important;
-		background:
-			linear-gradient(90deg, oklch(0.94 0.04 152 / 68%), transparent 0.35rem),
-			var(--campaign-archive-surface) !important;
+		border-color: var(--campaign-line) !important;
+		border-radius: 0.125rem !important;
+		background: var(--campaign-surface) !important;
 		box-shadow: none !important;
 	}
 
 	.campaign-map-panel {
-		border: 1px solid var(--campaign-archive-line) !important;
-		border-radius: var(--radius);
-		background: color-mix(in oklch, var(--campaign-archive-surface) 76%, transparent) !important;
+		border: 1px solid var(--campaign-line) !important;
+		border-radius: var(--radius-sm);
+		background: var(--campaign-surface) !important;
+		box-shadow: none !important;
 	}
 
 	.campaign-ledger-row {
 		position: relative;
-		border: 1px solid var(--campaign-archive-line) !important;
-		border-radius: var(--radius);
-		background: var(--campaign-archive-surface) !important;
+		border: 0 !important;
+		border-top: 1px solid var(--campaign-line) !important;
+		border-radius: 0 !important;
+		background: transparent !important;
 		box-shadow: none !important;
 	}
 
 	.campaign-ledger-row::before {
-		content: '';
-		position: absolute;
-		inset: 0.75rem auto 0.75rem 0.45rem;
-		width: 2px;
-		border-radius: 999px;
-		background: color-mix(in oklch, var(--campaign-field) 56%, transparent);
+		content: none;
 	}
 
 	.campaign-entry-panel {
-		border: 1px solid var(--campaign-archive-line) !important;
-		border-radius: var(--radius);
-		background: var(--campaign-archive-surface) !important;
+		border: 1px solid var(--campaign-line) !important;
+		border-radius: var(--radius-sm);
+		background: var(--campaign-surface) !important;
+		box-shadow: none !important;
 	}
 
 	.campaign-field-note {
-		border: 1px dashed var(--campaign-archive-line);
-		border-radius: var(--radius);
-		border-left: 0.2rem solid color-mix(in oklch, var(--campaign-brass) 55%, transparent);
-		background: color-mix(in oklch, var(--campaign-archive-canvas) 82%, transparent);
+		border: 0;
+		border-left: 2px solid color-mix(in srgb, var(--campaign-brass) 72%, transparent);
+		border-radius: 0;
+		background: color-mix(in srgb, var(--campaign-brass-soft) 48%, transparent);
 	}
 
 	.campaign-step-marker {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
-		border-radius: 999px;
-		border: 1px solid var(--campaign-archive-line);
-		background: color-mix(in oklch, var(--campaign-archive-surface) 84%, transparent);
-		padding: 0.25rem 0.5rem;
+		border: 0;
+		border-left: 2px solid var(--campaign-line);
+		border-radius: 0;
+		background: transparent;
+		padding: 0.125rem 0 0.125rem 0.5rem;
 		font-size: 0.75rem;
-		font-weight: 600;
-		color: var(--campaign-archive-ink);
+		font-weight: 650;
+		color: var(--campaign-muted-ink);
 	}
 
 	.campaign-document-section-title {
 		display: inline-flex;
 		max-width: 100%;
 		align-items: center;
-		border-left: 0.2rem solid var(--campaign-brass);
-		padding-left: 0.5rem;
-		color: var(--campaign-archive-ink);
-		font-size: 0.95rem;
-		font-weight: 700;
-		line-height: 1.45;
+		color: var(--campaign-record-ink);
+		font-family: var(--font-record);
+		font-size: 1.125rem;
+		font-weight: 560;
+		line-height: 1.35;
+		letter-spacing: -0.015em;
 	}
 
 	.campaign-source-chip {
 		display: inline-flex;
 		max-width: 100%;
 		align-items: center;
-		border: 1px solid color-mix(in oklch, var(--campaign-paper-line) 64%, transparent);
+		border: 1px solid var(--campaign-record-line);
 		border-radius: var(--radius-sm);
-		background: color-mix(in oklch, var(--campaign-paper) 48%, transparent);
-		padding: 0.125rem 0.45rem;
-		color: var(--campaign-archive-ink);
+		background: transparent;
+		padding: 0.125rem 0.4375rem;
+		color: var(--campaign-record-ink);
 		font-size: 0.75rem;
 		font-weight: 650;
 	}
 
 	.campaign-evidence-row {
-		border: 1px solid color-mix(in oklch, var(--campaign-archive-line) 88%, transparent);
-		border-left: 0.22rem solid color-mix(in oklch, var(--campaign-rune) 78%, transparent);
-		border-radius: var(--radius);
-		background: color-mix(in oklch, var(--campaign-archive-surface) 88%, transparent);
+		border: 0;
+		border-top: 1px solid var(--campaign-line);
+		border-radius: 0;
+		background: transparent;
 	}
 
 	.campaign-tone-official {
@@ -434,18 +479,33 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		border-width: 1px;
-		border-radius: var(--radius-sm);
-		background: color-mix(in oklch, var(--campaign-archive-surface) 88%, transparent);
-		box-shadow: inset 0 0 0 1px color-mix(in oklch, white 20%, transparent);
+		border: 0 !important;
+		border-radius: 0;
+		background: transparent !important;
+		box-shadow: none !important;
+		padding: 0;
 	}
 
 	.campaign-status-badge {
-		border-radius: var(--radius-sm);
-		box-shadow: inset 0 -1px 0 color-mix(in oklch, black 9%, transparent);
+		border: 0 !important;
+		border-left: 2px solid currentColor !important;
+		border-radius: 0;
+		background: transparent !important;
+		box-shadow: none;
+		padding-right: 0.125rem;
+		padding-left: 0.4375rem;
+		font-weight: 650;
 	}
 
 	.campaign-mode-list {
 		scrollbar-width: thin;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		scroll-behavior: auto !important;
 	}
 }

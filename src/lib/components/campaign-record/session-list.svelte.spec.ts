@@ -38,12 +38,10 @@ describe('SessionList', () => {
 
 		const bodyText = document.body.textContent ?? '';
 		expect(bodyText).toContain('Campaign M001');
-		expect(bodyText).toContain('Visible sessions');
-		expect(bodyText).toContain('Official records');
-		expect(bodyText).toContain('Processing now');
+		expect(bodyText).toContain('1 session · 1 official · 0 processing.');
 	});
 
-	it('keeps the no-processing cue for sessions without draft or official state', async () => {
+	it('shows one record state for sessions without processing or an official record', async () => {
 		expect.hasAssertions();
 
 		const screen = await render(SessionList, {
@@ -51,8 +49,8 @@ describe('SessionList', () => {
 			sessions: [visibleSession({ latestPublishedRecord: null, processingStatus: null })]
 		});
 
-		await expect.element(screen.getByText('No processing yet')).toBeVisible();
 		await expect.element(screen.getByText('No official record yet')).toBeVisible();
+		await expect.element(screen.getByText('No processing yet')).not.toBeInTheDocument();
 	});
 
 	it('lets an empty campaign create a session and report the upload handoff target', async () => {
@@ -123,6 +121,21 @@ describe('SessionList', () => {
 		await expect.element(screen.getByText('Private campaign workspace')).toBeVisible();
 		await expect.element(screen.getByText('Invited table access')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Campaign M001')).not.toBeInTheDocument();
+	});
+
+	it('reveals and focuses the next-session field from the archive action', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionList, {
+			campaignId: 'campaign-m001',
+			sessions: [visibleSession({ latestPublishedRecord: null, processingStatus: null })]
+		});
+
+		await expect.element(screen.getByLabelText('Session title')).not.toBeInTheDocument();
+		await screen.getByRole('button', { name: 'New session' }).click();
+
+		await expect.element(screen.getByLabelText('Session title')).toBeVisible();
+		await expect.element(screen.getByLabelText('Session title')).toHaveFocus();
 	});
 });
 

@@ -35,6 +35,29 @@ describe('BetterAuthPanel', () => {
 		expect(onAuthenticatedChange).toHaveBeenCalledWith(false);
 	});
 
+	it('exposes the selected identity mode and updates the form when members choose sign in', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(BetterAuthPanel, {
+			loadSession: async () => ({ status: 'unauthenticated' })
+		});
+
+		const createAccountMode = screen.getByRole('button', { name: 'Create account' }).first();
+		const signInMode = screen.getByRole('button', { name: 'Sign in' }).first();
+
+		await expect.element(createAccountMode).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(signInMode).toHaveAttribute('aria-pressed', 'false');
+
+		await signInMode.click();
+
+		await expect.element(createAccountMode).toHaveAttribute('aria-pressed', 'false');
+		await expect.element(signInMode).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(screen.getByLabelText('Display name')).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByLabelText('Password'))
+			.toHaveAttribute('autocomplete', 'current-password');
+	});
+
 	it('submits a local sign-up and reports authentication', async () => {
 		expect.hasAssertions();
 

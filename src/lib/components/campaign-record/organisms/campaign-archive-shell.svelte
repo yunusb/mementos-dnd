@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
-	import { BookMarked } from '@lucide/svelte';
 
-	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import ThemeModeToggle from '$lib/components/common/atoms/theme-mode-toggle.svelte';
 
 	interface Props {
@@ -19,23 +17,47 @@
 </script>
 
 <main class="campaign-archive-shell min-h-svh text-foreground">
-	<div
-		class={['campaign-archive-frame mx-auto w-full px-4 py-5 sm:px-6 sm:py-6 lg:px-8', widthClass]}
-	>
-		<header class="mb-6 flex flex-wrap items-center justify-between gap-3">
+	<header class="border-b border-campaign-line bg-campaign-surface">
+		<div
+			class={[
+				'mx-auto flex min-h-14 w-full items-center justify-between gap-4 px-4 sm:min-h-16 sm:px-6 lg:px-8',
+				widthClass
+			]}
+		>
 			<a
 				href={resolve('/')}
-				class="group inline-flex min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+				class="group inline-flex min-w-0 items-center gap-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
 				aria-label="Open Mementos DnD campaign archive"
 			>
-				<CampaignIconToken tone="draft" size="lg">
-					<BookMarked class="size-5" aria-hidden="true" />
-				</CampaignIconToken>
-				<span class="campaign-editorial-title truncate text-lg text-foreground">Mementos</span>
+				<span
+					class="campaign-editorial-title truncate text-2xl leading-none text-foreground sm:text-[1.7rem]"
+				>
+					Mementos
+				</span>
+				<span
+					class="hidden border-l border-campaign-line pl-4 text-[0.68rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase sm:inline"
+				>
+					Table records
+				</span>
 			</a>
-			<ThemeModeToggle />
-		</header>
 
+			<div class="flex shrink-0 items-center gap-2 sm:gap-4">
+				<span
+					class="hidden text-[0.68rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase md:inline"
+				>
+					Private table material
+				</span>
+				<ThemeModeToggle />
+			</div>
+		</div>
+	</header>
+
+	<div
+		class={[
+			'campaign-archive-frame mx-auto w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10',
+			widthClass
+		]}
+	>
 		{@render children()}
 	</div>
 </main>

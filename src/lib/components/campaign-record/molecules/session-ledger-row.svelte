@@ -1,19 +1,18 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ArrowRight, BadgeCheck, ScrollText } from '@lucide/svelte';
+	import { ArrowRight, BadgeCheck } from '@lucide/svelte';
 
-	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
-	import { Button } from '$lib/components/ui/button';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type { RemoteVisibleCampaignSessionView } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 	interface Props {
 		campaignId: string;
 		session: RemoteVisibleCampaignSessionView;
+		index?: number;
 	}
 
-	let { campaignId, session }: Props = $props();
+	let { campaignId, session, index = 1 }: Props = $props();
 
 	const href = $derived(
 		resolve('/campaigns/[campaignId]/sessions/[sessionId]', {
@@ -22,19 +21,12 @@
 		})
 	);
 	const nextStep = $derived(describeNextStep(session));
-	const tone = $derived(
-		session.latestPublishedRecord !== null
-			? 'official'
-			: session.processingStatus?.status === 'failed'
-				? 'blocked'
-				: session.processingStatus !== null
-					? 'processing'
-					: 'supporting'
+	const actionLabel = $derived(describeAction(session));
+	const recordTitle = $derived(
+		session.latestPublishedRecord?.title !== session.title
+			? session.latestPublishedRecord?.title
+			: undefined
 	);
-
-	function shouldShowProcessingCue(value: RemoteVisibleCampaignSessionView) {
-		return value.processingStatus !== null || value.latestPublishedRecord === null;
-	}
 
 	function describeNextStep(value: RemoteVisibleCampaignSessionView): string {
 		if (value.processingStatus?.status === 'ready_for_review') {
@@ -55,52 +47,78 @@
 
 		return 'Capture or review session material';
 	}
+
+	function describeAction(value: RemoteVisibleCampaignSessionView): string {
+		if (value.processingStatus?.status === 'ready_for_review') {
+			return 'Review';
+		}
+
+		if (value.processingStatus?.status === 'failed') {
+			return 'Recover';
+		}
+
+		if (value.processingStatus !== null) {
+			return 'View progress';
+		}
+
+		if (value.latestPublishedRecord !== null) {
+			return 'Open record';
+		}
+
+		return 'Open session';
+	}
 </script>
 
-<li class="campaign-ledger-row overflow-hidden">
+<li class="grid grid-cols-[2.75rem_minmax(0,1fr)]">
 	<div
-		class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-3 pl-5 sm:grid-cols-[auto_minmax(0,1fr)_minmax(10rem,auto)_auto] sm:gap-3"
+		class="border-r border-border pt-5 pr-3 text-right text-xs text-muted-foreground tabular-nums"
+		aria-hidden="true"
 	>
-		<CampaignIconToken {tone} class="hidden sm:inline-flex">
-			<ScrollText class="size-4" aria-hidden="true" />
-		</CampaignIconToken>
+		{String(index).padStart(2, '0')}
+	</div>
 
-		<div class="col-start-1 row-start-1 min-w-0 space-y-1.5 sm:col-start-auto sm:row-start-auto">
+	<div
+		class="grid min-w-0 gap-4 py-5 pl-4 sm:pl-5 lg:grid-cols-[minmax(10rem,1fr)_minmax(11rem,0.8fr)_minmax(11rem,0.9fr)_auto] lg:items-center"
+	>
+		<div class="min-w-0">
+			<p
+				class="mb-1 text-[0.68rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase tabular-nums"
+			>
+				Session {String(index).padStart(2, '0')}
+			</p>
 			<a
 				{href}
-				class="campaign-editorial-title block truncate text-lg text-foreground underline-offset-4 hover:underline"
+				class="campaign-editorial-title block w-fit max-w-full text-xl leading-tight text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 			>
 				{session.title}
 			</a>
-
-			<div class="flex flex-wrap items-center gap-2">
-				{#if shouldShowProcessingCue(session)}
-					<SessionProcessingStatus status={session.processingStatus} variant="compact" />
-				{/if}
-				{#if session.latestPublishedRecord}
-					<CampaignStatusBadge tone="official">
-						<BadgeCheck class="size-3.5" aria-hidden="true" />
-						<span>Official v{session.latestPublishedRecord.versionNumber}</span>
-					</CampaignStatusBadge>
-				{:else}
-					<CampaignStatusBadge tone="supporting">No official record yet</CampaignStatusBadge>
-				{/if}
-			</div>
+			{#if recordTitle}
+				<p class="mt-1 truncate text-sm text-muted-foreground">{recordTitle}</p>
+			{/if}
 		</div>
 
-		<p
-			class="col-start-1 row-start-2 text-xs leading-5 font-medium text-muted-foreground sm:col-start-auto sm:row-start-auto sm:text-right sm:text-sm sm:text-foreground"
-		>
-			{nextStep}
-		</p>
-		<Button
+		<div class="flex min-w-0 flex-col items-start gap-1.5">
+			{#if session.processingStatus !== null}
+				<SessionProcessingStatus status={session.processingStatus} variant="compact" />
+			{:else if session.latestPublishedRecord}
+				<CampaignStatusBadge tone="official">
+					<BadgeCheck class="size-3.5" aria-hidden="true" />
+					<span>Official v{session.latestPublishedRecord.versionNumber}</span>
+				</CampaignStatusBadge>
+			{:else}
+				<CampaignStatusBadge tone="supporting">No official record yet</CampaignStatusBadge>
+			{/if}
+		</div>
+
+		<p class="text-sm leading-5 text-muted-foreground lg:text-foreground">{nextStep}</p>
+
+		<a
 			{href}
-			variant="ghost"
-			size="icon-sm"
-			aria-label={`Open ${session.title}`}
-			class="col-start-2 row-span-2 row-start-1 sm:col-start-auto sm:row-span-1 sm:row-start-auto"
+			aria-label={`${actionLabel}: ${session.title}`}
+			class="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:justify-self-end"
 		>
+			<span>{actionLabel}</span>
 			<ArrowRight class="size-4" aria-hidden="true" />
-		</Button>
+		</a>
 	</div>
 </li>

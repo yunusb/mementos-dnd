@@ -16,13 +16,20 @@
 	const toneClass = $derived(`campaign-tone-${tone}`);
 	const sizeClass = $derived(
 		size === 'sm'
-			? 'size-7 [&>svg]:size-3.5'
+			? 'size-5 [&>svg]:size-3.5'
 			: size === 'lg'
-				? 'size-10 [&>svg]:size-5'
-				: 'size-8 [&>svg]:size-4'
+				? 'size-7 [&>svg]:size-5'
+				: 'size-6 [&>svg]:size-4'
 	);
 </script>
 
-<span class={['campaign-icon-token shrink-0', toneClass, sizeClass, className]}>
+<span
+	class={[
+		'campaign-icon-token inline-flex shrink-0 items-center justify-center border-0 bg-transparent shadow-none',
+		toneClass,
+		sizeClass,
+		className
+	]}
+>
 	{@render children()}
 </span>

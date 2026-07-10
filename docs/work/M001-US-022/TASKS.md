@@ -64,8 +64,8 @@
 | US022-T006  | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Complete | US022-T005  | Component + Playwright publication checks          |
 | US022-T006A | Apply Adventurer's Dossier component-depth UI refresh                 | svelte-5 / shadcn-svelte     | Complete | US022-T006  | Component tests, desktop/mobile screenshots        |
 | US022-T006B | Rebuild the Living Campaign Chronicle workspace                       | svelte-5 / shadcn-svelte     | Complete | US022-T006A | Component tests, rendered design review, contrast  |
-| US022-T006C | Establish Editorial Ledger foundations and campaign archive           | shadcn-svelte / svelte-5     | Active   | US022-T006B | Component tests, archive evidence, design review   |
-| US022-T006D | Recompose the session workspace as an Editorial Ledger                | svelte-5 / shadcn-svelte     | Planned  | US022-T006C | Component tests, session evidence, design review   |
+| US022-T006C | Establish Editorial Ledger foundations and campaign archive           | shadcn-svelte / svelte-5     | Complete | US022-T006B | Component tests, archive evidence, design review   |
+| US022-T006D | Recompose the session workspace as an Editorial Ledger                | svelte-5 / shadcn-svelte     | Active   | US022-T006C | Component tests, session evidence, design review   |
 | US022-T007  | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Planned  | US022-T006D | Feature-flow E2E, evidence ledger, privacy scan    |
 | US022-T008  | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Planned  | US022-T007  | Final review verdict, validation summary, state    |
 
@@ -674,7 +674,7 @@ Make the real M001 workspace conform to the revised `Living Campaign Chronicle` 
 
 ### US022-T006C - Establish Editorial Ledger Foundations And Campaign Archive
 
-**Implementation Status:** Active
+**Implementation Status:** Complete
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC4, AC5, AC6
 **Primary Skill / Focus:** shadcn-svelte / svelte-5
@@ -744,6 +744,16 @@ Establish the production Editorial Ledger typography, semantic visual system, sh
 - Existing campaign/session behavior, privacy, and boundaries remain covered; a session smoke confirms global styles did not destabilize later work.
 - Implementation review, handoff/state update, commit, and runtime cleanup finish before T006D becomes active.
 
+**Implementation Result (2026-07-11):** Complete. The application build now owns and loads Public Sans and Newsreader variable fonts; the accepted light/dark semantic roles, modest enclosure vocabulary, visible focus treatment, compact running head, first-run campaign orientation, continuous campaign/session ledgers, and flat vocabulary support are implemented. Campaign and session creation behavior remains unchanged.
+
+**TDD Evidence:** Pragmatic red-green component coverage proved selected auth-mode semantics, the populated-archive creation disclosure, and predictable campaign/session input focus. Strict TDD was not applicable to font files, semantic tokens, typography, spacing, or visual composition; computed font checks and rendered evidence cover those concerns. A later one-state-row assertion update was regression validation after visual refinement and is not claimed as test-first work.
+
+**Validation Status:** Passed. `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:unit` (195), `npm run test:integration` (242 passed, 2 gated skips), `npm run test:component` (111), `npm run build`, `npm run validate:cdlc`, and `git diff --check` passed. Focused light and dark Docker-backed Playwright runs passed 3/3 each and cleaned up their isolated resources.
+
+**Product-Surface Review:** Pass with follow-up. The final 12-artifact light/dark desktop/mobile matrix has no unresolved Critical, High, or Medium finding. The low follow-up is that T006C did not add a dedicated rendered loading/unauthenticated artifact; existing identity/access regressions remain covered and T007 owns terminal denial/privacy evidence. Evidence: [US022-T006C Editorial Ledger Foundation](evidence/US022-T006C-editorial-ledger-foundation.md).
+
+**Remaining Release Gap:** T006D still owns full session-workspace conformance; T007 owns actor-driven terminal flow, denial, privacy, reload/revisit, and durable-side-effect proof; T008 owns the final story-level skeptical verdict. This Task does not claim final US-022 or broader production readiness.
+
 **Risks / Assumptions:**
 
 - Font metrics and global CSS can cause broad responsive regressions; verify loaded metrics and session smoke before completion.
@@ -751,7 +761,7 @@ Establish the production Editorial Ledger typography, semantic visual system, sh
 
 ### US022-T006D - Recompose The Session Workspace As An Editorial Ledger
 
-**Implementation Status:** Planned
+**Implementation Status:** Active
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte

@@ -68,15 +68,15 @@
 	role="switch"
 	aria-checked={mode === 'dark'}
 	aria-label={mode === 'dark' ? 'Use light theme' : 'Use dark theme'}
-	class="inline-flex h-9 items-center gap-2 rounded-md border border-campaign-archive-line bg-campaign-archive-surface/85 px-3 text-sm font-medium text-campaign-archive-ink shadow-xs transition outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+	class="inline-flex h-9 items-center gap-2 border-b border-transparent bg-transparent px-1 text-sm font-medium text-campaign-ink transition-colors outline-none hover:border-campaign-ink hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-wait disabled:opacity-50 sm:px-2"
 	onclick={toggleThemeMode}
 	disabled={!ready}
 >
 	{#if mode === 'dark'}
 		<Moon class="size-4" aria-hidden="true" />
-		<span>Dark</span>
+		<span class="hidden sm:inline">Dark</span>
 	{:else}
 		<Sun class="size-4" aria-hidden="true" />
-		<span>Light</span>
+		<span class="hidden sm:inline">Light</span>
 	{/if}
 </button>
