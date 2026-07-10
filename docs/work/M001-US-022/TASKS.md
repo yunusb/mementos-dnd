@@ -60,8 +60,8 @@
 | US022-T005  | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Complete | US022-T002  | Component + mobile long-review evidence            |
 | US022-T006  | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Complete | US022-T005  | Component + Playwright publication checks          |
 | US022-T006A | Apply Adventurer's Dossier component-depth UI refresh                 | svelte-5 / shadcn-svelte     | Complete | US022-T006  | Component tests, desktop/mobile screenshots        |
-| US022-T006B | Rebuild the Living Campaign Chronicle workspace                       | svelte-5 / shadcn-svelte     | Active   | US022-T006A | Component tests, rendered design review, contrast  |
-| US022-T007  | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Planned  | US022-T006B | Feature-flow E2E, evidence ledger, privacy scan    |
+| US022-T006B | Rebuild the Living Campaign Chronicle workspace                       | svelte-5 / shadcn-svelte     | Complete | US022-T006A | Component tests, rendered design review, contrast  |
+| US022-T007  | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Active   | US022-T006B | Feature-flow E2E, evidence ledger, privacy scan    |
 | US022-T008  | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Planned  | US022-T007  | Final review verdict, validation summary, state    |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. For visual-only Svelte presentation changes, record why strict TDD is not applicable and cover state behavior with component tests or Playwright evidence.
@@ -575,7 +575,7 @@ Translate the preferred `Adventurer's Dossier` mockups into the real M001 UI com
 
 ### US022-T006B - Rebuild The Living Campaign Chronicle Workspace
 
-**Implementation Status:** Active
+**Implementation Status:** Complete
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -647,6 +647,16 @@ Make the real M001 workspace conform to the revised `Living Campaign Chronicle` 
 - Fresh sanitized light/dark desktop/mobile evidence and a design-conformance verdict are recorded.
 - Implementation review, handoff/state update, commit, and runtime cleanup are complete before T007 becomes active.
 
+**Implementation Result (2026-07-10):** Complete in commit `b1fb5dd`. The campaign archive is compact; session work is separated into state-driven Overview, Chronicle, Evidence, and History modes; Chronicle is reading-first with focused editing; Evidence leads with timestamped search context; History owns correction start and member-formatted publication dates; retained-audio replacement is secondary; and semantic light/dark state roles replace the superseded Dossier treatment.
+
+**TDD Evidence:** Red/green component coverage proved session-mode defaults/separation, reading-first Chronicle editing, History correction/date ownership, and timestamped Evidence rows. Pure visual density/token work used rendered review evidence rather than claiming strict TDD.
+
+**Validation Status:** Passed. `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:unit` (195/195), `npm run test:integration` (242 passed, 2 gated skips), `npm run test:component` (109/109), `npm run validate:cdlc`, `git diff --check`, and light/dark focused dynamic Playwright runs (3/3 each) passed. Both Docker-backed E2E stacks cleaned up containers, networks, and volumes.
+
+**Product-Surface Review:** Pass with follow-ups. The final 24-screenshot light/dark desktop/mobile review found no Critical or High findings. The non-blocking follow-ups are a more compact published-deletion `Session controls` disclosure (Medium) and clearer slate-blue processing-surface separation (Low). Evidence: [US022-T006B Living Campaign Chronicle](evidence/US022-T006B-living-chronicle.md).
+
+**Remaining Release Gap:** T007 still owns terminal feature-flow, privacy/no-leak, denial, retry/failure, conflict, deletion, and durable-side-effect evidence. T008 still owns the final story-level skeptical verdict and substitution ledger.
+
 **Risks / Assumptions:**
 
 - The monolithic session composition may need extraction into view-level groups; refactor only enough to express the accepted mode boundaries safely.
@@ -655,7 +665,7 @@ Make the real M001 workspace conform to the revised `Living Campaign Chronicle` 
 
 ### US022-T007 - Add US-022 Feature-Flow E2E And Durable Evidence Matrix
 
-**Implementation Status:** Planned
+**Implementation Status:** Active
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** playwright-e2e
