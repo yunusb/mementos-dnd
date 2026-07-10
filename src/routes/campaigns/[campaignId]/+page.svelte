@@ -25,7 +25,7 @@
 	<title>Campaign Record · Mementos DnD</title>
 </svelte:head>
 
-<PageShell>
+<PageShell maxWidth="6xl">
 	{#if (campaignsQuery.loading && !campaignsQuery.ready) || (sessionsQuery.loading && !sessionsQuery.ready)}
 		<RouteLoadingState label="Loading campaign" />
 	{:else if campaignsQuery.error || sessionsQuery.error}

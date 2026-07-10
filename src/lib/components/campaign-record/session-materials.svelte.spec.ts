@@ -26,6 +26,50 @@ import type {
 
 import SessionMaterials from './session-materials.svelte';
 
+describe('SessionMaterials workspace modes', () => {
+	it('defaults a review-ready session to Chronicle and renders one mode at a time', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await expect
+			.element(screen.getByRole('tab', { name: 'Chronicle' }))
+			.toHaveAttribute('aria-selected', 'true');
+		await expect.element(screen.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
+		await expect.element(screen.getByText('Processing status')).not.toBeVisible();
+		await expect.element(screen.getByText('Draft transcript', { exact: true })).not.toBeVisible();
+		await expect.element(screen.getByText('Version history', { exact: true })).not.toBeVisible();
+
+		await screen.getByRole('tab', { name: 'Evidence' }).click();
+
+		await expect
+			.element(screen.getByRole('tab', { name: 'Evidence' }))
+			.toHaveAttribute('aria-selected', 'true');
+		await expect.element(screen.getByRole('heading', { name: 'Draft transcript' })).toBeVisible();
+		await expect.element(screen.getByText('Draft campaign log', { exact: true })).not.toBeVisible();
+	});
+
+	it('defaults an actively processing session to Overview', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionMaterials, {
+			session: processingMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await expect
+			.element(screen.getByRole('tab', { name: 'Overview' }))
+			.toHaveAttribute('aria-selected', 'true');
+		await expect.element(screen.getByRole('heading', { name: 'Processing status' })).toBeVisible();
+		await expect.element(screen.getByText('Draft campaign log', { exact: true })).not.toBeVisible();
+	});
+});
+
 describe('SessionMaterials retry UI', () => {
 	it('shows no-active-processing copy when stored materials are already available', async () => {
 		expect.hasAssertions();
@@ -36,11 +80,6 @@ describe('SessionMaterials retry UI', () => {
 			...campaignLogDraftRevisionRemotes()
 		});
 
-		await expect.element(screen.getByText('No active processing')).toBeVisible();
-		await expect
-			.element(screen.getByText('Session materials are available for review.'))
-			.toBeVisible();
-		await expect.element(screen.getByText('Upload is the next step.')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Draft, not official')).toBeVisible();
 		await expect
 			.element(
@@ -49,8 +88,15 @@ describe('SessionMaterials retry UI', () => {
 					.getByText('Official v2', { exact: true })
 			)
 			.toBeVisible();
-		await expect.element(screen.getByText('Retained private recording')).toBeVisible();
 		await expect.element(screen.getByText('Stable published version')).toBeVisible();
+
+		await screen.getByRole('tab', { name: 'Overview' }).click();
+		await expect.element(screen.getByText('No active processing')).toBeVisible();
+		await expect
+			.element(screen.getByText('Session materials are available for review.'))
+			.toBeVisible();
+		await expect.element(screen.getByText('Upload is the next step.')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('Retained private recording')).toBeVisible();
 	});
 
 	it('shows campaign identity, current record state, and primary action before operational panels', async () => {
@@ -67,21 +113,21 @@ describe('SessionMaterials retry UI', () => {
 		await expect.element(screen.getByRole('heading', { name: 'The old bridge' })).toBeVisible();
 		await expect.element(overview.getByText('Current record', { exact: true })).toBeVisible();
 		await expect.element(overview.getByText('Supporting material', { exact: true })).toBeVisible();
-		await expect.element(overview.getByText('Primary action', { exact: true })).toBeVisible();
+		await expect.element(overview.getByText('Next step', { exact: true })).toBeVisible();
 		await expect
 			.element(
 				screen.getByText('The table-visible record is stable; draft changes need publication.')
 			)
 			.toBeVisible();
 		await expect
-			.element(screen.getByRole('link', { name: 'Review draft campaign log' }))
+			.element(screen.getByRole('button', { name: 'Review draft campaign log' }))
 			.toBeVisible();
 
 		const bodyText = document.body.textContent ?? '';
 		expect(bodyText.indexOf('Current record')).toBeLessThan(bodyText.indexOf('Processing status'));
 	});
 
-	it('groups official-record actions before transcript evidence', async () => {
+	it('keeps official-record actions in Chronicle and transcript support in Evidence', async () => {
 		expect.hasAssertions();
 
 		const screen = await render(SessionMaterials, {
@@ -90,19 +136,17 @@ describe('SessionMaterials retry UI', () => {
 			...campaignLogDraftRevisionRemotes()
 		});
 
-		await expect.element(screen.getByText('Official record workflow')).toBeVisible();
+		await expect.element(screen.getByText('Official record', { exact: true })).toBeVisible();
 		await expect
 			.element(
-				screen.getByText(
-					'Publish, inspect history, or start a correction without changing older records.'
-				)
+				screen.getByText('Publish the saved chronicle or read the latest table-visible version.')
 			)
 			.toBeVisible();
+		await expect.element(screen.getByText('Draft transcript', { exact: true })).not.toBeVisible();
 
-		const bodyText = document.body.textContent ?? '';
-		expect(bodyText.indexOf('Official record workflow')).toBeLessThan(
-			bodyText.lastIndexOf('Draft transcript')
-		);
+		await screen.getByRole('tab', { name: 'Evidence' }).click();
+		await expect.element(screen.getByRole('heading', { name: 'Draft transcript' })).toBeVisible();
+		await expect.element(screen.getByText('Official record', { exact: true })).not.toBeVisible();
 	});
 
 	it('deduplicates repeated version-history records before rendering', async () => {
@@ -124,8 +168,14 @@ describe('SessionMaterials retry UI', () => {
 			)
 		});
 
+		await screen.getByRole('tab', { name: 'History' }).click();
 		await expect.element(screen.getByText('Version history')).toBeVisible();
+		await expect
+			.element(screen.getByRole('heading', { name: 'Start correction draft' }))
+			.toBeVisible();
 		await expect.element(screen.getByText('v2 current official')).toBeVisible();
+		await expect.element(screen.getByText('07 Jun 2026, 12:00 UTC')).toBeVisible();
+		await expect.element(screen.getByText('2026-06-07T12:00:00.000Z')).not.toBeInTheDocument();
 		await expect
 			.element(screen.getByText(/Show \d+ older official version/))
 			.not.toBeInTheDocument();
@@ -147,7 +197,7 @@ describe('SessionMaterials retry UI', () => {
 			.element(overview.getByText('Processing is building the draft campaign record.'))
 			.toBeVisible();
 		await expect
-			.element(screen.getByRole('link', { name: 'Check processing status' }))
+			.element(screen.getByRole('button', { name: 'Check processing status' }))
 			.toBeVisible();
 	});
 
@@ -160,6 +210,7 @@ describe('SessionMaterials retry UI', () => {
 			...campaignLogDraftRevisionRemotes()
 		});
 
+		await screen.getByRole('tab', { name: 'Evidence' }).click();
 		await expect.element(screen.getByText('First long transcript segment.')).toBeVisible();
 		await expect.element(screen.getByText('Third long transcript segment.')).toBeVisible();
 		await expect.element(screen.getByText('Fourth long transcript segment.')).not.toBeVisible();
@@ -241,6 +292,7 @@ describe('SessionMaterials retry UI', () => {
 			...publication
 		});
 
+		await screen.getByRole('button', { name: 'Edit chronicle' }).click();
 		await expect.element(screen.getByText('Editing latest saved draft.')).toBeVisible();
 		await screen.getByRole('textbox', { name: 'Recap' }).fill('Unsaved local publication text.');
 		await expect
@@ -341,6 +393,7 @@ describe('SessionMaterials retry UI', () => {
 			...deletion
 		});
 
+		await screen.getByRole('tab', { name: 'Overview' }).click();
 		await expect
 			.element(screen.getByRole('heading', { name: 'Delete unpublished draft' }))
 			.toBeVisible();
@@ -350,8 +403,11 @@ describe('SessionMaterials retry UI', () => {
 		await expect.element(deletionPanel.getByText('Generated campaign log')).toBeVisible();
 		await expect.element(deletionPanel.getByText('Generated draft revisions')).toBeVisible();
 		await expect.element(screen.getByText('session-001.webm')).toBeVisible();
-		await expect.element(screen.getByText('The bridge warning came before dawn.')).toBeVisible();
+		await screen.getByRole('tab', { name: 'Chronicle' }).click();
 		await expect.element(screen.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
+		await screen.getByRole('tab', { name: 'Evidence' }).click();
+		await expect.element(screen.getByText('The bridge warning came before dawn.')).toBeVisible();
+		await screen.getByRole('tab', { name: 'Overview' }).click();
 
 		await screen.getByRole('button', { name: 'Delete unpublished draft' }).click();
 		await expect
@@ -415,6 +471,7 @@ describe('SessionMaterials retry UI', () => {
 			})
 		});
 
+		await screen.getByRole('tab', { name: 'Overview' }).click();
 		await expect
 			.element(screen.getByRole('heading', { name: 'Published record deletion deferred' }))
 			.toBeVisible();
@@ -424,6 +481,8 @@ describe('SessionMaterials retry UI', () => {
 		await expect
 			.element(screen.getByRole('button', { name: 'Delete unpublished draft' }))
 			.not.toBeInTheDocument();
+		await expect.element(screen.getByText('Stable published version')).not.toBeVisible();
+		await screen.getByRole('tab', { name: 'Chronicle' }).click();
 		await expect.element(screen.getByText('Stable published version')).toBeVisible();
 		await expect
 			.element(
@@ -681,6 +740,7 @@ describe('SessionMaterials retry UI', () => {
 				})
 			});
 
+			await screen.getByRole('tab', { name: 'Overview' }).click();
 			await expect.element(screen.getByRole('heading', { name: heading })).toBeVisible();
 			await expect.element(screen.getByText(message)).toBeVisible();
 			await expect
@@ -703,6 +763,7 @@ describe('SessionMaterials retry UI', () => {
 		const officialRecord = screen.getByRole('region', { name: 'Official session record' });
 		await expect.element(officialRecord.getByText('Official v2', { exact: true })).toBeVisible();
 		await expect.element(officialRecord.getByText('Latest official account.')).toBeVisible();
+		await screen.getByRole('tab', { name: 'History' }).click();
 		await expect
 			.element(screen.getByRole('heading', { name: 'Start correction draft' }))
 			.toBeVisible();
@@ -737,8 +798,9 @@ describe('SessionMaterials retry UI', () => {
 			.element(screen.getByRole('heading', { name: 'Correction draft', exact: true }))
 			.toBeVisible();
 		await expect
-			.element(screen.getByText('Correction draft started from official v2.'))
-			.toBeVisible();
+			.element(screen.getByRole('tab', { name: 'Chronicle' }))
+			.toHaveAttribute('aria-selected', 'true');
+		await screen.getByRole('button', { name: 'Edit chronicle' }).click();
 		await expect
 			.element(screen.getByRole('textbox', { name: 'Recap' }))
 			.toHaveValue('Latest official account.');
@@ -797,7 +859,14 @@ describe('SessionMaterials retry UI', () => {
 		await expect
 			.element(screen.getByRole('heading', { name: 'Correction draft', exact: true }))
 			.toBeVisible();
-		await expect.element(screen.getByText('Active correction draft')).toBeVisible();
+		await expect
+			.element(
+				screen
+					.getByRole('tabpanel', { name: 'Chronicle' })
+					.getByRole('heading', { name: 'Active correction draft', exact: true })
+			)
+			.toBeVisible();
+		await screen.getByRole('button', { name: 'Edit chronicle' }).click();
 		await screen.getByRole('textbox', { name: 'Recap' }).fill('Saved correction draft edit.');
 		await screen.getByRole('button', { name: 'Save draft revision' }).click();
 
@@ -897,8 +966,7 @@ describe('SessionMaterials retry UI', () => {
 			.element(correctedPanel.getByText('Latest saved correction draft selected'))
 			.toBeVisible();
 		expect(document.body.textContent ?? '').not.toContain('draft-transcript-snapshot-');
-		await expect.element(screen.getByText('Version history')).toBeVisible();
-		await expect.element(screen.getByText('v2 current official')).toBeVisible();
+		await expect.element(screen.getByText('Version history', { exact: true })).not.toBeVisible();
 
 		await correctedPanel.getByRole('button', { name: 'Publish corrected version' }).click();
 		await expect
@@ -930,8 +998,11 @@ describe('SessionMaterials retry UI', () => {
 					.getByText('Corrected official publication.')
 			)
 			.toBeVisible();
+		await screen.getByRole('tab', { name: 'History' }).click();
 		await expect.element(screen.getByText('v3 current corrected version')).toBeVisible();
-		await expect.element(screen.getByText('Current official record is shown above.')).toBeVisible();
+		await expect
+			.element(screen.getByText('This is the current table-visible record.'))
+			.toBeVisible();
 		await expect.element(screen.getByText('v2 older official')).not.toBeVisible();
 		await expect.element(screen.getByText('Show 1 older official version')).toBeVisible();
 		await expect.element(screen.getByText('Latest official account.')).not.toBeVisible();
@@ -999,6 +1070,7 @@ describe('SessionMaterials retry UI', () => {
 			...correctedPublication
 		});
 
+		await screen.getByRole('button', { name: 'Edit chronicle' }).click();
 		await screen
 			.getByRole('textbox', { name: 'Recap' })
 			.fill('Saved correction draft for publication.');
@@ -1045,6 +1117,7 @@ describe('SessionMaterials retry UI', () => {
 			...correctedPublication
 		});
 
+		await screen.getByRole('button', { name: 'Edit chronicle' }).click();
 		await screen
 			.getByRole('textbox', { name: 'Recap' })
 			.fill('Unsaved local correction publication text.');
@@ -1126,18 +1199,20 @@ describe('SessionMaterials retry UI', () => {
 		});
 
 		await expect
-			.element(screen.getByRole('heading', { name: 'Start correction draft' }))
-			.toBeVisible();
-		await expect
 			.element(screen.getByRole('button', { name: 'Publish corrected version' }))
 			.not.toBeInTheDocument();
-		await expect.element(screen.getByText('Version history')).toBeVisible();
+		await expect.element(screen.getByText('Version history', { exact: true })).not.toBeVisible();
 		await expect
 			.element(
 				screen
 					.getByRole('region', { name: 'Official session record' })
 					.getByText('Latest official account.')
 			)
+			.toBeVisible();
+		await screen.getByRole('tab', { name: 'History' }).click();
+		await expect.element(screen.getByText('Version history')).toBeVisible();
+		await expect
+			.element(screen.getByRole('heading', { name: 'Start correction draft' }))
 			.toBeVisible();
 	});
 
@@ -1164,6 +1239,7 @@ describe('SessionMaterials retry UI', () => {
 			...sourceChanged
 		});
 
+		await screen.getByRole('tab', { name: 'History' }).click();
 		await screen.getByRole('button', { name: 'Start correction draft' }).click();
 		await screen.getByRole('button', { name: 'Start correction draft from v2' }).click();
 		await expect.element(screen.getByText('Latest official version changed.')).toBeVisible();
@@ -1199,6 +1275,7 @@ describe('SessionMaterials retry UI', () => {
 			})
 		});
 
+		await screen.getByRole('tab', { name: 'History' }).click();
 		await expect
 			.element(screen.getByRole('heading', { name: 'Correction unavailable' }))
 			.toBeVisible();
@@ -1238,8 +1315,10 @@ describe('SessionMaterials retry UI', () => {
 				)
 			)
 			.toBeVisible();
+		await screen.getByRole('tab', { name: 'Evidence' }).click();
 		await expect.element(screen.getByText('No draft transcript is available.')).toBeVisible();
 		await expect.element(screen.getByText('Generated draft material')).not.toBeInTheDocument();
+		await screen.getByRole('tab', { name: 'Overview' }).click();
 
 		await screen.getByRole('button', { name: 'Retry transcription' }).click();
 
@@ -1280,8 +1359,10 @@ describe('SessionMaterials retry UI', () => {
 				)
 			)
 			.toBeVisible();
+		await screen.getByRole('tab', { name: 'Evidence' }).click();
 		await expect.element(screen.getByText('The bridge warning came before dawn.')).toBeVisible();
 		await expect.element(screen.getByText('Generated draft material')).not.toBeInTheDocument();
+		await screen.getByRole('tab', { name: 'Overview' }).click();
 
 		await screen.getByRole('button', { name: 'Retry campaign-log generation' }).click();
 
@@ -1365,6 +1446,7 @@ describe('SessionMaterials retry UI', () => {
 			...campaignLogDraftRevisionRemotes()
 		});
 
+		await screen.getByRole('tab', { name: 'Evidence' }).click();
 		await screen.getByRole('button', { name: 'Correct transcript' }).click();
 		await screen
 			.getByRole('textbox', { name: 'Transcript segment 1, Speaker 1' })
@@ -1410,6 +1492,7 @@ describe('SessionMaterials retry UI', () => {
 			...campaignLogDraftRevisionRemotes()
 		});
 
+		await screen.getByRole('tab', { name: 'Evidence' }).click();
 		await screen.getByRole('button', { name: 'Map speaker labels' }).click();
 		await screen.getByRole('textbox', { name: 'Save Speaker 1 as' }).fill('Ysolde');
 		await screen.getByRole('button', { name: 'Save labels' }).click();

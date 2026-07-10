@@ -484,14 +484,7 @@ describe('Campaign Record remote driver adapter', () => {
 				updatedAt: '2026-06-06T18:30:00.000Z',
 				sourceRawAudioReferenceId: 'raw-audio-session-001',
 				speakerLabelState: 'best_effort',
-				segments: [
-					{
-						startOffsetSeconds: 0,
-						endOffsetSeconds: 4,
-						speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
-						text: 'A draft transcript for the table.'
-					}
-				]
+				segments: seededDefaultTranscriptSegments()
 			}
 		});
 		const campaignLogMaterial = result.session.materials.find(
@@ -592,29 +585,28 @@ describe('Campaign Record remote driver adapter', () => {
 			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
 			getCaller: async () => ({ personId: 'person-member' })
 		});
+		const correctedTranscriptSegments = seededDefaultTranscriptSegments().map(
+			(segment, segmentIndex) => ({
+				...segment,
+				text: segmentIndex === 0 ? 'Corrected draft transcript for the table.' : segment.text
+			})
+		);
 
 		const result = await handlers.correctDraftTranscriptText({
 			campaignId: 'campaign-m001',
 			sessionId: 'session-001',
-			correctedSegments: [{ text: 'Corrected draft transcript for the table.' }]
+			correctedSegments: correctedTranscriptSegments.map((segment) => ({ text: segment.text }))
 		});
 
 		expect(result).toStrictEqual({
 			ok: true,
 			transcript: {
-				content: 'Corrected draft transcript for the table.',
+				content: correctedTranscriptSegments.map((segment) => segment.text).join('\n'),
 				language: 'fr',
 				updatedAt: expect.any(String),
 				sourceRawAudioReferenceId: 'raw-audio-session-001',
 				speakerLabelState: 'best_effort',
-				segments: [
-					{
-						startOffsetSeconds: 0,
-						endOffsetSeconds: 4,
-						speakerLabel: { kind: 'placeholder', label: 'Speaker 1' },
-						text: 'Corrected draft transcript for the table.'
-					}
-				]
+				segments: correctedTranscriptSegments
 			}
 		});
 
@@ -658,6 +650,14 @@ describe('Campaign Record remote driver adapter', () => {
 			campaignRecord: createFakeUs001CampaignRecordServiceApi(),
 			getCaller: async () => ({ personId: 'person-member' })
 		});
+		const mappedTranscriptSegments = seededDefaultTranscriptSegments().map((segment) =>
+			segment.speakerLabel.label === 'Speaker 1'
+				? {
+						...segment,
+						speakerLabel: { kind: 'named' as const, label: 'Ysolde' }
+					}
+				: segment
+		);
 
 		const result = await handlers.mapDraftTranscriptSpeakerLabels({
 			campaignId: 'campaign-m001',
@@ -678,14 +678,7 @@ describe('Campaign Record remote driver adapter', () => {
 				updatedAt: expect.any(String),
 				sourceRawAudioReferenceId: 'raw-audio-session-001',
 				speakerLabelState: 'best_effort',
-				segments: [
-					{
-						startOffsetSeconds: 0,
-						endOffsetSeconds: 4,
-						speakerLabel: { kind: 'named', label: 'Ysolde' },
-						text: 'A draft transcript for the table.'
-					}
-				]
+				segments: mappedTranscriptSegments
 			}
 		});
 
@@ -2606,6 +2599,41 @@ function expectUnpublishedDeletionResponseRedacted(value: unknown) {
 	]) {
 		expect(serialized).not.toContain(forbidden);
 	}
+}
+
+function seededDefaultTranscriptSegments() {
+	return [
+		{
+			startOffsetSeconds: 0,
+			endOffsetSeconds: 4,
+			speakerLabel: { kind: 'placeholder' as const, label: 'Speaker 1' },
+			text: 'A draft transcript for the table.'
+		},
+		{
+			startOffsetSeconds: 4,
+			endOffsetSeconds: 10,
+			speakerLabel: { kind: 'placeholder' as const, label: 'Speaker 2' },
+			text: 'The table discusses the old bridge and the raven warning.'
+		},
+		{
+			startOffsetSeconds: 10,
+			endOffsetSeconds: 16,
+			speakerLabel: { kind: 'placeholder' as const, label: 'Speaker 4' },
+			text: 'They mark the chapel as the next place to investigate.'
+		},
+		{
+			startOffsetSeconds: 16,
+			endOffsetSeconds: 22,
+			speakerLabel: { kind: 'placeholder' as const, label: 'Speaker 3' },
+			text: 'A player asks whether the relic map should be trusted.'
+		},
+		{
+			startOffsetSeconds: 22,
+			endOffsetSeconds: 28,
+			speakerLabel: { kind: 'placeholder' as const, label: 'Speaker 2' },
+			text: 'The table agrees to review the draft campaign log before publishing.'
+		}
+	];
 }
 
 function campaignLogPayload(recap: string) {

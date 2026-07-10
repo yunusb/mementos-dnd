@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { render, type RenderResult } from 'vitest-browser-svelte';
 
 import type {
 	RemoteCampaignSessionProcessingStatus,
@@ -143,10 +143,34 @@ describe('SessionDraftCampaignLog', () => {
 		});
 
 		await expect.element(screen.getByText('Evidence: 00:00-00:04')).toBeVisible();
-		await expect.element(screen.getByText('Evidence: transcript segment')).toBeVisible();
 		await expect.element(screen.getByText('Evidence: 00:10-00:16')).toBeVisible();
+		await screen.getByRole('button', { name: 'Key events' }).click();
+		await expect.element(screen.getByText('Evidence: transcript segment')).toBeVisible();
 		await expect.element(screen.getByText('draft transcript text')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('provider')).not.toBeInTheDocument();
+	});
+
+	it('keeps an editable chronicle reading-first and reveals one section editor at a time', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps()
+		});
+
+		await expect.element(screen.getByRole('button', { name: 'Edit chronicle' })).toBeVisible();
+		await expect.element(screen.getByRole('textbox', { name: 'Recap' })).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByText('The party crossed the old bridge before dawn.'))
+			.toBeVisible();
+
+		await enterChronicleEditMode(screen);
+		await expect.element(screen.getByRole('textbox', { name: 'Recap' })).toBeVisible();
+
+		await screen.getByRole('button', { name: 'Key events' }).click();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Key events item 1 description' }))
+			.toBeVisible();
+		await expect.element(screen.getByRole('textbox', { name: 'Recap' })).not.toBeInTheDocument();
 	});
 
 	it('renders editable latest draft revision metadata with save inactive until a change exists', async () => {
@@ -179,7 +203,7 @@ describe('SessionDraftCampaignLog', () => {
 			sessionId: 'session-001'
 		});
 		await expect.element(screen.getByText('Latest saved draft', { exact: true })).toBeVisible();
-		await expect.element(screen.getByText('Editing latest saved draft.')).toBeVisible();
+		await expect.element(screen.getByText('Reviewing latest saved draft.')).toBeVisible();
 		await expect
 			.element(
 				screen.getByText('Unsaved changes are only visible to you until saved.', {
@@ -187,6 +211,8 @@ describe('SessionDraftCampaignLog', () => {
 				})
 			)
 			.not.toBeInTheDocument();
+		await enterChronicleEditMode(screen);
+		await expect.element(screen.getByText('Editing latest saved draft.')).toBeVisible();
 		await expect
 			.element(screen.getByRole('textbox', { name: 'Recap' }))
 			.toHaveValue('The party crossed the old bridge before dawn.');
@@ -233,6 +259,7 @@ describe('SessionDraftCampaignLog', () => {
 			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
 		});
 
+		await enterChronicleEditMode(screen);
 		await screen
 			.getByRole('textbox', { name: 'Recap' })
 			.fill('Corrected campaign log draft for the table.');
@@ -276,9 +303,12 @@ describe('SessionDraftCampaignLog', () => {
 			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
 		});
 
+		await enterChronicleEditMode(screen);
+		await screen.getByRole('button', { name: 'Key events' }).click();
 		await screen
 			.getByRole('textbox', { name: 'Key events item 1 description' })
 			.fill('Corrected the raven warning event.');
+		await screen.getByRole('button', { name: 'Loot / rewards' }).click();
 		await screen
 			.getByRole('textbox', { name: 'Loot / rewards notes' })
 			.fill('The party found a silvered dagger.');
@@ -340,6 +370,8 @@ describe('SessionDraftCampaignLog', () => {
 			})
 		});
 
+		await enterChronicleEditMode(screen);
+		await screen.getByRole('button', { name: 'Loot / rewards' }).click();
 		await screen
 			.getByRole('textbox', { name: 'Loot / rewards item 1 description' })
 			.fill('The party found a silvered dagger.');
@@ -368,11 +400,13 @@ describe('SessionDraftCampaignLog', () => {
 			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
 		});
 
+		await enterChronicleEditMode(firstMember);
 		await firstMember.getByRole('textbox', { name: 'Recap' }).fill('Unsaved local campaign log.');
 
-		await render(SessionDraftCampaignLog, {
+		const secondMember = await render(SessionDraftCampaignLog, {
 			...editableCampaignLogProps()
 		});
+		await enterChronicleEditMode(secondMember);
 
 		const recapValues = [...document.querySelectorAll('textarea')]
 			.filter((textarea) => textarea.id.endsWith('campaign-log-recap-editor'))
@@ -391,6 +425,7 @@ describe('SessionDraftCampaignLog', () => {
 			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
 		});
 
+		await enterChronicleEditMode(screen);
 		await screen.getByRole('textbox', { name: 'Recap' }).fill('Discarded local campaign-log edit.');
 		await screen.getByRole('button', { name: 'Discard changes' }).click();
 
@@ -411,6 +446,7 @@ describe('SessionDraftCampaignLog', () => {
 			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
 		});
 
+		await enterChronicleEditMode(screen);
 		await screen.getByRole('textbox', { name: 'Recap' }).fill('   ');
 		await screen.getByRole('button', { name: 'Save draft revision' }).click();
 
@@ -438,6 +474,7 @@ describe('SessionDraftCampaignLog', () => {
 			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
 		});
 
+		await enterChronicleEditMode(screen);
 		await screen
 			.getByRole('textbox', { name: 'Recap' })
 			.fill('Local edit preserved after stale conflict.');
@@ -530,6 +567,7 @@ describe('SessionDraftCampaignLog', () => {
 			})
 		});
 
+		await enterChronicleEditMode(screen);
 		await screen.getByRole('textbox', { name: 'Recap' }).fill('Local stale text to replace.');
 		await screen.getByRole('button', { name: 'Save draft revision' }).click();
 		await screen.getByRole('button', { name: 'Load latest saved draft' }).click();
@@ -576,6 +614,7 @@ describe('SessionDraftCampaignLog', () => {
 			})
 		});
 
+		await enterChronicleEditMode(screen);
 		await screen.getByRole('textbox', { name: 'Recap' }).fill('Local text to keep visible.');
 		await screen.getByRole('button', { name: 'Save draft revision' }).click();
 		await screen.getByRole('button', { name: 'Keep local text visible' }).click();
@@ -642,6 +681,7 @@ describe('SessionDraftCampaignLog', () => {
 			})
 		});
 
+		await enterChronicleEditMode(screen);
 		await screen.getByRole('textbox', { name: 'Recap' }).fill('Local stale text to discard.');
 		await screen.getByRole('button', { name: 'Save draft revision' }).click();
 		await screen.getByRole('button', { name: 'Discard local edits' }).click();
@@ -859,6 +899,12 @@ function editableCampaignLogProps(
 				})
 			)
 	};
+}
+
+async function enterChronicleEditMode(
+	screen: RenderResult<typeof SessionDraftCampaignLog>
+): Promise<void> {
+	await screen.getByRole('button', { name: 'Edit chronicle' }).click();
 }
 
 function status(

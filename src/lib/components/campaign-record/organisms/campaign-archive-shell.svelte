@@ -8,12 +8,14 @@
 
 	interface Props {
 		children: Snippet;
-		maxWidth?: '5xl' | '6xl';
+		maxWidth?: '5xl' | '6xl' | '7xl';
 	}
 
 	let { children, maxWidth = '5xl' }: Props = $props();
 
-	const widthClass = $derived(maxWidth === '6xl' ? 'max-w-6xl' : 'max-w-5xl');
+	const widthClass = $derived(
+		maxWidth === '7xl' ? 'max-w-7xl' : maxWidth === '6xl' ? 'max-w-6xl' : 'max-w-5xl'
+	);
 </script>
 
 <main class="campaign-archive-shell min-h-svh text-foreground">
@@ -29,12 +31,7 @@
 				<CampaignIconToken tone="draft" size="lg">
 					<BookMarked class="size-5" aria-hidden="true" />
 				</CampaignIconToken>
-				<span class="min-w-0">
-					<span class="block text-sm font-semibold tracking-normal text-foreground">
-						Mementos DnD
-					</span>
-					<span class="campaign-binder-label mt-1">Adventurer's Dossier</span>
-				</span>
+				<span class="campaign-editorial-title truncate text-lg text-foreground">Mementos</span>
 			</a>
 			<ThemeModeToggle />
 		</header>

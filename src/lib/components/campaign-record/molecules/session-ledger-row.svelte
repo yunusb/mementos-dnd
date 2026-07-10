@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ArrowRight, BadgeCheck, CircleDot, ScrollText } from '@lucide/svelte';
+	import { ArrowRight, BadgeCheck, ScrollText } from '@lucide/svelte';
 
 	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
@@ -58,23 +58,17 @@
 </script>
 
 <li class="campaign-ledger-row overflow-hidden">
-	<div class="grid gap-3 p-3 pl-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
-		<CampaignIconToken {tone} size="lg" class="hidden sm:inline-flex">
-			<ScrollText class="size-5" aria-hidden="true" />
+	<div
+		class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-3 pl-5 sm:grid-cols-[auto_minmax(0,1fr)_minmax(10rem,auto)_auto] sm:gap-3"
+	>
+		<CampaignIconToken {tone} class="hidden sm:inline-flex">
+			<ScrollText class="size-4" aria-hidden="true" />
 		</CampaignIconToken>
 
-		<div class="min-w-0 space-y-2">
-			<div class="flex flex-wrap items-center gap-2">
-				<span class="campaign-step-marker">
-					<CircleDot class="size-3.5" aria-hidden="true" />
-					<span>Session ledger</span>
-				</span>
-				<span class="text-xs font-medium text-muted-foreground">Campaign session</span>
-			</div>
-
+		<div class="col-start-1 row-start-1 min-w-0 space-y-1.5 sm:col-start-auto sm:row-start-auto">
 			<a
 				{href}
-				class="block text-lg font-semibold text-foreground underline-offset-4 hover:underline"
+				class="campaign-editorial-title block truncate text-lg text-foreground underline-offset-4 hover:underline"
 			>
 				{session.title}
 			</a>
@@ -94,12 +88,19 @@
 			</div>
 		</div>
 
-		<div class="min-w-0 space-y-2 sm:max-w-56 sm:text-right">
-			<p class="text-sm font-medium text-foreground">{nextStep}</p>
-			<Button {href} variant="outline" class="w-full sm:w-auto">
-				<span>Open session</span>
-				<ArrowRight data-icon="inline-end" class="size-4" aria-hidden="true" />
-			</Button>
-		</div>
+		<p
+			class="col-start-1 row-start-2 text-xs leading-5 font-medium text-muted-foreground sm:col-start-auto sm:row-start-auto sm:text-right sm:text-sm sm:text-foreground"
+		>
+			{nextStep}
+		</p>
+		<Button
+			{href}
+			variant="ghost"
+			size="icon-sm"
+			aria-label={`Open ${session.title}`}
+			class="col-start-2 row-span-2 row-start-1 sm:col-start-auto sm:row-span-1 sm:row-start-auto"
+		>
+			<ArrowRight class="size-4" aria-hidden="true" />
+		</Button>
 	</div>
 </li>

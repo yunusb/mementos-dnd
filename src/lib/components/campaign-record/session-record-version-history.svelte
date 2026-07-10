@@ -137,6 +137,23 @@
 		return `Show ${count} older official version${count === 1 ? '' : 's'}`;
 	}
 
+	function formattedPublicationDate(value: string): string {
+		const publishedAt = new Date(value);
+		if (Number.isNaN(publishedAt.getTime())) {
+			return 'Publication date unavailable';
+		}
+
+		return new Intl.DateTimeFormat('en-GB', {
+			day: '2-digit',
+			month: 'short',
+			year: 'numeric',
+			hour: '2-digit',
+			minute: '2-digit',
+			timeZone: 'UTC',
+			timeZoneName: 'short'
+		}).format(publishedAt);
+	}
+
 	function unavailableMessage(
 		result: Exclude<ReadSessionRecordVersionHistoryRemoteResult, { ok: true }>
 	): string {
@@ -229,13 +246,15 @@
 			>
 				{versionBadge(version)}
 			</Badge>
-			<span class="text-xs text-muted-foreground">{version.publishedAt}</span>
+			<time datetime={version.publishedAt} class="text-xs text-muted-foreground tabular-nums">
+				{formattedPublicationDate(version.publishedAt)}
+			</time>
 		</div>
 		<div class="space-y-1">
 			<p class="text-sm font-medium">{version.title}</p>
 			{#if version.current}
 				<p class="text-sm leading-6 text-muted-foreground">
-					Current official record is shown above.
+					This is the current table-visible record.
 				</p>
 			{:else}
 				<p class="text-sm leading-6 text-foreground">{version.body}</p>
@@ -244,6 +263,10 @@
 		{#if 'correctionSource' in version}
 			<p class="text-xs leading-5 break-words text-muted-foreground">
 				Corrected from official v{version.correctionSource.sourceOfficialRecord.versionNumber}.
+			</p>
+		{:else}
+			<p class="text-xs leading-5 text-muted-foreground">
+				Published from the reviewed campaign log.
 			</p>
 		{/if}
 	</li>

@@ -30,7 +30,9 @@ describe('SessionList', () => {
 			]
 		});
 
-		await expect.element(screen.getByRole('link', { name: 'Session 1' })).toBeVisible();
+		await expect
+			.element(screen.getByRole('link', { name: 'Session 1', exact: true }))
+			.toBeVisible();
 		await expect.element(screen.getByText('Official v2')).toBeVisible();
 		await expect.element(screen.getByText('No processing yet')).not.toBeInTheDocument();
 

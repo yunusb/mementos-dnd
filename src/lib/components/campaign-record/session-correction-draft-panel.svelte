@@ -61,6 +61,7 @@
 			draftRevision: RemoteCampaignLogDraftRevision
 		) => void | Promise<void>;
 		headingLevel?: 2 | 3 | 4;
+		showEditor?: boolean;
 	}
 
 	let {
@@ -73,7 +74,8 @@
 		refreshKey = '',
 		onCorrectionDraftStateChange = undefined,
 		onCorrectionDraftSaved = undefined,
-		headingLevel = 2
+		headingLevel = 2,
+		showEditor = true
 	}: Props = $props();
 
 	let currentLoadKey = $state('');
@@ -255,28 +257,30 @@
 			</AlertDescription>
 		</Alert>
 
-		<SessionDraftCampaignLog
-			{campaignId}
-			{sessionId}
-			campaignLog={activeCorrectionDraft.draftRevision.campaignLog}
-			processingStatus={null}
-			hasDraftTranscript={true}
-			{readCampaignLogDraftRevision}
-			{saveCampaignLogDraftRevision}
-			onCampaignLogDraftRevisionSaved={handleCorrectionDraftRevisionSaved}
-			{headingLevel}
-			headingId="correction-draft-heading"
-			headingTitle="Correction draft"
-			initialDraftRevision={activeCorrectionDraft.draftRevision}
-			initialRevisionHistory={revisionHistory(activeCorrectionDraft)}
-			readyDescription="Edit the copied campaign-log sections and save correction draft work for the table."
-			readyDetail={`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}. The correction draft is not official until published later.`}
-			editingRevisionLabel="Editing correction draft"
-			editingRevisionDescription="Saving keeps this correction as draft work; it is not official."
-			extraBadges={[
-				`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}`
-			]}
-		/>
+		{#if showEditor}
+			<SessionDraftCampaignLog
+				{campaignId}
+				{sessionId}
+				campaignLog={activeCorrectionDraft.draftRevision.campaignLog}
+				processingStatus={null}
+				hasDraftTranscript={true}
+				{readCampaignLogDraftRevision}
+				{saveCampaignLogDraftRevision}
+				onCampaignLogDraftRevisionSaved={handleCorrectionDraftRevisionSaved}
+				{headingLevel}
+				headingId="correction-draft-heading"
+				headingTitle="Correction draft"
+				initialDraftRevision={activeCorrectionDraft.draftRevision}
+				initialRevisionHistory={revisionHistory(activeCorrectionDraft)}
+				readyDescription="Edit the copied campaign-log sections and save correction draft work for the table."
+				readyDetail={`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}. The correction draft is not official until published later.`}
+				editingRevisionLabel="Editing correction draft"
+				editingRevisionDescription="Saving keeps this correction as draft work; it is not official."
+				extraBadges={[
+					`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}`
+				]}
+			/>
+		{/if}
 	</div>
 {:else}
 	<Card aria-labelledby="session-correction-draft-heading" class="border-sky-200/70">

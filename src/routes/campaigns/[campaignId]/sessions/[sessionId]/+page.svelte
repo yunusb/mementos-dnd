@@ -26,7 +26,7 @@
 	<title>Session · Mementos DnD</title>
 </svelte:head>
 
-<PageShell maxWidth="6xl">
+<PageShell maxWidth="7xl">
 	{#if (campaignsQuery.loading && !campaignsQuery.ready) || (sessionQuery.loading && !sessionQuery.ready)}
 		<RouteLoadingState label="Loading session" size="md" />
 	{:else if campaignsQuery.error || sessionQuery.error}

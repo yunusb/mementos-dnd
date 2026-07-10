@@ -163,6 +163,7 @@ describe('SessionDraftTranscript', () => {
 			.toBeVisible();
 		await expect.element(screen.getByRole('button', { name: 'Search transcript' })).toBeVisible();
 		await expect.element(screen.getByText('A draft transcript for the table.')).toBeVisible();
+		await expect.element(screen.getByText('00:00–00:04')).toBeVisible();
 	});
 
 	it('keeps long transcript evidence progressively disclosed when used from the review workspace', async () => {

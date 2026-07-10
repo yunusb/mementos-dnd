@@ -38,6 +38,7 @@
 	let sessionTitle = $state('');
 	let createError = $state<string | null>(null);
 	let createPending = $state(false);
+	let createFormVisible = $state(false);
 
 	const campaignName = $derived(campaignTitle ?? campaignDisplayName(campaignId));
 	const visibleCampaignName = $derived(
@@ -98,21 +99,21 @@
 
 <section aria-labelledby="campaign-sessions-heading" class="space-y-5">
 	<CampaignContextHeader
-		heading="Campaign Record"
+		heading={visibleCampaignName}
 		headingId="campaign-sessions-heading"
 		description={canCreateSession || sessions.length > 0
-			? `Shared session materials for ${campaignName}. Drafts remain review material until the table publishes an official version.`
+			? 'The table chronicle: captured sessions, drafts that need review, and stable official records.'
 			: 'No private session materials are visible for the current access state.'}
 	>
 		{#snippet kicker()}
 			<Users class="size-4" aria-hidden="true" />
 			<span>{accessLabel}</span>
 			<span aria-hidden="true" class="text-muted-foreground">/</span>
-			<span class="text-foreground">{visibleCampaignName}</span>
+			<span class="text-foreground">Campaign archive</span>
 		{/snippet}
 
 		{#snippet badges()}
-			<dl class="grid gap-2 text-sm sm:grid-cols-3">
+			<dl class="grid grid-cols-3 gap-1.5 text-sm sm:gap-2">
 				<div class="campaign-stat">
 					<dt class="text-xs font-medium text-muted-foreground">Visible sessions</dt>
 					<dd class="mt-1 font-semibold text-foreground">{sessions.length}</dd>
@@ -129,7 +130,20 @@
 		{/snippet}
 
 		{#snippet action()}
-			<Button href="/" variant="outline">Workspace</Button>
+			{#if canCreateSession}
+				<Button
+					onclick={() => {
+						createFormVisible = !createFormVisible;
+					}}
+					aria-expanded={sessions.length === 0 || createFormVisible}
+					aria-controls="session-capture-panel"
+				>
+					<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
+					<span>{sessions.length === 0 ? 'Create first session' : 'New session'}</span>
+				</Button>
+			{:else}
+				<Button href="/" variant="outline">Workspace</Button>
+			{/if}
 		{/snippet}
 	</CampaignContextHeader>
 
@@ -152,7 +166,7 @@
 			</CardContent>
 		</Card>
 	{:else}
-		{#if canCreateSession}
+		{#if canCreateSession && createFormVisible}
 			{@render SessionCapturePanel()}
 		{/if}
 
@@ -163,7 +177,9 @@
 						<ScrollText class="size-4" aria-hidden="true" />
 						<span>Session ledger</span>
 					</p>
-					<h2 id="session-ledger-heading" class="text-xl font-semibold">Table record timeline</h2>
+					<h2 id="session-ledger-heading" class="campaign-editorial-title text-2xl">
+						Table chronicle
+					</h2>
 				</div>
 				{#if reviewReadyCount > 0}
 					<p class="text-sm font-medium text-campaign-field">
@@ -182,7 +198,7 @@
 </section>
 
 {#snippet SessionCapturePanel()}
-	<Card class="campaign-entry-panel shadow-none ring-0">
+	<Card id="session-capture-panel" class="campaign-entry-panel shadow-none ring-0">
 		<CardContent>
 			<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)] lg:items-start">
 				<div class="flex items-start gap-3">
@@ -193,17 +209,12 @@
 							<Sparkles class="size-4" aria-hidden="true" />
 						{/if}
 					</CampaignIconToken>
-					<div class="space-y-2">
+					<div class="space-y-1">
 						<div class="space-y-1">
 							<h2 class="text-base font-semibold">{sessionFormHeading}</h2>
 							<p class="text-sm leading-6 text-muted-foreground">
 								{sessionFormDescription}
 							</p>
-						</div>
-						<div class="flex flex-wrap gap-2">
-							<span class="campaign-step-marker">Session brief</span>
-							<span class="campaign-step-marker">Compressed audio</span>
-							<span class="campaign-step-marker">Draft campaign log</span>
 						</div>
 					</div>
 				</div>

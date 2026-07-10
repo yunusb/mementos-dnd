@@ -1,92 +1,63 @@
-# M001 US-022 Mockups - Adventurer's Dossier
+# M001 US-022 Historical Mockups
 
-## Purpose
+## Status
 
-This artifact maps the current M001 user journeys and app features to a coherent visual mockup set. It uses the preferred `Adventurer's Dossier` concept as the visual reference for deeper UI work.
+Superseded as implementation direction on 2026-07-10.
 
-The mockups are product-surface direction, not implementation scope. They do not create new features, routes, providers, data models, or component imports.
+The generated `Adventurer's Dossier` mockups below record an earlier visual exploration. They helped expose the desired importance of campaign identity, the campaign log, transcript evidence, publication state, and mobile navigation. They also over-weighted parchment, prop simulation, decorative fantasy motifs, and generated features that are outside M001.
 
-## Source Inputs
+The current source of truth is:
 
 - [Product Direction](../../PRODUCT_DIRECTION.md)
-- [Design](../../DESIGN.md)
-- [US-022](../../product/milestones/M001/user-stories/US-022-harden-m001-campaign-workspace-ux.md)
+- [Design — Living Campaign Chronicle](../../DESIGN.md)
 - [US-022 Design](DESIGN.md)
-- Preferred visual reference: [Adventurer's Dossier](../../design/assets/mementos-concept-adventurers-dossier-2026-06-21.png)
+- [US-022](../../product/milestones/M001/user-stories/US-022-harden-m001-campaign-workspace-ux.md)
 
-## Journey And Feature Map
+Do not use these images to choose styling, layout, component shape, copy, navigation, features, or acceptance evidence. The low-fidelity wireframes in [US-022 Design](DESIGN.md) replace them for structural guidance.
 
-| Journey | Current M001 features | Mockup target |
-| --- | --- | --- |
-| Campaign workspace entry | identity/auth orientation, campaign list, empty first run, create/select campaign, member/private context | campaign archive shell, campaign ledger, first-run and member context |
-| Capture session inputs | create session, upload recording, upload validation, accepted upload, retained private audio, vocabulary hints | upload-ready and accepted capture states with vocabulary as supporting context |
-| Observe and recover processing | durable processing status, transcribing, campaign-log generation, failed retryable step, retry unavailable/deleted/unavailable states | processing ledger, safe retry, private retained materials, no provider jargon |
-| Review transcript evidence | transcript search, speaker labels, corrections/mapping, folded or expanded evidence | transcript evidence as a supporting panel and mobile Evidence tab |
-| Review and revise campaign log | draft campaign log sections, save, unsaved state, stale/conflict state, source/evidence references | campaign log as the central parchment record sheet |
-| Publish and correct official record | publish confirmation, official record, version history, correction draft, corrected publication | deliberate official-record workflow and stable history ledger |
-| Delete or deny access safely | unpublished deletion, active-processing deletion, deleted/unavailable, non-member and unauthenticated denial | privacy-safe deletion and denied states with no private content leakage |
-| Cross-surface component vocabulary | app shell, status badges, d20 tokens, wax seals, tabs, forms, alerts, loading states | reusable Adventurer's Dossier visual vocabulary for implementation |
-
-## Mockup Set
+## Historical Set
 
 ### Journey Flow
 
-![Journey flow mockup](mockups/mementos-mockup-journey-flow-2026-06-21.png)
-
-Use for end-to-end flow coherence: campaign archive, create session, upload recording, processing/retry, draft review, official record, and private access denial.
+![Historical journey flow mockup](mockups/mementos-mockup-journey-flow-2026-06-21.png)
 
 ### Campaign Entry And Capture
 
-![Campaign entry and capture mockup](mockups/mementos-mockup-campaign-capture-2026-06-21.png)
-
-Use for the campaign overview, session ledger, new-session/capture area, upload accepted state, vocabulary hints, and mobile capture hierarchy.
+![Historical campaign entry and capture mockup](mockups/mementos-mockup-campaign-capture-2026-06-21.png)
 
 ### Processing And Recovery
 
-![Processing and recovery mockup](mockups/mementos-mockup-processing-recovery-2026-06-21.png)
-
-Use for durable processing state, retryable transcription failure, pending campaign-log generation, private retained audio, transcript availability, and deleted/unavailable treatment.
+![Historical processing and recovery mockup](mockups/mementos-mockup-processing-recovery-2026-06-21.png)
 
 ### Session Review
 
-![Session review mockup](mockups/mementos-mockup-session-review-2026-06-21.png)
-
-Use for the primary review workspace. Campaign log stays central; transcript evidence supports review. Mobile uses Log, Evidence, and History progression.
+![Historical session review mockup](mockups/mementos-mockup-session-review-2026-06-21.png)
 
 ### Publication, Correction, And Privacy
 
-![Publication and privacy mockup](mockups/mementos-mockup-publication-privacy-2026-06-21.png)
-
-Use for official record presentation, publish confirmation, correction draft start, version history, deletion confirmation, access denial, and session unavailable states.
+![Historical publication and privacy mockup](mockups/mementos-mockup-publication-privacy-2026-06-21.png)
 
 ### Component Vocabulary
 
-![Component vocabulary mockup](mockups/mementos-mockup-component-vocabulary-2026-06-21.png)
+![Historical component vocabulary mockup](mockups/mementos-mockup-component-vocabulary-2026-06-21.png)
 
-Use for deeper component-level work: app header, campaign context header, parchment record sheet, session ledger row, transcript evidence row, upload dropzone, processing timeline, status badges, dice tokens, wax seals, alerts, denied states, loading states, and mobile Log/Evidence/History tabs.
+## Lessons Retained
 
-## Interpretation Rules
+- Campaign and session identity must remain visible.
+- The campaign log is the primary record; transcript is supporting evidence.
+- Draft, official, processing, failure, and privacy states need distinct semantics.
+- Desktop can pair the chronicle with related evidence.
+- Mobile needs explicit Chronicle, Evidence, and History separation.
 
-- Treat the mockups as direction for hierarchy, visual language, density, and state treatment.
-- Do not treat image text, exact layouts, icons, counts, copy, or decorative details as canonical.
-- Current product docs and accepted M001 scope override mockup text when they conflict.
-- Keep `Adventurer's Dossier` materiality strong: parchment records, dice/status tokens, wax seals, character-sheet grids, binder tabs, and map-line dividers.
-- Keep M001 scope tight: no public sharing, invitation management, maps pages, NPC management, inventory, rules, exports, player handouts, live recording, or public links.
-- Do not expose raw audio URLs, private transcript/campaign-log content, provider names, queue internals, prompts, secrets, internal IDs, or private URLs.
-- Do not copy official Dungeons & Dragons trade dress, logos, ampersands, setting/module names, monsters, Etsy sheets, Homebrewery templates, or official sourcebook layouts.
+## Rejected Direction
 
-## Component Depth Plan
+- full-app parchment, leather, binder, map, sourcebook, or character-sheet simulation;
+- dice and wax seals as a repeated component system;
+- blackletter or novelty fantasy typography;
+- generated sidebars, tabs, features, actions, counts, people, maps, sharing, exports, approvals, notes, or costs that are not part of accepted M001 scope;
+- treating image text or generated geometry as canonical;
+- using atmosphere to compensate for weak hierarchy or an all-in-one page.
 
-After page-level visual agreement, go deeper in this order:
+## Usage Rule
 
-1. App shell and campaign context header.
-2. Parchment record sheet and campaign-log section rhythm.
-3. Session ledger row and d20/status token system.
-4. Processing timeline and retry/failure panels.
-5. Transcript evidence row, search, speaker mapping, and mobile Evidence tab.
-6. Publication/history/correction panels.
-7. Denied, deleted, empty, loading, validation, stale/conflict, and unavailable states.
-
-## Rejected Drift
-
-Earlier generated variants introduced out-of-scope ideas such as live recording, request access, sharing, exports, handouts, maps, NPC/location/item management, notes, and timeline surfaces. Those variants were not selected as final mockups. The selected set above is the reference set for current M001.
+These files may be cited only as historical exploration or as examples of rejected drift. They are not product-surface evidence and cannot be used to claim visual conformance or US-022 readiness.

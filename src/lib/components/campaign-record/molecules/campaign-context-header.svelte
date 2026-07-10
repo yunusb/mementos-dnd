@@ -37,7 +37,7 @@
 		<svelte:element
 			this={headingTag}
 			id={headingId}
-			class="text-3xl font-semibold tracking-normal text-balance"
+			class="campaign-editorial-title text-3xl text-balance sm:text-4xl"
 		>
 			{heading}
 		</svelte:element>

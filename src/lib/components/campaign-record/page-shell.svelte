@@ -5,7 +5,7 @@
 
 	interface Props {
 		children: Snippet;
-		maxWidth?: '5xl' | '6xl';
+		maxWidth?: '5xl' | '6xl' | '7xl';
 	}
 
 	let { children, maxWidth = '5xl' }: Props = $props();

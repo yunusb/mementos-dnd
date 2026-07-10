@@ -280,11 +280,11 @@
 			case 'ready':
 				return 'border-red-200/80';
 			case 'danger':
-				return 'border-red-300 bg-red-50/70';
+				return 'campaign-tone-blocked';
 			case 'success':
-				return 'border-emerald-200 bg-emerald-50/70';
+				return 'campaign-tone-official';
 			case 'unavailable':
-				return 'border-amber-200 bg-amber-50/60';
+				return 'campaign-tone-draft';
 		}
 	}
 </script>
@@ -373,8 +373,8 @@
 			<Alert
 				role={feedback.tone === 'success' ? 'status' : 'alert'}
 				class={[
-					feedback.tone === 'success' && 'border-emerald-200 bg-emerald-50 text-emerald-950',
-					feedback.tone === 'error' && 'border-red-200 bg-red-50 text-red-950'
+					feedback.tone === 'success' && 'campaign-tone-official',
+					feedback.tone === 'error' && 'campaign-tone-blocked'
 				]}
 			>
 				{#if feedback.tone === 'success'}
@@ -411,7 +411,7 @@
 				{/if}
 				<div class="flex flex-wrap gap-2" aria-label="Deletion scope">
 					{#each readiness.productAccessibleMaterials as materialClass (materialClass)}
-						<Badge variant="outline" class="border-red-200 bg-red-50 text-red-800">
+						<Badge variant="outline" class="campaign-tone-blocked">
 							{materialLabel(materialClass)}
 						</Badge>
 					{/each}
@@ -419,7 +419,7 @@
 			</div>
 
 			{#if confirmationOpen}
-				<Alert class="border-red-200 bg-red-50 text-red-950">
+				<Alert class="campaign-tone-blocked">
 					<Trash2 class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
 						{activeProcessing === null
@@ -515,9 +515,8 @@
 			<Alert
 				role="status"
 				class={[
-					unavailableDisplay.tone === 'success' &&
-						'border-emerald-200 bg-emerald-50 text-emerald-950',
-					unavailableDisplay.tone !== 'success' && 'border-amber-300 bg-amber-50 text-amber-950'
+					unavailableDisplay.tone === 'success' && 'campaign-tone-official',
+					unavailableDisplay.tone !== 'success' && 'campaign-tone-draft'
 				]}
 			>
 				{#if unavailableDisplay.tone === 'success'}

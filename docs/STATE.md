@@ -1,7 +1,7 @@
 ---
 stage: Implementation
-depth: D2
-recommended_next_skill: playwright-e2e
+depth: D3
+recommended_next_skill: svelte-5
 discovery_ready: true
 design_ready: true
 milestone_ready: true
@@ -9,12 +9,12 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-022
-active_task: US022-T007
+active_task: US022-T006B
 active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-06-22
+last_updated: 2026-07-10
 ---
 
 # State
@@ -27,9 +27,9 @@ The accepted M001 claim is local-only: SvelteKit app, local Docker/OCI app and w
 
 This does not claim full-recording quality, Hetzner readiness, Cloudflare readiness, production backups, TLS, production operations, or broader production sign-off. Do not choose or implement a Hetzner or Cloudflare deployment target before M003 unless a later accepted decision changes this.
 
-The new active product-surface bar is that M001 should feel more DnD-native while staying clean, simple, mobile-adapted, private, and journey-readable. After the 2026-06-21 visual-direction follow-up, this means a stronger `Adventurer's Dossier` direction: parchment record sheets, dice/status tokens, character-sheet grids, wax/seal markers, map/field-note cues, and productized campaign-binder hierarchy. `US-022` preserves US-021's local readiness evidence and focuses next work on journey-level UI/UX hardening, rare state coverage, and durable desktop/mobile evidence.
+The active product-surface bar is that M001 should feel DnD-native while staying clean, mobile-adapted, private, and journey-readable. A 2026-07-10 skeptical review found that the later motif-led `Adventurer's Dossier` direction conflicted with the accepted US-022 story and did not solve the all-in-one mobile review, desktop space allocation, or dark warning contrast. [Design](DESIGN.md) and [M001-US-022 Design](work/M001-US-022/DESIGN.md) now define `Living Campaign Chronicle`: quiet archive chrome, one primary session mode at a time, campaign log as an editorial record, supporting evidence, restrained tabletop identity, and no prop simulation.
 
-`US022-T006A` completed the selected `Adventurer's Dossier` component-depth refresh as a selective redo after the broader parchment pass was reverted. The current active task is `US022-T007`: add the US-022 feature-flow E2E and durable evidence matrix, including the dynamic harness revisit and privacy/no-leak checks for the refreshed journey surfaces.
+`US022-T006A` remains completed implementation/evidence history. The current active task is `US022-T006B`: rebuild the campaign archive and session workspace against the revised direction, prove Overview/Chronicle/Evidence/History separation, correct theme/state contrast, and record fresh rendered design-conformance evidence before `US022-T007` final feature-flow E2E.
 
 ## Stable Facts
 
@@ -79,13 +79,14 @@ The new active product-surface bar is that M001 should feel more DnD-native whil
 - US022 mockup follow-up on 2026-06-21: the user selected the `Adventurer's Dossier` concept as the preferred direction. Journey and component discovery mapped M001 surfaces to a coherent mockup set in [US-022 Adventurer's Dossier Mockups](work/M001-US-022/MOCKUPS.md), with generated page-level and component-vocabulary PNGs under `docs/work/M001-US-022/mockups/`. These mockups guide visual and component-depth work only; current product scope still excludes public sharing, invitation management, maps pages, NPC/location/item management, exports, handouts, live recording, and public links.
 - US022 task-plan follow-up on 2026-06-22: `US022-T006A` was inserted after the selected mockup direction so component-depth implementation happens before `US022-T007` final feature-flow E2E. The active task is now the Adventurer's Dossier component-depth refresh; T007 and T008 remain planned evidence/review gates. Validation passed: `npm run validate:cdlc` and `git diff --check`.
 - US022-T006A selective component-depth redo on 2026-06-22: the earlier broad parchment implementation was reverted in commit `2c4a538` after user feedback that the UI felt worse. The accepted redo applies `Adventurer's Dossier` accents selectively to the shell label, primary campaign-log document, status badges, section markers, source chips, field notes, and transcript evidence rows while preserving the cleaner workflow. Evidence is recorded in [US022-T006A Selective Adventurer's Dossier Component Depth](work/M001-US-022/evidence/US022-T006A-selective-dossier.md), with light/dark screenshot folders under `work/M001-US-022/evidence/US022-T006A-selective-dossier-light/` and `work/M001-US-022/evidence/US022-T006A-selective-dossier-dark/`. Validation passed: `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run validate:cdlc`, `git diff --check`, and full light/dark Playwright evidence runs against a host-only fake-local Vite runtime.
+- 2026-07-10 UI/design-direction review verdict: blocked. The review found a governing-story/design contradiction, mobile all-in-one workflow stack, permanent desktop dead space, generic visual hierarchy, and visibly unsafe dark warning contrast. `docs/DESIGN.md`, the US-022 story design, historical mockup status, Task plan, milestone pointer, and canonical state were reconciled around `Living Campaign Chronicle`; current UI conformance remains open under US022-T006B.
 - Real-provider evidence is metadata-only. Do not commit or log raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets.
 - M001 interim retrospective is a documentation/process artifact; it does not change runtime behavior.
 
 ## Release-Readiness Gaps
 
 - Full-recording quality remains unproven. US021-T005/T006 passed the accepted 120-second local real-provider gate, and one 2026-06-20 long-recording retry completed through transcription, campaign-log generation, and `ready_for_review`; no full five-hour/six-hour content-quality claim is made until the resulting transcript and campaign log are reviewed safely.
-- M001 product-surface review under US-021 had no Critical or High blockers, but user feedback raised the UI/UX bar for broader use. US-022 now owns DnD-leaning visual identity, clean mobile review ergonomics, journey-level coverage, internal-looking identifiers in member surfaces, very long mobile session review, and rare waiting/abandoned/stale/retry state evidence. T002 improved the shared DnD visual foundation with light/dark campaign archive theming, T003 improved entry/capture/vocabulary hierarchy with upload validation evidence, T004 improved processing/retry/deletion/denial rare states, T005 improved campaign-log/transcript review hierarchy, long transcript disclosure, and member-facing draft/source labels, T006 improved publication/correction/history clarity, and T006A applied the selected `Adventurer's Dossier` direction as a selective component-depth refresh. Final dynamic E2E, final evidence, and final US-022 product-surface review remain blockers for final US-022 readiness until T007-T008 address and review them.
+- M001 product-surface review under US-021 had no Critical or High blockers, but user feedback raised the UI/UX bar for broader use. T002-T006A remain completed hardening history; their rendered evidence no longer proves current visual conformance after the 2026-07-10 direction revision. T006B now owns the `Living Campaign Chronicle` rebuild, mobile mode separation, desktop allocation, and theme/state contrast. Final dynamic E2E, final evidence, and final US-022 product-surface review remain blockers until T007-T008 address and review them.
 - Docker-backed dynamic E2E was blocked during US022-T001 by a local Docker CLI/daemon hang while bringing up Postgres. Host-only fake-local evidence was acceptable for the baseline audit, but T007 must revisit the dynamic harness before final US-022 evidence.
 - Fast default E2E still uses fake-local auth cookies; real Better Auth is covered by gated/local real-provider paths rather than every fast feature-flow spec.
 - Hetzner deployment readiness is deferred until M003 or later.
@@ -111,4 +112,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-Run `US022-T007` with `playwright-e2e`: add or update the US-022 feature-flow E2E and durable evidence matrix for the refreshed surfaces, revisit the dynamic no-port-clash harness, run privacy/no-leak checks, and keep fake/seeded substitutions explicit before final `US022-T008` product-surface review.
+Run `US022-T006B` with `svelte-5`, `shadcn-svelte`, and pragmatic `tdd`: rebuild the campaign archive and mode-separated session workspace, validate light/dark desktop/mobile conformance against the revised design docs, then complete implementation review, handoff, commit, and runtime cleanup before activating `US022-T007`.
