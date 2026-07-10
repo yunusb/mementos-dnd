@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1360" viewBox="0 0 1800 1360" role="img" aria-labelledby="title desc">
+  <title id="title">Mementos Editorial Ledger operational design reference</title>
+  <desc id="desc">A polished product reference showing light Evidence and History ledgers for The Ember Coast campaign, plus a cool dark Chronicle folio and semantic state treatments for processing, draft, official, conflict, failure, denied access, and keyboard focus.</desc>
+  <defs>
+    <style>
+      .ui { font-family: "Public Sans", "Helvetica Neue", Arial, sans-serif; }
+      .serif { font-family: "Newsreader", "Iowan Old Style", Georgia, serif; }
+      .tabular { font-variant-numeric: tabular-nums; }
+      .caps { font-size: 11px; font-weight: 700; letter-spacing: 1.6px; }
+      .tiny { font-size: 11px; }
+      .small { font-size: 12px; }
+      .body { font-size: 14px; }
+      .label { font-size: 13px; font-weight: 650; }
+      .nav { font-size: 13px; font-weight: 600; }
+      .display { font-size: 30px; font-weight: 500; letter-spacing: -0.35px; }
+      .section-title { font-size: 22px; font-weight: 500; letter-spacing: -0.15px; }
+      .record-copy { font-size: 15px; line-height: 1.6; }
+      .rule { stroke: #CDD2CB; stroke-width: 1; }
+      .warm-rule { stroke: #D9D0BA; stroke-width: 1; }
+      .dark-rule { stroke: #3A413A; stroke-width: 1; }
+      .dark-warm-rule { stroke: #49483D; stroke-width: 1; }
+      .muted { fill: #697068; }
+      .dark-muted { fill: #A8AEA5; }
+      .ink { fill: #1D211C; }
+      .dark-ink { fill: #F2F0E8; }
+      .hairline { shape-rendering: crispEdges; }
+    </style>
+    <filter id="folio-shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#080B08" flood-opacity="0.22"/>
+    </filter>
+    <symbol id="search" viewBox="0 0 20 20">
+      <circle cx="8.3" cy="8.3" r="5.1" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="m12.2 12.2 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 20 20">
+      <path d="M3 10h13M11.5 5.5 16 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="check" viewBox="0 0 20 20">
+      <path d="m4 10.4 3.7 3.7L16 5.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="clock" viewBox="0 0 20 20">
+      <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="29 8"/>
+      <path d="M10 6.3v4.2l2.8 1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="edit" viewBox="0 0 20 20">
+      <path d="m5 14.8.9-4 6.9-6.9a1.7 1.7 0 0 1 2.4 0l.9.9a1.7 1.7 0 0 1 0 2.4l-6.9 6.9-4.2.7Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="m11.8 5 3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </symbol>
+    <symbol id="conflict" viewBox="0 0 20 20">
+      <path d="M3.2 6.3h10.7M11.2 3.6l2.7 2.7L11.2 9M16.8 13.7H6.1M8.8 11l-2.7 2.7 2.7 2.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="failure" viewBox="0 0 20 20">
+      <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="m7.2 7.2 5.6 5.6m0-5.6-5.6 5.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="lock" viewBox="0 0 20 20">
+      <rect x="4.6" y="8.4" width="10.8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M7 8.4V6.7a3 3 0 0 1 6 0v1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+
+  <!-- Reference canvas -->
+  <rect width="1800" height="1360" fill="#F1F3EF"/>
+  <g class="ui">
+    <text x="56" y="48" class="caps" fill="#526A7A">MEMENTOS · DESIGN REFERENCE · 10 JULY 2026</text>
+    <text x="56" y="90" class="serif display ink">Editorial Ledger / operational surfaces</text>
+    <text x="56" y="119" class="body muted">One campaign. One ruled rhythm. Chronicle warmth is reserved for the maintained record; evidence and history stay cool, flat, and direct.</text>
+    <text x="1744" y="48" text-anchor="end" class="caps" fill="#234B3B">LIVING CAMPAIGN CHRONICLE</text>
+    <line x1="56" y1="140" x2="1744" y2="140" class="rule hairline"/>
+
+    <!-- LIGHT / EVIDENCE -->
+    <text x="56" y="175" class="caps" fill="#526A7A">01 / EVIDENCE · LIGHT</text>
+    <rect x="56" y="192" width="824" height="500" rx="7" fill="#FCFCF8" stroke="#CDD2CB"/>
+    <line x1="56" y1="236" x2="880" y2="236" class="rule hairline"/>
+    <text x="76" y="220" class="serif" font-size="19" font-weight="500" fill="#1D211C">Mementos</text>
+    <text x="182" y="219" class="small muted">The Ember Coast</text>
+    <text x="860" y="219" text-anchor="end" class="small muted">Invited member · Y. Chen</text>
+
+    <!-- Evidence running head -->
+    <text x="76" y="266" class="caps" fill="#697068">SESSION 06</text>
+    <text x="76" y="299" class="serif" font-size="27" font-weight="500" fill="#1D211C">Ashes at Dawn</text>
+    <text x="790" y="268" text-anchor="end" class="small" fill="#966C2C">Draft ready</text>
+    <line x1="802" y1="252" x2="802" y2="273" stroke="#966C2C" stroke-width="2"/>
+    <rect x="814" y="248" width="46" height="28" rx="4" fill="#234B3B"/>
+    <text x="837" y="267" text-anchor="middle" class="tiny" font-weight="700" fill="#FCFCF8">Open</text>
+
+    <!-- Evidence mode navigation -->
+    <text x="76" y="335" class="nav muted">Overview</text>
+    <text x="154" y="335" class="nav muted">Chronicle</text>
+    <text x="240" y="335" class="nav" fill="#234B3B">Evidence</text>
+    <text x="314" y="335" class="nav muted">History</text>
+    <line x1="240" y1="347" x2="296" y2="347" stroke="#234B3B" stroke-width="2"/>
+    <line x1="76" y1="348" x2="860" y2="348" class="rule hairline"/>
+
+    <!-- Evidence content -->
+    <text x="76" y="380" class="caps" fill="#526A7A">TABLE EVIDENCE</text>
+    <text x="76" y="408" class="serif section-title ink">Find the moment behind the record</text>
+    <rect x="76" y="426" width="784" height="42" rx="4" fill="#FFFFFF" stroke="#AEB6AE"/>
+    <g transform="translate(91 437)" color="#526A7A"><use href="#search" width="20" height="20"/></g>
+    <text x="121" y="452" class="body muted">Search speaker, place, event, or phrase</text>
+    <text x="844" y="452" text-anchor="end" class="tiny muted">⌘ K</text>
+
+    <!-- Column labels -->
+    <text x="76" y="495" class="caps muted">TIME</text>
+    <text x="142" y="495" class="caps muted">SPEAKER / EXCERPT</text>
+    <text x="840" y="495" text-anchor="end" class="caps muted">SOURCE</text>
+    <line x1="76" y1="506" x2="860" y2="506" class="rule hairline"/>
+
+    <!-- Evidence row 1 -->
+    <text x="76" y="536" class="small tabular" fill="#526A7A">18:42</text>
+    <text x="142" y="531" class="label ink">Mira</text>
+    <text x="142" y="551" class="small muted">“The beacon is answering from beneath the harbor.”</text>
+    <text x="840" y="539" text-anchor="end" class="small" fill="#234B3B">Recap §01 →</text>
+    <line x1="76" y1="567" x2="860" y2="567" class="rule hairline"/>
+
+    <!-- Evidence row 2 / selected -->
+    <rect x="76" y="568" width="784" height="61" fill="#EEF2F2"/>
+    <rect x="76" y="568" width="3" height="61" fill="#526A7A"/>
+    <text x="88" y="598" class="small tabular" fill="#526A7A">21:03</text>
+    <text x="154" y="593" class="label ink">Orin</text>
+    <text x="154" y="613" class="small muted">Names the lighthouse keeper and the missing tide chart.</text>
+    <text x="840" y="601" text-anchor="end" class="small" fill="#234B3B">NPCs §03 →</text>
+    <line x1="76" y1="629" x2="860" y2="629" class="rule hairline"/>
+
+    <!-- Evidence row 3 -->
+    <text x="76" y="658" class="small tabular" fill="#526A7A">27:18</text>
+    <text x="142" y="653" class="label ink">Table</text>
+    <text x="142" y="673" class="small muted">The party agrees to return before the second bell.</text>
+    <text x="840" y="661" text-anchor="end" class="small" fill="#234B3B">Quests §05 →</text>
+
+    <!-- LIGHT / HISTORY -->
+    <text x="920" y="175" class="caps" fill="#526A7A">02 / HISTORY · LIGHT</text>
+    <rect x="920" y="192" width="824" height="500" rx="7" fill="#FCFCF8" stroke="#CDD2CB"/>
+    <line x1="920" y1="236" x2="1744" y2="236" class="rule hairline"/>
+    <text x="940" y="220" class="serif" font-size="19" font-weight="500" fill="#1D211C">Mementos</text>
+    <text x="1046" y="219" class="small muted">The Ember Coast</text>
+    <text x="1724" y="219" text-anchor="end" class="small muted">Invited member · Y. Chen</text>
+
+    <!-- History running head -->
+    <text x="940" y="266" class="caps" fill="#697068">SESSION 06</text>
+    <text x="940" y="299" class="serif" font-size="27" font-weight="500" fill="#1D211C">Ashes at Dawn</text>
+    <g transform="translate(1647 250)" color="#3F664A"><use href="#check" width="20" height="20"/></g>
+    <text x="1724" y="268" text-anchor="end" class="small" fill="#3F664A">Official v3</text>
+
+    <!-- History mode navigation -->
+    <text x="940" y="335" class="nav muted">Overview</text>
+    <text x="1018" y="335" class="nav muted">Chronicle</text>
+    <text x="1104" y="335" class="nav muted">Evidence</text>
+    <text x="1178" y="335" class="nav" fill="#234B3B">History</text>
+    <line x1="1178" y1="347" x2="1229" y2="347" stroke="#234B3B" stroke-width="2"/>
+    <line x1="940" y1="348" x2="1724" y2="348" class="rule hairline"/>
+
+    <!-- History content -->
+    <text x="940" y="380" class="caps" fill="#526A7A">OFFICIAL RECORD HISTORY</text>
+    <text x="940" y="408" class="serif section-title ink">A durable line of record</text>
+    <text x="1724" y="405" text-anchor="end" class="small muted">Earlier versions remain unchanged.</text>
+
+    <text x="940" y="451" class="caps muted">VERSION</text>
+    <text x="1038" y="451" class="caps muted">PUBLICATION</text>
+    <text x="1412" y="451" class="caps muted">ORIGIN</text>
+    <line x1="940" y1="464" x2="1724" y2="464" class="rule hairline"/>
+
+    <!-- Current version row -->
+    <text x="940" y="501" class="serif" font-size="22" font-weight="600" fill="#1D211C">v03</text>
+    <g transform="translate(1002 482)" color="#3F664A"><use href="#check" width="18" height="18"/></g>
+    <text x="1038" y="493" class="label" fill="#3F664A">Current official record</text>
+    <text x="1038" y="514" class="small muted">Published 10 Jul 2026 · 09:42</text>
+    <text x="1412" y="501" class="small ink">Correction from v02</text>
+    <text x="1724" y="501" text-anchor="end" class="label" fill="#234B3B">Read current →</text>
+    <line x1="940" y1="535" x2="1724" y2="535" class="rule hairline"/>
+
+    <!-- Older version rows -->
+    <text x="940" y="573" class="serif" font-size="20" fill="#1D211C">v02</text>
+    <text x="1038" y="564" class="label ink">Official record</text>
+    <text x="1038" y="585" class="small muted">Published 08 Jul 2026 · 18:16</text>
+    <text x="1412" y="573" class="small muted">Correction from v01</text>
+    <text x="1724" y="573" text-anchor="end" class="small" fill="#234B3B">Inspect →</text>
+    <line x1="940" y1="607" x2="1724" y2="607" class="rule hairline"/>
+
+    <text x="940" y="645" class="serif" font-size="20" fill="#1D211C">v01</text>
+    <text x="1038" y="636" class="label ink">First official record</text>
+    <text x="1038" y="657" class="small muted">Published 07 Jul 2026 · 22:04</text>
+    <text x="1412" y="645" class="small muted">Saved draft</text>
+    <text x="1724" y="645" text-anchor="end" class="small" fill="#234B3B">Inspect →</text>
+
+    <!-- DARK CHRONICLE / STATES -->
+    <text x="56" y="736" class="caps" fill="#526A7A">03 / CHRONICLE + SEMANTIC STATES · DARK</text>
+    <rect x="56" y="754" width="1688" height="550" rx="7" fill="#141814" stroke="#313831"/>
+
+    <!-- Dark global header -->
+    <line x1="56" y1="800" x2="1744" y2="800" class="dark-rule hairline"/>
+    <text x="80" y="783" class="serif" font-size="19" font-weight="500" fill="#F2F0E8">Mementos</text>
+    <text x="188" y="782" class="small dark-muted">The Ember Coast</text>
+    <text x="1720" y="782" text-anchor="end" class="small dark-muted">Invited member · Y. Chen</text>
+
+    <!-- Dark running head -->
+    <text x="80" y="832" class="caps" fill="#A8AEA5">SESSION 06</text>
+    <text x="80" y="866" class="serif" font-size="28" font-weight="500" fill="#F2F0E8">Ashes at Dawn</text>
+    <text x="1432" y="835" text-anchor="end" class="small" fill="#D5AD65">Draft · Saved 2m ago</text>
+    <rect x="1454" y="815" width="116" height="36" rx="4" fill="#94BCA0"/>
+    <text x="1512" y="838" text-anchor="middle" class="label" fill="#142018">Publish record</text>
+    <rect x="1582" y="815" width="138" height="36" rx="4" fill="none" stroke="#5A655B"/>
+    <text x="1651" y="838" text-anchor="middle" class="label dark-ink">More actions</text>
+
+    <!-- Dark mode nav -->
+    <text x="80" y="903" class="nav dark-muted">Overview</text>
+    <text x="158" y="903" class="nav" fill="#94BCA0">Chronicle</text>
+    <text x="244" y="903" class="nav dark-muted">Evidence</text>
+    <text x="318" y="903" class="nav dark-muted">History</text>
+    <line x1="158" y1="915" x2="226" y2="915" stroke="#94BCA0" stroke-width="2"/>
+    <line x1="80" y1="916" x2="1720" y2="916" class="dark-rule hairline"/>
+
+    <!-- Dark Chronicle folio -->
+    <rect x="80" y="940" width="1018" height="334" rx="2" fill="#23231E" stroke="#49483D" filter="url(#folio-shadow)"/>
+    <rect x="80" y="940" width="72" height="334" fill="#20211C"/>
+    <line x1="152" y1="940" x2="152" y2="1274" class="dark-warm-rule hairline"/>
+    <text x="116" y="979" text-anchor="middle" class="caps" fill="#D5AD65">01</text>
+    <text x="178" y="978" class="caps" fill="#D5AD65">THE MAINTAINED RECORD</text>
+    <text x="178" y="1017" class="serif" font-size="28" font-weight="500" fill="#F2F0E8">Recap</text>
+    <text x="178" y="1050" class="serif record-copy" fill="#E5E1D5">The party reached the harbor before sunrise, following the drowned road</text>
+    <text x="178" y="1075" class="serif record-copy" fill="#E5E1D5">to the old beacon. Beneath it, a second signal answered from the deep.</text>
+    <text x="1058" y="1017" text-anchor="end" class="small" fill="#94BCA0">Edit section</text>
+    <line x1="178" y1="1102" x2="1074" y2="1102" class="dark-warm-rule hairline"/>
+
+    <text x="116" y="1140" text-anchor="middle" class="caps" fill="#A8AEA5">02</text>
+    <text x="178" y="1142" class="serif" font-size="20" font-weight="500" fill="#F2F0E8">Key events</text>
+    <text x="1058" y="1141" text-anchor="end" class="small dark-muted">3 entries · Review complete</text>
+    <line x1="178" y1="1166" x2="1074" y2="1166" class="dark-warm-rule hairline"/>
+
+    <text x="116" y="1204" text-anchor="middle" class="caps" fill="#A8AEA5">03</text>
+    <text x="178" y="1206" class="serif" font-size="20" font-weight="500" fill="#F2F0E8">People encountered</text>
+    <text x="1058" y="1205" text-anchor="end" class="small" fill="#D5AD65">1 field note to resolve</text>
+    <line x1="178" y1="1230" x2="1074" y2="1230" class="dark-warm-rule hairline"/>
+
+    <text x="116" y="1260" text-anchor="middle" class="caps" fill="#A8AEA5">04</text>
+    <text x="178" y="1260" class="small dark-muted">Locations · Quests · Decisions · Inventory · Open threads</text>
+
+    <!-- State vocabulary rail -->
+    <line x1="1130" y1="940" x2="1130" y2="1274" class="dark-rule hairline"/>
+    <text x="1162" y="964" class="caps" fill="#A8AEA5">STATE VOCABULARY</text>
+    <text x="1696" y="964" text-anchor="end" class="tiny dark-muted">Color + icon + direct language</text>
+
+    <!-- State rows, column 1 -->
+    <g transform="translate(1162 985)" color="#91A9B9"><use href="#clock" width="20" height="20"/></g>
+    <text x="1192" y="996" class="label" fill="#91A9B9">Processing</text>
+    <text x="1192" y="1014" class="tiny dark-muted">Transcribing · Safe to leave</text>
+
+    <g transform="translate(1162 1041)" color="#D5AD65"><use href="#edit" width="20" height="20"/></g>
+    <text x="1192" y="1052" class="label" fill="#D5AD65">Draft</text>
+    <text x="1192" y="1070" class="tiny dark-muted">Saved · Ready for review</text>
+
+    <g transform="translate(1162 1097)" color="#9BC19D"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/><use href="#check" x="2" y="2" width="16" height="16"/></g>
+    <text x="1192" y="1108" class="label" fill="#9BC19D">Official</text>
+    <text x="1192" y="1126" class="tiny dark-muted">v03 · Durable record</text>
+
+    <!-- State rows, column 2 -->
+    <g transform="translate(1440 985)" color="#D5AD65"><use href="#conflict" width="20" height="20"/></g>
+    <text x="1470" y="996" class="label" fill="#D5AD65">Conflict</text>
+    <text x="1470" y="1014" class="tiny dark-muted">Newer draft exists · Compare</text>
+
+    <g transform="translate(1440 1041)" color="#DB8D89"><use href="#failure" width="20" height="20"/></g>
+    <text x="1470" y="1052" class="label" fill="#DB8D89">Failure</text>
+    <text x="1470" y="1070" class="tiny dark-muted">Campaign log failed · Retry</text>
+
+    <g transform="translate(1440 1097)" color="#A8AEA5"><use href="#lock" width="20" height="20"/></g>
+    <text x="1470" y="1108" class="label" fill="#D4D8D1">Access denied</text>
+    <text x="1470" y="1126" class="tiny dark-muted">Private details stay hidden</text>
+
+    <line x1="1162" y1="1150" x2="1696" y2="1150" class="dark-rule hairline"/>
+    <text x="1162" y="1178" class="caps" fill="#A8AEA5">KEYBOARD FOCUS</text>
+    <rect x="1164" y="1195" width="150" height="42" rx="4" fill="#94BCA0"/>
+    <rect x="1159" y="1190" width="160" height="52" rx="7" fill="none" stroke="#F2F0E8" stroke-width="2"/>
+    <rect x="1155" y="1186" width="168" height="60" rx="10" fill="none" stroke="#94BCA0" stroke-width="2" opacity="0.8"/>
+    <text x="1239" y="1221" text-anchor="middle" class="label" fill="#142018">Save draft</text>
+    <text x="1341" y="1211" class="small dark-ink">2 px light keyline</text>
+    <text x="1341" y="1230" class="tiny dark-muted">plus semantic outer ring; never color alone</text>
+
+    <!-- Footer notes -->
+    <text x="80" y="1335" class="caps" fill="#697068">FLAT OPERATIONAL LEDGERS · NUMBERED RECORD SPINE · ONE PRIMARY ACTION · MODE-SPECIFIC COLOR</text>
+    <text x="1720" y="1335" text-anchor="end" class="small muted">Reference, not executable specification</text>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 ---
 stage: Implementation
 depth: D3
-recommended_next_skill: playwright-e2e
+recommended_next_skill: shadcn-svelte
 discovery_ready: true
 design_ready: true
 milestone_ready: true
@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-022
-active_task: US022-T007
+active_task: US022-T006C
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -27,9 +27,9 @@ The accepted M001 claim is local-only: SvelteKit app, local Docker/OCI app and w
 
 This does not claim full-recording quality, Hetzner readiness, Cloudflare readiness, production backups, TLS, production operations, or broader production sign-off. Do not choose or implement a Hetzner or Cloudflare deployment target before M003 unless a later accepted decision changes this.
 
-The active product-surface bar is that M001 should feel DnD-native while staying clean, mobile-adapted, private, and journey-readable. A 2026-07-10 skeptical review found that the later motif-led `Adventurer's Dossier` direction conflicted with the accepted US-022 story and did not solve the all-in-one mobile review, desktop space allocation, or dark warning contrast. [Design](DESIGN.md) and [M001-US-022 Design](work/M001-US-022/DESIGN.md) now define `Living Campaign Chronicle`: quiet archive chrome, one primary session mode at a time, campaign log as an editorial record, supporting evidence, restrained tabletop identity, and no prop simulation.
+The active product-surface bar is that M001 should feel DnD-native while staying clean, mobile-adapted, private, and journey-readable. [Design](DESIGN.md) keeps `Living Campaign Chronicle` as the product register and now defines `Editorial Ledger` as its accepted concrete composition: cool digital chrome, ruled archive and operational ledgers, one continuous numbered Chronicle folio, restrained semantic color, and no prop simulation.
 
-`US022-T006B` completed the `Living Campaign Chronicle` rebuild in commit `b1fb5dd`. The campaign archive is compact, session work is separated into state-driven Overview/Chronicle/Evidence/History modes, Chronicle is reading-first with focused editing, Evidence leads with timestamped search context, History owns correction start, and retained-audio replacement is secondary. The active task is now `US022-T007`: expand this validated surface into the final terminal feature-flow E2E and privacy evidence matrix before `US022-T008` records the story-level verdict.
+`US022-T006B` remains completed behavior and information-architecture history in commit `b1fb5dd`: mode separation, reading-first Chronicle behavior, Evidence support, History correction ownership, and privacy behavior remain the regression baseline. User feedback on 2026-07-10 rejected its visual execution as too generic, so its screenshots no longer establish current visual acceptance. The Editorial Ledger SVG references and generated secondary synthesis are accepted and mapped into the US-022 story design. `US022-T006C` is active for production typography, shared visual foundations, and the campaign archive; T006D will recompose the session workspace before T007 resumes.
 
 ## Stable Facts
 
@@ -81,14 +81,16 @@ The active product-surface bar is that M001 should feel DnD-native while staying
 - US022-T006A selective component-depth redo on 2026-06-22: the earlier broad parchment implementation was reverted in commit `2c4a538` after user feedback that the UI felt worse. The accepted redo applies `Adventurer's Dossier` accents selectively to the shell label, primary campaign-log document, status badges, section markers, source chips, field notes, and transcript evidence rows while preserving the cleaner workflow. Evidence is recorded in [US022-T006A Selective Adventurer's Dossier Component Depth](work/M001-US-022/evidence/US022-T006A-selective-dossier.md), with light/dark screenshot folders under `work/M001-US-022/evidence/US022-T006A-selective-dossier-light/` and `work/M001-US-022/evidence/US022-T006A-selective-dossier-dark/`. Validation passed: `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run validate:cdlc`, `git diff --check`, and full light/dark Playwright evidence runs against a host-only fake-local Vite runtime.
 - 2026-07-10 UI/design-direction review checkpoint: blocked. The review found a governing-story/design contradiction, mobile all-in-one workflow stack, permanent desktop dead space, generic visual hierarchy, and visibly unsafe dark warning contrast. `docs/DESIGN.md`, the US-022 story design, historical mockup status, Task plan, milestone pointer, and canonical state were reconciled around `Living Campaign Chronicle`; that checkpoint reopened UI conformance under US022-T006B.
 - US022-T006B Living Campaign Chronicle rebuild on 2026-07-10: implementation, TDD behavior coverage, focused dynamic-stack browser evidence, and final product-surface re-review passed. The regenerated light/dark matrix contains 24 sanitized desktop/mobile screenshots covering campaign archive, all four session modes, mobile section disclosure, processing default, and warning contrast. There are no unresolved Critical or High findings. Validation passed: `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:unit` (195), `npm run test:integration` (242 passed, 2 gated skips), `npm run test:component` (109), `npm run validate:cdlc`, `git diff --check`, and both light/dark focused Playwright runs (3/3 each) over isolated Docker-backed dynamic stacks. Evidence is recorded in [US022-T006B Living Campaign Chronicle](work/M001-US-022/evidence/US022-T006B-living-chronicle.md). Commit: `b1fb5dd`.
+- Editorial Ledger product-direction checkpoint on 2026-07-10: the user rejected the T006B visual execution and accepted `Editorial Ledger` as the concrete expression of `Living Campaign Chronicle`. [Design](DESIGN.md) now includes measurable anti-generic criteria, three canonical SVG references, and a generated secondary synthesis stored in the repository. [M001-US-022 Design](work/M001-US-022/DESIGN.md) maps archive, Chronicle, Evidence, History, state, and responsive behavior to those references. Internal rendered-reference review found no Critical or High issue; exact production font loading and the final mobile/dark state matrix remain implementation validation concerns.
+- Editorial Ledger task breakdown and review on 2026-07-10: T006C isolates high-blast-radius font, token, shared-shell, first-run, and campaign-archive work with a session regression smoke. T006D owns the session workspace and representative seeded visual-state matrix. T007 owns actor-driven reload/revisit, durable-side-effect, and access-denial proof. Planning review passed with no Critical or High finding; `npm run validate:cdlc` and `git diff --check` passed.
 - Real-provider evidence is metadata-only. Do not commit or log raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets.
 - M001 interim retrospective is a documentation/process artifact; it does not change runtime behavior.
 
 ## Release-Readiness Gaps
 
 - Full-recording quality remains unproven. US021-T005/T006 passed the accepted 120-second local real-provider gate, and one 2026-06-20 long-recording retry completed through transcription, campaign-log generation, and `ready_for_review`; no full five-hour/six-hour content-quality claim is made until the resulting transcript and campaign log are reviewed safely.
-- M001 product-surface review under US-021 had no Critical or High blockers, but user feedback raised the UI/UX bar for broader use. T002-T006A remain completed hardening history and T006B now provides the current `Living Campaign Chronicle` conformance baseline with no Critical or High findings. Final terminal feature-flow evidence and the final US-022 product-surface verdict remain blockers until T007-T008 complete them.
-- The Docker-backed dynamic E2E harness that hung during US022-T001 passed both T006B light and dark focused runs with isolated ports and complete resource cleanup. T007 still owns expansion from this focused conformance flow to the full terminal journey/privacy matrix.
+- M001 product-surface review under US-021 had no Critical or High blockers, but user feedback raised the UI/UX bar for broader use again. T002-T006B remain completed behavior and implementation history; no current runtime screenshot matrix proves Editorial Ledger conformance. T006C foundation/archive implementation, T006D session implementation, T007 terminal feature-flow evidence, and T008 final verdict remain blockers.
+- The Docker-backed dynamic E2E harness that hung during US022-T001 passed both T006B light and dark focused runs with isolated ports and complete resource cleanup. T007 remains planned for the full terminal journey/privacy matrix only after the replacement UI Task is accepted and completed.
 - Fast default E2E still uses fake-local auth cookies; real Better Auth is covered by gated/local real-provider paths rather than every fast feature-flow spec.
 - Hetzner deployment readiness is deferred until M003 or later.
 - Cloudflare deployment readiness, R2, Queues, Containers, production backups, TLS, and production operations are deferred until M003 or later.
@@ -113,4 +115,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-Run `US022-T007` with `playwright-e2e`: update the final feature-flow specs and evidence ledger for campaign entry/capture, processing and retry, review/save/conflict, publication/correction/history, deletion/unavailable, non-member denial, and unauthenticated denial; preserve isolated dynamic-stack startup, privacy scans, sanitized evidence, and terminal durable-side-effect assertions before routing to `US022-T008` review.
+Implement `US022-T006C` with `shadcn-svelte` and `svelte-5`: load and verify Newsreader/Public Sans, establish the accepted semantic tokens and app-owned ledger vocabulary, then rebuild the first-run/shared shell/campaign archive against the canonical desktop/mobile SVG. Preserve T006B behavior and run the required session regression smoke before review, handoff, commit, and T006D activation.

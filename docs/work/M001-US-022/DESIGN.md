@@ -2,7 +2,7 @@
 
 ## Purpose
 
-US-022 makes the M001 workspace clear, DnD-native, mobile-usable, and trustworthy across the real campaign-record journey. This revision replaces the earlier motif-led `Adventurer's Dossier` interpretation with the `Living Campaign Chronicle` direction from [Design](../../DESIGN.md).
+US-022 makes the M001 workspace clear, DnD-native, mobile-usable, and trustworthy across the real campaign-record journey. `Living Campaign Chronicle` remains the product register and the accepted `Editorial Ledger` composition from [Design](../../DESIGN.md) defines its concrete visual execution.
 
 The decisive change is structural: the session workspace presents one user mode at a time instead of stacking capture, processing, review, publication, history, transcript, deletion, and raw-audio controls into one page.
 
@@ -16,6 +16,19 @@ This artifact defines product-surface behavior and low-fidelity structure. It do
 - [US-022](../../product/milestones/M001/user-stories/US-022-harden-m001-campaign-workspace-ux.md)
 
 Earlier generated concepts and [mockups](MOCKUPS.md) are historical exploration only. Their parchment, prop, feature, and exact-layout details are not implementation direction.
+
+## Accepted Editorial Ledger Reference
+
+The accepted reference package is:
+
+- [Campaign archive — desktop and mobile](../../design/assets/mementos-editorial-ledger-archive-2026-07-10.svg)
+- [Chronicle — desktop and mobile](../../design/assets/mementos-editorial-ledger-chronicle-2026-07-10.svg)
+- [Evidence, History, dark Chronicle, semantic states, and focus](../../design/assets/mementos-editorial-ledger-operations-2026-07-10.svg)
+- [Generated synthesis — secondary visual summary](../../design/assets/mementos-editorial-ledger-generated-synthesis-2026-07-10.png)
+
+The SVG boards are canonical for structure, labels, proportion, and responsive intent. The generated PNG communicates the combined visual character but does not override the SVGs or add features.
+
+Across every US-022 surface, the shared signature is a compact running head, one current state, one visually primary action, a narrow index gutter, hairline rules, and whitespace before enclosure. Routine metadata is not pill-shaped; repeated records are not individual cards; icons remain unboxed.
 
 ## Actor And Job
 
@@ -55,6 +68,7 @@ The campaign page is a working archive, not a dashboard.
 - Summary counts support scanning but do not dominate the first viewport.
 - Vocabulary hints are supporting campaign context and stay secondary to the ledger.
 - Empty first run presents one creation action and explains what the first session will become.
+- The campaign list is one continuous ruled ledger. An unboxed monogram and numeric gutter carry identity; statistics remain a compact sentence rather than metric tiles.
 
 ### Session Workspace
 
@@ -81,6 +95,8 @@ The default mode follows state:
 
 Mode changes preserve unsaved work or require a clear confirmation before abandoning it. A mode does not render unrelated modes below itself.
 
+The session shell uses one compact running head rather than a band of summary cards. Campaign/session identity, role or material state, selected mode, and the relevant primary action appear once before the selected work begins.
+
 ## First-Screen Contract
 
 Within the first mobile viewport and the top region of desktop, the user can determine:
@@ -92,6 +108,7 @@ Within the first mobile viewport and the top region of desktop, the user can det
 - selected mode;
 - one primary next action;
 - whether it is safe to leave and return when work is asynchronous.
+- the beginning of the selected mode's primary work, without scrolling through orientation or summary-card bands.
 
 Do not place three summary cards, long explanatory paragraphs, or repeated status panels before the primary work when a compact context bar can answer the same questions.
 
@@ -99,6 +116,7 @@ Do not place three summary cards, long explanatory paragraphs, or repeated statu
 
 - The campaign log opens in reading-oriented form. Editing is available without turning every section into a large textarea by default.
 - A section index provides direct access to the nine accepted campaign-log sections.
+- The Chronicle is one continuous warm folio with a visible `01–09` spine and ruled section divisions; it is not a rounded container holding nine smaller panels.
 - On desktop, selecting a section may focus its inline editor while the rest of the record remains readable.
 - On mobile, sections use compact summaries and one-at-a-time expansion or equivalent progressive disclosure.
 - Save state and conflict state stay next to the save action.
@@ -114,6 +132,7 @@ Do not place three summary cards, long explanatory paragraphs, or repeated statu
 - Source references link a chronicle section to relevant evidence without exposing raw identifiers.
 - Full transcript disclosure is explicit on mobile and does not force the entire transcript into the initial page.
 - Raw audio appears as private retained-material metadata and availability, not as a public URL or primary browsing surface.
+- Evidence results form one cool ruled ledger with timestamps in the index gutter. Speaker correction and transcript correction remain utility actions rather than explanatory cards.
 
 ## Overview And Recovery Interaction
 
@@ -127,6 +146,7 @@ Do not place three summary cards, long explanatory paragraphs, or repeated statu
 
 - Show the current official version first, with publication date and source draft/correction context in member-safe language.
 - Older versions use a compact ledger or disclosure rather than repeated full cards.
+- Version, publication, origin, and action align as a flat ruled ledger on desktop and reflow into flat ruled rows on mobile.
 - Starting a correction clearly preserves earlier official versions.
 - Publication success, correction success, and current history do not expose timestamps in raw machine format.
 
@@ -245,11 +265,12 @@ Do not place three summary cards, long explanatory paragraphs, or repeated statu
 
 ## Visual Notes
 
-- Follow the `Living Campaign Chronicle` register in [Design](../../DESIGN.md).
+- Follow the `Living Campaign Chronicle — Editorial Ledger` direction and accepted references in [Design](../../DESIGN.md).
 - Remove the persistent `Adventurer's Dossier` subtitle and global graph-paper canvas.
-- Use tabletop identity through campaign/session hierarchy, an editorial serif, section glyphs, ruled record rhythm, restrained emblems, and semantic ink/moss/brass/oxblood/slate roles.
+- Use tabletop identity through campaign/session hierarchy, Newsreader/Public Sans role separation, the numbered record spine, ruled ledger rhythm, unboxed monograms, and semantic ink/moss/brass/oxblood/slate roles.
 - Keep controls, upload, processing, errors, and access states plainly digital.
 - Do not use parchment, leather, binder, dice, map, wax-seal decoration, or generated concept layouts as a substitute for this information architecture.
+- Do not use nested cards, routine status pills, rounded-square icon tiles, repeated state summaries, or browser-default typography as a substitute for authored composition.
 
 ## Validation Plan
 
@@ -263,12 +284,12 @@ Do not place three summary cards, long explanatory paragraphs, or repeated statu
 
 ## Open Questions
 
-- Non-blocking: whether the campaign emblem is generated from initials or selected from a small safe set.
-- Non-blocking: whether desktop Evidence remains a contextual pane inside Chronicle as well as a full mode.
-- Non-blocking: whether the mobile safe-action area uses text labels or a compact summary plus actions.
+- Accepted for this pass: campaign identity uses an unboxed initials monogram; a later safe emblem set may replace it without changing layout.
+- Accepted for this pass: desktop Chronicle may show a narrow contextual Evidence rail only when evidence directly supports the current record; Evidence remains a full mode.
+- Accepted for this pass: the mobile safe-action area uses explicit text labels and a compact save-state summary.
 
-None of these questions blocks frontend task breakdown because the information architecture, hierarchy, state behavior, and responsive model are explicit.
+None of these decisions changes product scope or blocks task breakdown.
 
 ## Readiness
 
-This revised story design is ready for task breakdown. The existing `Adventurer's Dossier` implementation and screenshot matrix require replacement where they conflict with the mode-separated workspace, mobile progressive disclosure, contrast bar, or revised visual register.
+The information architecture, state model, responsive behavior, and Editorial Ledger visual references are accepted and ready for task breakdown. T006B remains the behavior and information-architecture regression baseline; a replacement implementation Task must own visual conformance before T007 final evidence resumes. Follow [State](../../STATE.md) for the current lifecycle pointer.

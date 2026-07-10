@@ -34,6 +34,9 @@
 - US022-T006A selective redo completed on 2026-06-22 after the first broad parchment pass was reverted. The completed pass keeps the cleaner review/publication workflow and applies `Adventurer's Dossier` accents to the shell, primary campaign-log document, status badges, section markers, source chips, field notes, and transcript evidence rows. Evidence and review are recorded in [US022-T006A Selective Adventurer's Dossier Component Depth](evidence/US022-T006A-selective-dossier.md).
 - 2026-07-10 design-direction review verdict: blocked. The accepted story forbade parchment while later visual docs required it; rendered evidence also showed an all-in-one mobile session page, unused desktop width, weak DnD identity, and a dark-theme warning contrast failure. [Design](../../DESIGN.md), [US-022 Design](DESIGN.md), and [Historical Mockups](MOCKUPS.md) now replace the motif-led direction with `Living Campaign Chronicle` and explicit Overview/Chronicle/Evidence/History separation.
 - US022-T006B was inserted before final feature-flow evidence so the product surface is rebuilt and validated against the revised direction. T007 returns to planned status until T006B passes implementation review and durable rendered evidence.
+- 2026-07-10 Editorial Ledger checkpoint: user feedback rejected the completed T006B visual execution as too generic while preserving its behavior and information architecture as regression history. `Living Campaign Chronicle` remains the register and `Editorial Ledger` is the accepted concrete composition. T007 is planned, not active, until the reference gate is approved and task breakdown owns the replacement UI implementation before final evidence is generated.
+- The Editorial Ledger reference package was accepted on 2026-07-10. US022-T006C and US022-T006D were inserted as sequential implementation Tasks: T006C owns production typography, shared visual foundations, and the campaign archive; T006D owns the full session workspace and rare-state propagation. T007 remains planned until both pass implementation review and rendered conformance evidence.
+- Editorial Ledger task-plan review on 2026-07-10 passed with follow-ups resolved: T006C no longer claims mobile session-review AC4; T006D owns representative seeded visual-conformance evidence; T007 explicitly owns actor-driven reload/revisit, durable-side-effect, and denial proof without duplicating valid T006D screenshots.
 
 ## Task Breakdown Review (2026-06-21)
 
@@ -61,7 +64,9 @@
 | US022-T006  | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Complete | US022-T005  | Component + Playwright publication checks          |
 | US022-T006A | Apply Adventurer's Dossier component-depth UI refresh                 | svelte-5 / shadcn-svelte     | Complete | US022-T006  | Component tests, desktop/mobile screenshots        |
 | US022-T006B | Rebuild the Living Campaign Chronicle workspace                       | svelte-5 / shadcn-svelte     | Complete | US022-T006A | Component tests, rendered design review, contrast  |
-| US022-T007  | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Active   | US022-T006B | Feature-flow E2E, evidence ledger, privacy scan    |
+| US022-T006C | Establish Editorial Ledger foundations and campaign archive           | shadcn-svelte / svelte-5     | Active   | US022-T006B | Component tests, archive evidence, design review   |
+| US022-T006D | Recompose the session workspace as an Editorial Ledger                | svelte-5 / shadcn-svelte     | Planned  | US022-T006C | Component tests, session evidence, design review   |
+| US022-T007  | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Planned  | US022-T006D | Feature-flow E2E, evidence ledger, privacy scan    |
 | US022-T008  | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Planned  | US022-T007  | Final review verdict, validation summary, state    |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. For visual-only Svelte presentation changes, record why strict TDD is not applicable and cover state behavior with component tests or Playwright evidence.
@@ -70,18 +75,20 @@ Each implementation Task must finish with implementation review, state/work docu
 
 ## Release Evidence Ledger
 
-| Capability                             | Story Evidence                                                                                                                                                                  | Release Evidence                                                                                                 | Status           | Remaining Gap                                                                                 | Owner Task  |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- | ----------- |
-| Journey-level UX truth                 | Baseline audit maps current surfaces to US-022 journey taxonomy and known UX risks                                                                                              | Local fake-provider runtime screenshots prove current product-surface state without private leaks                | Release-advanced | Hardening remains open until T006A-T008 update, validate, and review surfaces                 | US022-T001  |
-| DnD-leaning visual foundation          | Reusable product surface patterns align app styling with `DESIGN.md`                                                                                                            | Local rendered desktop/mobile surfaces show the accepted visual register                                         | Release-advanced | Mockup-driven component-depth pass remains open until T006A                                   | US022-T002  |
-| Campaign entry and capture UX          | Member can enter campaign workspace, create session, upload, and use vocabulary support                                                                                         | Local browser journey proves terminal accepted-upload/capture state and screenshots                              | Release-advanced | Full US-022 matrix remains open until T007-T008                                               | US022-T003  |
-| Processing, retry, deletion, denial    | State-heavy flows explain current product step and safe action without provider leakage                                                                                         | Local seeded/real-path browser evidence proves retry/deletion/denial states render safely                        | Release-advanced | Final rare-state matrix remains open until T007                                               | US022-T004  |
-| Review workspace UX                    | Campaign-log review is primary and transcript/evidence supports it on desktop/mobile                                                                                            | Local browser/component evidence proves long mobile review and no member-facing internal IDs                     | Release-advanced | Component-depth alignment and final US-022 feature-flow evidence remain open until T006A-T007 | US022-T005  |
-| Publication and correction UX          | Publish, correction, and history states are deliberate, stable, and version-oriented                                                                                            | Local browser/component evidence proves official/correction/version surfaces                                     | Release-advanced | Component-depth alignment and final US-022 feature-flow evidence remain open until T006A-T007 | US022-T006  |
-| Adventurer's Dossier component depth   | Selective document, token, field-note, source-chip, and evidence-row treatments make the preferred DnD-native direction visible without repeating the reverted over-styled pass | Local rendered desktop/mobile surfaces prove the selected DnD-native direction without new product scope         | Release-advanced | Final US-022 feature-flow evidence remains open until T007                                    | US022-T006A |
-| Living Campaign Chronicle workspace    | Campaign archive and session workspace follow the revised editorial register and mode-separated mobile/desktop information architecture                                         | Local rendered desktop/mobile evidence plus component behavior proves conformance to revised global/story design | Release-advanced | Final feature-flow matrix and final product-surface verdict remain open until T007-T008       | US022-T006B |
-| US-022 evidence matrix                 | Playwright feature flow covers journey families and writes durable rendered evidence                                                                                            | Local fake-provider browser runtime with seeded/sanitized states proves product-surface coverage                 | Release-advanced | Final product-surface verdict remains open until T008                                         | US022-T007  |
-| Final US-022 product-surface readiness | Review aggregates journey evidence, validation, substitutions, and unresolved findings                                                                                          | Final verdict records whether M001 UI/UX is ready for broader use under US-022                                   | Release-proven   | Blocks completion if any Critical/High finding remains unresolved                             | US022-T008  |
+| Capability                              | Story Evidence                                                                                                                                                                  | Release Evidence                                                                                            | Status           | Remaining Gap                                                                                 | Owner Task  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- | ----------- |
+| Journey-level UX truth                  | Baseline audit maps current surfaces to US-022 journey taxonomy and known UX risks                                                                                              | Local fake-provider runtime screenshots prove current product-surface state without private leaks           | Release-advanced | Hardening remains open until T006A-T008 update, validate, and review surfaces                 | US022-T001  |
+| DnD-leaning visual foundation           | Reusable product surface patterns align app styling with `DESIGN.md`                                                                                                            | Local rendered desktop/mobile surfaces show the accepted visual register                                    | Release-advanced | Mockup-driven component-depth pass remains open until T006A                                   | US022-T002  |
+| Campaign entry and capture UX           | Member can enter campaign workspace, create session, upload, and use vocabulary support                                                                                         | Local browser journey proves terminal accepted-upload/capture state and screenshots                         | Release-advanced | Full US-022 matrix remains open until T007-T008                                               | US022-T003  |
+| Processing, retry, deletion, denial     | State-heavy flows explain current product step and safe action without provider leakage                                                                                         | Local seeded/real-path browser evidence proves retry/deletion/denial states render safely                   | Release-advanced | Final rare-state matrix remains open until T007                                               | US022-T004  |
+| Review workspace UX                     | Campaign-log review is primary and transcript/evidence supports it on desktop/mobile                                                                                            | Local browser/component evidence proves long mobile review and no member-facing internal IDs                | Release-advanced | Component-depth alignment and final US-022 feature-flow evidence remain open until T006A-T007 | US022-T005  |
+| Publication and correction UX           | Publish, correction, and history states are deliberate, stable, and version-oriented                                                                                            | Local browser/component evidence proves official/correction/version surfaces                                | Release-advanced | Component-depth alignment and final US-022 feature-flow evidence remain open until T006A-T007 | US022-T006  |
+| Adventurer's Dossier component depth    | Selective document, token, field-note, source-chip, and evidence-row treatments make the preferred DnD-native direction visible without repeating the reverted over-styled pass | Local rendered desktop/mobile surfaces prove the selected DnD-native direction without new product scope    | Release-advanced | Final US-022 feature-flow evidence remains open until T007                                    | US022-T006A |
+| Living Campaign Chronicle workspace     | Campaign archive and session workspace follow the revised editorial register and mode-separated mobile/desktop information architecture                                         | T006B remains behavior and information-architecture regression evidence; its visual execution is superseded | Release-advanced | Editorial Ledger reference approval, replacement implementation, T007, and T008 remain open   | US022-T006B |
+| Editorial Ledger foundation and archive | Shared typography, tokens, shell, first-run states, and campaign archive use the accepted authored ledger composition                                                           | Focused local light/dark desktop/mobile rendering proves archive and foundation conformance                 | Release-advanced | Session propagation, T007 terminal evidence, and T008 final verdict remain open               | US022-T006C |
+| Editorial Ledger session workspace      | Overview, Chronicle, Evidence, History, and rare states use the accepted folio, operational-ledger, semantic-state, and responsive vocabulary                                   | Focused local light/dark desktop/mobile rendering proves session-surface conformance                        | Release-advanced | T007 terminal evidence and T008 final verdict remain open                                     | US022-T006D |
+| US-022 evidence matrix                  | Playwright feature flow covers journey families and writes durable rendered evidence                                                                                            | Local fake-provider browser runtime with seeded/sanitized states proves product-surface coverage            | Release-advanced | Final product-surface verdict remains open until T008                                         | US022-T007  |
+| Final US-022 product-surface readiness  | Review aggregates journey evidence, validation, substitutions, and unresolved findings                                                                                          | Final verdict records whether M001 UI/UX is ready for broader use under US-022                              | Release-proven   | Blocks completion if any Critical/High finding remains unresolved                             | US022-T008  |
 
 ## Validation Substitution Ledger
 
@@ -99,7 +106,7 @@ Each implementation Task must finish with implementation review, state/work docu
 
 **Implementation Status:** Complete
 **Linked User Story:** US-022
-**Acceptance Criteria Covered:** AC1, AC2, AC4, AC5, AC6
+**Acceptance Criteria Covered:** AC1, AC2, AC5, AC6
 **Primary Skill / Focus:** review / browser audit focus
 **Relevant Installed Skills:** review, browser, playwright-e2e
 **Additional Concerns:** product-surface evidence, privacy scan, mobile UX, state matrix, skeptical UX/PM review
@@ -663,9 +670,167 @@ Make the real M001 workspace conform to the revised `Living Campaign Chronicle` 
 - Existing component tests may assume every workflow is simultaneously present. Update tests to assert user-reachable mode behavior rather than restoring the all-in-one layout.
 - Browser history/deep-linkable modes are not required by the accepted story; local accessible mode state is sufficient for M001.
 
-### US022-T007 - Add US-022 Feature-Flow E2E And Durable Evidence Matrix
+**Visual Acceptance Supersession (2026-07-10):** T006B remains the completed behavior and information-architecture regression baseline. User feedback superseded its visual acceptance after the rendered surface still felt like a generic card-based administration interface. T006C and T006D own conformance to the accepted Editorial Ledger references before T007 generates final evidence.
+
+### US022-T006C - Establish Editorial Ledger Foundations And Campaign Archive
 
 **Implementation Status:** Active
+**Linked User Story:** US-022
+**Acceptance Criteria Covered:** AC1, AC2, AC4, AC5, AC6
+**Primary Skill / Focus:** shadcn-svelte / svelte-5
+**Relevant Installed Skills:** shadcn-svelte, svelte-5, playwright-e2e, review
+**Additional Concerns:** production font loading, global theme safety, authored visual hierarchy, first-run clarity, responsive composition, accessibility, privacy redaction, product-surface evidence
+**TDD Expectation:** Pragmatic. Strict TDD is not applicable to font loading, tokens, spacing, and visual composition. Add a failing component test first for any changed interaction, focus, disclosure, or state behavior; preserve existing component regression coverage for unchanged behavior.
+**Context / Area:** `package.json`, lockfile, `src/routes/layout.css`, `src/lib/components/common/**`, campaign-record atoms/molecules/organisms, campaign start/overview/session-list/vocabulary presentation, focused component and browser evidence
+**Release-readiness Impact:** Advances US-022 product-surface readiness by establishing the accepted Editorial Ledger foundation and campaign archive before the session workspace is recomposed.
+**Evidence Status:** Release-advanced
+**Primary User Flow:** An invited table member enters the authenticated workspace, understands identity and privacy posture, scans the continuous campaign/session ledger, creates or opens the relevant campaign/session, and reaches the unchanged selected or upload-ready terminal state. Existing campaign/session records and creation side effects remain unchanged while the visible archive follows Editorial Ledger on desktop and mobile.
+**Story Evidence:** Component regression coverage and rendered evidence prove real font loading, the accepted semantic palette, compact running head, unboxed campaign identity, continuous ruled ledger, one primary action, responsive archive rows, and intentional first-run/loading/access orientation.
+**Release Evidence:** A local fake-provider dynamic browser stack over sanitized campaign data proves foundation and archive product-surface conformance only. Existing US-021 evidence owns Better Auth, persistence, provider, queue, and private-storage readiness.
+**Remaining Release Gap:** T006D must propagate Editorial Ledger through the session workspace; T007 must prove terminal browser journeys and durable side effects; T008 must record the final skeptical verdict.
+**Release-risk Review:** Required because the Task changes authenticated campaign surfaces, local auth substitutions, privacy-sensitive orientation, and readiness evidence.
+**Real-path Evidence:** Focused component tests and local dynamic browser rendering in light/dark desktop/mobile. Paid-provider execution is not required.
+**Fake/local-only Remainder:** Fake-local identity and sanitized campaigns remain visual substitutions; real local identity and technical paths remain owned by US-021.
+**Substitution Used:** Sanitized campaign/session content and fake-local identity for fast rendered evidence.
+**Real-path Owner:** US-021 owns the accepted local technical paths; T006D owns session visual propagation; T007 owns terminal US-022 evidence; T008 owns the final verdict.
+**Product Surface Evidence:** Store a conformance report and sanitized light/dark desktop/mobile archive artifacts under `docs/work/M001-US-022/evidence/US022-T006C-editorial-ledger-foundation*/`.
+
+**Goal:**
+Establish the production Editorial Ledger typography, semantic visual system, shared shell, and campaign archive without changing product behavior or scope.
+
+**Scope:**
+
+- Load Newsreader and Public Sans, or explicitly accepted metric-compatible equivalents, through the application build without third-party runtime font requests; verify actual rendered use and avoid fallback-only acceptance.
+- Implement the accepted canvas, surface, record, ink, forest, brass, moss, slate-blue, and oxblood roles in light and dark themes.
+- Replace generic global radius, card, badge, and icon-tile assumptions at app-owned presentation boundaries with modest corners, hairline rules, unboxed marks, non-pill routine state treatment, and visible focus.
+- Recompose the shared shell, authenticated identity orientation, first-run campaign start, campaign context, campaign archive, session rows, and vocabulary support around the canonical archive reference.
+- Keep summary counts compact, the primary action singular, and the ledger usable at representative desktop and `390 × 844` mobile viewports.
+- Preserve current routes, campaign/session creation behavior, authorization, durable side effects, privacy rules, and core/UI import boundaries.
+- Render a session-workspace regression smoke after global CSS and font changes so T006C cannot silently destabilize T006D's starting point.
+
+**Non-goals:**
+
+- Recomposition of Chronicle, Overview, Evidence, History, publication, processing, deletion, or rare session states beyond regression safety; T006D owns them.
+- New product capabilities, routes, domain behavior, data models, providers, authentication, persistence, queues, workers, or deployment work.
+- Parchment, leather, dice, maps, wax seals, sourcebook simulation, official Dungeons & Dragons trade dress, or generated-image deviations from the canonical SVGs.
+- Terminal feature-flow evidence or the final readiness verdict; those remain T007 and T008.
+
+**Dependencies:**
+
+- Completed T006B behavior and information-architecture baseline.
+- Accepted [Design](../../DESIGN.md), [US-022 Design](DESIGN.md), and canonical Editorial Ledger SVG references.
+- Existing campaign-entry, session-list, auth-orientation, and component regression coverage.
+
+**Implementation Notes:**
+
+- Use the canonical archive SVG for hierarchy and proportions; the generated PNG is secondary atmosphere only.
+- Keep app-owned presentation primitives shallow. Do not globally restyle library primitives in a way that creates unrelated regressions.
+- Verify computed font families and loaded font faces rather than accepting a CSS declaration whose file failed to load.
+- Status must remain understandable without color; focus must remain visible in both themes.
+
+**Validation:**
+
+- Focused component regression for campaign start, archive/session ledger behavior, identity orientation, theme control, and any changed accessible interaction.
+- Verify Newsreader/Public Sans loading with `document.fonts` and computed role-family checks; verify no third-party runtime font request is required.
+- Focused dynamic-stack browser rendering for first-run, populated campaign archive, loading/access orientation, and a session smoke on desktop/mobile in light/dark themes.
+- Check keyboard focus, contrast, layout shift, horizontal overflow, one-primary-action hierarchy, and absence of private runtime leakage.
+- `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run build`, `npm run validate:cdlc`, and `git diff --check`.
+- Product-surface review against both design documents and the canonical archive SVG; unresolved Critical or High findings block completion.
+
+**Definition of Done:**
+
+- Real loaded typography, semantic tokens, shell, first-run states, and campaign archive exhibit the Editorial Ledger signature rather than interchangeable shadcn card composition.
+- Archive desktop/mobile and representative light/dark evidence are sanitized, durable, and mapped to the accepted references.
+- Existing campaign/session behavior, privacy, and boundaries remain covered; a session smoke confirms global styles did not destabilize later work.
+- Implementation review, handoff/state update, commit, and runtime cleanup finish before T006D becomes active.
+
+**Risks / Assumptions:**
+
+- Font metrics and global CSS can cause broad responsive regressions; verify loaded metrics and session smoke before completion.
+- Existing shared primitives may encode generic radius, padding, or badge assumptions; refactor only the app-owned boundaries needed for coherent conformance.
+
+### US022-T006D - Recompose The Session Workspace As An Editorial Ledger
+
+**Implementation Status:** Planned
+**Linked User Story:** US-022
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
+**Primary Skill / Focus:** svelte-5 / shadcn-svelte
+**Relevant Installed Skills:** svelte-5, shadcn-svelte, tdd, playwright-e2e, review
+**Additional Concerns:** large-component containment, mode accessibility, mobile safe actions, dark-theme contrast, privacy redaction, rare states, product-surface evidence
+**TDD Expectation:** Pragmatic. T006B component tests remain the behavior regression baseline. Add a failing test first for any changed navigation, disclosure, safe-action, focus, or state behavior. Strict TDD is not applicable to typography, tokens, spacing, and visual composition; validate those through component checks and rendered evidence.
+**Context / Area:** `src/lib/components/campaign-record/session-materials.svelte`, session Chronicle/transcript/processing/publication/correction/history/deletion/unavailable components and specs, session route composition, focused component and browser evidence
+**Release-readiness Impact:** Advances US-022 product-surface readiness by applying the accepted Editorial Ledger composition to the complete session workspace before terminal feature-flow evidence.
+**Evidence Status:** Release-advanced
+**Primary User Flow:** An invited table member opens a session and uses Overview for capture/processing/recovery, Chronicle for reading/editing/saving/publication, Evidence for transcript support, and History for stable versions/correction. The terminal UI exposes one selected mode, one current state, one relevant primary action, and the correct unchanged durable outcome on desktop and mobile.
+**Story Evidence:** Component regression coverage and rendered evidence prove the compact running head, continuous numbered Chronicle folio, operational Evidence/History ledgers, Overview state rail, semantic rare states, mobile disclosure/safe-action behavior, and accessible light/dark presentation.
+**Release Evidence:** A local fake-provider dynamic browser stack over seeded and sanitized states proves session product-surface conformance only. Existing US-021 evidence owns Better Auth, Mistral, persistence, queue, and private-storage readiness.
+**Remaining Release Gap:** T007 must prove terminal journey states, durable side effects, denial, and privacy/no-leak behavior; T008 must record the final skeptical verdict.
+**Release-risk Review:** Required because the Task changes member-facing private campaign surfaces, state-heavy workflows, auth substitutions, privacy evidence, and readiness wording.
+**Real-path Evidence:** Focused component tests plus local dynamic browser rendering in light/dark desktop/mobile. Paid-provider execution is not required.
+**Fake/local-only Remainder:** Seeded rare states and fake-local auth/provider remain visual substitutions; T007 owns terminal browser-flow evidence.
+**Substitution Used:** Sanitized campaign content and seeded capture, processing, failure, conflict, official, correction, deletion, unavailable, and denial states.
+**Real-path Owner:** US-021 owns accepted local technical paths; T007 owns terminal US-022 evidence and T008 owns the final substitution ledger/verdict.
+**Product Surface Evidence:** Store a representative seeded conformance matrix and sanitized light/dark desktop/mobile artifacts under `docs/work/M001-US-022/evidence/US022-T006D-editorial-ledger-session*/`. T006D proves visual treatment and interaction regression; T007 owns actor-driven reload/revisit and durable-side-effect evidence and may reuse valid T006D screenshots instead of duplicating them.
+
+**Goal:**
+Make the complete production session workspace visibly conform to the accepted Editorial Ledger references while preserving T006B interaction, privacy, and durable behavior.
+
+**Scope:**
+
+- Apply the compact running head and preserved accessible Overview/Chronicle/Evidence/History navigation without repeating campaign/session/state summaries.
+- Recompose Chronicle as one continuous warm folio with a visible `01–09` spine, comfortable reading measure, reading-first state, focused editing, source context, and non-obscuring mobile safe actions.
+- Recompose Evidence as a search-led flat timestamp ledger and History as a current-first flat version ledger; keep correction and transcript utilities subordinate and task-specific.
+- Recompose Overview upload, retained material, processing/retry, and eligible deletion controls around compact product states and progressive disclosure.
+- Apply the semantic vocabulary to saved/unsaved/stale conflict, official/corrected official, processing, retryable failure, retry unavailable, deletion, unavailable, non-member, unauthenticated, empty, loading, and validation states.
+- Match the canonical desktop/mobile, light/dark references while preserving one selected mode and ensuring the primary work begins in the first representative mobile viewport.
+- Preserve state defaults, workflow contracts, remote functions, authorization, durable side effects, privacy constraints, and core/UI import boundaries.
+- Extract view-level presentation groups only where needed to keep the existing large Svelte components reviewable; do not perform an unrelated architecture rewrite.
+
+**Non-goals:**
+
+- Changes to upload, processing, retry, save, publish, correction, deletion, access, or versioning behavior.
+- New product capabilities, route/deep-link contracts, domain models, providers, persistence, queues, workers, auth behavior, or deployment work.
+- Parchment, leather, dice, maps, wax seals, sourcebook simulation, official Dungeons & Dragons trade dress, or generated-image deviations from the canonical SVGs.
+- Final terminal feature-flow evidence or final story readiness; those remain T007 and T008.
+- Exhaustive actor-driven persistence/revisit proof for every seeded visual state; T007 owns that terminal evidence.
+
+**Dependencies:**
+
+- Completed and reviewed T006C production typography, semantic foundation, and shared shell.
+- Completed T006B behavior and mode-separated information-architecture baseline.
+- Accepted design documents, canonical Chronicle/operations SVGs, and existing component/browser regression coverage.
+
+**Implementation Notes:**
+
+- Hairline rules, index gutters, alignment, and whitespace are the default grouping devices; ordinary workflow content has at most one enclosure level.
+- Keep one current state and one visually primary action. Routine metadata is not pill-shaped and icons remain unboxed.
+- Preserve accessible tab semantics, unsaved-work safety, direct state language, and private denied-state concealment.
+- Verify the actual loaded typography inherited from T006C throughout Chronicle and operational modes.
+
+**Validation:**
+
+- Focused red-green component coverage for any changed interaction plus the existing session-materials, Chronicle, transcript, processing, publication/correction/history, deletion, and unavailable-state regression suites.
+- `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:unit`, `npm run test:integration`, `npm run test:component`, `npm run build`, `npm run validate:cdlc`, and `git diff --check`.
+- Focused dynamic-stack Playwright rendering for Overview, Chronicle, Evidence, and History on desktop/mobile in light/dark themes.
+- Render capture/accepted upload, processing, retryable failure, retry unavailable, saved draft, one-section editing, stale conflict, official/corrected official, deletion/unavailable, non-member, and unauthenticated states without duplicating every viewport/theme combination.
+- Verify arrow-key mode navigation, disclosure `aria-expanded`, predictable focus, non-obscuring mobile actions, reduced-motion context, status clarity without color, contrast, no horizontal overflow, loaded font roles, and absence of private runtime leakage.
+- Review evidence against both design documents and the canonical Chronicle/operations SVGs; unresolved Critical or High findings block completion.
+
+**Definition of Done:**
+
+- Overview, Chronicle, Evidence, History, operational states, responsive composition, and dark mode exhibit the accepted Editorial Ledger signature.
+- T006B interaction behavior, privacy constraints, durable actions, and architecture boundaries remain regression-covered.
+- Sanitized desktop/mobile light/dark evidence and an implementation review verdict are durable and traceable to AC1-AC6.
+- Review, handoff/state update, commit, and runtime cleanup finish before T007 becomes active.
+
+**Risks / Assumptions:**
+
+- `session-materials.svelte`, the campaign log, and transcript components are large; constrain extraction to presentation boundaries and preserve behavior with focused regression tests.
+- Existing fixture/setup helpers may encode the rejected visual layout. Reuse state setup, not stale all-in-one assertions.
+
+### US022-T007 - Add US-022 Feature-Flow E2E And Durable Evidence Matrix
+
+**Implementation Status:** Planned
 **Linked User Story:** US-022
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** playwright-e2e
@@ -675,7 +840,7 @@ Make the real M001 workspace conform to the revised `Living Campaign Chronicle` 
 **Context / Area:** `e2e/tests/campaign-record/**`, `scripts/run-playwright-e2e.mjs`, `docs/work/M001-US-022/evidence/`
 **Release-readiness Impact:** Advances US-022 product-surface readiness by proving the feature-flow evidence matrix.
 **Evidence Status:** Release-advanced
-**Primary User Flow:** Invited member and denied callers exercise the US-022 journey families through browser flows on desktop/mobile after the Living Campaign Chronicle rebuild and end with asserted terminal states: accepted upload, processing/retry state, reviewable draft, published/corrected official record, deletion/unavailable state, and denied access without private leakage.
+**Primary User Flow:** Invited member and denied callers exercise the US-022 journey families through browser flows on desktop/mobile after the Editorial Ledger implementation and end with asserted terminal states: accepted upload, processing/retry state, reviewable draft, published/corrected official record, deletion/unavailable state, and denied access without private leakage.
 **Story Evidence:** Feature-flow Playwright specs assert terminal UI states, durable side effects where relevant, no horizontal overflow, no private runtime leakage, and screenshot evidence under the US-022 folder.
 **Release Evidence:** Local fake-provider browser runtime proves UI journey coverage with seeded/sanitized state substitutions recorded.
 **Remaining Release Gap:** Final product-surface review remains open until T008; no cloud/production/full-recording claim is made.
@@ -694,7 +859,9 @@ Make US-022 evidence repeatable, feature-flow named, port-isolated, and mapped t
 - Add or update Playwright feature-flow specs for US-022 journey families.
 - Write evidence under `docs/work/M001-US-022/evidence/`.
 - Add an evidence ledger that maps screenshots and assertions to AC1-AC6.
+- Add an executable flow-to-side-effect assertion map: accepted upload survives revisit; saved draft survives reload; official and corrected snapshots appear in History after reload; deleted material remains unavailable on direct revisit; non-member and unauthenticated callers cannot list or read private context.
 - Preserve dynamic-port startup behavior and no-port-clash E2E strategy.
+- Reuse valid T006D product-surface screenshots where they already prove representative visual treatment; generate new screenshots only where the terminal flow or state differs.
 
 **Non-goals:**
 
@@ -704,7 +871,7 @@ Make US-022 evidence repeatable, feature-flow named, port-isolated, and mapped t
 
 **Dependencies:**
 
-- T006B Living Campaign Chronicle workspace rebuild and design-conformance review.
+- T006D Editorial Ledger session-workspace implementation and design-conformance review.
 
 **Implementation Notes:**
 
@@ -722,6 +889,7 @@ Make US-022 evidence repeatable, feature-flow named, port-isolated, and mapped t
 
 - US-022 evidence matrix is durable, sanitized, and traceable to AC1-AC6.
 - E2E can run without port clashes through existing dynamic runtime.
+- Browser flows perform the actor action sequence and assert terminal UI plus durable outcomes after reload or direct revisit for accepted upload, saved draft, official/corrected history, deletion/unavailable, and private access denial.
 - No `--pass-with-no-tests` style readiness shortcut is introduced.
 
 **Risks / Assumptions:**

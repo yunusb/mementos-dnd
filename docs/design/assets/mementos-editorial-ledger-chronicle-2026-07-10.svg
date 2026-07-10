@@ -1,0 +1,296 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1240" viewBox="0 0 1900 1240" role="img" aria-labelledby="title description">
+  <title id="title">Mementos Editorial Ledger Chronicle desktop and mobile design reference</title>
+  <desc id="description">A light-theme product reference showing the Candlefall campaign Chronicle on desktop and mobile. Both views use a compact running head, a continuous warm record folio with numbered sections 01 through 09, ruled editorial rhythm, one draft state, and one publish action. The desktop alone includes a narrow contextual evidence rail.</desc>
+
+  <defs>
+    <style>
+      .ui { font-family: "Public Sans", "Helvetica Neue", Arial, sans-serif; fill: #1d211c; }
+      .serif { font-family: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif; fill: #1d211c; }
+      .caps { font-family: "Public Sans", "Helvetica Neue", Arial, sans-serif; font-size: 10px; font-weight: 650; letter-spacing: 1.35px; fill: #596158; }
+      .meta { font-family: "Public Sans", "Helvetica Neue", Arial, sans-serif; font-size: 11px; fill: #667066; }
+      .body { font-family: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: 13px; fill: #30362f; }
+      .rule { stroke: #d1d5ce; stroke-width: 1; shape-rendering: crispEdges; }
+      .folio-rule { stroke: #d8cfbe; stroke-width: 1; shape-rendering: crispEdges; }
+      .number { font-family: "Public Sans", "Helvetica Neue", Arial, sans-serif; font-size: 11px; font-weight: 650; letter-spacing: 1.2px; fill: #697168; font-variant-numeric: tabular-nums; }
+      .timestamp { font-family: "Public Sans", "Helvetica Neue", Arial, sans-serif; font-size: 10px; font-weight: 600; fill: #526a7a; font-variant-numeric: tabular-nums; }
+      .button-label { font-family: "Public Sans", "Helvetica Neue", Arial, sans-serif; font-size: 11px; font-weight: 650; fill: #ffffff; }
+    </style>
+    <clipPath id="desktop-clip">
+      <rect x="64" y="150" width="1290" height="1024" rx="5"/>
+    </clipPath>
+    <clipPath id="mobile-clip">
+      <rect x="1442" y="150" width="390" height="844" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <!-- Reference board -->
+  <rect width="1900" height="1240" fill="#e8ebe6"/>
+  <text x="64" y="58" class="serif" font-size="34" font-weight="500">Chronicle · Editorial Ledger</text>
+  <text x="64" y="88" class="ui" font-size="13" fill="#596158">One maintained record, supported by evidence — not a dashboard assembled from cards.</text>
+  <line x1="64" y1="111" x2="1832" y2="111" stroke="#c9cec6"/>
+  <text x="64" y="134" class="caps">DESKTOP · LIGHT · CHRONICLE WITH CONTEXTUAL EVIDENCE</text>
+  <text x="1442" y="134" class="caps">MOBILE · LIGHT · ONE MODE</text>
+
+  <!-- Desktop viewport -->
+  <rect x="64" y="150" width="1290" height="1024" rx="5" fill="#fcfcf8" stroke="#bbc1b8"/>
+  <g clip-path="url(#desktop-clip)">
+    <rect x="64" y="150" width="1290" height="1024" fill="#f1f3ef"/>
+
+    <!-- Archive chrome -->
+    <rect x="64" y="150" width="1290" height="57" fill="#fcfcf8"/>
+    <text x="90" y="185" class="serif" font-size="21" font-weight="600">Mementos</text>
+    <line x1="200" y1="168" x2="200" y2="190" class="rule"/>
+    <text x="220" y="181" class="ui" font-size="12" font-weight="600">Candlefall</text>
+    <text x="220" y="195" class="ui" font-size="10" fill="#6f766e">Campaign archive</text>
+    <text x="1199" y="184" class="ui" font-size="11" fill="#4f584f" text-anchor="end">Invited member</text>
+    <text x="1326" y="184" class="ui" font-size="11" font-weight="600" text-anchor="end">Yara M.</text>
+    <line x1="64" y1="207" x2="1354" y2="207" class="rule"/>
+
+    <!-- Compact running head -->
+    <rect x="64" y="208" width="1290" height="91" fill="#fcfcf8"/>
+    <text x="90" y="246" class="serif" font-size="34" font-weight="500" fill="#234b3b">C</text>
+    <text x="132" y="233" class="caps" fill="#596158">CANDLEFALL · CAMPAIGN RECORD</text>
+    <text x="132" y="263" class="serif" font-size="24" font-weight="500">Session 06 — Ashes at Dawn</text>
+    <text x="132" y="281" class="meta">Recorded 8 July 2026 · 2h 14m · six table members</text>
+
+    <text x="1158" y="239" class="caps" fill="#966c2c" text-anchor="end">DRAFT</text>
+    <text x="1158" y="259" class="ui" font-size="11" fill="#5f685f" text-anchor="end">Saved 2 min ago</text>
+    <rect x="1182" y="225" width="144" height="42" rx="3" fill="#234b3b"/>
+    <text x="1254" y="251" class="button-label" text-anchor="middle">Publish draft</text>
+    <line x1="64" y1="299" x2="1354" y2="299" class="rule"/>
+
+    <!-- Mode navigation -->
+    <rect x="64" y="300" width="1290" height="47" fill="#fcfcf8"/>
+    <text x="90" y="329" class="ui" font-size="11" fill="#697169">Overview</text>
+    <text x="169" y="329" class="ui" font-size="11" font-weight="650" fill="#234b3b">Chronicle</text>
+    <text x="264" y="329" class="ui" font-size="11" fill="#697169">Evidence</text>
+    <text x="348" y="329" class="ui" font-size="11" fill="#697169">History</text>
+    <line x1="166" y1="345" x2="232" y2="345" stroke="#234b3b" stroke-width="2"/>
+    <line x1="64" y1="347" x2="1354" y2="347" class="rule"/>
+
+    <!-- Chronicle folio -->
+    <rect x="88" y="371" width="872" height="779" rx="2" fill="#fbf6e9" stroke="#cec5b3"/>
+    <text x="116" y="401" class="caps" fill="#697168">SESSION CHRONICLE · DRAFT RECORD</text>
+    <text x="932" y="401" class="meta" text-anchor="end">Candlefall · 06</text>
+    <text x="116" y="449" class="serif" font-size="38" font-weight="500">Ashes at Dawn</text>
+    <text x="116" y="477" class="body" font-size="15">The company entered the river quarter before sunrise and left with a promise</text>
+    <text x="116" y="498" class="body" font-size="15">to return the stolen bell before the midsummer procession.</text>
+    <text x="932" y="452" class="ui" font-size="10" fill="#697168" text-anchor="end">LAST REVIEWED BY YARA</text>
+    <text x="932" y="468" class="ui" font-size="10" fill="#697168" text-anchor="end">10 JUL · 09:42</text>
+    <line x1="116" y1="522" x2="932" y2="522" class="folio-rule"/>
+    <line x1="170" y1="522" x2="170" y2="1124" class="folio-rule"/>
+
+    <!-- 01 Recap -->
+    <text x="116" y="550" class="number">01</text>
+    <text x="194" y="550" class="serif" font-size="18" font-weight="600">Recap</text>
+    <text x="194" y="575" class="body">Under cover of the market fires, the company crossed the shuttered bridge and</text>
+    <text x="194" y="594" class="body">followed the bellwright’s apprentice into the abandoned east watchhouse.</text>
+    <line x1="116" y1="612" x2="932" y2="612" class="folio-rule"/>
+
+    <!-- 02 Key events -->
+    <text x="116" y="641" class="number">02</text>
+    <text x="194" y="641" class="serif" font-size="18" font-weight="600">Key events</text>
+    <circle cx="199" cy="665" r="2" fill="#3f664a"/>
+    <text x="212" y="669" class="body">The eastern watch agreed to open one gate at dawn.</text>
+    <text x="839" y="669" class="timestamp">18:42</text>
+    <circle cx="199" cy="690" r="2" fill="#3f664a"/>
+    <text x="212" y="694" class="body">A brass token marked with three waves was recovered.</text>
+    <text x="839" y="694" class="timestamp">47:16</text>
+    <line x1="116" y1="712" x2="932" y2="712" class="folio-rule"/>
+
+    <!-- 03 Characters -->
+    <text x="116" y="741" class="number">03</text>
+    <text x="194" y="741" class="serif" font-size="18" font-weight="600">Characters encountered</text>
+    <text x="194" y="766" class="body" font-weight="600">Mara Venn</text>
+    <text x="297" y="766" class="body">Bellwright’s apprentice · wary ally</text>
+    <text x="620" y="766" class="body" font-weight="600">Captain Orin</text>
+    <text x="726" y="766" class="body">East watch</text>
+    <line x1="116" y1="784" x2="932" y2="784" class="folio-rule"/>
+
+    <!-- 04 Places -->
+    <text x="116" y="813" class="number">04</text>
+    <text x="194" y="813" class="serif" font-size="18" font-weight="600">Places visited</text>
+    <text x="419" y="813" class="body">Shuttered Bridge · East Watchhouse · River Market</text>
+    <line x1="116" y1="836" x2="932" y2="836" class="folio-rule"/>
+
+    <!-- 05 Open threads -->
+    <text x="116" y="865" class="number">05</text>
+    <text x="194" y="865" class="serif" font-size="18" font-weight="600">Open threads</text>
+    <text x="385" y="865" class="body">Who paid for the bridge to remain closed?</text>
+    <line x1="116" y1="888" x2="932" y2="888" class="folio-rule"/>
+
+    <!-- 06 Quests -->
+    <text x="116" y="917" class="number">06</text>
+    <text x="194" y="917" class="serif" font-size="18" font-weight="600">Quests &amp; promises</text>
+    <text x="413" y="917" class="body">Return the bell before midsummer · keep Mara’s name private</text>
+    <line x1="116" y1="940" x2="932" y2="940" class="folio-rule"/>
+
+    <!-- 07 Loot -->
+    <text x="116" y="969" class="number">07</text>
+    <text x="194" y="969" class="serif" font-size="18" font-weight="600">Loot &amp; resources</text>
+    <text x="392" y="969" class="body">Brass river token · watchhouse key · 18 silver remaining</text>
+    <line x1="116" y1="992" x2="932" y2="992" class="folio-rule"/>
+
+    <!-- 08 Decisions -->
+    <text x="116" y="1021" class="number">08</text>
+    <text x="194" y="1021" class="serif" font-size="18" font-weight="600">Table decisions</text>
+    <text x="386" y="1021" class="body">The river token stays with Ilya until its maker is known.</text>
+    <line x1="116" y1="1044" x2="932" y2="1044" class="folio-rule"/>
+
+    <!-- 09 Next session -->
+    <text x="116" y="1073" class="number">09</text>
+    <text x="194" y="1073" class="serif" font-size="18" font-weight="600">Before next session</text>
+    <text x="411" y="1073" class="body">Confirm the procession route and question the dock clerk.</text>
+    <text x="194" y="1105" class="meta">TABLE NOTE</text>
+    <text x="277" y="1105" class="body">The party plans to enter through the flooded archive.</text>
+
+    <!-- Contextual evidence rail: desktop only -->
+    <rect x="984" y="371" width="344" height="779" rx="2" fill="#fcfcf8" stroke="#d1d5ce"/>
+    <text x="1010" y="402" class="caps" fill="#526a7a">EVIDENCE CONTEXT</text>
+    <text x="1302" y="402" class="meta" text-anchor="end">2 cited excerpts</text>
+    <line x1="1010" y1="421" x2="1302" y2="421" class="rule"/>
+
+    <text x="1010" y="451" class="timestamp">18:42 · ORIN</text>
+    <text x="1010" y="476" class="ui" font-size="12" fill="#303731">“One gate. At dawn. After that,</text>
+    <text x="1010" y="495" class="ui" font-size="12" fill="#303731">the watch answers for nothing.”</text>
+    <text x="1010" y="521" class="ui" font-size="10" fill="#697168">CITED IN 02 · KEY EVENTS</text>
+    <line x1="1010" y1="544" x2="1302" y2="544" class="rule"/>
+
+    <text x="1010" y="574" class="timestamp">47:16 · MARA</text>
+    <text x="1010" y="599" class="ui" font-size="12" fill="#303731">“Three waves. The old ferrymen</text>
+    <text x="1010" y="618" class="ui" font-size="12" fill="#303731">used that mark before the flood.”</text>
+    <text x="1010" y="644" class="ui" font-size="10" fill="#697168">CITED IN 02 · KEY EVENTS</text>
+    <line x1="1010" y1="667" x2="1302" y2="667" class="rule"/>
+
+    <text x="1010" y="699" class="caps">SOURCE LEGEND</text>
+    <text x="1010" y="725" class="ui" font-size="11" fill="#4f584f">Timestamp</text>
+    <text x="1165" y="725" class="ui" font-size="11" fill="#697168">Recorded table speech</text>
+    <text x="1010" y="749" class="ui" font-size="11" fill="#4f584f">Speaker</text>
+    <text x="1165" y="749" class="ui" font-size="11" fill="#697168">Table-confirmed label</text>
+
+    <line x1="1010" y1="783" x2="1302" y2="783" class="rule"/>
+    <text x="1010" y="814" class="caps">RECORD COVERAGE</text>
+    <text x="1010" y="842" class="ui" font-size="12" font-weight="600">7 of 9 sections</text>
+    <text x="1010" y="862" class="ui" font-size="11" fill="#697168">supported by table evidence</text>
+    <line x1="1010" y1="887" x2="1302" y2="887" class="rule"/>
+    <text x="1010" y="918" class="ui" font-size="11" fill="#526a7a">Evidence remains supporting material.</text>
+    <text x="1010" y="938" class="ui" font-size="11" fill="#697168">Search and corrections live in</text>
+    <text x="1010" y="957" class="ui" font-size="11" fill="#697168">the separate Evidence mode.</text>
+  </g>
+
+  <!-- Mobile viewport -->
+  <rect x="1442" y="150" width="390" height="844" rx="18" fill="#fcfcf8" stroke="#aeb5ab" stroke-width="2"/>
+  <g clip-path="url(#mobile-clip)">
+    <rect x="1442" y="150" width="390" height="844" fill="#f1f3ef"/>
+
+    <!-- Mobile app chrome -->
+    <rect x="1442" y="150" width="390" height="51" fill="#fcfcf8"/>
+    <text x="1460" y="182" class="serif" font-size="19" font-weight="600">Mementos</text>
+    <text x="1814" y="181" class="ui" font-size="10" font-weight="650" text-anchor="end">YARA M.</text>
+    <line x1="1442" y1="201" x2="1832" y2="201" class="rule"/>
+
+    <!-- Mobile compact running head -->
+    <rect x="1442" y="202" width="390" height="101" fill="#fcfcf8"/>
+    <text x="1460" y="225" class="caps" font-size="9">CANDLEFALL · INVITED MEMBER</text>
+    <text x="1460" y="252" class="serif" font-size="20" font-weight="550">Session 06 — Ashes at Dawn</text>
+    <text x="1460" y="278" class="ui" font-size="10" font-weight="650" fill="#966c2c">DRAFT</text>
+    <text x="1509" y="278" class="ui" font-size="10" fill="#697168">· Saved 2 min ago</text>
+    <line x1="1442" y1="303" x2="1832" y2="303" class="rule"/>
+
+    <!-- Mobile mode navigation -->
+    <rect x="1442" y="304" width="390" height="45" fill="#fcfcf8"/>
+    <text x="1460" y="332" class="ui" font-size="10" fill="#697168">Overview</text>
+    <text x="1536" y="332" class="ui" font-size="10" font-weight="650" fill="#234b3b">Chronicle</text>
+    <text x="1626" y="332" class="ui" font-size="10" fill="#697168">Evidence</text>
+    <text x="1707" y="332" class="ui" font-size="10" fill="#697168">History</text>
+    <line x1="1534" y1="347" x2="1599" y2="347" stroke="#234b3b" stroke-width="2"/>
+    <line x1="1442" y1="349" x2="1832" y2="349" class="rule"/>
+
+    <!-- Mobile continuous folio -->
+    <rect x="1452" y="361" width="370" height="646" rx="2" fill="#fbf6e9" stroke="#cec5b3"/>
+    <text x="1468" y="385" class="caps" font-size="8.5">SESSION CHRONICLE · 06</text>
+    <text x="1806" y="385" class="meta" font-size="9" text-anchor="end">10 JUL 2026</text>
+    <text x="1468" y="418" class="serif" font-size="26" font-weight="500">Ashes at Dawn</text>
+    <text x="1468" y="440" class="body" font-size="11.5">A bridge crossed, a bell promised, and one gate at dawn.</text>
+    <line x1="1468" y1="458" x2="1806" y2="458" class="folio-rule"/>
+    <line x1="1505" y1="458" x2="1505" y2="926" class="folio-rule"/>
+
+    <!-- 01 open -->
+    <text x="1468" y="483" class="number" font-size="9.5">01</text>
+    <text x="1521" y="483" class="serif" font-size="15" font-weight="600">Recap</text>
+    <text x="1805" y="482" class="ui" font-size="14" fill="#697168" text-anchor="end">−</text>
+    <text x="1521" y="508" class="body" font-size="11.5">The company crossed the shuttered bridge</text>
+    <text x="1521" y="525" class="body" font-size="11.5">and followed Mara into the east watchhouse.</text>
+    <text x="1521" y="542" class="body" font-size="11.5">They promised to return the stolen bell.</text>
+    <line x1="1468" y1="558" x2="1806" y2="558" class="folio-rule"/>
+
+    <!-- Collapsed ruled sections -->
+    <text x="1468" y="584" class="number" font-size="9.5">02</text>
+    <text x="1521" y="584" class="serif" font-size="14.5" font-weight="600">Key events</text>
+    <text x="1759" y="584" class="meta" font-size="9.5" text-anchor="end">2 entries</text>
+    <text x="1805" y="584" class="ui" font-size="14" fill="#697168" text-anchor="end">+</text>
+    <line x1="1468" y1="601" x2="1806" y2="601" class="folio-rule"/>
+
+    <text x="1468" y="627" class="number" font-size="9.5">03</text>
+    <text x="1521" y="627" class="serif" font-size="14.5" font-weight="600">Characters encountered</text>
+    <text x="1759" y="627" class="meta" font-size="9.5" text-anchor="end">2 people</text>
+    <text x="1805" y="627" class="ui" font-size="14" fill="#697168" text-anchor="end">+</text>
+    <line x1="1468" y1="644" x2="1806" y2="644" class="folio-rule"/>
+
+    <text x="1468" y="670" class="number" font-size="9.5">04</text>
+    <text x="1521" y="670" class="serif" font-size="14.5" font-weight="600">Places visited</text>
+    <text x="1759" y="670" class="meta" font-size="9.5" text-anchor="end">3 places</text>
+    <text x="1805" y="670" class="ui" font-size="14" fill="#697168" text-anchor="end">+</text>
+    <line x1="1468" y1="687" x2="1806" y2="687" class="folio-rule"/>
+
+    <text x="1468" y="713" class="number" font-size="9.5">05</text>
+    <text x="1521" y="713" class="serif" font-size="14.5" font-weight="600">Open threads</text>
+    <text x="1759" y="713" class="meta" font-size="9.5" text-anchor="end">1 question</text>
+    <text x="1805" y="713" class="ui" font-size="14" fill="#697168" text-anchor="end">+</text>
+    <line x1="1468" y1="730" x2="1806" y2="730" class="folio-rule"/>
+
+    <text x="1468" y="756" class="number" font-size="9.5">06</text>
+    <text x="1521" y="756" class="serif" font-size="14.5" font-weight="600">Quests &amp; promises</text>
+    <text x="1759" y="756" class="meta" font-size="9.5" text-anchor="end">2 active</text>
+    <text x="1805" y="756" class="ui" font-size="14" fill="#697168" text-anchor="end">+</text>
+    <line x1="1468" y1="773" x2="1806" y2="773" class="folio-rule"/>
+
+    <text x="1468" y="799" class="number" font-size="9.5">07</text>
+    <text x="1521" y="799" class="serif" font-size="14.5" font-weight="600">Loot &amp; resources</text>
+    <text x="1759" y="799" class="meta" font-size="9.5" text-anchor="end">3 items</text>
+    <text x="1805" y="799" class="ui" font-size="14" fill="#697168" text-anchor="end">+</text>
+    <line x1="1468" y1="816" x2="1806" y2="816" class="folio-rule"/>
+
+    <text x="1468" y="842" class="number" font-size="9.5">08</text>
+    <text x="1521" y="842" class="serif" font-size="14.5" font-weight="600">Table decisions</text>
+    <text x="1759" y="842" class="meta" font-size="9.5" text-anchor="end">1 decision</text>
+    <text x="1805" y="842" class="ui" font-size="14" fill="#697168" text-anchor="end">+</text>
+    <line x1="1468" y1="859" x2="1806" y2="859" class="folio-rule"/>
+
+    <text x="1468" y="885" class="number" font-size="9.5">09</text>
+    <text x="1521" y="885" class="serif" font-size="14.5" font-weight="600">Before next session</text>
+    <text x="1759" y="885" class="meta" font-size="9.5" text-anchor="end">2 notes</text>
+    <text x="1805" y="885" class="ui" font-size="14" fill="#697168" text-anchor="end">+</text>
+    <line x1="1468" y1="902" x2="1806" y2="902" class="folio-rule"/>
+
+    <!-- Mobile safe action area: one primary action -->
+    <rect x="1442" y="924" width="390" height="70" fill="#fcfcf8"/>
+    <line x1="1442" y1="924" x2="1832" y2="924" class="rule"/>
+    <text x="1460" y="952" class="ui" font-size="10" font-weight="650">Draft saved</text>
+    <text x="1460" y="970" class="ui" font-size="9.5" fill="#697168">2 min ago · unsaved changes excluded</text>
+    <rect x="1701" y="939" width="113" height="40" rx="3" fill="#234b3b"/>
+    <text x="1757.5" y="964" class="button-label" text-anchor="middle">Publish draft</text>
+  </g>
+
+  <!-- Reference notes -->
+  <line x1="1442" y1="1031" x2="1832" y2="1031" stroke="#c9cec6"/>
+  <text x="1442" y="1057" class="caps">SHARED SIGNATURE</text>
+  <text x="1442" y="1083" class="ui" font-size="12" fill="#424a42">Compact running head</text>
+  <text x="1626" y="1083" class="ui" font-size="12" fill="#424a42">Continuous warm folio</text>
+  <text x="1442" y="1107" class="ui" font-size="12" fill="#424a42">Numbered 01–09 spine</text>
+  <text x="1626" y="1107" class="ui" font-size="12" fill="#424a42">Rules before enclosures</text>
+  <text x="1442" y="1131" class="ui" font-size="12" fill="#424a42">One current state</text>
+  <text x="1626" y="1131" class="ui" font-size="12" fill="#424a42">One primary action</text>
+  <text x="1442" y="1168" class="meta">Evidence supports the record on wide screens.</text>
+  <text x="1442" y="1187" class="meta">Mobile preserves the folio and removes the rail.</text>
+</svg>
