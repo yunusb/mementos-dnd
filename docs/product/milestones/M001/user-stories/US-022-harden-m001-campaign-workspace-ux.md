@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+implemented
 
 ## Story Type
 
@@ -55,11 +55,11 @@ Seeded or sanitized fixtures may be used for rare state coverage, but the normal
 - AI quality tuning, prompt changes, provider selection, or full-recording quality claims.
 - A marketing landing page or public brand system.
 
-## Open Questions
+## Final Design Decisions
 
-- Non-blocking: Should the final visual system introduce a dedicated app mark beyond the current simple `M` mark?
-- Non-blocking: Should mobile use section tabs, a sticky action rail, or another navigation pattern for transcript/history-heavy states?
-- Non-blocking: Which rare state screenshots are mandatory for US-022 completion versus acceptable as future regression fixtures?
+- The current Mementos wordmark and simple campaign monogram are sufficient for M001; a dedicated app mark is not required for this story.
+- Mobile uses explicit Overview, Chronicle, Evidence, and History modes, mounts one mode at a time, and keeps edit/save actions adjacent to the affected Chronicle section.
+- Mandatory rare-state evidence covers loading, accepted upload, processing, retryable failure, missing-recording recovery, stale conflict, deletion/unavailable, non-member, and unauthenticated outcomes. T006C, T006D, and T007 provide the accepted matrix.
 
 ## Source
 

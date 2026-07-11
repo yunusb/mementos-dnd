@@ -252,7 +252,7 @@
 					class="divide-y divide-campaign-line border-y border-campaign-line text-muted-foreground"
 				>
 					<li class="py-2">Latest saved draft selected</li>
-					<li class="py-2">Transcript evidence will be snapshotted for this official version.</li>
+					<li class="py-2">Transcript evidence will be preserved with this official version.</li>
 					<li class="py-2">Raw audio is excluded from this published version.</li>
 					<li class="py-2">
 						Unsaved local edits are not included. Save a draft revision first to publish them.
@@ -288,7 +288,7 @@
 						</p>
 						<ul class="list-disc space-y-1 pl-5">
 							<li>The table will see this as the latest official session record.</li>
-							<li>Supporting transcript state is snapshotted or referenced.</li>
+							<li>Supporting transcript evidence will be preserved with this official version.</li>
 							<li>Raw audio is excluded from this published version.</li>
 							<li>
 								Unsaved local edits are not included. Save a draft revision first to publish them.

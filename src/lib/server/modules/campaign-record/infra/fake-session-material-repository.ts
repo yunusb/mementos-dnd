@@ -96,13 +96,16 @@ export class FakeCampaignSessionMaterialRepository
 	constructor(
 		sessions: readonly CampaignSessionMaterials[] = [],
 		publishedRecords: readonly PublishedSessionRecord[] = [],
-		private readonly options: { processingStatuses?: SessionProcessingStatusReader } = {}
+		private readonly options: {
+			processingStatuses?: SessionProcessingStatusReader;
+			campaignTitles?: Readonly<Record<string, string>>;
+		} = {}
 	) {
 		this.sessions = sessions.map((session) => ({
 			...session,
 			materials: [...session.materials]
 		}));
-		this.campaigns = uniqueCampaigns(this.sessions);
+		this.campaigns = uniqueCampaigns(this.sessions, options.campaignTitles);
 		this.publishedRecords = publishedRecords.map((record) => ({ ...record }));
 	}
 
@@ -143,6 +146,7 @@ export class FakeCampaignSessionMaterialRepository
 
 	static withSeededSession(input: {
 		campaignId: string;
+		campaignTitle?: string;
 		sessionId: string;
 		title: string;
 		processingStatuses?: SessionProcessingStatusReader;
@@ -176,12 +180,18 @@ export class FakeCampaignSessionMaterialRepository
 				}
 			],
 			[latestPublishedRecord],
-			{ processingStatuses: input.processingStatuses }
+			{
+				processingStatuses: input.processingStatuses,
+				campaignTitles: input.campaignTitle
+					? { [input.campaignId]: input.campaignTitle }
+					: undefined
+			}
 		);
 	}
 
 	static withSeededSessionAndUnpublishedDraft(input: {
 		campaignId: string;
+		campaignTitle?: string;
 		sessionId: string;
 		title: string;
 		emptySessions?: readonly {
@@ -265,7 +275,12 @@ export class FakeCampaignSessionMaterialRepository
 				...activeProcessingSeeds
 			],
 			[latestPublishedRecord],
-			{ processingStatuses: input.processingStatuses }
+			{
+				processingStatuses: input.processingStatuses,
+				campaignTitles: input.campaignTitle
+					? { [input.campaignId]: input.campaignTitle }
+					: undefined
+			}
 		);
 
 		repository.seedInitialDraftRevision(unpublishedIds, unpublishedMaterials);
@@ -1472,14 +1487,17 @@ function defaultMaterials(latestPublishedRecord: PublishedSessionRecord): Campai
 	];
 }
 
-function uniqueCampaigns(sessions: readonly CampaignSessionMaterials[]): CampaignSummary[] {
+function uniqueCampaigns(
+	sessions: readonly CampaignSessionMaterials[],
+	campaignTitles: Readonly<Record<string, string>> | undefined
+): CampaignSummary[] {
 	const campaigns = new Map<string, CampaignSummary>();
 	for (const session of sessions) {
 		const key = String(session.campaignId);
 		if (!campaigns.has(key)) {
 			campaigns.set(key, {
 				campaignId: session.campaignId,
-				title: campaignTitleFromId(key)
+				title: campaignTitles?.[key] ?? campaignTitleFromId(key)
 			});
 		}
 	}
@@ -1549,7 +1567,7 @@ function defaultCampaignLogSections(): DraftCampaignLogSections {
 		],
 		npcsEncountered: [
 			{
-				name: 'Ireena',
+				name: 'Mara Venn',
 				description: 'Helped the party interpret the warning.'
 			}
 		],

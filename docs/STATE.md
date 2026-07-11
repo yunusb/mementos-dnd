@@ -1,15 +1,15 @@
 ---
-stage: Implementation
+stage: Handoff
 depth: D3
-recommended_next_skill: review
+recommended_next_skill: workflow-router
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
-active_milestone: M001
-active_user_story: US-022
-active_task: US022-T008
+active_milestone: null
+active_user_story: null
+active_task: null
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,15 +21,15 @@ last_updated: 2026-07-11
 
 ## Current Focus
 
-M001 local technical/readiness evidence is complete for the accepted local target as of 2026-06-20, and M001 is now active for `US-022` UI/UX hardening before broader use.
+M001 is complete for the accepted local-only target as of 2026-07-11. `US-022` closed the final product-surface gate with an independent Pass and no unresolved Critical, High, Medium, or Low finding; the Editorial Ledger is suitable for local table evaluation.
 
 The accepted M001 claim is local-only: SvelteKit app, local Docker/OCI app and worker path, Postgres queue/storage, private local storage, Better Auth-backed identity where gated, Mistral Voxtral transcription, Mistral Small 4 campaign-log generation, critical browser journeys, durable product-surface evidence, and redacted operational/cost records.
 
 This does not claim full-recording quality, Hetzner readiness, Cloudflare readiness, production backups, TLS, production operations, or broader production sign-off. Do not choose or implement a Hetzner or Cloudflare deployment target before M003 unless a later accepted decision changes this.
 
-The active product-surface bar is that M001 should feel DnD-native while staying clean, mobile-adapted, private, and journey-readable. [Design](DESIGN.md) keeps `Living Campaign Chronicle` as the product register and now defines `Editorial Ledger` as its accepted concrete composition: cool digital chrome, ruled archive and operational ledgers, one continuous numbered Chronicle folio, restrained semantic color, and no prop simulation.
+The accepted product surface feels DnD-native while staying clean, mobile-adapted, private, and journey-readable. [Design](DESIGN.md) keeps `Living Campaign Chronicle` as the product register and defines `Editorial Ledger` as its concrete composition: cool digital chrome, ruled archive and operational ledgers, one continuous numbered Chronicle folio, restrained semantic color, and no prop simulation.
 
-`US022-T006B` remains completed behavior and information-architecture history in commit `b1fb5dd`: mode separation, reading-first Chronicle behavior, Evidence support, History correction ownership, and privacy behavior remain the regression baseline. User feedback on 2026-07-10 rejected its visual execution as too generic, so its screenshots no longer establish current visual acceptance. `US022-T006C` and `US022-T006D` complete the Editorial Ledger foundation, archive, and session workspace. `US022-T007` now proves actor-driven loading, terminal journeys, reload/revisit, durable side effects, and denial/privacy behavior with no unresolved review finding. `US022-T008` is active for the final story-level skeptical verdict and handoff.
+`US022-T006B` remains behavior and information-architecture history in commit `b1fb5dd`; its rejected generic screenshots are not current evidence. `US022-T006C` and `US022-T006D` own the current Editorial Ledger foundation, archive, and session workspace. `US022-T007` proves actor-driven loading, terminal journeys, reload/revisit, durable side effects, and denial/privacy behavior. `US022-T008` records AC1-AC6 traceability, accepted substitutions, and the final local-only Pass.
 
 ## Stable Facts
 
@@ -68,7 +68,6 @@ The active product-surface bar is that M001 should feel DnD-native while staying
 - US021-T006 final readiness on 2026-06-20: `npm run validate:mvp` passed after final harness/provider hardening. Final gate included typecheck, lint, import-boundary checks, skill/CDLC validation, unit coverage, integration tests, build, fake/local browser E2E, and gated real-provider E2E. Real-provider metadata: approved 120-second excerpt, 44 draft transcript segments, 9 campaign-log sections, 3 completed audio chunk attempts, 2.15 processed audio minutes, 1 completed campaign-log attempt, browser access E2E passed, and isolated Compose resources removed. Evidence is recorded in [US021-T006 Final Readiness](work/M001-US-021/evidence/US021-T006-final-readiness.md).
 - Real-provider retry recovery follow-up on 2026-06-20: live long-recording retry exposed that the Postgres queue runtime had no queue-backed retry port, so the UI returned `session_processing_rejected`. A queue retry port now requeues failed transcription jobs from retained raw audio, the actual SvelteKit remote retry command returned success for the long recording, and the worker moved the job back to active transcription. The long recording also exposed local disk pressure from WAV chunk artifacts; local real-provider chunk output now defaults to `m4a`, and ffmpeg chunking cleans already-created artifacts when a later chunk fails. A later campaign-log retry exposed provider `429` pressure and invalid final JSON for the full transcript. Session Processing now stages long campaign-log generation through compact evidence batches, delays Mistral summary requests by default, caps final evidence/final section sizes, validates staged evidence and final source references before accepting provider output, and estimates staged request-envelope spend before submission. Live metadata-only evidence for job `processing-job-b7dd0ca2-0f92-41bf-8e24-cbcca70fbe2e`: 131 transcription chunks completed, 15 staged campaign-log evidence attempts plus 1 final campaign-log attempt completed on the successful retry, queue state is `completed`, processing status is `ready_for_review`, and a `draft_campaign_log` material was stored. Validation passed: TDD red/green focused campaign-log adapter regression, focused queue retry checks, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:integration`, Prettier checks on touched files, and `git diff --check`.
 - `npm run validate:cdlc` is a lifecycle-structure check. It must not be described as proving historical task evidence unless it actually checks a current-contract work doc.
-- US022 task breakdown on 2026-06-21: Tasks US022-T001 through US022-T008 were planned.
 - US022-T001 baseline audit on 2026-06-21 passed as product-surface baseline evidence: focused fake-local Playwright screenshots, no-overflow checks, private-runtime leak checks, and a skeptical review report are recorded in [US022-T001 Baseline Audit](work/M001-US-022/evidence/US022-T001-baseline-audit.md). This completed the audit only; US-022 readiness remained blocked by High findings for member-facing internal identifiers, weak DnD product signal, and mobile long-review ergonomics.
 - US022-T002 visual foundation on 2026-06-21 passed with follow-ups: DnD-native light/dark CSS-variable theme roles, atomic campaign-record atoms/molecules/organism shell, and rendered light/dark desktop/mobile evidence are recorded in [US022-T002 Visual Foundation](work/M001-US-022/evidence/US022-T002-visual-foundation.md). Validation passed: `npm run check`, `npm run lint`, `npm run test:component`, `git diff --check`, and focused Playwright rendered evidence for both themes. This completes only the shared foundation; entry/capture, state, review, publication, final feature-flow evidence, and final product-surface review remain open.
 - US022-T003 entry/capture UX on 2026-06-21 passed with follow-ups: campaign entry, session ledger, upload-ready, unsupported-format validation, accepted-upload, Better Auth orientation, and vocabulary support surfaces were hardened with light/dark desktop/mobile evidence recorded in [US022-T003 Entry, Capture, And Vocabulary UX](work/M001-US-022/evidence/US022-T003-entry-capture-ux.md). Validation passed: `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run validate:cdlc`, `git diff --check`, and focused light/dark Playwright evidence runs. This completes only the entry/capture/vocabulary slice; state-heavy rare states, review, publication, final feature-flow evidence, and final product-surface review remain open.
@@ -84,14 +83,14 @@ The active product-surface bar is that M001 should feel DnD-native while staying
 - Editorial Ledger task breakdown and review on 2026-07-10: T006C isolates high-blast-radius font, token, shared-shell, first-run, and campaign-archive work with a session regression smoke. T006D owns the session workspace and representative seeded visual-state matrix. T007 owns actor-driven reload/revisit, durable-side-effect, and access-denial proof. Planning review passed with no Critical or High finding; `npm run validate:cdlc` and `git diff --check` passed.
 - US022-T006D Editorial Ledger session workspace on 2026-07-11: the compact running head, continuous `01–09` draft/official/corrected Chronicle folio, flat Evidence/History ledgers, compact Overview state rail, safe mobile actions, closed destructive controls, and semantic rare states passed independent mixed review with no unresolved Critical, High, or Medium finding. The sanitized matrix contains 29 artifacts per theme. Validation passed: `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:unit` (195), `npm run test:integration` (242 passed, 2 gated skips), `npm run test:component` (114), `npm run build`, `npm run validate:cdlc`, `git diff --check`, and focused light/dark Playwright runs (8/8 each). Evidence: [US022-T006D Editorial Ledger Session](work/M001-US-022/evidence/US022-T006D-editorial-ledger-session.md).
 - US022-T007 durable journey evidence on 2026-07-11: seven actor-driven Playwright journeys prove accepted upload revisit, private-safe loading, saved Chronicle reload, official/corrected History reload, retry recovery, missing-audio re-upload guidance, deletion/unavailable, and member/unauthenticated denial. The complete fake-local suite passed 53 tests with one gated real-provider skip; component 117, unit 195, integration 242 with 2 gated skips, check, lint, boundaries, build, CDLC, concurrent-stack isolation, and cleanup passed. Independent mixed review found no unresolved finding. Evidence: [US022-T007 Durable Journey Evidence](work/M001-US-022/evidence/US022-T007-durable-journeys.md).
+- US022-T008 final product-surface review on 2026-07-11: accepted-upload replacement UX, member-safe copy, original sanitized fantasy fixtures, and affected canonical evidence were finalized. Independent mixed review passed AC1-AC6 with no unresolved finding. Fresh validation passed: check, lint, boundaries (240 modules / 187 dependencies), unit 195, integration 242 with 2 gated skips, component 118, build, CDLC, T006C 3/3 per theme, T006D 8/8 per theme, T007 7/7, and the complete fake-local browser suite 53 with 1 gated real-provider skip. Evidence: [US022-T008 Final Product-Surface Review](work/M001-US-022/evidence/US022-T008-final-product-surface-review.md).
+- T008 handoff runtime on 2026-07-11: the committed `compose:fake` app/worker images were rebuilt and left running at `http://localhost:56003`; app and worker are up, Postgres is healthy, and `/` returns HTTP 200. A developer-local Docker credential-helper stall was bypassed with an empty temporary public-only Docker client config; repository configuration and credentials were unchanged.
 - Real-provider evidence is metadata-only. Do not commit or log raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets.
 - M001 interim retrospective is a documentation/process artifact; it does not change runtime behavior.
 
 ## Release-Readiness Gaps
 
 - Full-recording quality remains unproven. US021-T005/T006 passed the accepted 120-second local real-provider gate, and one 2026-06-20 long-recording retry completed through transcription, campaign-log generation, and `ready_for_review`; no full five-hour/six-hour content-quality claim is made until the resulting transcript and campaign log are reviewed safely.
-- M001 product-surface review under US-021 had no Critical or High blockers, but user feedback raised the UI/UX bar for broader use again. T002-T006B remain completed behavior and implementation history. T006C-T007 now prove the Editorial Ledger foundation, archive, session workspace, and terminal browser matrix; T008 final story-level verdict remains the product-surface blocker.
-- The Docker-backed dynamic E2E harness that hung during US022-T001 now passes the full 53-test fake-local matrix with isolated ports/outputs and complete resource cleanup. T008 must preserve the local-only substitution and readiness boundary.
 - Fast default E2E still uses fake-local auth cookies; real Better Auth is covered by gated/local real-provider paths rather than every fast feature-flow spec.
 - Hetzner deployment readiness is deferred until M003 or later.
 - Cloudflare deployment readiness, R2, Queues, Containers, production backups, TLS, and production operations are deferred until M003 or later.
@@ -116,4 +115,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-Run `US022-T008` with `review`, then `handoff-writer`: inspect the complete T006C-T007 light/dark and terminal evidence against global/story design and AC1-AC6, record the final substitution ledger and product-surface verdict, resolve any blocking finding before completion, and preserve the local-only readiness boundary in lifecycle state.
+No M001 Task remains active. Route the next accepted repository or product objective through `workflow-router`; preserve the local-only completion boundary and do not infer cloud, production, beta, or full-recording readiness from M001.

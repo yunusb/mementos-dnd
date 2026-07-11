@@ -2280,7 +2280,7 @@ describe('Campaign Record remote driver adapter', () => {
 		expect(memberResult.sessions[0]).toMatchObject({
 			campaignId: 'campaign-m001',
 			sessionId: 'session-001',
-			title: 'Session 1',
+			title: 'The Broken Bridge',
 			latestPublishedRecord: {
 				recordId: 'published-session-record-002',
 				versionNumber: 2,

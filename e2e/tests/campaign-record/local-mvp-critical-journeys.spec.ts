@@ -34,19 +34,19 @@ test.describe('Local MVP campaign record journeys', () => {
 
 		await page.setViewportSize({ width: 1280, height: 900 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
-		await expect(page.getByRole('heading', { name: 'Campaign M001' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'The Ashen Coast' })).toBeVisible();
 		await expect(page.getByText('Invited table access')).toBeVisible();
 		const officialSessionRow = page
 			.getByRole('listitem')
-			.filter({ has: page.getByRole('link', { name: 'Session 1', exact: true }) });
+			.filter({ has: page.getByRole('link', { name: 'The Broken Bridge', exact: true }) });
 		await expect(
-			officialSessionRow.getByRole('link', { name: 'Session 1', exact: true })
+			officialSessionRow.getByRole('link', { name: 'The Broken Bridge', exact: true })
 		).toBeVisible();
 		await expect(officialSessionRow.getByText(/^Official v\d+$/)).toBeVisible();
 		await captureEvidence(page, 'US021-T004-desktop-campaign-workspace.png');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
-		await expect(page.getByRole('heading', { name: 'Session 1' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'The Broken Bridge' })).toBeVisible();
 		await expect(page.getByRole('tab', { name: 'Chronicle' })).toHaveAttribute(
 			'aria-selected',
 			'true'
@@ -66,8 +66,8 @@ test.describe('Local MVP campaign record journeys', () => {
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
-		await expect(page.getByRole('heading', { name: 'Campaign M001' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Session 1', exact: true })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'The Ashen Coast' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'The Broken Bridge', exact: true })).toBeVisible();
 		await captureEvidence(page, 'US021-T004-mobile-campaign-workspace.png');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
@@ -240,8 +240,10 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 async function expectPrivateMaterialsHidden(page: Page) {
-	await expect(page.locator('body')).not.toContainText('Campaign M001');
-	await expect(page.getByRole('link', { name: 'Session 1', exact: true })).not.toBeVisible();
+	await expect(page.locator('body')).not.toContainText('The Ashen Coast');
+	await expect(
+		page.getByRole('link', { name: 'The Broken Bridge', exact: true })
+	).not.toBeVisible();
 	await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
 	await expect(page.getByText('Speaker 1')).not.toBeVisible();
 	await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();

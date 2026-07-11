@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { AlertCircle, CheckCircle2, FileAudio, ShieldCheck, UploadCloud } from '@lucide/svelte';
+	import { tick } from 'svelte';
 
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
@@ -13,15 +14,23 @@
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-upload.remote';
 	import type {
 		LocalSessionAudioPartUploadRemoteResult,
+		ReadSessionAudioUploadStateRemoteResult,
 		RemoteMultipartUploadInstructions,
 		RemoteSessionAudioUpload,
 		UploadRemoteFailureResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-upload.adapter';
 
+	type ReadUploadState = (input: {
+		campaignId: string;
+		sessionId: string;
+		uploadAttemptId: string;
+	}) => Promise<ReadSessionAudioUploadStateRemoteResult>;
+
 	interface Props {
 		campaignId: string;
 		sessionId: string;
 		onUploadAccepted?: () => void | Promise<void>;
+		readUploadState?: ReadUploadState;
 	}
 
 	type UploadUiState =
@@ -33,7 +42,12 @@
 		| 'failed'
 		| 'aborted';
 
-	let { campaignId, sessionId, onUploadAccepted }: Props = $props();
+	let {
+		campaignId,
+		sessionId,
+		onUploadAccepted,
+		readUploadState = readSessionAudioUploadState
+	}: Props = $props();
 
 	let selectedFile: File | null = $state(null);
 	let upload: RemoteSessionAudioUpload | null = $state(null);
@@ -60,7 +74,7 @@
 
 		status = 'restoring';
 
-		void readSessionAudioUploadState({ campaignId, sessionId, uploadAttemptId }).then((result) => {
+		void readUploadState({ campaignId, sessionId, uploadAttemptId }).then((result) => {
 			if (restoredStorageKey !== storageKey) {
 				return;
 			}
@@ -99,6 +113,15 @@
 		}
 	}
 
+	async function prepareReplacement() {
+		selectedFile = null;
+		upload = null;
+		status = 'idle';
+		message = null;
+		await tick();
+		fileInput?.focus();
+	}
+
 	async function startUpload(event: SubmitEvent) {
 		event.preventDefault();
 		const fileToUpload = selectedFile;
@@ -109,7 +132,7 @@
 		}
 
 		status = 'starting';
-		message = 'Preparing multipart upload.';
+		message = 'Preparing your recording.';
 
 		try {
 			const result = await initiateSessionAudioUpload({
@@ -144,7 +167,7 @@
 					result.uploadInstructions.parts.length,
 					part.partNumber
 				);
-				message = `Uploading part ${part.partNumber} of ${result.uploadInstructions.parts.length}.`;
+				message = `Uploading your recording · step ${part.partNumber} of ${result.uploadInstructions.parts.length}.`;
 				const localPart = await uploadBrowserPart({
 					uploadAttemptId: result.upload.uploadAttemptId,
 					part,
@@ -160,7 +183,7 @@
 				completedParts.push(localPart.part);
 			}
 
-			message = 'Completing upload.';
+			message = 'Finishing your recording upload.';
 			const completed = await completeSessionAudioUpload({
 				campaignId,
 				sessionId,
@@ -183,7 +206,7 @@
 			message = 'Processing can continue after you leave.';
 			await onUploadAccepted?.();
 		} catch {
-			setFailureMessage('Multipart upload did not finish. Try again.');
+			setFailureMessage('Recording upload did not finish. Try again.');
 		}
 	}
 
@@ -275,15 +298,15 @@
 			case 'DURATION_TOO_LONG':
 				return 'Audio is longer than 6 hours.';
 			case 'INCOMPLETE_MULTIPART_UPLOAD':
-				return 'Multipart upload did not finish. Try again.';
+				return 'Recording upload did not finish. Try again.';
 			case 'UPLOAD_LIMIT_EXCEEDED':
 				return 'Upload limit reached for this campaign.';
 			case 'UPLOAD_NOT_FOUND':
-				return 'Upload attempt was not found.';
+				return 'That recording upload is no longer available. Choose the file and start again.';
 			case 'UPLOAD_ABORTED':
 				return 'Upload was canceled.';
 			case 'UPLOAD_NOT_PENDING':
-				return 'Upload is no longer accepting parts.';
+				return 'That recording upload can no longer continue. Choose the file and start again.';
 		}
 	}
 
@@ -354,7 +377,7 @@
 					<div class="min-w-0">
 						<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 							<p class="font-semibold text-campaign-moss">Upload accepted</p>
-							<p class="text-xs text-muted-foreground">Latest accepted upload attempt</p>
+							<p class="text-xs text-muted-foreground">Private recording retained</p>
 						</div>
 						<p class="mt-1 truncate text-sm font-medium">
 							{upload.rawAudio.fileName} · {formatBytes(upload.rawAudio.sizeBytes)}
@@ -377,46 +400,53 @@
 				</p>
 			{/if}
 
-			<form class="space-y-3" onsubmit={startUpload}>
-				<div class="space-y-2">
-					<Label for="session-audio-file">Session audio file</Label>
-					<div class="space-y-2 border-y border-border py-3">
-						<Input
-							id="session-audio-file"
-							bind:ref={fileInput}
-							type="file"
-							accept=".mp3,.m4a,.mp4,.webm,.ogg,audio/mpeg,audio/mp4,audio/webm,audio/ogg"
-							disabled={isBusy}
-							aria-describedby="session-audio-file-help"
-							onchange={selectFile}
-						/>
-						<p id="session-audio-file-help" class="text-xs leading-5 text-muted-foreground">
-							One compressed recording. WAV is not supported for this milestone. After acceptance,
-							it is safe to leave and return.
-						</p>
-					</div>
-				</div>
-
-				{#if selectedFile !== null}
-					<div
-						class="flex flex-wrap items-center justify-between gap-2 border-y border-border py-2.5"
-					>
-						<div class="min-w-0">
-							<p class="text-xs font-semibold tracking-wide text-campaign-brass uppercase">
-								Ready to upload
-							</p>
-							<p class="truncate text-sm text-muted-foreground">
-								{selectedFile.name} · {formatBytes(selectedFile.size)}
+			{#if status === 'accepted' && upload?.state === 'uploaded'}
+				<Button type="button" variant="outline" onclick={prepareReplacement}>
+					<FileAudio data-icon="inline-start" class="size-4" aria-hidden="true" />
+					<span>Choose replacement recording</span>
+				</Button>
+			{:else}
+				<form class="space-y-3" onsubmit={startUpload}>
+					<div class="space-y-2">
+						<Label for="session-audio-file">Session audio file</Label>
+						<div class="space-y-2 border-y border-border py-3">
+							<Input
+								id="session-audio-file"
+								bind:ref={fileInput}
+								type="file"
+								accept=".mp3,.m4a,.mp4,.webm,.ogg,audio/mpeg,audio/mp4,audio/webm,audio/ogg"
+								disabled={isBusy}
+								aria-describedby="session-audio-file-help"
+								onchange={selectFile}
+							/>
+							<p id="session-audio-file-help" class="text-xs leading-5 text-muted-foreground">
+								One compressed recording. WAV is not supported for this milestone. After acceptance,
+								it is safe to leave and return.
 							</p>
 						</div>
 					</div>
-				{/if}
 
-				<Button type="submit" disabled={selectedFile === null || isBusy}>
-					<UploadCloud data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>Start upload</span>
-				</Button>
-			</form>
+					{#if selectedFile !== null}
+						<div
+							class="flex flex-wrap items-center justify-between gap-2 border-y border-border py-2.5"
+						>
+							<div class="min-w-0">
+								<p class="text-xs font-semibold tracking-wide text-campaign-brass uppercase">
+									Ready to upload
+								</p>
+								<p class="truncate text-sm text-muted-foreground">
+									{selectedFile.name} · {formatBytes(selectedFile.size)}
+								</p>
+							</div>
+						</div>
+					{/if}
+
+					<Button type="submit" disabled={selectedFile === null || isBusy}>
+						<UploadCloud data-icon="inline-start" class="size-4" aria-hidden="true" />
+						<span>Start upload</span>
+					</Button>
+				</form>
+			{/if}
 		</div>
 	</div>
 </section>

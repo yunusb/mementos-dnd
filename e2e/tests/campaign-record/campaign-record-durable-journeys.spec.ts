@@ -56,6 +56,9 @@ test.describe('Campaign record durable journeys', () => {
 		await expect(page.getByText('Upload accepted')).toBeVisible();
 		await expect(page.getByText(fileName)).toBeVisible();
 		await expect(page.getByText('Processing can continue after you leave.')).toBeVisible();
+		await expect(page.getByLabel('Session audio file')).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Start upload' })).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Choose replacement recording' })).toBeVisible();
 		await captureTerminalEvidence(page, 'accepted-upload-revisit.png');
 	});
 
@@ -81,7 +84,7 @@ test.describe('Campaign record durable journeys', () => {
 		try {
 			await expect(page.getByText('Loading session', { exact: true })).toBeVisible();
 			await expect.poll(() => heldQueryCount).toBeGreaterThan(0);
-			await expect(page.getByText('Session 1', { exact: true })).not.toBeVisible();
+			await expect(page.getByText('The Broken Bridge', { exact: true })).not.toBeVisible();
 			await captureTerminalEvidence(page, 'session-loading-mobile.png');
 		} finally {
 			releaseQueries();
@@ -89,7 +92,7 @@ test.describe('Campaign record durable journeys', () => {
 			await page.unroute('**/remote/**');
 		}
 
-		await expect(page.getByRole('heading', { name: 'Session 1' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'The Broken Bridge' })).toBeVisible();
 	});
 
 	test('an invited member reloads a saved chronicle, publishes it, and keeps corrected history', async ({

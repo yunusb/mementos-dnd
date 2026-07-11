@@ -43,17 +43,17 @@ test.describe('Campaign record workspace and session navigation', () => {
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
 
-		await expect(page.getByRole('heading', { name: 'Campaign M001' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Session 1', exact: true })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'The Ashen Coast' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'The Broken Bridge', exact: true })).toBeVisible();
 		await expect(page.getByText('Official v2')).toBeVisible();
 		const sessionOneListItem = page
 			.locator('li')
-			.filter({ has: page.getByRole('link', { name: 'Session 1', exact: true }) });
+			.filter({ has: page.getByRole('link', { name: 'The Broken Bridge', exact: true }) });
 		await expect(sessionOneListItem.getByText('No processing yet')).not.toBeVisible();
 
-		await sessionOneListItem.getByRole('link', { name: 'Session 1', exact: true }).click();
+		await sessionOneListItem.getByRole('link', { name: 'The Broken Bridge', exact: true }).click();
 
-		await expect(page.getByRole('heading', { name: 'Session 1' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'The Broken Bridge' })).toBeVisible();
 		await openSessionMode(page, 'Overview');
 		const processingStatus = page.getByRole('region', { name: 'Processing status' });
 		await expect(processingStatus.getByText('No active processing')).toBeVisible();
@@ -146,7 +146,7 @@ test.describe('Campaign record workspace and session navigation', () => {
 
 		await expect(page.getByRole('heading', { name: 'Private campaign workspace' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'No visible sessions' })).toBeVisible();
-		await expect(page.getByRole('link', { name: /Session 1/ })).not.toBeVisible();
+		await expect(page.getByRole('link', { name: /The Broken Bridge/ })).not.toBeVisible();
 		await expect(page.getByText('Official v2')).not.toBeVisible();
 		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
 		await expect(page.getByText('Speaker 1')).not.toBeVisible();
@@ -177,6 +177,9 @@ test.describe('Session audio upload', () => {
 		await expect(page.getByRole('button', { name: 'Complete upload' })).not.toBeVisible();
 		await expect(page.getByText('table-session.webm')).toBeVisible();
 		await expect(page.getByText('Processing can continue after you leave.')).toBeVisible();
+		await expect(page.getByLabel('Session audio file')).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Start upload' })).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Choose replacement recording' })).toBeVisible();
 		await expectNoPrivateUploadLeak(page);
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
@@ -185,6 +188,8 @@ test.describe('Session audio upload', () => {
 
 		await expect(page.getByText('Upload accepted')).toBeVisible();
 		await expect(page.getByText('table-session.webm')).toBeVisible();
+		await expect(page.getByLabel('Session audio file')).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Choose replacement recording' })).toBeVisible();
 		await expectNoPrivateUploadLeak(page);
 	});
 
@@ -219,6 +224,7 @@ test.describe('Session audio upload', () => {
 		await completeFakeUpload(page, 'guardrail-3.webm');
 
 		await openUploadControls(page);
+		await page.getByRole('button', { name: 'Choose replacement recording' }).click();
 		await page.getByLabel('Session audio file').setInputFiles({
 			name: 'guardrail-4.webm',
 			mimeType: 'audio/webm',
@@ -256,9 +262,7 @@ test.describe('Processing status', () => {
 		const sessionUrl = `${appUrl}/campaigns/campaign-m001/sessions/session-mvp-e2e`;
 		await page.goto(sessionUrl);
 
-		await expect(
-			page.getByRole('heading', { name: 'MVP generated-material session' })
-		).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'The Lantern Below' })).toBeVisible();
 		await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
 		await expect(page.getByText('Return to the chapel')).not.toBeVisible();
 
@@ -268,11 +272,9 @@ test.describe('Processing status', () => {
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
 		const sessionListItem = page
 			.locator('li')
-			.filter({ has: page.getByRole('link', { name: 'MVP generated-material session' }) });
+			.filter({ has: page.getByRole('link', { name: 'The Lantern Below' }) });
 		await expect(sessionListItem.getByText('Ready for Review')).toBeVisible();
-		await sessionListItem
-			.getByRole('link', { name: 'MVP generated-material session', exact: true })
-			.click();
+		await sessionListItem.getByRole('link', { name: 'The Lantern Below', exact: true }).click();
 
 		await openSessionMode(page, 'Overview');
 		const statusRegion = page.getByRole('region', { name: 'Processing status' });
@@ -330,7 +332,7 @@ test.describe('Processing status', () => {
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
 		const sessionOneListItem = page
 			.locator('li')
-			.filter({ has: page.getByRole('link', { name: /Session 1/ }) });
+			.filter({ has: page.getByRole('link', { name: /The Broken Bridge/ }) });
 		await expect(sessionOneListItem.getByText('Ready for Review')).toBeVisible();
 
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -426,7 +428,7 @@ test.describe('Processing retry', () => {
 		await expect(transcriptSection.getByText('A draft transcript for the table.')).toBeVisible();
 
 		await openUploadControls(page);
-		await expect(page.getByText('Latest accepted upload attempt')).toBeVisible();
+		await expect(page.getByText('Private recording retained')).toBeVisible();
 		await expect(page.getByText('us008-fail-campaign-log.webm')).toBeVisible();
 		await expect(page.getByText('Retained private recording')).toBeVisible();
 		await expect(page.getByText('session-001.webm')).toBeVisible();
@@ -480,21 +482,21 @@ test.describe('Vocabulary hints', () => {
 		).toBeVisible();
 		await expect(page.getByText('No vocabulary hints yet')).toBeVisible();
 
-		await page.getByRole('textbox', { name: 'Vocabulary hint' }).fill('Barovie');
+		await page.getByRole('textbox', { name: 'Vocabulary hint' }).fill('Greyfen');
 		await page.getByRole('button', { name: 'Add hint' }).click();
 
-		await expect(page.getByText('Barovie')).toBeVisible();
+		await expect(page.getByText('Greyfen')).toBeVisible();
 		await expect(page.getByText('No vocabulary hints yet')).not.toBeVisible();
 
-		await page.getByLabel('Edit vocabulary hint Barovie').fill('Comte Strahd von Zarovich');
-		await page.getByRole('button', { name: 'Save Barovie' }).click();
+		await page.getByLabel('Edit vocabulary hint Greyfen').fill('Captain Nyra Valeborn');
+		await page.getByRole('button', { name: 'Save Greyfen' }).click();
 
-		await expect(page.getByText('Comte Strahd von Zarovich')).toBeVisible();
-		await expect(page.getByText('Barovie')).not.toBeVisible();
+		await expect(page.getByText('Captain Nyra Valeborn')).toBeVisible();
+		await expect(page.getByText('Greyfen')).not.toBeVisible();
 
-		await page.getByRole('button', { name: 'Remove Comte Strahd von Zarovich' }).click();
+		await page.getByRole('button', { name: 'Remove Captain Nyra Valeborn' }).click();
 
-		await expect(page.getByText('Comte Strahd von Zarovich')).not.toBeVisible();
+		await expect(page.getByText('Captain Nyra Valeborn')).not.toBeVisible();
 		await expect(page.getByText('No vocabulary hints yet')).toBeVisible();
 	});
 
@@ -518,7 +520,7 @@ test.describe('Vocabulary hints', () => {
 		await expect(page.getByRole('heading', { name: 'Vocabulary hints unavailable' })).toBeVisible();
 		await expect(page.getByRole('textbox', { name: 'Vocabulary hint' })).not.toBeVisible();
 		await expect(page.getByRole('button', { name: 'Add hint' })).not.toBeVisible();
-		await expect(page.getByText('Comte Strahd von Zarovich')).not.toBeVisible();
+		await expect(page.getByText('Captain Nyra Valeborn')).not.toBeVisible();
 	});
 });
 
@@ -1014,7 +1016,9 @@ test.describe('Publication workflow', () => {
 				publicationPanel.getByText('The table will see this as the latest official session record.')
 			).toBeVisible();
 			await expect(
-				publicationPanel.getByText('Supporting transcript state is snapshotted or referenced.')
+				publicationPanel.getByText(
+					'Supporting transcript evidence will be preserved with this official version.'
+				)
 			).toBeVisible();
 
 			await publicationPanel.getByRole('button', { name: /Publish version \d+/ }).click();
@@ -1287,13 +1291,13 @@ test.describe('Unpublished draft deletion', () => {
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
 		await expect(
-			page.getByRole('link', { name: 'Unpublished draft session', exact: true })
+			page.getByRole('link', { name: 'Whispers at Blackwater', exact: true })
 		).toBeVisible();
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
 
-		await expect(page.getByRole('heading', { name: 'Unpublished draft session' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Whispers at Blackwater' })).toBeVisible();
 		await openSessionMode(page, 'Chronicle');
 		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
 		await openSessionMode(page, 'Evidence');
@@ -1316,7 +1320,7 @@ test.describe('Unpublished draft deletion', () => {
 
 		await deletionPanel.getByRole('button', { name: 'Delete unpublished draft' }).click();
 		await expect(
-			deletionPanel.getByRole('heading', { name: 'Delete Unpublished draft session?' })
+			deletionPanel.getByRole('heading', { name: 'Delete Whispers at Blackwater?' })
 		).toBeVisible();
 		await expect(
 			deletionPanel.getByText(
@@ -1325,7 +1329,7 @@ test.describe('Unpublished draft deletion', () => {
 		).toBeVisible();
 		await deletionPanel.getByRole('button', { name: 'Cancel deletion' }).click();
 		await expect(
-			deletionPanel.getByRole('heading', { name: 'Delete Unpublished draft session?' })
+			deletionPanel.getByRole('heading', { name: 'Delete Whispers at Blackwater?' })
 		).not.toBeVisible();
 		await expect(page.getByText('session-unpublished.webm')).toBeVisible();
 
@@ -1346,7 +1350,7 @@ test.describe('Unpublished draft deletion', () => {
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
 		await expect(
-			page.getByRole('link', { name: 'Unpublished draft session', exact: true })
+			page.getByRole('link', { name: 'Whispers at Blackwater', exact: true })
 		).not.toBeVisible();
 		await expect(
 			page.getByText('Unpublished deletion transcript for the table.')
@@ -1378,7 +1382,9 @@ test.describe('Unpublished draft deletion', () => {
 			})
 		).toBeVisible();
 		await expect(
-			publishedDeletionPanel.getByText('Official records stay available in this MVP.')
+			publishedDeletionPanel.getByText(
+				'Official records stay available and cannot be deleted here.'
+			)
 		).toBeVisible();
 		await expect(
 			publishedDeletionPanel.getByRole('button', { name: 'Delete unpublished draft' })
@@ -1416,13 +1422,13 @@ test.describe('Active-processing deletion', () => {
 	for (const scenario of [
 		{
 			sessionId: 'session-processing-delete',
-			title: 'Processing deletion draft',
+			title: 'The Gloamwood Crossing',
 			statusLabel: 'Transcribing',
 			activeStepLabel: 'Transcribing'
 		},
 		{
 			sessionId: 'session-processing-campaign-log-delete',
-			title: 'Campaign-log processing deletion draft',
+			title: 'Bells Beneath Dunmire',
 			statusLabel: 'Generating Campaign Log',
 			activeStepLabel: 'Generating campaign log'
 		}
@@ -1535,6 +1541,10 @@ test.describe('Active-processing deletion', () => {
 
 async function completeFakeUpload(page: Page, fileName: string) {
 	await openUploadControls(page);
+	const replacementAction = page.getByRole('button', { name: 'Choose replacement recording' });
+	if (await replacementAction.isVisible()) {
+		await replacementAction.click();
+	}
 	await page.getByLabel('Session audio file').setInputFiles({
 		name: fileName,
 		mimeType: 'audio/webm',

@@ -288,7 +288,7 @@
 						available and unchanged.
 					</li>
 					<li class="py-2">
-						Transcript evidence will be snapshotted for this corrected official version.
+						Transcript evidence will be preserved with this corrected official version.
 					</li>
 					<li class="py-2">Raw audio is excluded from this published version.</li>
 					<li class="py-2">
@@ -331,7 +331,10 @@
 							<li>
 								Official v{readiness.latestOfficialRecord.versionNumber} and older versions remain available.
 							</li>
-							<li>Supporting transcript state is snapshotted or referenced.</li>
+							<li>
+								Supporting transcript evidence will be preserved with this corrected official
+								version.
+							</li>
 							<li>Raw audio is excluded from this published version.</li>
 							<li>
 								Unsaved local correction edits are not included. Save the correction draft first to

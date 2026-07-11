@@ -221,7 +221,7 @@
 			case 'PUBLISHED_RECORD_DELETION_DEFERRED':
 				return {
 					title: 'Published record deletion deferred',
-					message: 'Official records stay available in this MVP.',
+					message: 'Official records stay available and cannot be deleted here.',
 					tone: 'unavailable'
 				};
 			case 'ACTIVE_PROCESSING_DELETION_UNAVAILABLE':

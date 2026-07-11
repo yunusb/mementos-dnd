@@ -215,7 +215,7 @@
 		if (processingStatus === null) {
 			return currentIdleMode === 'materials_available'
 				? {
-						label: 'No active job',
+						label: 'No processing in progress',
 						message: 'Review materials stay available without starting another processing run.',
 						tone: 'supporting'
 					}

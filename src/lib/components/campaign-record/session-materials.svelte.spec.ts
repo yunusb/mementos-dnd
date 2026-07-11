@@ -323,7 +323,7 @@ describe('SessionMaterials retry UI', () => {
 		await expect.element(screen.getByText('Latest saved draft selected')).toBeVisible();
 		await expect
 			.element(
-				screen.getByText('Transcript evidence will be snapshotted for this official version.')
+				screen.getByText('Transcript evidence will be preserved with this official version.')
 			)
 			.toBeVisible();
 		expect(document.body.textContent ?? '').not.toContain('draft-campaign-log-revision-');
@@ -593,7 +593,7 @@ describe('SessionMaterials retry UI', () => {
 			.element(screen.getByRole('heading', { name: 'Published record deletion deferred' }))
 			.toBeVisible();
 		await expect
-			.element(screen.getByText('Official records stay available in this MVP.'))
+			.element(screen.getByText('Official records stay available and cannot be deleted here.'))
 			.toBeVisible();
 		await expect
 			.element(screen.getByRole('button', { name: 'Delete unpublished draft' }))
@@ -1429,7 +1429,7 @@ describe('SessionMaterials retry UI', () => {
 		await expect
 			.element(
 				screen.getByText(
-					'The latest official record is missing the stable campaign-log snapshot or transcript context needed for correction.'
+					'The latest official record is missing the campaign log or transcript context needed for correction.'
 				)
 			)
 			.toBeVisible();

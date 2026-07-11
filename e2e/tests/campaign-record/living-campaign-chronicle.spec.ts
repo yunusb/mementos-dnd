@@ -27,15 +27,15 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await page.setViewportSize({ width: 1440, height: 960 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
 
-		await expect(page.getByRole('heading', { name: 'Campaign M001' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'The Ashen Coast' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Table chronicle' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'New session' })).toBeVisible();
 		await expect(page.getByText("Adventurer's Dossier")).not.toBeVisible();
 		const officialSessionRow = page
 			.getByRole('listitem')
-			.filter({ has: page.getByRole('link', { name: 'Session 1', exact: true }) });
+			.filter({ has: page.getByRole('link', { name: 'The Broken Bridge', exact: true }) });
 		await expect(
-			officialSessionRow.getByRole('link', { name: 'Session 1', exact: true })
+			officialSessionRow.getByRole('link', { name: 'The Broken Bridge', exact: true })
 		).toBeVisible();
 		await expect(officialSessionRow.getByText(/^Official v\d+$/)).toBeVisible();
 		await expect(officialSessionRow.getByText('No processing yet')).not.toBeVisible();
@@ -43,8 +43,8 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await captureEvidence(page, 'campaign-archive-desktop.png');
 
 		await page.setViewportSize({ width: 390, height: 844 });
-		await expect(page.getByRole('heading', { name: 'Campaign M001' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Session 1', exact: true })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'The Ashen Coast' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'The Broken Bridge', exact: true })).toBeVisible();
 		await captureEvidence(page, 'campaign-archive-mobile.png');
 	});
 
@@ -56,8 +56,8 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await authenticateAs(context, editorialActorId('workspace'));
 		await page.setViewportSize({ width: 1440, height: 960 });
 		const sessionUrl = await createCampaignSessionForEvidence(page, {
-			campaignTitle: 'Editorial Workspace Evidence',
-			sessionTitle: 'The Lantern Ledger'
+			campaignTitle: 'The Lantern March',
+			sessionTitle: 'The Bell Below'
 		});
 		await completeFakeUpload(page, 'editorial-workspace-evidence.webm');
 		await page.getByRole('tab', { name: 'Chronicle' }).click();
@@ -218,8 +218,8 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 
 		await authenticateAs(context, editorialActorId('processing-overview'));
 		const sessionUrl = await createCampaignSessionForEvidence(page, {
-			campaignTitle: 'Editorial Processing Evidence',
-			sessionTitle: 'The Interrupted Account'
+			campaignTitle: 'Ravenwatch',
+			sessionTitle: 'Bells Beneath Ravenwatch'
 		});
 		await completeFakeUpload(page, 'editorial-overview-fail-transcription.webm');
 		await page.goto(sessionUrl);
@@ -247,8 +247,8 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await page.setViewportSize({ width: 390, height: 844 });
 
 		const sessionUrl = await createCampaignSessionForEvidence(page, {
-			campaignTitle: 'Editorial Capture Evidence',
-			sessionTitle: 'A private session recording'
+			campaignTitle: 'Moonlit Vale',
+			sessionTitle: 'The Road to Duskmere'
 		});
 		await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
 			'aria-selected',
@@ -257,7 +257,7 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await expect(page.getByRole('heading', { name: 'Session audio upload' })).toBeVisible();
 		await captureEvidence(page, 'capture-upload-ready-mobile.png', { fullPage: false });
 
-		await completeFakeUpload(page, 'editorial-session-evidence.webm');
+		await completeFakeUpload(page, 'road-to-duskmere.webm');
 
 		await page.goto(sessionUrl);
 		await page.getByRole('tab', { name: 'Overview' }).click();
@@ -271,7 +271,10 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		}
 		const uploadAccepted = page.getByText('Upload accepted');
 		await expect(uploadAccepted).toBeVisible();
-		await expect(page.getByText('editorial-session-evidence.webm')).toBeVisible();
+		await expect(page.getByText('road-to-duskmere.webm')).toBeVisible();
+		await expect(page.getByLabel('Session audio file')).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Start upload' })).not.toBeVisible();
+		await expect(page.getByRole('button', { name: 'Choose replacement recording' })).toBeVisible();
 		await uploadAccepted.scrollIntoViewIfNeeded();
 		await captureEvidence(page, 'capture-upload-accepted-mobile.png', { fullPage: false });
 
@@ -301,8 +304,8 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await page.setViewportSize({ width: 390, height: 844 });
 
 		const sessionUrl = await createCampaignSessionForEvidence(page, {
-			campaignTitle: 'Editorial Recovery Evidence',
-			sessionTitle: 'A recoverable session record'
+			campaignTitle: 'Blackwater',
+			sessionTitle: 'The Chapel at Low Tide'
 		});
 		await completeFakeUpload(page, 'us008-fail-campaign-log.webm');
 		await page.goto(sessionUrl);
@@ -332,8 +335,8 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await authenticateAs(context, staleActorId);
 		await page.setViewportSize({ width: 390, height: 844 });
 		const sessionUrl = await createCampaignSessionForEvidence(page, {
-			campaignTitle: 'Editorial Conflict Evidence',
-			sessionTitle: 'The Divided Account'
+			campaignTitle: 'Emberfall',
+			sessionTitle: 'The Oath at Cinder Gate'
 		});
 		await completeFakeUpload(page, 'editorial-conflict-evidence.webm');
 		await page.goto(sessionUrl);
@@ -387,8 +390,8 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await authenticateAs(context, editorialActorId('corrected-publication'));
 		await page.setViewportSize({ width: 390, height: 844 });
 		await createCampaignSessionForEvidence(page, {
-			campaignTitle: 'Editorial Correction Evidence',
-			sessionTitle: 'The Amended Chronicle'
+			campaignTitle: 'Silverkeep',
+			sessionTitle: 'The Masquerade at Silverkeep'
 		});
 		await completeFakeUpload(page, 'editorial-correction-evidence.webm');
 		await page.getByRole('tab', { name: 'Chronicle' }).click();
@@ -486,9 +489,9 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await captureEvidence(page, 'processing-retry-unavailable-mobile.png');
 
 		await authenticateAs(context, editorialActorId('private-controls'));
-		const privateSessionTitle = 'The Unpublished Private Account';
+		const privateSessionTitle = 'Whispers Under Gloamwood';
 		const privateSessionUrl = await createCampaignSessionForEvidence(page, {
-			campaignTitle: 'Editorial Private Controls Evidence',
+			campaignTitle: 'Gloamwood',
 			sessionTitle: privateSessionTitle
 		});
 		await page.getByRole('tab', { name: 'Overview' }).click();

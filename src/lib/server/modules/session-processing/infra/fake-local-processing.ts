@@ -851,7 +851,7 @@ function defaultCampaignLogSections(): DraftCampaignLogSections {
 		],
 		npcsEncountered: [
 			{
-				name: 'Ireena',
+				name: 'Mara Venn',
 				description: 'Helped the party interpret the warning.',
 				confidence: 'high'
 			}

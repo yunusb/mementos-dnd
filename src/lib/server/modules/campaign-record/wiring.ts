@@ -165,8 +165,9 @@ export function createFakeUs001CampaignRecordServiceApi(
 		options.membershipAndAccess ?? createFakeUs001MembershipAndAccessServiceApi();
 	const materials = FakeCampaignSessionMaterialRepository.withSeededSession({
 		campaignId: 'campaign-m001',
+		campaignTitle: 'The Ashen Coast',
 		sessionId: 'session-001',
-		title: 'Session 1',
+		title: 'The Broken Bridge',
 		processingStatuses: options.processingStatuses
 	});
 
@@ -272,26 +273,27 @@ export function createFakeUs002CampaignRecordServiceApi(
 		options.processingStatuses ?? new SeededActiveProcessingStatusReader();
 	const materials = FakeCampaignSessionMaterialRepository.withSeededSessionAndUnpublishedDraft({
 		campaignId: 'campaign-m001',
+		campaignTitle: 'The Ashen Coast',
 		sessionId: 'session-001',
-		title: 'Session 1',
+		title: 'The Broken Bridge',
 		emptySessions: [
 			{
 				sessionId: 'session-mvp-e2e',
-				title: 'MVP generated-material session'
+				title: 'The Lantern Below'
 			},
 			{
 				sessionId: 'session-retry-unavailable',
-				title: 'The Missing Recording'
+				title: 'The Lost Reliquary'
 			}
 		],
 		unpublishedSessionId: 'session-unpublished',
-		unpublishedTitle: 'Unpublished draft session',
+		unpublishedTitle: 'Whispers at Blackwater',
 		activeProcessingSessionId: 'session-processing-delete',
-		activeProcessingTitle: 'Processing deletion draft',
+		activeProcessingTitle: 'The Gloamwood Crossing',
 		activeProcessingSessions: [
 			{
 				sessionId: 'session-processing-campaign-log-delete',
-				title: 'Campaign-log processing deletion draft'
+				title: 'Bells Beneath Dunmire'
 			}
 		],
 		processingStatuses: seededMaterialProcessingStatuses

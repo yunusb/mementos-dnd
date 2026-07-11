@@ -238,7 +238,7 @@
 						<Input
 							id="campaign-vocabulary-hint"
 							bind:value={newHintText}
-							placeholder="Strahd von Zarovich"
+							placeholder="Nyra Valeborn"
 							disabled={isBusy}
 							aria-describedby="campaign-vocabulary-hint-help"
 						/>

@@ -193,7 +193,7 @@
 			case 'NO_PUBLISHED_SESSION_RECORD':
 				return 'An official session record is required before a correction draft can be started.';
 			case 'SOURCE_SNAPSHOT_UNAVAILABLE':
-				return 'The latest official record is missing the stable campaign-log snapshot or transcript context needed for correction.';
+				return 'The latest official record is missing the campaign log or transcript context needed for correction.';
 		}
 	}
 
@@ -210,7 +210,7 @@
 			case 'NO_PUBLISHED_SESSION_RECORD':
 				return 'An official session record is required before a correction draft can be started.';
 			case 'SOURCE_SNAPSHOT_UNAVAILABLE':
-				return 'The latest official record is missing the stable campaign-log snapshot or transcript context needed for correction.';
+				return 'The latest official record is missing the campaign log or transcript context needed for correction.';
 			case 'SOURCE_PUBLISHED_RECORD_CHANGED':
 				return 'Refresh before starting from the latest official version.';
 		}
