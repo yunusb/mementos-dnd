@@ -281,7 +281,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 			},
 			{
 				sessionId: 'session-retry-unavailable',
-				title: 'Retry unavailable evidence'
+				title: 'The Missing Recording'
 			}
 		],
 		unpublishedSessionId: 'session-unpublished',

@@ -81,6 +81,7 @@
 		| RemoteSessionRecordVersionHistoryEntry
 		| (PublishedRecordMaterial & { current: boolean });
 	type RetryUiState = 'idle' | 'submitting' | 'active';
+	type RetryUnavailableReason = ProcessingRetryRemoteNotRetryable['notRetryableReason'];
 	type SessionMode = 'overview' | 'chronicle' | 'evidence' | 'history';
 
 	interface RetryFeedback {
@@ -236,6 +237,7 @@
 	let retryStep: ProcessingFailedStep | null = $state(null);
 	let retryFeedback: RetryFeedback | null = $state(null);
 	let retryUnavailableStep: ProcessingFailedStep | null = $state(null);
+	let retryUnavailableReason: RetryUnavailableReason | null = $state(null);
 	let currentSessionKey = $state('');
 	let publicationRefreshVersion = $state(0);
 	let correctionRefreshVersion = $state(0);
@@ -309,6 +311,7 @@
 		retryStep = null;
 		retryFeedback = null;
 		retryUnavailableStep = null;
+		retryUnavailableReason = null;
 		publicationRefreshVersion = 0;
 		correctionRefreshVersion = 0;
 		correctedPublicationRefreshVersion = 0;
@@ -364,6 +367,19 @@
 		}
 	});
 
+	$effect(() => {
+		if (retryUnavailableReason === null) {
+			return;
+		}
+
+		if (
+			session.processingStatus?.status !== 'failed' ||
+			session.processingStatus.failedStep !== retryUnavailableStep
+		) {
+			clearRetryUi();
+		}
+	});
+
 	async function loadPublicationContext(expectedLoadKey: string) {
 		const result = await readSessionPublicationReadiness({
 			campaignId: session.campaignId,
@@ -413,6 +429,7 @@
 		retryStep = failedStep;
 		retryFeedback = null;
 		retryUnavailableStep = null;
+		retryUnavailableReason = null;
 
 		const result = await retryProcessingStep({
 			campaignId: session.campaignId,
@@ -428,6 +445,7 @@
 			};
 			if (result.code === 'NOT_RETRYABLE') {
 				retryUnavailableStep = failedStep;
+				retryUnavailableReason = result.notRetryableReason;
 			}
 			return;
 		}
@@ -439,6 +457,19 @@
 		};
 
 		await onSessionRefresh?.();
+	}
+
+	async function handleUploadAccepted() {
+		clearRetryUi();
+		await onSessionRefresh?.();
+	}
+
+	function clearRetryUi() {
+		retryState = 'idle';
+		retryStep = null;
+		retryFeedback = null;
+		retryUnavailableStep = null;
+		retryUnavailableReason = null;
 	}
 
 	async function handleCampaignLogDraftRevisionSaved() {
@@ -649,6 +680,45 @@
 			};
 		}
 
+		if (
+			retryUnavailableReason !== null &&
+			session.processingStatus?.status === 'failed' &&
+			session.processingStatus.failedStep === retryUnavailableStep
+		) {
+			if (
+				retryUnavailableReason === 'processing_status_not_failed' ||
+				retryUnavailableReason === 'failed_step_mismatch'
+			) {
+				return {
+					label: 'Current record',
+					value: 'Status changed',
+					description:
+						'The processing state changed. Reload the session before choosing another recovery action.',
+					tone: 'blocked'
+				};
+			}
+
+			if (retryUnavailableReason === 'session_processing_rejected') {
+				return {
+					label: 'Current record',
+					value: 'Retry unavailable',
+					description:
+						'Retry could not start. Reload the session later to check the failed step again.',
+					tone: 'blocked'
+				};
+			}
+
+			return {
+				label: 'Current record',
+				value: 'Re-upload required',
+				description:
+					retryUnavailableStep === 'transcription'
+						? 'The retained recording is unavailable. Choose the session recording in Overview and upload it again.'
+						: 'The draft transcript needed for retry is unavailable. Upload the session recording again from Overview.',
+				tone: 'blocked'
+			};
+		}
+
 		if (activeCorrectionDraft !== null) {
 			return {
 				label: 'Current record',
@@ -662,11 +732,20 @@
 			session.processingStatus !== null &&
 			session.processingStatus.status !== 'ready_for_review'
 		) {
+			if (session.processingStatus.status === 'failed') {
+				return {
+					label: 'Current record',
+					value: session.processingStatus.label,
+					description: `${session.processingStatus.failedStepLabel ?? 'Processing'} stopped. Open Overview to review the safe recovery action.`,
+					tone: 'blocked'
+				};
+			}
+
 			return {
 				label: 'Current record',
 				value: session.processingStatus.label,
 				description: 'Processing is building the draft campaign record.',
-				tone: session.processingStatus.status === 'failed' ? 'blocked' : 'processing'
+				tone: 'processing'
 			};
 		}
 
@@ -818,7 +897,7 @@
 				<SessionAudioUpload
 					campaignId={session.campaignId}
 					sessionId={session.sessionId}
-					onUploadAccepted={onSessionRefresh}
+					onUploadAccepted={handleUploadAccepted}
 				/>
 			{/if}
 
@@ -830,10 +909,11 @@
 					{retryState}
 					{retryStep}
 					{retryFeedback}
-					retryUnavailable={retryUnavailableStep !== null &&
-						session.processingStatus?.status === 'failed' &&
-						session.processingStatus.failedStep === retryUnavailableStep}
-					retryUnavailableMessage={retryFeedback?.tone === 'error' ? retryFeedback.message : null}
+					retryUnavailableReason={retryUnavailableStep !== null &&
+					session.processingStatus?.status === 'failed' &&
+					session.processingStatus.failedStep === retryUnavailableStep
+						? retryUnavailableReason
+						: null}
 				/>
 			{/if}
 
@@ -859,7 +939,7 @@
 									<SessionAudioUpload
 										campaignId={session.campaignId}
 										sessionId={session.sessionId}
-										onUploadAccepted={onSessionRefresh}
+										onUploadAccepted={handleUploadAccepted}
 									/>
 								</div>
 							</details>
@@ -867,7 +947,7 @@
 							<SessionAudioUpload
 								campaignId={session.campaignId}
 								sessionId={session.sessionId}
-								onUploadAccepted={onSessionRefresh}
+								onUploadAccepted={handleUploadAccepted}
 							/>
 						{/if}
 					{/if}

@@ -16,6 +16,12 @@
 	type IdleMode = 'awaiting_upload' | 'materials_available';
 	type RetryUiState = 'idle' | 'submitting' | 'active';
 	type RetryFeedbackTone = 'status' | 'success' | 'error';
+	type RetryUnavailableReason =
+		| 'missing_retained_raw_audio'
+		| 'missing_draft_transcript'
+		| 'processing_status_not_failed'
+		| 'failed_step_mismatch'
+		| 'session_processing_rejected';
 
 	interface RetryFeedback {
 		tone: RetryFeedbackTone;
@@ -31,8 +37,7 @@
 		retryState?: RetryUiState;
 		retryStep?: ProcessingFailedStep | null;
 		retryFeedback?: RetryFeedback | null;
-		retryUnavailable?: boolean;
-		retryUnavailableMessage?: string | null;
+		retryUnavailableReason?: RetryUnavailableReason | null;
 	}
 
 	type StatusTone = 'idle' | 'transcribing' | 'generating' | 'ready' | 'failed';
@@ -67,16 +72,19 @@
 		retryState = 'idle',
 		retryStep = null,
 		retryFeedback = null,
-		retryUnavailable = false,
-		retryUnavailableMessage = null
+		retryUnavailableReason = null
 	}: Props = $props();
 
 	const failedStepForAction = $derived(
 		status?.status === 'failed' && status.failedStep !== undefined ? status.failedStep : null
 	);
 	const activeRetryStep = $derived(retryStep ?? failedStepForAction);
-	const descriptor = $derived(describeStatus(status, idleMode, retryState, activeRetryStep));
-	const guardrail = $derived(describeGuardrail(status, idleMode, retryState, activeRetryStep));
+	const descriptor = $derived(
+		describeStatus(status, idleMode, retryState, activeRetryStep, retryUnavailableReason)
+	);
+	const guardrail = $derived(
+		describeGuardrail(status, idleMode, retryState, activeRetryStep, retryUnavailableReason)
+	);
 	const processingRail = $derived(
 		describeProcessingRail(status, idleMode, retryState, activeRetryStep)
 	);
@@ -87,26 +95,29 @@
 			failedStepForAction !== null &&
 			onRetry !== undefined &&
 			retryState !== 'active' &&
-			!retryUnavailable
+			retryUnavailableReason === null
 	);
 	const retryMessage = $derived(
 		retryState === 'submitting'
 			? retryFeedbackMessage('status', 'Retry starting.')
 			: retryState === 'active'
 				? null
-				: retryUnavailable && retryUnavailableMessage !== null
-					? retryFeedbackMessage('error', retryUnavailableMessage)
-					: retryFeedback
+				: retryFeedback
 	);
 
 	function describeStatus(
 		processingStatus: RemoteCampaignSessionProcessingStatus | null,
 		currentIdleMode: IdleMode,
 		currentRetryState: RetryUiState,
-		currentRetryStep: ProcessingFailedStep | null
+		currentRetryStep: ProcessingFailedStep | null,
+		currentRetryUnavailableReason: RetryUnavailableReason | null
 	): StatusDescriptor {
 		if (currentRetryState === 'active' && currentRetryStep !== null) {
 			return retryActiveDescriptor(currentRetryStep);
+		}
+
+		if (currentRetryUnavailableReason !== null && processingStatus?.status === 'failed') {
+			return retryUnavailableDescriptor(currentRetryUnavailableReason);
 		}
 
 		if (processingStatus === null) {
@@ -186,7 +197,8 @@
 		processingStatus: RemoteCampaignSessionProcessingStatus | null,
 		currentIdleMode: IdleMode,
 		currentRetryState: RetryUiState,
-		currentRetryStep: ProcessingFailedStep | null
+		currentRetryStep: ProcessingFailedStep | null,
+		currentRetryUnavailableReason: RetryUnavailableReason | null
 	): StatusGuardrail {
 		if (currentRetryState === 'active' && currentRetryStep !== null) {
 			return {
@@ -194,6 +206,10 @@
 				message: 'The retry uses retained table material and can be checked later.',
 				tone: currentRetryStep === 'transcription' ? 'processing' : 'draft'
 			};
+		}
+
+		if (currentRetryUnavailableReason !== null && processingStatus?.status === 'failed') {
+			return retryUnavailableGuardrail(currentRetryUnavailableReason);
 		}
 
 		if (processingStatus === null) {
@@ -259,6 +275,72 @@
 					tone: 'generating'
 				};
 		}
+	}
+
+	function retryUnavailableDescriptor(reason: RetryUnavailableReason): StatusDescriptor {
+		if (reason === 'missing_draft_transcript') {
+			return {
+				label: 'Failed',
+				compactLabel: 'Failed: Campaign Log Generation',
+				description:
+					'Campaign-log generation failed, and the draft transcript needed for retry is no longer available.',
+				nextAction:
+					'Choose the session recording below and upload it again to rebuild the draft materials.',
+				tone: 'failed'
+			};
+		}
+
+		if (reason === 'processing_status_not_failed' || reason === 'failed_step_mismatch') {
+			return {
+				label: 'Status changed',
+				compactLabel: 'Status changed',
+				description: 'The processing state changed before retry could start.',
+				nextAction: 'Reload the session before choosing another recovery action.',
+				tone: 'failed'
+			};
+		}
+
+		if (reason === 'session_processing_rejected') {
+			return {
+				label: 'Retry unavailable',
+				compactLabel: 'Retry unavailable',
+				description: 'Retry could not start from this failed processing step.',
+				nextAction: 'Reload the session later to check whether retry is available again.',
+				tone: 'failed'
+			};
+		}
+
+		return {
+			label: 'Failed',
+			compactLabel: 'Failed: Transcription',
+			description: 'Transcription failed, and the retained recording is no longer available.',
+			nextAction: 'Choose the session recording below and upload it again to restart processing.',
+			tone: 'failed'
+		};
+	}
+
+	function retryUnavailableGuardrail(reason: RetryUnavailableReason): StatusGuardrail {
+		if (reason === 'missing_retained_raw_audio' || reason === 'missing_draft_transcript') {
+			return {
+				label: 'Re-upload required',
+				message: 'A new accepted recording will restart processing from transcription.',
+				tone: 'blocked'
+			};
+		}
+
+		if (reason === 'processing_status_not_failed' || reason === 'failed_step_mismatch') {
+			return {
+				label: 'Refresh session state',
+				message: 'Reload before choosing another processing recovery action.',
+				tone: 'blocked'
+			};
+		}
+
+		return {
+			label: 'Retry unavailable',
+			message: 'The failed step stays visible. Reload later to check recovery again.',
+			tone: 'blocked'
+		};
 	}
 
 	function retryRecoveryCopy(failedStep: ProcessingFailedStep | undefined): string | null {

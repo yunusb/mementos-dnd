@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 const appUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:56001';
+const editableSessionUrl = `${appUrl}/campaigns/campaign-m001/sessions/session-mvp-e2e`;
 
 test.describe('Campaign record workspace and session navigation', () => {
 	test('an authenticated local member can create a campaign and session from the workspace', async ({
@@ -18,7 +19,7 @@ test.describe('Campaign record workspace and session navigation', () => {
 		await page.getByRole('button', { name: 'Create campaign' }).click();
 
 		await expect(page).toHaveURL(/\/campaigns\/campaign-local-\d+$/);
-		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Ashen Coast' })).toBeVisible();
 		await expect(page.getByText('Ashen Coast', { exact: true })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Create the first session' })).toBeVisible();
 
@@ -26,10 +27,11 @@ test.describe('Campaign record workspace and session navigation', () => {
 		await page.getByRole('button', { name: 'Create session' }).click();
 
 		await expect(page).toHaveURL(/\/campaigns\/campaign-local-\d+\/sessions\/session-local-\d+$/);
-		await expect(page.getByText('Ashen Coast / Campaign session')).toBeVisible();
+		await expect(page.getByText('Ashen Coast', { exact: true })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Session zero' })).toBeVisible();
+		await expectSessionMode(page, 'Overview');
 		await expect(page.getByRole('heading', { name: 'Session audio upload' })).toBeVisible();
-		await expect(page.getByText('Upload is the next step.')).toBeVisible();
+		await expect(page.getByText('No draft yet')).toBeVisible();
 		await expectNoPrivateUploadLeak(page);
 	});
 
@@ -41,22 +43,25 @@ test.describe('Campaign record workspace and session navigation', () => {
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
 
-		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
-		await expect(page.getByRole('link', { name: /Session 1/ })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Campaign M001' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Session 1', exact: true })).toBeVisible();
 		await expect(page.getByText('Official v2')).toBeVisible();
 		const sessionOneListItem = page
 			.locator('li')
-			.filter({ has: page.getByRole('link', { name: /Session 1/ }) });
+			.filter({ has: page.getByRole('link', { name: 'Session 1', exact: true }) });
 		await expect(sessionOneListItem.getByText('No processing yet')).not.toBeVisible();
 
-		await sessionOneListItem.getByRole('link', { name: /Open session/ }).click();
+		await sessionOneListItem.getByRole('link', { name: 'Session 1', exact: true }).click();
 
 		await expect(page.getByRole('heading', { name: 'Session 1' })).toBeVisible();
+		await openSessionMode(page, 'Overview');
 		const processingStatus = page.getByRole('region', { name: 'Processing status' });
 		await expect(processingStatus.getByText('No active processing')).toBeVisible();
 		await expect(processingStatus.getByText('Upload is the next step.')).not.toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Raw audio' })).toBeVisible();
 		await expect(page.getByText('session-001.webm')).toBeVisible();
+
+		await openSessionMode(page, 'Evidence');
 		await expect(page.getByRole('heading', { name: 'Draft transcript' })).toBeVisible();
 		await expect(page.getByText('A draft transcript for the table.')).toBeVisible();
 		await expect(page.getByText('Speaker labels are best-effort')).toBeVisible();
@@ -77,38 +82,8 @@ test.describe('Campaign record workspace and session navigation', () => {
 		await transcriptSearch.getByRole('searchbox', { name: 'Search transcript' }).fill('silver key');
 		await transcriptSearch.getByRole('button', { name: 'Search transcript' }).click();
 		await expect(transcriptSearch.getByText('No matches for silver key.')).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
-		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
-		await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
-		await expect(campaignLogSection.getByText('Latest saved draft')).toBeVisible();
-		await expect(campaignLogSection.getByRole('heading', { name: 'Recap' })).toBeVisible();
-		await expect(campaignLogSection.getByRole('heading', { name: 'Key events' })).toBeVisible();
-		await expect(
-			campaignLogSection.getByRole('heading', { name: 'NPCs encountered' })
-		).toBeVisible();
-		await expect(
-			campaignLogSection.getByRole('heading', { name: 'Locations visited' })
-		).toBeVisible();
-		await expect(campaignLogSection.getByRole('heading', { name: 'Quest updates' })).toBeVisible();
-		await expect(campaignLogSection.getByRole('heading', { name: 'Loot / rewards' })).toBeVisible();
-		await expect(
-			campaignLogSection.getByRole('heading', { name: 'Character moments' })
-		).toBeVisible();
-		await expect(
-			campaignLogSection.getByRole('heading', { name: 'Unresolved questions' })
-		).toBeVisible();
-		await expect(
-			campaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
-		).toBeVisible();
-		await expect(
-			campaignLogSection
-				.getByRole('region', { name: 'Recap' })
-				.getByRole('textbox', { name: 'Recap' })
-		).toHaveValue(/The party crossed the old bridge/);
-		await expect(campaignLogSection.getByText('Return to the chapel')).toBeVisible();
-		await expect(
-			campaignLogSection.getByRole('textbox', { name: 'Loot / rewards notes' })
-		).toBeVisible();
+
+		await openSessionMode(page, 'Chronicle');
 		await expect(
 			page.getByRole('heading', { name: 'Official session record', exact: true })
 		).toBeVisible();
@@ -116,14 +91,22 @@ test.describe('Campaign record workspace and session navigation', () => {
 			page.locator('[aria-labelledby="material-official"]').getByText('Latest official account.')
 		).toBeVisible();
 
+		await openSessionMode(page, 'History');
+		await expect(page.locator('[aria-labelledby="session-version-history-heading"]')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Start correction draft' })).toBeVisible();
+
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 
+		await expectSessionMode(page, 'Chronicle');
+		await expect(page.locator('[aria-labelledby="material-official"]')).toBeVisible();
+		await expect(page.locator('[aria-labelledby="draft-transcript-heading"]')).not.toBeVisible();
+		await expect(
+			page.locator('[aria-labelledby="session-version-history-heading"]')
+		).not.toBeVisible();
+
+		await openSessionMode(page, 'Evidence');
 		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
-		const mobileCampaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
-		await expect(mobileCampaignLogSection).toBeVisible();
-		await expect(transcriptSection).toBeVisible();
-		await expect(mobileCampaignLogSection.getByText('Return to the chapel')).toBeVisible();
 		await expect(transcriptSection.getByText('Speaker 1')).toBeVisible();
 		await expect(
 			transcriptSection.getByRole('searchbox', { name: 'Search transcript' })
@@ -132,11 +115,7 @@ test.describe('Campaign record workspace and session navigation', () => {
 			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 		);
 		expect(hasNoHorizontalOverflow).toBe(true);
-		const campaignLogBox = await mobileCampaignLogSection.boundingBox();
-		const transcriptBox = await transcriptSection.boundingBox();
-		expect(campaignLogBox).not.toBeNull();
-		expect(transcriptBox).not.toBeNull();
-		expect(campaignLogBox?.y).toBeLessThan(transcriptBox?.y ?? Number.POSITIVE_INFINITY);
+		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
 	});
 
 	test('a non-member direct session link shows a denial state without private material content', async ({
@@ -165,7 +144,7 @@ test.describe('Campaign record workspace and session navigation', () => {
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
 
-		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Private campaign workspace' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'No visible sessions' })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Session 1/ })).not.toBeVisible();
 		await expect(page.getByText('Official v2')).not.toBeVisible();
@@ -185,7 +164,7 @@ test.describe('Session audio upload', () => {
 		await authenticateAs(context, 'person-member');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
-
+		await openUploadControls(page);
 		await expect(page.getByRole('heading', { name: 'Session audio upload' })).toBeVisible();
 		await page.getByLabel('Session audio file').setInputFiles({
 			name: 'table-session.webm',
@@ -202,6 +181,7 @@ test.describe('Session audio upload', () => {
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await openUploadControls(page);
 
 		await expect(page.getByText('Upload accepted')).toBeVisible();
 		await expect(page.getByText('table-session.webm')).toBeVisible();
@@ -212,6 +192,7 @@ test.describe('Session audio upload', () => {
 		await authenticateAs(context, 'person-member');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await openUploadControls(page);
 		await page.getByLabel('Session audio file').setInputFiles({
 			name: 'table-session.wav',
 			mimeType: 'audio/wav',
@@ -237,6 +218,7 @@ test.describe('Session audio upload', () => {
 		await completeFakeUpload(page, 'guardrail-2.webm');
 		await completeFakeUpload(page, 'guardrail-3.webm');
 
+		await openUploadControls(page);
 		await page.getByLabel('Session audio file').setInputFiles({
 			name: 'guardrail-4.webm',
 			mimeType: 'audio/webm',
@@ -245,8 +227,12 @@ test.describe('Session audio upload', () => {
 		await page.getByRole('button', { name: 'Start upload' }).click();
 
 		await expect(page.getByRole('alert')).toContainText('Upload limit reached');
-		await expect(page.getByText('guardrail-4.webm')).not.toBeVisible();
 		await expectNoPrivateUploadLeak(page);
+
+		await page.reload();
+		await openSessionMode(page, 'Overview');
+		await expect(page.getByText('session-001.webm')).toBeVisible();
+		await expect(page.getByText('guardrail-4.webm')).not.toBeVisible();
 	});
 
 	test('a non-member cannot use the upload path', async ({ context, page }) => {
@@ -284,12 +270,16 @@ test.describe('Processing status', () => {
 			.locator('li')
 			.filter({ has: page.getByRole('link', { name: 'MVP generated-material session' }) });
 		await expect(sessionListItem.getByText('Ready for Review')).toBeVisible();
-		await sessionListItem.getByRole('link', { name: /Open session/ }).click();
+		await sessionListItem
+			.getByRole('link', { name: 'MVP generated-material session', exact: true })
+			.click();
 
+		await openSessionMode(page, 'Overview');
 		const statusRegion = page.getByRole('region', { name: 'Processing status' });
 		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
 		await expect(statusRegion.getByText('Draft transcript and draft campaign log')).toBeVisible();
 
+		await openSessionMode(page, 'Evidence');
 		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
 		await expect(transcriptSection.getByText('A draft transcript for the table.')).toBeVisible();
 		await expect(transcriptSection.getByText('Speaker 1')).toBeVisible();
@@ -297,6 +287,7 @@ test.describe('Processing status', () => {
 			transcriptSection.getByRole('button', { name: 'Correct transcript' })
 		).toBeVisible();
 
+		await openSessionMode(page, 'Chronicle');
 		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
 		await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
 		await expect(campaignLogSection.getByRole('heading', { name: 'Recap' })).toBeVisible();
@@ -319,11 +310,11 @@ test.describe('Processing status', () => {
 			campaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
 		).toBeVisible();
 		await expect(
-			campaignLogSection
-				.getByRole('region', { name: 'Recap' })
-				.getByRole('textbox', { name: 'Recap' })
-		).toHaveValue(/The party crossed the old bridge/);
-		await expect(campaignLogSection.getByText('Return to the chapel')).toBeVisible();
+			campaignLogSection.getByText('The party crossed the old bridge before dawn.')
+		).toBeVisible();
+		await expect(
+			campaignLogSection.getByText('Follow the rune clue before nightfall.')
+		).toBeVisible();
 		await expectNoPrivateUploadLeak(page);
 	});
 
@@ -345,19 +336,18 @@ test.describe('Processing status', () => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 
+		await openSessionMode(page, 'Overview');
 		const statusRegion = page.getByRole('region', { name: 'Processing status' });
 		await expect(statusRegion).toBeVisible();
 		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
 		await expect(statusRegion.getByText('Draft transcript and draft campaign log')).toBeVisible();
 
 		const statusBox = await statusRegion.boundingBox();
-		const uploadBox = await page
-			.getByRole('heading', { name: 'Session audio upload' })
-			.boundingBox();
+		const rawAudioBox = await page.getByRole('heading', { name: 'Raw audio' }).boundingBox();
 
 		expect(statusBox).not.toBeNull();
-		expect(uploadBox).not.toBeNull();
-		expect(statusBox?.y).toBeLessThan(uploadBox?.y ?? Number.POSITIVE_INFINITY);
+		expect(rawAudioBox).not.toBeNull();
+		expect(statusBox?.y).toBeLessThan(rawAudioBox?.y ?? Number.POSITIVE_INFINITY);
 	});
 
 	test('a non-member direct session link does not expose processing status', async ({
@@ -403,7 +393,8 @@ test.describe('Processing retry', () => {
 		await expect(
 			statusRegion.getByRole('button', { name: 'Retry transcription' })
 		).not.toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Session audio upload' })).toBeVisible();
+		await expect(page.getByText('Replace retained audio', { exact: true })).toBeVisible();
+		await openUploadControls(page);
 		await expect(page.getByText('us008-fail-transcription.webm')).toBeVisible();
 	});
 
@@ -429,18 +420,23 @@ test.describe('Processing retry', () => {
 			statusRegion.getByRole('button', { name: 'Retry campaign-log generation' })
 		).toBeVisible();
 
+		await openSessionMode(page, 'Evidence');
 		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
 		await expect(transcriptSection).toBeVisible();
 		await expect(transcriptSection.getByText('A draft transcript for the table.')).toBeVisible();
+
+		await openUploadControls(page);
 		await expect(page.getByText('Latest accepted upload attempt')).toBeVisible();
 		await expect(page.getByText('us008-fail-campaign-log.webm')).toBeVisible();
 		await expect(page.getByText('Retained private recording')).toBeVisible();
 		await expect(page.getByText('session-001.webm')).toBeVisible();
-		await expect(page.getByText('Stable published version')).toBeVisible();
 		const hasNoHorizontalOverflow = await page.evaluate(
 			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 		);
 		expect(hasNoHorizontalOverflow).toBe(true);
+		await openSessionMode(page, 'Chronicle');
+		await expect(page.getByText('Stable published version')).toBeVisible();
+		await openSessionMode(page, 'Overview');
 
 		await statusRegion.getByRole('button', { name: 'Retry campaign-log generation' }).click();
 
@@ -448,6 +444,7 @@ test.describe('Processing retry', () => {
 		await expect(
 			statusRegion.getByText('Retry finished. Draft materials are ready for review.')
 		).toBeVisible();
+		await openSessionMode(page, 'Chronicle');
 		await expect(page.locator('[aria-labelledby="draft-campaign-log-heading"]')).toContainText(
 			'Draft, not official'
 		);
@@ -534,6 +531,7 @@ test.describe('Transcript correction', () => {
 		await authenticateAs(context, 'person-member');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await openSessionMode(page, 'Evidence');
 		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
 		await expect(transcriptSection.getByText('A draft transcript for the table.')).toBeVisible();
 
@@ -556,6 +554,7 @@ test.describe('Transcript correction', () => {
 			await authenticateAs(otherContext, 'person-member');
 			const otherMemberPage = await otherContext.newPage();
 			await otherMemberPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			await openSessionMode(otherMemberPage, 'Evidence');
 			const otherTranscriptSection = otherMemberPage.locator(
 				'[aria-labelledby="draft-transcript-heading"]'
 			);
@@ -574,11 +573,13 @@ test.describe('Transcript correction', () => {
 
 			await page.goto(`${appUrl}/campaigns/campaign-m001`);
 			await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			await openSessionMode(page, 'Evidence');
 			await expect(
 				page.locator('[aria-labelledby="draft-transcript-heading"]').getByText(correctedText)
 			).toBeVisible();
 
 			await otherMemberPage.reload();
+			await openSessionMode(otherMemberPage, 'Evidence');
 			await expect(otherTranscriptSection.getByText(correctedText)).toBeVisible();
 		} finally {
 			await otherContext.close();
@@ -596,14 +597,11 @@ test.describe('Speaker label mapping', () => {
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await openSessionMode(page, 'Evidence');
 		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
-		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
-		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
 		await expect(transcriptSection.getByText('Speaker 1')).toBeVisible();
-		await expect(campaignLogSection).toBeVisible();
-		await expect(officialRecordSection).toBeVisible();
-		const campaignLogBefore = await campaignLogSection.innerText();
-		const officialRecordBefore = await officialRecordSection.innerText();
+		await expect(page.locator('[aria-labelledby="draft-campaign-log-heading"]')).not.toBeVisible();
+		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
 
 		await transcriptSection.getByRole('button', { name: 'Map speaker labels' }).click();
 		await expect(transcriptSection.getByText('Mapping speaker labels')).toBeVisible();
@@ -629,6 +627,7 @@ test.describe('Speaker label mapping', () => {
 			await authenticateAs(otherContext, 'person-member');
 			const otherMemberPage = await otherContext.newPage();
 			await otherMemberPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			await openSessionMode(otherMemberPage, 'Evidence');
 			const otherTranscriptSection = otherMemberPage.locator(
 				'[aria-labelledby="draft-transcript-heading"]'
 			);
@@ -643,16 +642,20 @@ test.describe('Speaker label mapping', () => {
 			await expect(
 				transcriptSection.getByRole('searchbox', { name: 'Search transcript' })
 			).toBeVisible();
-			expect(await campaignLogSection.innerText()).toBe(campaignLogBefore);
-			expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
+			await expect(
+				page.locator('[aria-labelledby="draft-campaign-log-heading"]')
+			).not.toBeVisible();
+			await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
 
 			await page.goto(`${appUrl}/campaigns/campaign-m001`);
 			await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			await openSessionMode(page, 'Evidence');
 			await expect(
 				page.locator('[aria-labelledby="draft-transcript-heading"]').getByText(mappedLabel)
 			).toBeVisible();
 
 			await otherMemberPage.reload();
+			await openSessionMode(otherMemberPage, 'Evidence');
 			await expect(otherTranscriptSection.getByText(mappedLabel)).toBeVisible();
 		} finally {
 			await otherContext.close();
@@ -667,20 +670,18 @@ test.describe('Campaign-log section review', () => {
 	}) => {
 		await authenticateAs(context, 'person-member');
 
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.goto(editableSessionUrl);
+		await openSessionMode(page, 'Chronicle');
 
 		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
 		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
-		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
 		await expect(campaignLogSection).toBeVisible();
-		await expect(transcriptSection).toBeVisible();
-		await expect(officialRecordSection).toBeVisible();
+		await expect(transcriptSection).not.toBeVisible();
+		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
 		await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
-		await expect(
-			campaignLogSection.getByText('Edit sections and save a new draft revision for the table.')
-		).toBeVisible();
-		await expect(campaignLogSection.getByText('Latest saved draft')).toBeVisible();
-		await expect(campaignLogSection.getByText('Editing latest saved draft.')).toBeVisible();
+		await expect(campaignLogSection.getByText('Latest saved draft', { exact: true })).toBeVisible();
+		await expect(campaignLogSection.getByText('Reviewing latest saved draft.')).toBeVisible();
+		await expect(campaignLogSection.getByRole('button', { name: 'Edit chronicle' })).toBeVisible();
 
 		const sectionOverview = campaignLogSection.getByRole('navigation', {
 			name: 'Campaign log section overview'
@@ -716,52 +717,54 @@ test.describe('Campaign-log section review', () => {
 			campaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
 		).toBeVisible();
 		await expect(
-			campaignLogSection
-				.getByRole('region', { name: 'Recap' })
-				.getByRole('textbox', { name: 'Recap' })
-		).toHaveValue(/The party crossed the old bridge/);
-		await expect(
-			campaignLogSection.getByRole('textbox', { name: 'Loot / rewards notes' })
+			campaignLogSection.getByText('The party crossed the old bridge before dawn.')
 		).toBeVisible();
-		await expect(
-			campaignLogSection.getByRole('button', { name: 'Save draft revision' })
-		).toBeDisabled();
+		await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).not.toBeVisible();
 		await expect(
 			campaignLogSection.getByRole('button', { name: /publish|approve|compare|restore/i })
 		).toHaveCount(0);
 
-		const campaignLogBefore = await campaignLogSection.innerText();
-		const officialRecordBefore = await officialRecordSection.innerText();
 		await sectionOverview.getByRole('link', { name: 'Next-session hooks' }).click();
 		await expect(
 			campaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
 		).toBeVisible();
-		expect(await campaignLogSection.innerText()).toBe(campaignLogBefore);
-		expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
+		await expect(
+			campaignLogSection.getByText('Follow the rune clue before nightfall.')
+		).toBeVisible();
+		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
 
-		const campaignLogBox = await campaignLogSection.boundingBox();
-		const transcriptBox = await transcriptSection.boundingBox();
-		expect(campaignLogBox).not.toBeNull();
-		expect(transcriptBox).not.toBeNull();
-		expect(campaignLogBox?.y).toBeLessThan(transcriptBox?.y ?? Number.POSITIVE_INFINITY);
+		await sectionOverview.getByRole('link', { name: 'Recap' }).click();
+		await campaignLogSection.getByRole('button', { name: 'Edit chronicle' }).click();
+		await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
+			/The party crossed the old bridge before dawn/
+		);
+		await expect(
+			campaignLogSection.getByRole('button', { name: 'Save draft revision' })
+		).toBeDisabled();
+		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
 
 		await page.setViewportSize({ width: 390, height: 844 });
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.goto(editableSessionUrl);
+		await openSessionMode(page, 'Chronicle');
 		const mobileCampaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
-		const mobileTranscriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
 		await expect(
 			mobileCampaignLogSection.getByRole('navigation', {
 				name: 'Campaign log section overview'
 			})
-		).toBeVisible();
+		).not.toBeVisible();
 		await expect(
 			mobileCampaignLogSection.getByRole('heading', { name: 'Next-session hooks' })
 		).toBeVisible();
-		await expect(mobileTranscriptSection).toBeVisible();
+		await expect(page.locator('[aria-labelledby="draft-transcript-heading"]')).not.toBeVisible();
+		await expect(
+			mobileCampaignLogSection.getByRole('button', { name: 'Edit chronicle' })
+		).toBeVisible();
 		const hasNoHorizontalOverflow = await page.evaluate(
 			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 		);
 		expect(hasNoHorizontalOverflow).toBe(true);
+		await openSessionMode(page, 'Evidence');
+		await expect(page.locator('[aria-labelledby="draft-transcript-heading"]')).toBeVisible();
 	});
 
 	test('a non-member direct session link hides campaign-log review affordances', async ({
@@ -795,17 +798,16 @@ test.describe('Campaign-log draft revision editor', () => {
 	}) => {
 		await authenticateAs(context, 'person-member');
 
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.goto(editableSessionUrl);
 
-		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
-		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
-		await expect(campaignLogSection.getByText('Latest saved draft')).toBeVisible();
+		const campaignLogSection = await openChronicleEditor(page);
+		await expect(campaignLogSection.getByText('Latest saved draft', { exact: true })).toBeVisible();
 		await expect(campaignLogSection.getByText('Editing latest saved draft.')).toBeVisible();
 		await expect(
 			campaignLogSection.getByRole('button', { name: 'Save draft revision' })
 		).toBeDisabled();
 
-		const officialRecordBefore = await officialRecordSection.innerText();
+		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
 		const savedDraftText = 'Saved browser draft revision for the table.';
 		const unsavedDraftText = 'Unsaved browser draft revision.';
 		await campaignLogSection.getByRole('textbox', { name: 'Recap' }).fill(unsavedDraftText);
@@ -817,10 +819,8 @@ test.describe('Campaign-log draft revision editor', () => {
 		try {
 			await authenticateAs(otherContext, 'person-guardrail');
 			const otherPage = await otherContext.newPage();
-			await otherPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
-			const otherCampaignLogSection = otherPage.locator(
-				'[aria-labelledby="draft-campaign-log-heading"]'
-			);
+			await otherPage.goto(editableSessionUrl);
+			const otherCampaignLogSection = await openChronicleEditor(otherPage);
 			await expect(otherCampaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
 				/The party crossed the old bridge/
 			);
@@ -832,26 +832,25 @@ test.describe('Campaign-log draft revision editor', () => {
 			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
 				savedDraftText
 			);
-			expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
+			await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
 			await expect(
 				campaignLogSection.getByRole('button', { name: /publish|approve|compare|restore/i })
 			).toHaveCount(0);
 
 			await otherPage.reload();
+			await openChronicleEditor(otherPage);
 			await expect(otherCampaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
 				savedDraftText
 			);
 
 			await page.setViewportSize({ width: 390, height: 844 });
-			await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
-			const mobileCampaignLogSection = page.locator(
-				'[aria-labelledby="draft-campaign-log-heading"]'
-			);
+			await page.goto(editableSessionUrl);
+			const mobileCampaignLogSection = await openChronicleEditor(page);
 			await expect(mobileCampaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
 				savedDraftText
 			);
 			await expect(
-				mobileCampaignLogSection.getByRole('button', { name: 'Save draft revision' })
+				mobileCampaignLogSection.getByRole('button', { name: 'Save section changes' })
 			).toBeDisabled();
 			const hasNoHorizontalOverflow = await page.evaluate(
 				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
@@ -871,25 +870,22 @@ test.describe('Stale campaign-log draft save prevention', () => {
 	}) => {
 		await authenticateAs(context, 'person-member');
 
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.goto(editableSessionUrl);
 
-		const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
-		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
+		const campaignLogSection = await openChronicleEditor(page);
 		const localStaleText = 'Local stale browser draft that must stay private.';
 		const newerSavedText = 'Newer protected browser draft from another member.';
-		await expect(campaignLogSection.getByText('Latest saved draft')).toBeVisible();
+		await expect(campaignLogSection.getByText('Latest saved draft', { exact: true })).toBeVisible();
 		await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toBeVisible();
-		const officialRecordBefore = await officialRecordSection.innerText();
+		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
 		await campaignLogSection.getByRole('textbox', { name: 'Recap' }).fill(localStaleText);
 
 		const otherContext = await browser.newContext();
 		try {
 			await authenticateAs(otherContext, 'person-guardrail');
 			const otherPage = await otherContext.newPage();
-			await otherPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
-			const otherCampaignLogSection = otherPage.locator(
-				'[aria-labelledby="draft-campaign-log-heading"]'
-			);
+			await otherPage.goto(editableSessionUrl);
+			const otherCampaignLogSection = await openChronicleEditor(otherPage);
 			await otherCampaignLogSection.getByRole('textbox', { name: 'Recap' }).fill(newerSavedText);
 			await otherCampaignLogSection.getByRole('button', { name: 'Save draft revision' }).click();
 			await expect(otherCampaignLogSection.getByText('Draft revision saved.')).toBeVisible();
@@ -924,7 +920,7 @@ test.describe('Stale campaign-log draft save prevention', () => {
 					name: /publish|approve|compare|restore|merge/i
 				})
 			).toHaveCount(0);
-			expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
+			await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
 
 			await campaignLogSection.getByRole('button', { name: 'Load latest saved draft' }).click();
 			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
@@ -933,6 +929,7 @@ test.describe('Stale campaign-log draft save prevention', () => {
 			await expect(campaignLogSection.getByText(localStaleText)).not.toBeVisible();
 
 			await page.reload();
+			await openChronicleEditor(page);
 			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
 				newerSavedText
 			);
@@ -940,6 +937,7 @@ test.describe('Stale campaign-log draft save prevention', () => {
 
 			await page.setViewportSize({ width: 390, height: 844 });
 			await page.reload();
+			await openChronicleEditor(page);
 			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
 				newerSavedText
 			);
@@ -961,9 +959,9 @@ test.describe('Publication workflow', () => {
 	}) => {
 		await authenticateAs(context, 'person-member');
 
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.goto(editableSessionUrl);
 
-		const aliceCampaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+		const aliceCampaignLogSection = await openChronicleEditor(page);
 		const aliceUnsavedText = 'Unsaved local publication browser draft.';
 		const savedPublicationText = 'Saved official publication browser draft.';
 		await expect(aliceCampaignLogSection.getByRole('textbox', { name: 'Recap' })).toBeVisible();
@@ -976,11 +974,9 @@ test.describe('Publication workflow', () => {
 		try {
 			await authenticateAs(otherContext, 'person-guardrail');
 			const publisherPage = await otherContext.newPage();
-			await publisherPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			await publisherPage.goto(editableSessionUrl);
 
-			const publisherCampaignLogSection = publisherPage.locator(
-				'[aria-labelledby="draft-campaign-log-heading"]'
-			);
+			const publisherCampaignLogSection = await openChronicleEditor(publisherPage);
 			await publisherCampaignLogSection
 				.getByRole('textbox', { name: 'Recap' })
 				.fill(savedPublicationText);
@@ -991,6 +987,7 @@ test.describe('Publication workflow', () => {
 
 			await publisherPage.setViewportSize({ width: 390, height: 844 });
 			await publisherPage.reload();
+			await openSessionMode(publisherPage, 'Chronicle');
 
 			const publicationPanel = publisherPage.locator(
 				'[aria-labelledby="session-publication-heading"]'
@@ -998,7 +995,7 @@ test.describe('Publication workflow', () => {
 			await expect(
 				publicationPanel.getByRole('heading', { name: 'Publish official session record' })
 			).toBeVisible();
-			await expect(publicationPanel.getByText('Create official version 3')).toBeVisible();
+			await expect(publicationPanel.getByText(/Create official version \d+/)).toBeVisible();
 			await expect(publicationPanel.getByText('Latest saved draft selected')).toBeVisible();
 			await expect(
 				publicationPanel.getByText('Raw audio is excluded from this published version.')
@@ -1020,18 +1017,18 @@ test.describe('Publication workflow', () => {
 				publicationPanel.getByText('Supporting transcript state is snapshotted or referenced.')
 			).toBeVisible();
 
-			await publicationPanel.getByRole('button', { name: 'Publish version 3' }).click();
+			await publicationPanel.getByRole('button', { name: /Publish version \d+/ }).click();
 
 			await expect(
-				publicationPanel.getByRole('heading', { name: 'Official version 3 published.' })
+				publicationPanel.getByRole('heading', { name: /Official version \d+ published\./ })
 			).toBeVisible();
 			const officialRecordSection = publisherPage.locator('[aria-labelledby="material-official"]');
-			await expect(officialRecordSection.getByText('Official v3', { exact: true })).toBeVisible();
+			await expect(officialRecordSection.getByText(/Official v\d+/, { exact: true })).toBeVisible();
 			await expect(officialRecordSection.getByText(savedPublicationText)).toBeVisible();
 			await expect(officialRecordSection.getByText(aliceUnsavedText)).not.toBeVisible();
 
 			await publisherPage.reload();
-			await expect(officialRecordSection.getByText('Official v3', { exact: true })).toBeVisible();
+			await expect(officialRecordSection.getByText(/Official v\d+/, { exact: true })).toBeVisible();
 			await expect(officialRecordSection.getByText(savedPublicationText)).toBeVisible();
 			const hasNoHorizontalOverflow = await publisherPage.evaluate(
 				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
@@ -1048,66 +1045,98 @@ test.describe('Publication workflow', () => {
 });
 
 test.describe('Correction draft workflow', () => {
-	test('a newer official version requires refresh before starting a correction draft', async ({
+	test('a newer official version prevents correction work from using the stale source', async ({
 		browser,
 		context,
 		page
 	}) => {
 		await authenticateAs(context, 'person-member');
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await openSessionMode(page, 'History');
 
 		const correctionPanel = page.locator('[aria-labelledby="session-correction-draft-heading"]');
 		await expect(
 			correctionPanel.getByRole('heading', { name: 'Start correction draft' })
 		).toBeVisible();
 		await correctionPanel.getByRole('button', { name: 'Start correction draft' }).click();
-		await expect(
-			correctionPanel.getByRole('heading', { name: /Start correction draft from official v\d+\?/ })
-		).toBeVisible();
+		const originalConfirmation = correctionPanel.getByRole('heading', {
+			name: /Start correction draft from official v\d+\?/
+		});
+		await expect(originalConfirmation).toBeVisible();
+		const originalVersion = (await originalConfirmation.innerText()).match(/v(\d+)/)?.[1];
+		expect(originalVersion).toBeDefined();
 
 		const otherContext = await browser.newContext();
+		let publishedVersion: string | undefined;
 		try {
 			await authenticateAs(otherContext, 'person-guardrail');
 			const publisherPage = await otherContext.newPage();
 			await publisherPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
-			const publisherCampaignLogSection = publisherPage.locator(
-				'[aria-labelledby="draft-campaign-log-heading"]'
+			await openSessionMode(publisherPage, 'History');
+			const publisherCorrectionPanel = publisherPage.locator(
+				'[aria-labelledby="session-correction-draft-heading"]'
 			);
-			await publisherCampaignLogSection
+			await publisherCorrectionPanel
+				.getByRole('button', { name: 'Start correction draft' })
+				.click();
+			await publisherCorrectionPanel
+				.getByRole('button', { name: /Start correction draft from v\d+/ })
+				.click();
+			const publisherCorrectionDraft = publisherPage.locator(
+				'[aria-labelledby="correction-draft-heading"]'
+			);
+			await publisherCorrectionDraft.getByRole('button', { name: 'Edit chronicle' }).click();
+			await publisherCorrectionDraft
 				.getByRole('textbox', { name: 'Recap' })
 				.fill('Conflict official update before correction.');
-			await publisherCampaignLogSection
-				.getByRole('button', { name: 'Save draft revision' })
-				.click();
-			await expect(publisherCampaignLogSection.getByText('Draft revision saved.')).toBeVisible();
+			await publisherCorrectionDraft.getByRole('button', { name: 'Save draft revision' }).click();
+			await expect(publisherCorrectionDraft.getByText('Draft revision saved.')).toBeVisible();
 			const publicationPanel = publisherPage.locator(
-				'[aria-labelledby="session-publication-heading"]'
+				'[aria-labelledby="session-corrected-publication-heading"]'
 			);
-			await publicationPanel.getByRole('button', { name: 'Publish latest saved draft' }).click();
-			await publicationPanel.getByRole('button', { name: /Publish version \d+/ }).click();
-			await expect(
-				publicationPanel.getByRole('heading', { name: /Official version \d+ published\./ })
-			).toBeVisible();
+			await publicationPanel.getByRole('button', { name: 'Publish corrected version' }).click();
+			await publicationPanel
+				.getByRole('button', { name: /Publish corrected version v\d+/ })
+				.click();
+			const publishedHeading = publicationPanel.getByRole('heading', {
+				name: /Corrected version \d+ published\./
+			});
+			await expect(publishedHeading).toBeVisible();
+			publishedVersion = (await publishedHeading.innerText()).match(/version (\d+)/)?.[1];
 		} finally {
 			await otherContext.close();
 		}
+		expect(publishedVersion).toBeDefined();
+		expect(publishedVersion).not.toBe(originalVersion);
 
 		await correctionPanel.getByRole('button', { name: /Start correction draft from v\d+/ }).click();
 		await expect(correctionPanel.getByText('Latest official version changed.')).toBeVisible();
 		await expect(
-			correctionPanel.getByText(/Refresh before starting from official v\d+\./)
+			correctionPanel.getByText(`Refresh before starting from official v${publishedVersion}.`)
 		).toBeVisible();
+		await expect(page.locator('[aria-labelledby="correction-draft-heading"]')).not.toBeVisible();
+
+		await correctionPanel.getByRole('button', { name: 'Refresh correction context' }).click();
 		await expect(
 			correctionPanel.getByRole('button', { name: 'Start correction draft' })
-		).not.toBeVisible();
+		).toBeVisible();
+		await correctionPanel.getByRole('button', { name: 'Start correction draft' }).click();
 		await expect(
-			correctionPanel.getByRole('button', { name: /Start correction draft from v\d+/ })
-		).not.toBeVisible();
+			correctionPanel.getByRole('heading', {
+				name: `Start correction draft from official v${publishedVersion}?`
+			})
+		).toBeVisible();
+		await correctionPanel
+			.getByRole('button', { name: `Start correction draft from v${publishedVersion}` })
+			.click();
+
+		const refreshedCorrectionDraft = page.locator('[aria-labelledby="correction-draft-heading"]');
+		await expect(refreshedCorrectionDraft).toBeVisible();
 		await expect(
-			correctionPanel.getByRole('button', { name: 'Refresh correction context' })
+			refreshedCorrectionDraft.getByText(`Based on official v${publishedVersion}`).first()
 		).toBeVisible();
 		await expect(
-			page.getByRole('heading', { name: 'Correction draft', exact: true })
+			refreshedCorrectionDraft.getByText(`Based on official v${originalVersion}`, { exact: true })
 		).not.toBeVisible();
 	});
 
@@ -1119,31 +1148,16 @@ test.describe('Correction draft workflow', () => {
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 		await page.setViewportSize({ width: 390, height: 844 });
 
+		await openSessionMode(page, 'Chronicle');
 		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
 		await expect(officialRecordSection).toBeVisible();
 		const officialRecordBefore = await officialRecordSection.innerText();
-		const correctionPanel = page.locator('[aria-labelledby="session-correction-draft-heading"]');
-		await expect(correctionPanel.getByText(/Based on official v\d+/)).toBeVisible();
-		await expect(
-			correctionPanel.getByText('Older official versions remain unchanged.')
-		).toBeVisible();
-
-		await correctionPanel.getByRole('button', { name: 'Start correction draft' }).click();
-		await expect(
-			correctionPanel.getByRole('heading', { name: /Start correction draft from official v\d+\?/ })
-		).toBeVisible();
-		await correctionPanel.getByRole('button', { name: /Start correction draft from v\d+/ }).click();
-
-		const correctionDraft = page.locator('[aria-labelledby="correction-draft-heading"]');
-		await expect(
-			page.getByRole('heading', { name: 'Correction draft started', exact: true })
-		).toBeVisible();
+		const correctionDraft = await openOrStartCorrectionDraft(page);
 		await expect(
 			correctionDraft.getByRole('heading', { name: 'Correction draft', exact: true })
 		).toBeVisible();
-		await expect(
-			correctionDraft.locator('[data-slot="badge"]').filter({ hasText: /Based on official v\d+/ })
-		).toBeVisible();
+		await expect(correctionDraft.getByText(/Based on official v\d+/).first()).toBeVisible();
+		await correctionDraft.getByRole('button', { name: 'Edit chronicle' }).click();
 		await expect(correctionDraft.getByRole('textbox', { name: 'Recap' })).toHaveValue(
 			/Conflict official update before correction|Latest official account/
 		);
@@ -1151,7 +1165,7 @@ test.describe('Correction draft workflow', () => {
 		await correctionDraft
 			.getByRole('textbox', { name: 'Recap' })
 			.fill('Saved browser correction draft.');
-		await correctionDraft.getByRole('button', { name: 'Save draft revision' }).click();
+		await correctionDraft.getByRole('button', { name: 'Save section changes' }).click();
 		await expect(correctionDraft.getByText('Draft revision saved.')).toBeVisible();
 		expect(await officialRecordSection.innerText()).toBe(officialRecordBefore);
 		await expect(page.getByRole('button', { name: 'Publish corrected version' })).toBeVisible();
@@ -1173,30 +1187,20 @@ test.describe('Corrected publication workflow', () => {
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 		await page.setViewportSize({ width: 390, height: 844 });
 
+		await openSessionMode(page, 'Chronicle');
 		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
 		await expect(officialRecordSection).toBeVisible();
-		const previousOfficialBody = await officialRecordSection.locator('p').last().innerText();
+		const previousOfficialBody = await officialRecordSection
+			.locator('[data-official-chronicle-section-index="01"] p')
+			.last()
+			.innerText();
 
-		const correctionPanel = page.locator('[aria-labelledby="session-correction-draft-heading"]');
-		const publishCorrectedButton = page.getByRole('button', { name: 'Publish corrected version' });
-		let hasCorrectedPublicationReady = true;
-		try {
-			await expect(publishCorrectedButton).toBeVisible({ timeout: 3000 });
-		} catch {
-			hasCorrectedPublicationReady = false;
-		}
-		if (!hasCorrectedPublicationReady) {
-			await correctionPanel.getByRole('button', { name: 'Start correction draft' }).click();
-			await correctionPanel
-				.getByRole('button', { name: /Start correction draft from v\d+/ })
-				.click();
-		}
-
-		const correctionDraft = page.locator('[aria-labelledby="correction-draft-heading"]');
+		const correctionDraft = await openOrStartCorrectionDraft(page);
 		await expect(correctionDraft.getByRole('heading', { name: 'Correction draft' })).toBeVisible();
+		await correctionDraft.getByRole('button', { name: 'Edit chronicle' }).click();
 		const correctedText = `Browser corrected official publication ${testInfo.workerIndex}-${testInfo.retry}-${Date.now()}.`;
 		await correctionDraft.getByRole('textbox', { name: 'Recap' }).fill(correctedText);
-		await correctionDraft.getByRole('button', { name: 'Save draft revision' }).click();
+		await correctionDraft.getByRole('button', { name: 'Save section changes' }).click();
 		let saveOutcome = await waitForCorrectionDraftSaveOutcome(correctionDraft);
 		if (saveOutcome === 'stale') {
 			await correctionDraft.getByRole('button', { name: 'Load latest saved draft' }).click();
@@ -1204,7 +1208,7 @@ test.describe('Corrected publication workflow', () => {
 				correctionDraft.getByRole('heading', { name: 'A newer saved draft exists.' })
 			).not.toBeVisible();
 			await correctionDraft.getByRole('textbox', { name: 'Recap' }).fill(correctedText);
-			await correctionDraft.getByRole('button', { name: 'Save draft revision' }).click();
+			await correctionDraft.getByRole('button', { name: 'Save section changes' }).click();
 			saveOutcome = await waitForCorrectionDraftSaveOutcome(correctionDraft);
 		}
 		expect(saveOutcome).toBe('saved');
@@ -1252,16 +1256,17 @@ test.describe('Corrected publication workflow', () => {
 		await expect(officialRecordSection.getByText(correctedText)).toBeVisible();
 		await expect(officialRecordSection.getByText(previousOfficialBody)).not.toBeVisible();
 
+		await openSessionMode(page, 'History');
 		const versionHistory = page.locator('[aria-labelledby="session-version-history-heading"]');
 		await expect(versionHistory.getByText(/current corrected version/)).toBeVisible();
-		await expect(
-			versionHistory.locator('[data-slot="badge"]').filter({ hasText: /older official/ })
-		).not.toBeVisible();
-		await expect(versionHistory.getByText(/Show \d+ older official version/)).toBeVisible();
-		await versionHistory.getByText(/Show \d+ older official version/).click();
-		await expect(
-			versionHistory.locator('[data-slot="badge"]').filter({ hasText: /older official/ })
-		).toBeVisible();
+		const olderVersions = versionHistory.locator('details');
+		const olderVersionLabels = olderVersions.getByText(/^v\d+ older official$/);
+		await expect(olderVersions.locator('summary')).toContainText(/Show \d+ older official version/);
+		expect(await olderVersions.getAttribute('open')).toBeNull();
+		await expect(olderVersionLabels.first()).not.toBeVisible();
+		await olderVersions.locator('summary').click();
+		await expect(olderVersions).toHaveAttribute('open', '');
+		await expect(olderVersionLabels.first()).toBeVisible();
 		await expect(versionHistory.getByText(previousOfficialBody)).toBeVisible();
 		await expect(page.getByText('Compare')).not.toBeVisible();
 		await expect(page.getByText('Restore')).not.toBeVisible();
@@ -1281,13 +1286,20 @@ test.describe('Unpublished draft deletion', () => {
 		await authenticateAs(context, 'person-member');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
-		await expect(page.getByRole('link', { name: 'Unpublished draft session' })).toBeVisible();
+		await expect(
+			page.getByRole('link', { name: 'Unpublished draft session', exact: true })
+		).toBeVisible();
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
 
-		const deletionPanel = page.locator('[aria-labelledby="unpublished-session-deletion-heading"]');
 		await expect(page.getByRole('heading', { name: 'Unpublished draft session' })).toBeVisible();
+		await openSessionMode(page, 'Chronicle');
+		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
+		await openSessionMode(page, 'Evidence');
+		await expect(page.getByText('Unpublished deletion transcript for the table.')).toBeVisible();
+		await openSessionControls(page);
+		const deletionPanel = page.locator('[aria-labelledby="unpublished-session-deletion-heading"]');
 		await expect(
 			deletionPanel.getByRole('heading', { name: 'Delete unpublished draft' })
 		).toBeVisible();
@@ -1296,8 +1308,10 @@ test.describe('Unpublished draft deletion', () => {
 		await expect(deletionPanel.getByText('Generated campaign log')).toBeVisible();
 		await expect(deletionPanel.getByText('Generated draft revisions')).toBeVisible();
 		await expect(page.getByText('session-unpublished.webm')).toBeVisible();
-		await expect(page.getByText('Unpublished deletion transcript for the table.')).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
+		await expect(
+			page.getByText('Unpublished deletion transcript for the table.')
+		).not.toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
 		await expectNoPrivateUploadLeak(page);
 
 		await deletionPanel.getByRole('button', { name: 'Delete unpublished draft' }).click();
@@ -1331,7 +1345,9 @@ test.describe('Unpublished draft deletion', () => {
 		expect(hasNoHorizontalOverflow).toBe(true);
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
-		await expect(page.getByRole('link', { name: 'Unpublished draft session' })).not.toBeVisible();
+		await expect(
+			page.getByRole('link', { name: 'Unpublished draft session', exact: true })
+		).not.toBeVisible();
 		await expect(
 			page.getByText('Unpublished deletion transcript for the table.')
 		).not.toBeVisible();
@@ -1352,6 +1368,7 @@ test.describe('Unpublished draft deletion', () => {
 		await authenticateAs(context, 'person-member');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await openSessionControls(page);
 		const publishedDeletionPanel = page.locator(
 			'[aria-labelledby="unpublished-session-deletion-heading"]'
 		);
@@ -1366,6 +1383,7 @@ test.describe('Unpublished draft deletion', () => {
 		await expect(
 			publishedDeletionPanel.getByRole('button', { name: 'Delete unpublished draft' })
 		).not.toBeVisible();
+		await openSessionMode(page, 'Chronicle');
 		await expect(page.getByText('Stable published version')).toBeVisible();
 		await expect(page.getByText('Delete published version')).not.toBeVisible();
 	});
@@ -1419,6 +1437,9 @@ test.describe('Active-processing deletion', () => {
 			await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/${scenario.sessionId}`);
 
 			await expect(page.getByRole('heading', { name: scenario.title })).toBeVisible();
+			await openSessionMode(page, 'Evidence');
+			await expect(page.getByText('Unpublished deletion transcript for the table.')).toBeVisible();
+			await openSessionControls(page);
 			await expect(
 				page
 					.getByRole('region', { name: 'Processing status' })
@@ -1441,7 +1462,9 @@ test.describe('Active-processing deletion', () => {
 			await expect(deletionPanel.getByText('Generated campaign log')).toBeVisible();
 			await expect(deletionPanel.getByText('Generated draft revisions')).toBeVisible();
 			await expect(page.getByText('session-unpublished.webm')).toBeVisible();
-			await expect(page.getByText('Unpublished deletion transcript for the table.')).toBeVisible();
+			await expect(
+				page.getByText('Unpublished deletion transcript for the table.')
+			).not.toBeVisible();
 			await expectNoPrivateUploadLeak(page);
 			await expect(page.locator('body')).not.toContainText('processing-job');
 			await expect(page.locator('body')).not.toContainText('provider');
@@ -1511,6 +1534,7 @@ test.describe('Active-processing deletion', () => {
 });
 
 async function completeFakeUpload(page: Page, fileName: string) {
+	await openUploadControls(page);
 	await page.getByLabel('Session audio file').setInputFiles({
 		name: fileName,
 		mimeType: 'audio/webm',
@@ -1521,10 +1545,89 @@ async function completeFakeUpload(page: Page, fileName: string) {
 	await expect(page.getByText(fileName)).toBeVisible();
 }
 
+type SessionMode = 'Overview' | 'Chronicle' | 'Evidence' | 'History';
+
+async function openSessionMode(page: Page, mode: SessionMode) {
+	const modeTab = page.getByRole('tab', { name: mode, exact: true });
+	await expect(modeTab).toBeVisible();
+	await modeTab.click();
+	await expectSessionMode(page, mode);
+}
+
+async function expectSessionMode(page: Page, mode: SessionMode) {
+	await expect(page.getByRole('tab', { name: mode, exact: true })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+}
+
+async function openOrStartCorrectionDraft(page: Page) {
+	await openSessionMode(page, 'History');
+	const correctionPanel = page.locator('[aria-labelledby="session-correction-draft-heading"]');
+	const correctionDraft = page.locator('[aria-labelledby="correction-draft-heading"]');
+	const activeCorrectionContext = page.getByRole('heading', {
+		name: 'Active correction draft',
+		exact: true
+	});
+	const startCorrection = correctionPanel.getByRole('button', { name: 'Start correction draft' });
+
+	await expect
+		.poll(async () => {
+			if (await correctionDraft.isVisible()) return 'active-chronicle';
+			if (await activeCorrectionContext.isVisible()) return 'active-history';
+			if (await startCorrection.isVisible()) return 'ready';
+			return 'loading';
+		})
+		.not.toBe('loading');
+
+	if (await activeCorrectionContext.isVisible()) {
+		await openSessionMode(page, 'Chronicle');
+	} else if (await startCorrection.isVisible()) {
+		await startCorrection.click();
+		await correctionPanel.getByRole('button', { name: /Start correction draft from v\d+/ }).click();
+	}
+
+	await expect(correctionDraft).toBeVisible();
+	return correctionDraft;
+}
+
+async function openChronicleEditor(page: Page) {
+	await openSessionMode(page, 'Chronicle');
+	const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
+	await expect(campaignLogSection).toBeVisible();
+	const editButton = campaignLogSection.getByRole('button', { name: 'Edit chronicle' });
+	await expect(editButton).toBeVisible();
+	await editButton.click();
+	return campaignLogSection;
+}
+
+async function openSessionControls(page: Page) {
+	await openSessionMode(page, 'Overview');
+	const controls = page.getByText('Session controls', { exact: true });
+	await expect(controls).toBeVisible();
+	const deletionPanel = page.locator('[aria-labelledby="unpublished-session-deletion-heading"]');
+	if (!(await deletionPanel.isVisible())) {
+		await controls.click();
+	}
+	await expect(deletionPanel).toBeVisible();
+}
+
+async function openUploadControls(page: Page) {
+	await openSessionMode(page, 'Overview');
+	const uploadHeading = page.getByRole('heading', { name: 'Session audio upload' });
+	if (!(await uploadHeading.isVisible())) {
+		await page.getByText('Replace retained audio', { exact: true }).click();
+	}
+	await expect(uploadHeading).toBeVisible();
+}
+
 async function expectNoPrivateUploadLeak(page: Page) {
 	await expect(page.locator('body')).not.toContainText('private/raw-audio');
 	await expect(page.locator('body')).not.toContainText('storageKey');
 	await expect(page.locator('body')).not.toContainText('downloadUrl');
+	await expect(page.locator('body')).not.toContainText('providerCorrelationId');
+	await expect(page.locator('body')).not.toContainText('MISTRAL_API_KEY');
+	await expect(page.locator('body')).not.toContainText('BETTER_AUTH_SECRET');
 	await expect(page.locator('a[href*="raw-audio"]')).toHaveCount(0);
 	await expect(page.locator('a[href*="upload-token"]')).toHaveCount(0);
 }

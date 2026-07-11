@@ -1546,8 +1546,34 @@ describe('SessionMaterials retry UI', () => {
 
 		await screen.getByRole('button', { name: 'Retry transcription' }).click();
 
+		const runningHead = screen.getByRole('region', { name: 'Session record context' });
+		await expect.element(runningHead.getByText('Re-upload required')).toBeVisible();
+		await expect
+			.element(
+				runningHead.getByText(
+					'The retained recording is unavailable. Choose the session recording in Overview and upload it again.'
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(runningHead.getByText('Processing is building the draft campaign record.'))
+			.not.toBeInTheDocument();
 		const statusRegion = screen.getByRole('region', { name: 'Processing status' });
 		await expect.element(statusRegion.getByText('Failed', { exact: true })).toBeVisible();
+		await expect
+			.element(
+				statusRegion.getByText(
+					'Transcription failed, and the retained recording is no longer available.'
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				statusRegion.getByText(
+					'Choose the session recording below and upload it again to restart processing.'
+				)
+			)
+			.toBeVisible();
 		await expect
 			.element(
 				screen.getByText(
@@ -1556,10 +1582,70 @@ describe('SessionMaterials retry UI', () => {
 			)
 			.toBeVisible();
 		await expect
-			.element(screen.getByText('Failed step remains visible until retry succeeds.'))
+			.element(
+				screen.getByText('A new accepted recording will restart processing from transcription.')
+			)
 			.toBeVisible();
 		await expect
 			.element(screen.getByRole('button', { name: 'Retry transcription' }))
+			.not.toBeInTheDocument();
+
+		await screen.rerender({
+			session: {
+				...readyMaterialsSession(),
+				processingStatus: {
+					status: 'ready_for_review',
+					label: 'Ready for Review',
+					updatedAt: '2026-06-13T10:10:00.000Z'
+				}
+			},
+			retryProcessingStep,
+			...campaignLogDraftRevisionRemotes()
+		});
+		await expect.element(screen.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'Retry cannot start because the retained raw audio is no longer available.'
+				)
+			)
+			.not.toBeInTheDocument();
+		await expect.element(screen.getByText('Re-upload required')).not.toBeInTheDocument();
+	});
+
+	it('does not recommend re-upload when retry observes a changed processing state', async () => {
+		expect.hasAssertions();
+		const retryProcessingStep = vi.fn(
+			async (): Promise<RetryFailedProcessingStepRemoteResult> => ({
+				ok: false,
+				code: 'NOT_RETRYABLE',
+				notRetryableReason: 'processing_status_not_failed'
+			})
+		);
+
+		const screen = await render(SessionMaterials, {
+			session: failedCampaignLogSession(),
+			retryProcessingStep,
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await screen.getByRole('button', { name: 'Retry campaign-log generation' }).click();
+
+		const runningHead = screen.getByRole('region', { name: 'Session record context' });
+		await expect.element(runningHead.getByText('Status changed', { exact: true })).toBeVisible();
+		await expect
+			.element(
+				runningHead.getByText(
+					'The processing state changed. Reload the session before choosing another recovery action.'
+				)
+			)
+			.toBeVisible();
+		await expect.element(runningHead.getByText('Re-upload required')).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByText('Retry is not available from the current processing state.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Retry campaign-log generation' }))
 			.not.toBeInTheDocument();
 	});
 

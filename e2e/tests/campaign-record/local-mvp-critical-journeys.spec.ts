@@ -34,38 +34,52 @@ test.describe('Local MVP campaign record journeys', () => {
 
 		await page.setViewportSize({ width: 1280, height: 900 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
-		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Campaign M001' })).toBeVisible();
 		await expect(page.getByText('Invited table access')).toBeVisible();
-		await expect(page.getByRole('link', { name: /Session 1/ })).toBeVisible();
-		await expect(page.getByText('Official v2')).toBeVisible();
+		const officialSessionRow = page
+			.getByRole('listitem')
+			.filter({ has: page.getByRole('link', { name: 'Session 1', exact: true }) });
+		await expect(
+			officialSessionRow.getByRole('link', { name: 'Session 1', exact: true })
+		).toBeVisible();
+		await expect(officialSessionRow.getByText(/^Official v\d+$/)).toBeVisible();
 		await captureEvidence(page, 'US021-T004-desktop-campaign-workspace.png');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 		await expect(page.getByRole('heading', { name: 'Session 1' })).toBeVisible();
-		const desktopCampaignLog = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
-		const desktopTranscript = page.locator('[aria-labelledby="draft-transcript-heading"]');
-		await expect(desktopCampaignLog.getByText('Draft, not official')).toBeVisible();
+		await expect(page.getByRole('tab', { name: 'Chronicle' })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
 		await expect(
-			desktopTranscript.getByRole('searchbox', { name: 'Search transcript' })
+			page.getByRole('region', { name: 'Official session record', exact: true })
 		).toBeVisible();
-		await expect(page.locator('[aria-labelledby="material-official"]')).toBeVisible();
-		await expectCampaignLogBeforeTranscript(desktopCampaignLog, desktopTranscript);
+		await expect(page.locator('[data-official-chronicle-section-index]')).toHaveCount(9);
+		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Draft transcript' })).not.toBeVisible();
+		await page.getByRole('tab', { name: 'Evidence' }).click();
+		await expect(page.getByRole('searchbox', { name: 'Search transcript' })).toBeVisible();
+		await expect(
+			page.getByRole('region', { name: 'Official session record', exact: true })
+		).not.toBeVisible();
 		await captureEvidence(page, 'US021-T004-desktop-session-review-workspace.png');
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001`);
-		await expect(page.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
-		await expect(page.getByRole('link', { name: /Session 1/ })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Campaign M001' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Session 1', exact: true })).toBeVisible();
 		await captureEvidence(page, 'US021-T004-mobile-campaign-workspace.png');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
-		const mobileCampaignLog = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
-		const mobileTranscript = page.locator('[aria-labelledby="draft-transcript-heading"]');
-		await expect(mobileCampaignLog.getByText('Draft, not official')).toBeVisible();
+		await expect(page.getByRole('tab', { name: 'Chronicle' })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
 		await expect(
-			mobileTranscript.getByRole('searchbox', { name: 'Search transcript' })
+			page.getByRole('region', { name: 'Official session record', exact: true })
 		).toBeVisible();
-		await expectCampaignLogBeforeTranscript(mobileCampaignLog, mobileTranscript);
+		await page.getByRole('tab', { name: 'Evidence' }).click();
+		await expect(page.getByRole('searchbox', { name: 'Search transcript' })).toBeVisible();
 		await captureEvidence(page, 'US021-T004-mobile-session-review-workspace.png');
 	});
 
@@ -80,7 +94,9 @@ test.describe('Local MVP campaign record journeys', () => {
 			const nonMemberPage = await nonMemberContext.newPage();
 
 			await nonMemberPage.goto(`${appUrl}/campaigns/campaign-m001`);
-			await expect(nonMemberPage.getByRole('heading', { name: 'Campaign Record' })).toBeVisible();
+			await expect(
+				nonMemberPage.getByRole('heading', { name: 'Private campaign workspace' })
+			).toBeVisible();
 			await expect(
 				nonMemberPage.getByRole('heading', { name: 'No visible sessions' })
 			).toBeVisible();
@@ -216,17 +232,6 @@ async function captureEvidence(page: Page, fileName: string) {
 	});
 }
 
-async function expectCampaignLogBeforeTranscript(
-	campaignLog: ReturnType<Page['locator']>,
-	transcript: ReturnType<Page['locator']>
-) {
-	const campaignLogBox = await campaignLog.boundingBox();
-	const transcriptBox = await transcript.boundingBox();
-	expect(campaignLogBox).not.toBeNull();
-	expect(transcriptBox).not.toBeNull();
-	expect(campaignLogBox?.y).toBeLessThan(transcriptBox?.y ?? Number.POSITIVE_INFINITY);
-}
-
 async function expectNoHorizontalOverflow(page: Page) {
 	const hasNoHorizontalOverflow = await page.evaluate(
 		() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
@@ -236,7 +241,7 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 async function expectPrivateMaterialsHidden(page: Page) {
 	await expect(page.locator('body')).not.toContainText('Campaign M001');
-	await expect(page.getByRole('link', { name: /Session 1/ })).not.toBeVisible();
+	await expect(page.getByRole('link', { name: 'Session 1', exact: true })).not.toBeVisible();
 	await expect(page.getByText('A draft transcript for the table.')).not.toBeVisible();
 	await expect(page.getByText('Speaker 1')).not.toBeVisible();
 	await expect(page.getByText('The party crossed the old bridge.')).not.toBeVisible();

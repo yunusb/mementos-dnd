@@ -37,7 +37,7 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await expect(
 			officialSessionRow.getByRole('link', { name: 'Session 1', exact: true })
 		).toBeVisible();
-		await expect(officialSessionRow.getByText('Official v2')).toBeVisible();
+		await expect(officialSessionRow.getByText(/^Official v\d+$/)).toBeVisible();
 		await expect(officialSessionRow.getByText('No processing yet')).not.toBeVisible();
 		await expectShellWithoutBackgroundImage(page);
 		await captureEvidence(page, 'campaign-archive-desktop.png');
@@ -49,10 +49,18 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 	});
 
 	test('a review-ready session separates Chronicle, Evidence, History, and Overview', async ({
+		context,
 		page
 	}) => {
+		test.setTimeout(120_000);
+		await authenticateAs(context, editorialActorId('workspace'));
 		await page.setViewportSize({ width: 1440, height: 960 });
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
+		const sessionUrl = await createCampaignSessionForEvidence(page, {
+			campaignTitle: 'Editorial Workspace Evidence',
+			sessionTitle: 'The Lantern Ledger'
+		});
+		await completeFakeUpload(page, 'editorial-workspace-evidence.webm');
+		await page.getByRole('tab', { name: 'Chronicle' }).click();
 
 		const chronicleTab = page.getByRole('tab', { name: 'Chronicle' });
 		await expect(chronicleTab).toHaveAttribute('aria-selected', 'true');
@@ -78,39 +86,8 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
 		await captureEvidence(page, 'session-evidence-desktop.png');
 
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
-		await expect(
-			page.getByRole('region', { name: 'Official session record', exact: true })
-		).toBeVisible();
-		await expect(page.locator('[data-official-chronicle-section-index]')).toHaveCount(9);
-		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
-		await expect(
-			page.getByRole('button', { name: 'Publish latest saved draft' })
-		).not.toBeVisible();
-		await captureEvidence(page, 'official-chronicle-desktop.png');
-		await page.getByRole('tab', { name: 'History' }).click();
-		await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute(
-			'aria-selected',
-			'true'
-		);
-		await expect(page.getByRole('heading', { name: 'Version history' })).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Start correction draft' })).toBeVisible();
-		await expect(page.getByText('v2 current official')).toBeVisible();
-		await expect(page.getByText('2026-06-06T19:30:00.000Z')).not.toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Draft transcript' })).not.toBeVisible();
-		await captureEvidence(page, 'session-history-desktop.png');
-
-		await page.getByRole('tab', { name: 'Overview' }).click();
-		await expect(page.getByRole('heading', { name: 'Processing status' })).toBeVisible();
-		await expect(page.getByText('Session controls', { exact: true })).toBeVisible();
-		await expect(
-			page.getByRole('heading', { name: 'Published record deletion deferred' })
-		).not.toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
-		await captureEvidence(page, 'session-overview-desktop.png');
-
 		await page.setViewportSize({ width: 390, height: 844 });
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
+		await page.goto(sessionUrl);
 		await expect(page.getByRole('tab', { name: 'Chronicle' })).toHaveAttribute(
 			'aria-selected',
 			'true'
@@ -148,7 +125,50 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await expect(page.getByRole('heading', { name: 'Draft transcript' })).toBeVisible();
 		await captureEvidence(page, 'session-evidence-mobile.png');
 
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.getByRole('tab', { name: 'Chronicle' }).click();
+		const publication = page.locator('[aria-labelledby="session-publication-heading"]');
+		await publication.getByRole('button', { name: 'Publish latest saved draft' }).click();
+		await expect(
+			publication.getByRole('heading', { name: 'Publish official session record?' })
+		).toBeVisible();
+		await publication.getByRole('button', { name: /Publish version \d+/ }).click();
+		await expect(
+			publication.getByRole('heading', { name: /Official version \d+ published\./ })
+		).toBeVisible();
+
+		await page.setViewportSize({ width: 1440, height: 960 });
+		await page.goto(sessionUrl);
+		await expect(
+			page.getByRole('region', { name: 'Official session record', exact: true })
+		).toBeVisible();
+		await expect(page.locator('[data-official-chronicle-section-index]')).toHaveCount(9);
+		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
+		await expect(
+			page.getByRole('button', { name: 'Publish latest saved draft' })
+		).not.toBeVisible();
+		await captureEvidence(page, 'official-chronicle-desktop.png');
+		await page.getByRole('tab', { name: 'History' }).click();
+		await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await expect(page.getByRole('heading', { name: 'Version history' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Start correction draft' })).toBeVisible();
+		await expect(page.getByText('v1 current official')).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Draft transcript' })).not.toBeVisible();
+		await captureEvidence(page, 'session-history-desktop.png');
+
+		await page.getByRole('tab', { name: 'Overview' }).click();
+		await expect(page.getByRole('heading', { name: 'Processing status' })).toBeVisible();
+		await expect(page.getByText('Session controls', { exact: true })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { name: 'Published record deletion deferred' })
+		).not.toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
+		await captureEvidence(page, 'session-overview-desktop.png');
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(sessionUrl);
 		await expect(
 			page.getByRole('region', { name: 'Official session record', exact: true })
 		).toBeVisible();
@@ -172,24 +192,50 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await captureEvidence(page, 'session-overview-warning-mobile.png', { fullPage: false });
 	});
 
-	test('an active processing session defaults to Overview and keeps review modes secondary', async ({
+	test('a processing-first session defaults to Overview and keeps review modes secondary', async ({
+		context,
 		page
 	}) => {
+		test.setTimeout(60_000);
 		await page.setViewportSize({ width: 390, height: 844 });
-		await page.goto(
-			`${appUrl}/campaigns/campaign-m001/sessions/session-processing-campaign-log-delete`
-		);
+
+		if (writeEvidence) {
+			await page.goto(
+				`${appUrl}/campaigns/campaign-m001/sessions/session-processing-campaign-log-delete`
+			);
+			await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+			const status = page.getByRole('region', { name: 'Processing status' });
+			await expect(status.getByText('Generating Campaign Log', { exact: true })).toBeVisible();
+			await expect(status.getByText('Saved processing step')).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Draft transcript' })).not.toBeVisible();
+			await captureEvidence(page, 'processing-overview-mobile.png', { fullPage: false });
+			return;
+		}
+
+		await authenticateAs(context, editorialActorId('processing-overview'));
+		const sessionUrl = await createCampaignSessionForEvidence(page, {
+			campaignTitle: 'Editorial Processing Evidence',
+			sessionTitle: 'The Interrupted Account'
+		});
+		await completeFakeUpload(page, 'editorial-overview-fail-transcription.webm');
+		await page.goto(sessionUrl);
 
 		await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
 			'aria-selected',
 			'true'
 		);
 		const status = page.getByRole('region', { name: 'Processing status' });
-		await expect(status.getByText('Generating Campaign Log', { exact: true })).toBeVisible();
-		await expect(status.getByText('Saved processing step')).toBeVisible();
+		await expect(status.getByText('Failed', { exact: true })).toBeVisible();
+		await expect(status.getByText('Recovery guardrail')).toBeVisible();
+		await expect(status.getByRole('button', { name: 'Retry transcription' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Draft transcript' })).not.toBeVisible();
-		await captureEvidence(page, 'processing-overview-mobile.png', { fullPage: false });
+		await expectNoHorizontalOverflow(page);
+		await expectNoPrivateRuntimeLeak(page);
 	});
 
 	test('a new session renders capture, accepted upload, processing, and deleted-unavailable states', async ({
@@ -270,16 +316,27 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await expect(
 			status.getByRole('button', { name: 'Retry campaign-log generation' })
 		).toBeVisible();
+		await expect(
+			page.getByText('Processing is building the draft campaign record.')
+		).not.toBeVisible();
 		await captureEvidence(page, 'processing-retryable-failure-mobile.png', { fullPage: false });
 	});
 
-	test('two invited members surface a stale-save conflict beside the protected draft action', async ({
+	test('two member contexts surface a stale-save conflict beside the protected draft action', async ({
 		browser,
+		context,
 		page
 	}) => {
 		test.setTimeout(60_000);
+		const staleActorId = editorialActorId('stale-conflict');
+		await authenticateAs(context, staleActorId);
 		await page.setViewportSize({ width: 390, height: 844 });
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
+		const sessionUrl = await createCampaignSessionForEvidence(page, {
+			campaignTitle: 'Editorial Conflict Evidence',
+			sessionTitle: 'The Divided Account'
+		});
+		await completeFakeUpload(page, 'editorial-conflict-evidence.webm');
+		await page.goto(sessionUrl);
 		await page.getByRole('tab', { name: 'Chronicle' }).click();
 		const localChronicle = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
 		await localChronicle.getByRole('button', { name: 'Edit chronicle' }).click();
@@ -289,9 +346,9 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 
 		const otherContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
 		try {
-			await authenticateAs(otherContext, 'person-guardrail');
+			await authenticateAs(otherContext, staleActorId);
 			const otherPage = await otherContext.newPage();
-			await otherPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
+			await otherPage.goto(sessionUrl);
 			await otherPage.getByRole('tab', { name: 'Chronicle' }).click();
 			const otherChronicle = otherPage.locator('[aria-labelledby="draft-campaign-log-heading"]');
 			await otherChronicle.getByRole('button', { name: 'Edit chronicle' }).click();
@@ -323,11 +380,28 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 	});
 
 	test('an invited member sees a correction draft become the next corrected official version', async ({
+		context,
 		page
 	}) => {
 		test.setTimeout(90_000);
+		await authenticateAs(context, editorialActorId('corrected-publication'));
 		await page.setViewportSize({ width: 390, height: 844 });
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await createCampaignSessionForEvidence(page, {
+			campaignTitle: 'Editorial Correction Evidence',
+			sessionTitle: 'The Amended Chronicle'
+		});
+		await completeFakeUpload(page, 'editorial-correction-evidence.webm');
+		await page.getByRole('tab', { name: 'Chronicle' }).click();
+		const initialPublication = page.locator('[aria-labelledby="session-publication-heading"]');
+		await initialPublication.getByRole('button', { name: 'Publish latest saved draft' }).click();
+		await expect(
+			initialPublication.getByRole('heading', { name: 'Publish official session record?' })
+		).toBeVisible();
+		await initialPublication.getByRole('button', { name: /Publish version \d+/ }).click();
+		await expect(
+			initialPublication.getByRole('heading', { name: /Official version \d+ published\./ })
+		).toBeVisible();
+
 		await page.getByRole('tab', { name: 'History' }).click();
 
 		const correctionPanel = page.locator('[aria-labelledby="session-correction-draft-heading"]');
@@ -376,6 +450,7 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		await expect(officialRecord.locator('[data-official-chronicle-section-index]')).toHaveCount(9);
 		await officialRecord
 			.getByRole('heading', { name: 'Official session record', exact: true })
+			.first()
 			.evaluate((element) => element.scrollIntoView({ block: 'start' }));
 		await captureEvidence(page, 'corrected-official-mobile.png', { fullPage: false });
 		const correctedSuccess = publication.getByText('Official record updated');
@@ -401,9 +476,21 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 				'Retry cannot start because the retained raw audio is no longer available.'
 			)
 		).toBeVisible();
-		await captureEvidence(page, 'processing-retry-unavailable-mobile.png', { fullPage: false });
+		await expect(retryStatus.getByText('Re-upload required')).toBeVisible();
+		await expect(
+			retryStatus.getByText(
+				'Choose the session recording below and upload it again to restart processing.'
+			)
+		).toBeVisible();
+		await expect(retryStatus.getByText(/No re-upload is needed\./)).not.toBeVisible();
+		await captureEvidence(page, 'processing-retry-unavailable-mobile.png');
 
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-unpublished`);
+		await authenticateAs(context, editorialActorId('private-controls'));
+		const privateSessionTitle = 'The Unpublished Private Account';
+		const privateSessionUrl = await createCampaignSessionForEvidence(page, {
+			campaignTitle: 'Editorial Private Controls Evidence',
+			sessionTitle: privateSessionTitle
+		});
 		await page.getByRole('tab', { name: 'Overview' }).click();
 		const sessionControls = page.getByText('Session controls', { exact: true });
 		await expect(sessionControls).toBeVisible();
@@ -418,9 +505,9 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		});
 
 		await authenticateAs(context, 'person-non-member');
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.goto(privateSessionUrl);
 		await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible();
-		await expect(page.getByText('The old bridge')).not.toBeVisible();
+		await expect(page.getByText(privateSessionTitle)).not.toBeVisible();
 		await captureEvidence(page, 'non-member-denial-mobile.png', { fullPage: false });
 
 		const unauthenticatedContext = await browser.newContext({
@@ -429,11 +516,11 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		try {
 			await applyEvidenceTheme(unauthenticatedContext);
 			const unauthenticatedPage = await unauthenticatedContext.newPage();
-			await unauthenticatedPage.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+			await unauthenticatedPage.goto(privateSessionUrl);
 			await expect(
 				unauthenticatedPage.getByRole('heading', { name: 'Session unavailable' })
 			).toBeVisible();
-			await expect(unauthenticatedPage.getByText('The old bridge')).not.toBeVisible();
+			await expect(unauthenticatedPage.getByText(privateSessionTitle)).not.toBeVisible();
 			await captureEvidence(unauthenticatedPage, 'unauthenticated-denial-mobile.png', {
 				fullPage: false
 			});
@@ -442,6 +529,10 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 		}
 	});
 });
+
+function editorialActorId(flow: string) {
+	return `person-editorial-${flow}-${editorialRunId}`;
+}
 
 async function authenticateAs(context: BrowserContext, personId: string) {
 	await context.clearCookies();

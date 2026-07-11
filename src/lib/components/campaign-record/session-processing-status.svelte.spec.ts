@@ -116,6 +116,82 @@ describe('SessionProcessingStatus', () => {
 		expect(document.body.textContent ?? '').not.toContain('Provider');
 	});
 
+	it('pivots a missing retained recording from retry to re-upload recovery', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionProcessingStatus, {
+			status: status({
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'campaign_log_generation',
+				failedStepLabel: 'Campaign Log Generation'
+			}),
+			onRetry: vi.fn(),
+			retryUnavailableReason: 'missing_retained_raw_audio',
+			retryFeedback: {
+				tone: 'error',
+				message: 'Retry cannot start because the retained raw audio is no longer available.'
+			}
+		});
+
+		await expect
+			.element(
+				screen.getByText('Transcription failed, and the retained recording is no longer available.')
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'Choose the session recording below and upload it again to restart processing.'
+				)
+			)
+			.toBeVisible();
+		await expect.element(screen.getByText('Re-upload required')).toBeVisible();
+		await expect
+			.element(
+				screen.getByText('A new accepted recording will restart processing from transcription.')
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByText(/Retry will use the retained raw audio/))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('button', { name: 'Retry campaign-log generation' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('keeps a changed processing state distinct from missing-material recovery', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionProcessingStatus, {
+			status: status({
+				status: 'failed',
+				label: 'Failed',
+				failedStep: 'transcription',
+				failedStepLabel: 'Transcription'
+			}),
+			onRetry: vi.fn(),
+			retryUnavailableReason: 'processing_status_not_failed',
+			retryFeedback: {
+				tone: 'error',
+				message: 'Retry is not available from the current processing state.'
+			}
+		});
+
+		await expect.element(screen.getByText('Status changed', { exact: true })).toBeVisible();
+		await expect
+			.element(screen.getByText('The processing state changed before retry could start.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByText('Reload the session before choosing another recovery action.'))
+			.toBeVisible();
+		await expect.element(screen.getByText('Refresh session state')).toBeVisible();
+		await expect.element(screen.getByText('Re-upload required')).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('button', { name: 'Retry transcription' }))
+			.not.toBeInTheDocument();
+	});
+
 	it('renders compact failed status with failed-step identity', async () => {
 		expect.hasAssertions();
 

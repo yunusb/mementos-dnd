@@ -277,7 +277,7 @@
 					This is the current table-visible record.
 				</p>
 			{:else}
-				<p class="text-sm leading-6 text-foreground">{version.body}</p>
+				<p class="text-sm leading-6 whitespace-pre-line text-foreground">{version.body}</p>
 			{/if}
 		</div>
 		<div class="col-start-2 min-w-0 text-xs leading-5 text-muted-foreground md:col-start-auto">

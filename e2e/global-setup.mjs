@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -30,16 +30,14 @@ export default async function globalSetup() {
 		process.env.E2E_RUNTIME_MODE ??
 		(provider === 'mistral' || authMode === 'better_auth' ? 'local_real_provider' : 'fake_local');
 	const composeProject = process.env.E2E_COMPOSE_PROJECT?.trim() || `mementos-e2e-${process.pid}`;
+	const projectRuntimeRoot = resolveProjectRuntimeRoot(root, composeProject);
 	const statePath =
 		process.env.E2E_RUNTIME_STATE_PATH ??
 		path.join(root, 'test-results', 'e2e-runtime', `${composeProject}.json`);
-	const privateStorageRoot = path.join(
-		root,
-		'test-results',
-		'e2e-runtime',
-		composeProject,
-		'private-storage'
-	);
+	const appBuildPath = path.join(projectRuntimeRoot, 'app');
+	const workerBuildPath = path.join(projectRuntimeRoot, 'worker');
+	const svelteKitOutPath = path.join(projectRuntimeRoot, 'svelte-kit');
+	const privateStorageRoot = path.join(projectRuntimeRoot, 'private-storage');
 	const commonEnv =
 		runtimeMode === 'local_real_provider'
 			? {
@@ -73,6 +71,12 @@ export default async function globalSetup() {
 					PLAYWRIGHT_BASE_URL: appUrl,
 					MEMENTOS_POSTGRES_PORT: postgresPort
 				};
+	const buildEnv = {
+		...commonEnv,
+		MEMENTOS_APP_BUILD_DIR: appBuildPath,
+		MEMENTOS_SVELTEKIT_OUT_DIR: svelteKitOutPath,
+		MEMENTOS_WORKER_BUILD_DIR: workerBuildPath
+	};
 
 	mkdirSync(privateStorageRoot, { recursive: true });
 	mkdirSync(path.dirname(statePath), { recursive: true });
@@ -80,6 +84,13 @@ export default async function globalSetup() {
 	const state = {
 		composeProject,
 		statePath,
+		projectRuntimeRoot,
+		privateStorageRoot,
+		appBuildPath,
+		appEntryPath: path.join(appBuildPath, 'index.js'),
+		workerBuildPath,
+		workerEntryPath: path.join(workerBuildPath, 'worker-entry.js'),
+		svelteKitOutPath,
 		appPid: null,
 		workerPid: null
 	};
@@ -87,6 +98,7 @@ export default async function globalSetup() {
 	let worker = null;
 
 	try {
+		writeRuntimeState(state);
 		runSync(
 			'docker',
 			[
@@ -101,9 +113,9 @@ export default async function globalSetup() {
 			],
 			commonEnv
 		);
-		runSync('npm', ['run', 'build:local-container'], commonEnv);
+		runSync('npm', ['run', 'build:local-container'], buildEnv);
 
-		app = spawn('node', ['build'], {
+		app = spawn('node', [state.appEntryPath], {
 			cwd: root,
 			env: {
 				...commonEnv,
@@ -116,12 +128,13 @@ export default async function globalSetup() {
 			stdio: 'inherit'
 		});
 		state.appPid = app.pid ?? null;
+		writeRuntimeState(state);
 		globalThis.__MEMENTOS_E2E_RUNTIME__ = { app, worker, state };
 
 		await waitForServer(appUrl, app, 'app');
 
 		if (runtimeMode === 'local_real_provider') {
-			worker = spawn('node', ['build-worker/worker-entry.js'], {
+			worker = spawn('node', [state.workerEntryPath], {
 				cwd: root,
 				env: {
 					...commonEnv,
@@ -131,16 +144,28 @@ export default async function globalSetup() {
 				stdio: 'inherit'
 			});
 			state.workerPid = worker.pid ?? null;
+			writeRuntimeState(state);
 			globalThis.__MEMENTOS_E2E_RUNTIME__ = { app, worker, state };
 			await assertStillRunning(worker, 'worker');
 		}
 
 		globalThis.__MEMENTOS_E2E_RUNTIME__ = { app, worker, state };
-		writeFileSync(statePath, JSON.stringify(state, null, 2));
+		writeRuntimeState(state);
 	} catch (error) {
 		await cleanupRuntime(state, root, { app, worker });
 		throw error;
 	}
+}
+
+function resolveProjectRuntimeRoot(root, composeProject) {
+	if (!/^[a-z0-9][a-z0-9_-]*$/i.test(composeProject)) {
+		throw new Error(`E2E_COMPOSE_PROJECT is not a safe project directory name: ${composeProject}`);
+	}
+	return path.resolve(root, 'test-results', 'e2e-runtime', composeProject);
+}
+
+function writeRuntimeState(state) {
+	writeFileSync(state.statePath, JSON.stringify(state, null, 2));
 }
 
 function portFromUrl(url) {
@@ -216,6 +241,23 @@ async function cleanupRuntime(state, root, handles = {}) {
 			}
 		);
 	}
+	removeProjectRuntimeRoot(state, root);
+	if (state.statePath) {
+		rmSync(state.statePath, { force: true });
+	}
+}
+
+function removeProjectRuntimeRoot(state, root) {
+	if (!state.composeProject || !state.projectRuntimeRoot) {
+		return;
+	}
+	const expectedRoot = resolveProjectRuntimeRoot(root, state.composeProject);
+	if (path.resolve(state.projectRuntimeRoot) !== expectedRoot) {
+		throw new Error(
+			`Refusing to remove unexpected E2E runtime directory: ${state.projectRuntimeRoot}`
+		);
+	}
+	rmSync(expectedRoot, { recursive: true, force: true });
 }
 
 function delay(ms) {

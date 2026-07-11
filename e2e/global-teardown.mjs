@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import path from 'node:path';
 import process from 'node:process';
 
 export default async function globalTeardown() {
@@ -10,6 +11,7 @@ export default async function globalTeardown() {
 		return;
 	}
 
+	const root = process.cwd();
 	const runtime = globalThis.__MEMENTOS_E2E_RUNTIME__;
 	const state = runtime?.state ?? readStateFile();
 	await Promise.all([
@@ -30,16 +32,37 @@ export default async function globalTeardown() {
 				'--volumes'
 			],
 			{
-				cwd: process.cwd(),
+				cwd: root,
 				env: process.env,
 				stdio: 'inherit'
 			}
 		);
 	}
 
+	removeProjectRuntimeRoot(state, root);
 	if (state?.statePath) {
 		rmSync(state.statePath, { force: true });
 	}
+}
+
+function resolveProjectRuntimeRoot(root, composeProject) {
+	if (!/^[a-z0-9][a-z0-9_-]*$/i.test(composeProject)) {
+		throw new Error(`E2E_COMPOSE_PROJECT is not a safe project directory name: ${composeProject}`);
+	}
+	return path.resolve(root, 'test-results', 'e2e-runtime', composeProject);
+}
+
+function removeProjectRuntimeRoot(state, root) {
+	if (!state?.composeProject || !state.projectRuntimeRoot) {
+		return;
+	}
+	const expectedRoot = resolveProjectRuntimeRoot(root, state.composeProject);
+	if (path.resolve(state.projectRuntimeRoot) !== expectedRoot) {
+		throw new Error(
+			`Refusing to remove unexpected E2E runtime directory: ${state.projectRuntimeRoot}`
+		);
+	}
+	rmSync(expectedRoot, { recursive: true, force: true });
 }
 
 function readStateFile() {

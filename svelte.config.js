@@ -1,5 +1,8 @@
 import adapterNode from '@sveltejs/adapter-node';
 
+const appBuildDir = process.env.MEMENTOS_APP_BUILD_DIR?.trim() || 'build';
+const svelteKitOutDir = process.env.MEMENTOS_SVELTEKIT_OUT_DIR?.trim() || '.svelte-kit';
+
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
 	compilerOptions: {
@@ -10,7 +13,8 @@ const config = {
 		}
 	},
 	kit: {
-		adapter: adapterNode({ out: 'build' }),
+		adapter: adapterNode({ out: appBuildDir }),
+		outDir: svelteKitOutDir,
 		experimental: {
 			remoteFunctions: true
 		}
