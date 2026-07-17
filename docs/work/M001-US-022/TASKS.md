@@ -74,7 +74,7 @@
 | US022-T007  | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Complete | US022-T006D | Feature-flow E2E, evidence ledger, privacy scan       |
 | US022-T008  | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Complete | US022-T007  | Final review verdict, validation summary, state       |
 | US022-T009  | Establish the UI styling contract and debt guardrail                  | shadcn-svelte                | Complete | US022-T008  | Guardrail tests, baseline inventory, check/lint       |
-| US022-T010  | Normalize Tailwind design tokens and semantic utilities               | shadcn-svelte                | Planned  | US022-T009  | Token audit, component tests, light/dark rendering    |
+| US022-T010  | Normalize Tailwind design tokens and semantic utilities               | shadcn-svelte                | Complete | US022-T009  | Token audit, component tests, light/dark rendering    |
 | US022-T011  | Move product atoms and state variants to component ownership          | shadcn-svelte / svelte-5     | Planned  | US022-T010  | Focused component tests and rendered atom evidence    |
 | US022-T012  | Consolidate reusable product molecules                                | shadcn-svelte / svelte-5     | Planned  | US022-T011  | Component contracts and accessibility checks          |
 | US022-T013  | Migrate common and archive organisms/templates                        | svelte-5 / shadcn-svelte     | Planned  | US022-T012  | Archive regressions and rendered surface evidence     |
@@ -1097,7 +1097,7 @@ Make UI styling debt measurable and prevent new hidden global component override
 
 ### US022-T010 - Normalize Tailwind Design Tokens And Semantic Utilities
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022 post-completion technical follow-up
 **Acceptance Criteria Covered:** AC2, AC4, AC5
 **Primary Skill / Focus:** shadcn-svelte
@@ -1106,7 +1106,7 @@ Make UI styling debt measurable and prevent new hidden global component override
 **TDD Expectation:** Pragmatic; strict TDD is not applicable to value-preserving token consolidation, but semantic state/component behavior and the token contract require automated regression checks before broad replacement.
 **Context / Area:** `src/routes/layout.css`, Tailwind theme mappings, UI primitives and product token consumers
 **Release-readiness Impact:** None; this preserves the accepted product surface while reducing token indirection.
-**Evidence Status:** Not applicable
+**Evidence Status:** Story-proven
 **Primary User Flow:** Invited table member views the existing Archive, Chronicle, Evidence, History, and state surfaces in light or dark mode and observes the same semantic hierarchy and readable contrast after token normalization.
 **Story Evidence:** Focused rendered and component evidence proves canonical semantic roles still render correctly across themes.
 **Release Evidence:** Not applicable; no real provider or operational path changes.
@@ -1164,6 +1164,15 @@ Create one comprehensible Tailwind v4 token API for the Editorial Ledger without
 **Risks / Assumptions:**
 
 - Token alias removal has wide visual blast radius; migrate by role and inspect both themes before deleting aliases.
+
+**Completion Evidence (2026-07-17):**
+
+- Reference colors, semantic Campaign Record roles, required shadcn aliases, and Tailwind `@theme inline` utilities now have separate responsibilities; all 26 deprecated compatibility aliases were removed.
+- Active consumers use canonical semantic utilities, while repeated record measure, leading, text size, editorial tracking, document radius, and focus-ring width no longer use arbitrary literals.
+- Token-contract red/green coverage prevents raw colors outside `--reference-color-*` declarations. The UI-style guardrail passes with 81 exactly owned findings, reduced from 107.
+- `npm run validate`, `npm run test:component` (120/120), focused real-provider-mode first-run E2E (1/1), and `git diff --check` passed. The real-provider-mode E2E configured Voxtral and Mistral Small 4 but did not need to submit audio or incur a provider request.
+- Sanitized light/dark desktop/mobile artifacts and the clean implementation/product-surface review are recorded in [US022-T010 Tailwind Token Normalization Evidence](evidence/US022-T010-token-normalization.md).
+- The real-provider Playwright startup race found during validation was fixed with schema-readiness tests in `8f92cbe`; the token implementation is committed as `dc9418f`.
 
 ### US022-T011 - Move Product Atoms And State Variants To Component Ownership
 
