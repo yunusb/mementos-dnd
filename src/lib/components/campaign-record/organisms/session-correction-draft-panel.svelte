@@ -5,7 +5,7 @@
 	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
 	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
-	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
+	import SessionDraftCampaignLog from '$lib/components/campaign-record/organisms/session-draft-campaign-log.svelte';
 	import type {
 		ReadLatestCampaignLogDraftRevisionRemoteResult,
 		RemoteCampaignLogDraftRevision,

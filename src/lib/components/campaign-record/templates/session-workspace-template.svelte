@@ -1,24 +1,21 @@
 <script lang="ts">
 	import { BadgeCheck, Mic } from '@lucide/svelte';
 
-	import {
-		campaignEditorialCopyVariants,
-		campaignEditorialTitleVariants
-	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
+	import { campaignEditorialTitleVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
-	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import CampaignFieldNote from '$lib/components/campaign-record/molecules/campaign-field-note.svelte';
 	import CampaignRecordSurface from '$lib/components/campaign-record/molecules/campaign-record-surface.svelte';
-	import SessionWorkspaceShell from '$lib/components/campaign-record/organisms/session-workspace-shell.svelte';
 	import SessionAudioUpload from '$lib/components/campaign-record/organisms/session-audio-upload.svelte';
-	import SessionCorrectionDraftPanel from '$lib/components/campaign-record/session-correction-draft-panel.svelte';
-	import SessionCorrectedPublicationPanel from '$lib/components/campaign-record/session-corrected-publication-panel.svelte';
-	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
-	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
-	import SessionPublicationPanel from '$lib/components/campaign-record/session-publication-panel.svelte';
+	import SessionCorrectedPublicationPanel from '$lib/components/campaign-record/organisms/session-corrected-publication-panel.svelte';
+	import SessionCorrectionDraftPanel from '$lib/components/campaign-record/organisms/session-correction-draft-panel.svelte';
+	import SessionDraftCampaignLog from '$lib/components/campaign-record/organisms/session-draft-campaign-log.svelte';
+	import SessionOfficialChronicle from '$lib/components/campaign-record/organisms/session-official-chronicle.svelte';
 	import SessionProcessingStatus from '$lib/components/campaign-record/organisms/session-processing-status.svelte';
-	import SessionRecordVersionHistory from '$lib/components/campaign-record/session-record-version-history.svelte';
+	import SessionPublicationPanel from '$lib/components/campaign-record/organisms/session-publication-panel.svelte';
 	import SessionUnpublishedDeletionPanel from '$lib/components/campaign-record/organisms/session-unpublished-deletion-panel.svelte';
+	import SessionWorkspaceShell from '$lib/components/campaign-record/organisms/session-workspace-shell.svelte';
+	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
+	import SessionRecordVersionHistory from '$lib/components/campaign-record/session-record-version-history.svelte';
 	import type {
 		CorrectDraftTranscriptTextRemoteResult,
 		DeleteUnpublishedSessionDraftRemoteResult,
@@ -90,23 +87,6 @@
 		description: string;
 		tone: 'official' | 'draft' | 'processing' | 'supporting' | 'blocked';
 	}
-	interface PublishedChronicleSection {
-		label: string;
-		lines: string[];
-	}
-
-	const publishedChronicleLabels = [
-		'Recap',
-		'Key events',
-		'NPCs encountered',
-		'Locations visited',
-		'Quest updates',
-		'Loot / rewards',
-		'Character moments',
-		'Unresolved questions',
-		'Next-session hooks'
-	] as const;
-
 	type RetryProcessingStep = (input: {
 		campaignId: string;
 		sessionId: string;
@@ -615,57 +595,6 @@
 		return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 	}
 
-	function materialDescription(material: RemoteCampaignSessionMaterial): string {
-		switch (material.materialType) {
-			case 'raw_audio':
-				return 'Retained private recording';
-			case 'published_session_record':
-				return 'Stable published version';
-			case 'draft_transcript':
-			case 'draft_campaign_log':
-				return '';
-		}
-	}
-
-	function publishedChronicleSections(body: string): PublishedChronicleSection[] {
-		const sectionLines: Record<string, string[]> = {};
-		for (const block of body.split(/\n\s*\n/)) {
-			const lines = block
-				.split(/\r?\n/)
-				.map((line) => line.trim())
-				.filter((line) => line.length > 0);
-			const label = publishedChronicleLabels.find((candidate) => candidate === lines[0]);
-			if (label === undefined) {
-				continue;
-			}
-
-			sectionLines[label] = lines
-				.slice(1)
-				.map((line) =>
-					line === 'No entries detected in this draft.'
-						? 'No entries recorded in this official version.'
-						: line
-				);
-		}
-
-		if (Object.keys(sectionLines).length === 0) {
-			sectionLines.Recap = [body.trim() || 'No recap recorded in this official version.'];
-		}
-
-		return publishedChronicleLabels.map((label) => {
-			const lines = sectionLines[label]?.filter((line) => line.length > 0);
-			return {
-				label,
-				lines:
-					lines !== undefined && lines.length > 0
-						? lines
-						: label === 'Recap'
-							? ['No recap recorded in this official version.']
-							: ['No entries recorded in this official version.']
-			};
-		});
-	}
-
 	function describeRecordOverview(): SessionOverviewItem {
 		if (unpublishedSessionDeleted) {
 			return {
@@ -845,12 +774,7 @@
 		{#if !unpublishedSessionDeleted}
 			<div class="space-y-5">
 				{#if materials.rawAudio?.materialType === 'raw_audio'}
-					{@render MaterialSection({
-						title: 'Raw audio',
-						tone: 'audio',
-						icon: Mic,
-						material: materials.rawAudio
-					})}
+					{@render RawAudioMaterial(materials.rawAudio)}
 				{/if}
 				{#if !shouldPrioritizeCapture}
 					{#if materials.rawAudio?.materialType === 'raw_audio'}
@@ -926,12 +850,7 @@
 							]}
 						/>
 					{:else if officialRecordCurrent && materials.publishedRecord?.materialType === 'published_session_record'}
-						{@render MaterialSection({
-							title: 'Official session record',
-							tone: 'official',
-							icon: BadgeCheck,
-							material: materials.publishedRecord
-						})}
+						<SessionOfficialChronicle publishedRecord={materials.publishedRecord.publishedRecord} />
 					{:else}
 						<SessionDraftCampaignLog
 							campaignId={session.campaignId}
@@ -985,12 +904,9 @@
 						{/if}
 
 						{#if materials.publishedRecord?.materialType === 'published_session_record' && !officialRecordCurrent}
-							{@render MaterialSection({
-								title: 'Official session record',
-								tone: 'official',
-								icon: BadgeCheck,
-								material: materials.publishedRecord
-							})}
+							<SessionOfficialChronicle
+								publishedRecord={materials.publishedRecord.publishedRecord}
+							/>
 						{/if}
 
 						{#if activeCorrectionDraft !== null || correctedPublicationRecentlyPublished}
@@ -1071,96 +987,43 @@
 	{/snippet}
 </SessionWorkspaceShell>
 
-{#snippet MaterialSection({
-	title,
-	tone,
-	icon: Icon,
-	material
-}: {
-	title: string;
-	tone: 'official' | 'audio';
-	icon: typeof BadgeCheck;
-	material: RemoteCampaignSessionMaterial;
-})}
+{#snippet RawAudioMaterial(
+	material: Extract<RemoteCampaignSessionMaterial, { materialType: 'raw_audio' }>
+)}
 	<CampaignRecordSurface
 		element="section"
-		aria-labelledby={`material-${tone}`}
-		variant={tone === 'official' ? 'record' : 'plain'}
-		class={tone === 'official' ? 'overflow-hidden' : 'border-y border-campaign-border py-4'}
+		aria-labelledby="material-audio"
+		variant="plain"
+		class="border-y border-campaign-border py-4"
 	>
-		<header class={['flex items-start gap-2.5', tone === 'official' && 'px-4 py-4 sm:px-5']}>
-			<Icon
-				class={[
-					'mt-0.5 size-4 shrink-0',
-					tone === 'official'
-						? 'text-campaign-state-official-content'
-						: 'text-campaign-state-processing-content'
-				]}
+		<header class="flex items-start gap-2.5">
+			<Mic
+				class="mt-0.5 size-4 shrink-0 text-campaign-state-processing-content"
 				aria-hidden="true"
 			/>
 			<div class="min-w-0">
-				<h2 id={`material-${tone}`} class={campaignEditorialTitleVariants({ class: 'text-xl' })}>
-					{title}
+				<h2 id="material-audio" class={campaignEditorialTitleVariants({ class: 'text-xl' })}>
+					Raw audio
 				</h2>
-				<p class="mt-0.5 text-xs text-muted-foreground">{materialDescription(material)}</p>
+				<p class="mt-0.5 text-xs text-muted-foreground">Retained private recording</p>
 			</div>
 		</header>
 
-		{#if material.materialType === 'raw_audio'}
-			<dl class="mt-4 grid gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-6">
-				<div class="min-w-0">
-					<dt class="text-xs font-medium text-muted-foreground">File</dt>
-					<dd class="mt-0.5 truncate font-medium">
-						{material.rawAudio.fileName ?? 'Private session recording'}
-					</dd>
-				</div>
-				<div>
-					<dt class="text-xs font-medium text-muted-foreground">Type</dt>
-					<dd class="mt-0.5">{material.rawAudio.contentType ?? 'Private audio'}</dd>
-				</div>
-				<div>
-					<dt class="text-xs font-medium text-muted-foreground">Duration</dt>
-					<dd class="mt-0.5 tabular-nums">{formatDuration(material.rawAudio.durationSeconds)}</dd>
-				</div>
-			</dl>
-		{:else if material.materialType === 'published_session_record'}
-			<div class="border-t border-campaign-record-border">
-				<div class="px-4 py-4 sm:px-5">
-					<CampaignStatusBadge tone="official">
-						Official v{material.publishedRecord.versionNumber}
-					</CampaignStatusBadge>
-					<h3 class={campaignEditorialTitleVariants({ class: 'mt-3 text-xl' })}>
-						{material.publishedRecord.title}
-					</h3>
-				</div>
-				<div class="border-t border-campaign-record-border">
-					{#each publishedChronicleSections(material.publishedRecord.body) as section, index (section.label)}
-						<section
-							data-official-chronicle-section-index={String(index + 1).padStart(2, '0')}
-							class="grid grid-cols-[3rem_minmax(0,1fr)] border-b border-campaign-record-border last:border-b-0 sm:grid-cols-[4rem_minmax(0,1fr)]"
-						>
-							<p
-								class="px-3 py-4 text-center text-xs font-semibold tracking-[0.16em] text-campaign-record-content-muted tabular-nums sm:px-4 sm:py-5"
-								aria-hidden="true"
-							>
-								{String(index + 1).padStart(2, '0')}
-							</p>
-							<div class="border-l border-campaign-record-border px-4 py-4 sm:px-5 sm:py-5">
-								<h4 class={campaignEditorialTitleVariants({ class: 'text-lg leading-tight' })}>
-									{section.label}
-								</h4>
-								<div class="mt-2 max-w-[70ch] space-y-2">
-									{#each section.lines as line, lineIndex (lineIndex)}
-										<p class={campaignEditorialCopyVariants({ class: 'text-base leading-7' })}>
-											{line}
-										</p>
-									{/each}
-								</div>
-							</div>
-						</section>
-					{/each}
-				</div>
+		<dl class="mt-4 grid gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-6">
+			<div class="min-w-0">
+				<dt class="text-xs font-medium text-muted-foreground">File</dt>
+				<dd class="mt-0.5 truncate font-medium">
+					{material.rawAudio.fileName ?? 'Private session recording'}
+				</dd>
 			</div>
-		{/if}
+			<div>
+				<dt class="text-xs font-medium text-muted-foreground">Type</dt>
+				<dd class="mt-0.5">{material.rawAudio.contentType ?? 'Private audio'}</dd>
+			</div>
+			<div>
+				<dt class="text-xs font-medium text-muted-foreground">Duration</dt>
+				<dd class="mt-0.5 tabular-nums">{formatDuration(material.rawAudio.durationSeconds)}</dd>
+			</div>
+		</dl>
 	</CampaignRecordSurface>
 {/snippet}
