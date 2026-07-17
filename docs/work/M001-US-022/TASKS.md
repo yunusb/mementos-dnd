@@ -75,7 +75,7 @@
 | US022-T008  | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Complete | US022-T007  | Final review verdict, validation summary, state       |
 | US022-T009  | Establish the UI styling contract and debt guardrail                  | shadcn-svelte                | Complete | US022-T008  | Guardrail tests, baseline inventory, check/lint       |
 | US022-T010  | Normalize Tailwind design tokens and semantic utilities               | shadcn-svelte                | Complete | US022-T009  | Token audit, component tests, light/dark rendering    |
-| US022-T011  | Move product atoms and state variants to component ownership          | shadcn-svelte / svelte-5     | Planned  | US022-T010  | Focused component tests and rendered atom evidence    |
+| US022-T011  | Move product atoms and state variants to component ownership          | shadcn-svelte / svelte-5     | Complete | US022-T010  | Focused component tests and rendered atom evidence    |
 | US022-T012  | Consolidate reusable product molecules                                | shadcn-svelte / svelte-5     | Planned  | US022-T011  | Component contracts and accessibility checks          |
 | US022-T013  | Migrate common and archive organisms/templates                        | svelte-5 / shadcn-svelte     | Planned  | US022-T012  | Archive regressions and rendered surface evidence     |
 | US022-T014A | Migrate the session shell and material-state organisms                | svelte-5 / shadcn-svelte     | Planned  | US022-T013  | Session-shell/state regressions and rendered evidence |
@@ -1176,7 +1176,7 @@ Create one comprehensible Tailwind v4 token API for the Editorial Ledger without
 
 ### US022-T011 - Move Product Atoms And State Variants To Component Ownership
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022 post-completion technical follow-up
 **Acceptance Criteria Covered:** AC1, AC2, AC5
 **Primary Skill / Focus:** shadcn-svelte / svelte-5
@@ -1185,7 +1185,7 @@ Create one comprehensible Tailwind v4 token API for the Editorial Ledger without
 **TDD Expectation:** Pragmatic; component behavior and semantic variant contracts should be test-first, while utility-only visual relocation may record TDD as not applicable and requires rendered inspection.
 **Context / Area:** `src/lib/components/campaign-record/atoms/**`, shared editorial typography/state atoms, related component specs
 **Release-readiness Impact:** None.
-**Evidence Status:** Not applicable
+**Evidence Status:** Complete — [US022-T011 Product Atom Ownership Evidence](evidence/US022-T011-product-atoms.md)
 **Primary User Flow:** Invited table member scans campaign/session identity and draft, official, processing, supporting, or blocked state labels without a change in meaning, accessibility, or hierarchy.
 **Story Evidence:** Product-atom component tests and rendered variants prove each stable tone/size/typography contract.
 **Release Evidence:** Not applicable.
@@ -1240,6 +1240,14 @@ Make the smallest reusable product elements own their complete Tailwind presenta
 **Risks / Assumptions:**
 
 - Caller-provided classes can reintroduce conflicts; constrain or merge class overrides intentionally with `cn`/`tailwind-merge` behavior.
+
+**Completion Evidence (2026-07-17):**
+
+- App-owned static variants now own Campaign Record status, icon, state-surface, editorial title/copy, kicker, metadata, and document-section title presentation. `CampaignStatusBadge` and `CampaignIconToken` no longer construct runtime Tailwind fragments or depend on global product selectors.
+- All 13 T011-owned global selectors, 20 product-layer `!important` declarations, and two dynamic class fragments were removed. The exact styling-debt budget fell from 81 to 46 findings, with zero dynamic fragments.
+- Test-first contracts passed for all five tones, three icon sizes, typography roles, state surfaces, and caller-class conflict merging. Browser component contracts confirm text-led unboxed status/icon treatment and the Newsreader/Public Sans role split in light and dark themes.
+- `npm run validate`, `npm run test:component` (122/122), focused atom unit tests (15/15), focused atom component tests (2/2), and `git diff --check` passed. No product behavior or provider path changed, so no actual E2E journey was invoked.
+- Sanitized light/dark desktop/mobile artifacts and the clean product-surface review are recorded in [US022-T011 Product Atom Ownership Evidence](evidence/US022-T011-product-atoms.md). Review verdict: Pass with no finding. Implementation commit: `0d253ec`.
 
 ### US022-T012 - Consolidate Reusable Product Molecules
 
