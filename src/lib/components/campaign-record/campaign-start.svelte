@@ -3,6 +3,10 @@
 	import { tick } from 'svelte';
 	import { ArrowRight, BookOpen, Plus, X } from '@lucide/svelte';
 
+	import {
+		campaignEditorialTitleVariants,
+		campaignKickerVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import CampaignContextHeader from '$lib/components/campaign-record/molecules/campaign-context-header.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -134,7 +138,12 @@
 	{#if hasCampaigns}
 		<section aria-labelledby="active-campaigns-heading">
 			<div class="flex items-end justify-between gap-4 pb-3">
-				<h2 id="active-campaigns-heading" class="campaign-kicker text-foreground">Active tables</h2>
+				<h2
+					id="active-campaigns-heading"
+					class={campaignKickerVariants({ class: 'text-foreground' })}
+				>
+					Active tables
+				</h2>
 				<p class="text-xs text-muted-foreground tabular-nums">
 					{String(campaigns.length).padStart(2, '0')}
 					{campaigns.length === 1 ? 'record' : 'records'}
@@ -158,7 +167,9 @@
 							class="grid min-w-0 gap-4 py-5 pl-4 sm:grid-cols-[3.25rem_minmax(0,1fr)_auto] sm:items-center sm:pl-5"
 						>
 							<span
-								class="campaign-editorial-title hidden text-2xl text-campaign-action sm:block"
+								class={campaignEditorialTitleVariants({
+									class: 'hidden text-2xl text-campaign-action sm:block'
+								})}
 								aria-hidden="true"
 							>
 								{campaignMonogram(campaign.title)}
@@ -168,7 +179,10 @@
 								<a
 									id={`campaign-record-${index + 1}-title`}
 									href={campaignHref(campaign.campaignId)}
-									class="campaign-editorial-title block w-fit max-w-full text-xl text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+									class={campaignEditorialTitleVariants({
+										class:
+											'block w-fit max-w-full text-xl text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
+									})}
 								>
 									{campaign.title}
 								</a>
@@ -197,7 +211,9 @@
 			</CampaignIconToken>
 			<div class="space-y-3">
 				<div>
-					<h2 class="campaign-editorial-title text-xl">No campaign records yet</h2>
+					<h2 class={campaignEditorialTitleVariants({ class: 'text-xl' })}>
+						No campaign records yet
+					</h2>
 					<p class="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
 						Name the campaign now. Its first session can then hold a private recording, a review
 						draft, and a stable official version for the table.
@@ -230,7 +246,10 @@
 		class="border-b border-border pb-6"
 	>
 		<div class="mb-4">
-			<h2 id="campaign-creation-heading" class="campaign-editorial-title text-xl">
+			<h2
+				id="campaign-creation-heading"
+				class={campaignEditorialTitleVariants({ class: 'text-xl' })}
+			>
 				{hasCampaigns ? 'Add another campaign' : 'Name the campaign'}
 			</h2>
 			<p class="mt-1 text-sm leading-6 text-muted-foreground">

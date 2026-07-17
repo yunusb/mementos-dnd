@@ -3,6 +3,7 @@
 	import { AlertCircle, CheckCircle2, FileAudio, ShieldCheck, UploadCloud } from '@lucide/svelte';
 	import { tick } from 'svelte';
 
+	import { campaignKickerVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -330,7 +331,7 @@
 <section aria-labelledby="upload-heading" class="border-y border-border py-5">
 	<div class="grid gap-5 lg:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1fr)] lg:gap-8">
 		<header class="min-w-0">
-			<p class="campaign-kicker">
+			<p class={campaignKickerVariants()}>
 				<FileAudio class="size-4" aria-hidden="true" />
 				<span>Capture / private table material</span>
 			</p>

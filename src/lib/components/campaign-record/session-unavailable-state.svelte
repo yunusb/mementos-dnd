@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { ArrowLeft, ShieldAlert } from '@lucide/svelte';
 
+	import { campaignKickerVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Button } from '$lib/components/ui/button';
 
 	interface Props {
@@ -24,7 +25,7 @@
 
 	<div class="min-w-0 py-6 pl-4 sm:pl-5">
 		<div class="max-w-2xl">
-			<p class="campaign-kicker">
+			<p class={campaignKickerVariants()}>
 				<ShieldAlert class="size-4" aria-hidden="true" />
 				<span>Table access boundary</span>
 			</p>

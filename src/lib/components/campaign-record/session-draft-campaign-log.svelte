@@ -12,6 +12,11 @@
 		ScrollText
 	} from '@lucide/svelte';
 
+	import {
+		campaignDocumentSectionTitleVariants,
+		campaignEditorialTitleVariants,
+		campaignStateSurfaceVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
@@ -1061,7 +1066,9 @@
 				<svelte:element
 					this={headingTag}
 					id={headingId}
-					class="campaign-editorial-title mt-2 text-2xl leading-tight sm:text-3xl"
+					class={campaignEditorialTitleVariants({
+						class: 'mt-2 text-2xl leading-tight sm:text-3xl'
+					})}
 				>
 					{headingTitle}
 				</svelte:element>
@@ -1154,7 +1161,10 @@
 						id="campaign-log-draft-revision-stale-conflict"
 						role="alert"
 						tabindex={-1}
-						class="campaign-tone-draft outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+						class={campaignStateSurfaceVariants({
+							tone: 'draft',
+							class: 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
+						})}
 					>
 						<AlertTriangle class="size-4" aria-hidden="true" />
 						<AlertTitle role="heading" aria-level={headingLevel + 1}>
@@ -1338,7 +1348,7 @@
 									selectedSection = section.key;
 								}}
 							>
-								<span class="campaign-document-section-title">{section.label}</span>
+								<span class={campaignDocumentSectionTitleVariants()}>{section.label}</span>
 								<ChevronDown
 									class={[
 										'size-4 shrink-0 text-campaign-content-muted transition-transform',

@@ -1,6 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
+	import {
+		campaignEditorialTitleVariants,
+		campaignKickerVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
+
 	interface Props {
 		heading: string;
 		headingId: string;
@@ -29,7 +34,7 @@
 >
 	<div class="min-w-0">
 		{#if kicker}
-			<div class="campaign-kicker mb-2.5">
+			<div class={campaignKickerVariants({ class: 'mb-2.5' })}>
 				{@render kicker()}
 			</div>
 		{/if}
@@ -37,7 +42,9 @@
 		<svelte:element
 			this={headingTag}
 			id={headingId}
-			class="campaign-editorial-title max-w-4xl text-[2rem] leading-display text-balance sm:text-[2.55rem]"
+			class={campaignEditorialTitleVariants({
+				class: 'max-w-4xl text-[2rem] leading-display text-balance sm:text-[2.55rem]'
+			})}
 		>
 			{heading}
 		</svelte:element>

@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { AlertTriangle, BadgeCheck, FileClock, LoaderCircle, RotateCcw } from '@lucide/svelte';
 
+	import {
+		campaignMetadataLabelVariants,
+		campaignStateSurfaceVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
@@ -301,9 +305,7 @@
 	>
 		<header class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
 			<div class="min-w-0">
-				<p
-					class="text-xs leading-5 font-semibold tracking-metadata text-muted-foreground uppercase"
-				>
+				<p class={campaignMetadataLabelVariants({ class: 'text-muted-foreground' })}>
 					Correction workflow
 				</p>
 				<div
@@ -369,11 +371,10 @@
 				{#if feedback !== null}
 					<Alert
 						role={feedback.tone === 'success' ? 'status' : 'alert'}
-						class={[
-							'rounded-sm',
-							feedback.tone === 'success' && 'campaign-tone-official',
-							feedback.tone === 'error' && 'campaign-tone-blocked'
-						]}
+						class={campaignStateSurfaceVariants({
+							tone: feedback.tone === 'success' ? 'official' : 'blocked',
+							class: 'rounded-sm'
+						})}
 					>
 						{#if feedback.tone === 'success'}
 							<BadgeCheck class="size-4" aria-hidden="true" />
@@ -393,7 +394,7 @@
 				{/if}
 
 				{#if confirmationOpen && !hasSourceConflict}
-					<Alert class="campaign-tone-processing rounded-sm">
+					<Alert class={campaignStateSurfaceVariants({ tone: 'processing', class: 'rounded-sm' })}>
 						<FileClock class="size-4" aria-hidden="true" />
 						<AlertTitle role="heading" aria-level={headingLevel + 1}>
 							Start correction draft from official v{latestOfficialRecord.versionNumber}?
@@ -456,7 +457,10 @@
 					</div>
 				{/if}
 			{:else if readinessResult !== null && !readinessResult.ok}
-				<Alert role="status" class="campaign-tone-draft rounded-sm">
+				<Alert
+					role="status"
+					class={campaignStateSurfaceVariants({ tone: 'draft', class: 'rounded-sm' })}
+				>
 					<AlertTriangle class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
 						Correction cannot start

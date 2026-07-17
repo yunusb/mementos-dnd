@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { AlertTriangle, CheckCircle, LoaderCircle } from '@lucide/svelte';
 
+	import {
+		campaignMetadataLabelVariants,
+		campaignStateSurfaceVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import type {
 		RemoteOfficialPublishedSessionRecordSummary,
@@ -206,7 +210,10 @@
 				</p>
 			{/if}
 			<div
-				class="hidden grid-cols-[4.5rem_minmax(0,1fr)_minmax(10rem,0.6fr)] border-b border-campaign-border py-2 text-xs leading-5 font-semibold tracking-metadata text-muted-foreground uppercase md:grid"
+				class={campaignMetadataLabelVariants({
+					class:
+						'hidden grid-cols-[4.5rem_minmax(0,1fr)_minmax(10rem,0.6fr)] border-b border-campaign-border py-2 text-muted-foreground md:grid'
+				})}
 			>
 				<span>Version</span>
 				<span>Publication</span>
@@ -237,7 +244,10 @@
 				</details>
 			{/if}
 		{:else if historyResult !== null && !historyResult.ok}
-			<Alert role="status" class="campaign-tone-draft mt-3 rounded-sm">
+			<Alert
+				role="status"
+				class={campaignStateSurfaceVariants({ tone: 'draft', class: 'mt-3 rounded-sm' })}
+			>
 				<AlertTriangle class="size-4" aria-hidden="true" />
 				<AlertTitle role="heading" aria-level={headingLevel + 1}>
 					Version history unavailable

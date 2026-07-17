@@ -14,6 +14,10 @@
 		X
 	} from '@lucide/svelte';
 
+	import {
+		campaignMetadataLabelVariants,
+		campaignStateSurfaceVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -779,9 +783,7 @@
 				{#if speakerLabelMappingState === 'idle'}
 					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div class="min-w-0 space-y-1">
-							<p
-								class="text-xs leading-5 font-semibold tracking-metadata text-muted-foreground uppercase"
-							>
+							<p class={campaignMetadataLabelVariants({ class: 'text-muted-foreground' })}>
 								Transcript utility
 							</p>
 							<p class="text-sm leading-6 text-muted-foreground">
@@ -809,7 +811,7 @@
 							<Alert
 								role="alert"
 								variant="destructive"
-								class="campaign-tone-blocked rounded-sm py-2"
+								class={campaignStateSurfaceVariants({ tone: 'blocked', class: 'rounded-sm py-2' })}
 							>
 								<AlertDescription>{speakerLabelMappingFeedback.message}</AlertDescription>
 							</Alert>
@@ -862,7 +864,10 @@
 								<Alert
 									role="alert"
 									variant="destructive"
-									class="campaign-tone-blocked rounded-sm py-2"
+									class={campaignStateSurfaceVariants({
+										tone: 'blocked',
+										class: 'rounded-sm py-2'
+									})}
 								>
 									<AlertDescription>{speakerLabelMappingFeedback.message}</AlertDescription>
 								</Alert>
@@ -905,9 +910,7 @@
 				{#if correctionState === 'idle'}
 					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div class="min-w-0 space-y-1">
-							<p
-								class="text-xs leading-5 font-semibold tracking-metadata text-muted-foreground uppercase"
-							>
+							<p class={campaignMetadataLabelVariants({ class: 'text-muted-foreground' })}>
 								Transcript utility
 							</p>
 							<p class="text-sm leading-6 text-muted-foreground">
@@ -935,7 +938,7 @@
 							<Alert
 								role="alert"
 								variant="destructive"
-								class="campaign-tone-blocked rounded-sm py-2"
+								class={campaignStateSurfaceVariants({ tone: 'blocked', class: 'rounded-sm py-2' })}
 							>
 								<AlertDescription>{correctionFeedback.message}</AlertDescription>
 							</Alert>
@@ -990,7 +993,10 @@
 								<Alert
 									role="alert"
 									variant="destructive"
-									class="campaign-tone-blocked rounded-sm py-2"
+									class={campaignStateSurfaceVariants({
+										tone: 'blocked',
+										class: 'rounded-sm py-2'
+									})}
 								>
 									<AlertDescription>{correctionFeedback.message}</AlertDescription>
 								</Alert>
@@ -1049,7 +1055,7 @@
 							id="draft-transcript-search-feedback"
 							role="alert"
 							variant="destructive"
-							class="campaign-tone-blocked rounded-sm py-2"
+							class={campaignStateSurfaceVariants({ tone: 'blocked', class: 'rounded-sm py-2' })}
 						>
 							<AlertDescription>{searchFeedback.message}</AlertDescription>
 						</Alert>
@@ -1121,7 +1127,10 @@
 			<div class="order-3">
 				{#if segments.length > 0}
 					<div
-						class="hidden grid-cols-[5.5rem_minmax(0,1fr)] border-b border-campaign-border py-2 text-xs leading-5 font-semibold tracking-metadata text-muted-foreground uppercase sm:grid"
+						class={campaignMetadataLabelVariants({
+							class:
+								'hidden grid-cols-[5.5rem_minmax(0,1fr)] border-b border-campaign-border py-2 text-muted-foreground sm:grid'
+						})}
 					>
 						<span class="px-3">Time</span>
 						<span class="border-l border-campaign-border px-3">Speaker / excerpt</span>

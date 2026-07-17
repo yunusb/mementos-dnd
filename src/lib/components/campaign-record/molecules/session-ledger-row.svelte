@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { ArrowRight, BadgeCheck } from '@lucide/svelte';
 
+	import { campaignEditorialTitleVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
 	import type { RemoteVisibleCampaignSessionView } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
@@ -88,7 +89,10 @@
 			</p>
 			<a
 				{href}
-				class="campaign-editorial-title block w-fit max-w-full text-xl leading-tight text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+				class={campaignEditorialTitleVariants({
+					class:
+						'block w-fit max-w-full text-xl leading-tight text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
+				})}
 			>
 				{session.title}
 			</a>

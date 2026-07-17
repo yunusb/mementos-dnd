@@ -2,6 +2,10 @@
 	import { tick } from 'svelte';
 	import { BookOpen, Plus, ScrollText, Users, X } from '@lucide/svelte';
 
+	import {
+		campaignEditorialTitleVariants,
+		campaignKickerVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
 	import CampaignContextHeader from '$lib/components/campaign-record/molecules/campaign-context-header.svelte';
@@ -187,7 +191,10 @@
 				<BookOpen class="size-4" aria-hidden="true" />
 			</CampaignIconToken>
 			<div>
-				<h2 id="no-visible-sessions-heading" class="campaign-editorial-title text-xl">
+				<h2
+					id="no-visible-sessions-heading"
+					class={campaignEditorialTitleVariants({ class: 'text-xl' })}
+				>
 					No visible sessions
 				</h2>
 				<p class="mt-1 text-sm leading-6 text-muted-foreground">
@@ -203,11 +210,14 @@
 		<section aria-labelledby="session-ledger-heading">
 			<div class="flex items-end justify-between gap-4 pb-3">
 				<div>
-					<p class="campaign-kicker">
+					<p class={campaignKickerVariants()}>
 						<ScrollText class="size-4" aria-hidden="true" />
 						<span>Session ledger</span>
 					</p>
-					<h2 id="session-ledger-heading" class="campaign-editorial-title mt-1 text-2xl">
+					<h2
+						id="session-ledger-heading"
+						class={campaignEditorialTitleVariants({ class: 'mt-1 text-2xl' })}
+					>
 						Table chronicle
 					</h2>
 				</div>
@@ -238,7 +248,10 @@
 					<BookOpen class="size-4" aria-hidden="true" />
 				</CampaignIconToken>
 				<div>
-					<h2 id="session-capture-heading" class="campaign-editorial-title text-xl">
+					<h2
+						id="session-capture-heading"
+						class={campaignEditorialTitleVariants({ class: 'text-xl' })}
+					>
 						{sessionFormHeading}
 					</h2>
 					<p class="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">

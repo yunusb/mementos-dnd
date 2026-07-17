@@ -10,6 +10,11 @@
 		Search
 	} from '@lucide/svelte';
 
+	import {
+		campaignEditorialCopyVariants,
+		campaignEditorialTitleVariants,
+		campaignKickerVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Button } from '$lib/components/ui/button';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
@@ -820,20 +825,24 @@
 	>
 		<div class="flex min-w-0 items-start gap-3 sm:gap-4">
 			<span
-				class="campaign-editorial-title mt-0.5 hidden text-[2rem] leading-none text-campaign-action sm:block"
+				class={campaignEditorialTitleVariants({
+					class: 'mt-0.5 hidden text-[2rem] leading-none text-campaign-action sm:block'
+				})}
 				aria-hidden="true"
 			>
 				{campaignName.slice(0, 1).toLocaleUpperCase()}
 			</span>
 			<div class="min-w-0">
-				<p class="campaign-kicker mb-1.5">
+				<p class={campaignKickerVariants({ class: 'mb-1.5' })}>
 					<span>{campaignName}</span>
 					<span aria-hidden="true">·</span>
 					<span>Invited table member</span>
 				</p>
 				<h1
 					id="session-heading"
-					class="campaign-editorial-title text-[1.75rem] leading-[1.08] text-balance text-foreground sm:text-[2.2rem]"
+					class={campaignEditorialTitleVariants({
+						class: 'text-[1.75rem] leading-[1.08] text-balance text-foreground sm:text-[2.2rem]'
+					})}
 				>
 					{session.title}
 				</h1>
@@ -1038,7 +1047,7 @@
 								<div class="min-w-0 space-y-1">
 									<h2
 										id="official-record-workflow-heading"
-										class="campaign-editorial-title text-xl"
+										class={campaignEditorialTitleVariants({ class: 'text-xl' })}
 									>
 										Publication
 									</h2>
@@ -1138,7 +1147,10 @@
 					class="border-y border-campaign-border py-5"
 					aria-labelledby="empty-history-heading"
 				>
-					<h2 id="empty-history-heading" class="campaign-editorial-title text-xl">
+					<h2
+						id="empty-history-heading"
+						class={campaignEditorialTitleVariants({ class: 'text-xl' })}
+					>
 						No official history yet
 					</h2>
 					<p class="mt-1 text-sm leading-6 text-muted-foreground">
@@ -1178,7 +1190,9 @@
 				aria-hidden="true"
 			/>
 			<div class="min-w-0">
-				<h2 id={`material-${tone}`} class="campaign-editorial-title text-xl">{title}</h2>
+				<h2 id={`material-${tone}`} class={campaignEditorialTitleVariants({ class: 'text-xl' })}>
+					{title}
+				</h2>
 				<p class="mt-0.5 text-xs text-muted-foreground">{materialDescription(material)}</p>
 			</div>
 		</header>
@@ -1206,7 +1220,7 @@
 					<CampaignStatusBadge tone="official">
 						Official v{material.publishedRecord.versionNumber}
 					</CampaignStatusBadge>
-					<h3 class="campaign-editorial-title mt-3 text-xl">
+					<h3 class={campaignEditorialTitleVariants({ class: 'mt-3 text-xl' })}>
 						{material.publishedRecord.title}
 					</h3>
 				</div>
@@ -1223,10 +1237,14 @@
 								{String(index + 1).padStart(2, '0')}
 							</p>
 							<div class="border-l border-campaign-record-border px-4 py-4 sm:px-5 sm:py-5">
-								<h4 class="campaign-editorial-title text-lg leading-tight">{section.label}</h4>
+								<h4 class={campaignEditorialTitleVariants({ class: 'text-lg leading-tight' })}>
+									{section.label}
+								</h4>
 								<div class="mt-2 max-w-[70ch] space-y-2">
 									{#each section.lines as line, lineIndex (lineIndex)}
-										<p class="campaign-editorial-copy text-base leading-7">{line}</p>
+										<p class={campaignEditorialCopyVariants({ class: 'text-base leading-7' })}>
+											{line}
+										</p>
 									{/each}
 								</div>
 							</div>

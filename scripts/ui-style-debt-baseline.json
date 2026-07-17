@@ -25,26 +25,6 @@
 				"owner": "US022-T012"
 			},
 			{
-				"fingerprint": ".campaign-editorial-title",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-editorial-copy",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-kicker",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-binder-label",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
 				"fingerprint": ".campaign-surface",
 				"count": 1,
 				"owner": "US022-T012"
@@ -100,54 +80,9 @@
 				"owner": "US022-T012"
 			},
 			{
-				"fingerprint": ".campaign-document-section-title",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-source-chip",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
 				"fingerprint": ".campaign-evidence-row",
 				"count": 1,
 				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-tone-official",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-tone-draft",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-tone-processing",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-tone-supporting",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-tone-blocked",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-icon-token",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-status-badge",
-				"count": 1,
-				"owner": "US022-T011"
 			},
 			{
 				"fingerprint": ".campaign-mode-list",
@@ -190,55 +125,9 @@
 				"fingerprint": ".campaign-entry-panel",
 				"count": 3,
 				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-tone-official",
-				"count": 3,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-tone-draft",
-				"count": 3,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-tone-processing",
-				"count": 3,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-tone-supporting",
-				"count": 3,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-tone-blocked",
-				"count": 3,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-icon-token",
-				"count": 3,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": ".campaign-status-badge",
-				"count": 2,
-				"owner": "US022-T011"
 			}
 		],
-		"dynamic-class-fragment": [
-			{
-				"fingerprint": "src/lib/components/campaign-record/atoms/campaign-icon-token.svelte|campaign-tone-${tone}",
-				"count": 1,
-				"owner": "US022-T011"
-			},
-			{
-				"fingerprint": "src/lib/components/campaign-record/atoms/campaign-status-badge.svelte|campaign-tone-${tone}",
-				"count": 1,
-				"owner": "US022-T011"
-			}
-		],
+		"dynamic-class-fragment": [],
 		"css-class-browser-locator": [
 			{
 				"fingerprint": "e2e/tests/campaign-record/campaign-record-durable-journeys.spec.ts|.campaign-archive-shell",

@@ -196,9 +196,12 @@
 	--font-weight-record-copy: 430;
 	--font-weight-ui-emphasis: 650;
 	--text-record-body: 1.0625rem;
+	--text-kicker: 0.8125rem;
 	--leading-record: 1.6;
 	--leading-record-relaxed: 1.65;
 	--leading-display: 1.04;
+	--leading-label: 1.4;
+	--leading-section: 1.35;
 	--tracking-display: -0.022em;
 	--tracking-section: -0.015em;
 	--tracking-kicker: 0.12em;
@@ -340,47 +343,6 @@
 		padding-bottom: 1rem;
 	}
 
-	.campaign-editorial-title {
-		font-family: var(--font-record);
-		font-optical-sizing: auto;
-		font-weight: var(--font-weight-editorial);
-		letter-spacing: var(--tracking-display);
-	}
-
-	.campaign-editorial-copy {
-		font-family: var(--font-record);
-		font-optical-sizing: auto;
-		color: var(--campaign-record-content);
-		font-weight: var(--font-weight-record-copy);
-	}
-
-	.campaign-kicker {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-		color: var(--campaign-action);
-		font-family: var(--font-ui);
-		font-size: 0.8125rem;
-		font-weight: var(--font-weight-ui-emphasis);
-		line-height: 1.4;
-	}
-
-	.campaign-binder-label {
-		display: inline-flex;
-		max-width: 100%;
-		align-items: center;
-		border: 0;
-		border-left: 2px solid var(--campaign-accent);
-		border-radius: 0;
-		background: transparent;
-		padding: 0.0625rem 0 0.0625rem 0.5rem;
-		color: var(--campaign-accent-content);
-		font-size: 0.75rem;
-		font-weight: var(--font-weight-ui-emphasis);
-		line-height: 1.4;
-	}
-
 	.campaign-surface {
 		border: 1px solid var(--campaign-border) !important;
 		border-radius: var(--radius-sm);
@@ -467,86 +429,11 @@
 		color: var(--campaign-content-muted);
 	}
 
-	.campaign-document-section-title {
-		display: inline-flex;
-		max-width: 100%;
-		align-items: center;
-		color: var(--campaign-record-content);
-		font-family: var(--font-record);
-		font-size: 1.125rem;
-		font-weight: var(--font-weight-editorial);
-		line-height: 1.35;
-		letter-spacing: var(--tracking-section);
-	}
-
-	.campaign-source-chip {
-		display: inline-flex;
-		max-width: 100%;
-		align-items: center;
-		border: 1px solid var(--campaign-record-border);
-		border-radius: var(--radius-sm);
-		background: transparent;
-		padding: 0.125rem 0.4375rem;
-		color: var(--campaign-record-content);
-		font-size: 0.75rem;
-		font-weight: var(--font-weight-ui-emphasis);
-	}
-
 	.campaign-evidence-row {
 		border: 0;
 		border-top: 1px solid var(--campaign-border);
 		border-radius: 0;
 		background: transparent;
-	}
-
-	.campaign-tone-official {
-		border-color: var(--campaign-state-official-border) !important;
-		background: var(--campaign-state-official-surface) !important;
-		color: var(--campaign-state-official-content) !important;
-	}
-
-	.campaign-tone-draft {
-		border-color: var(--campaign-state-draft-border) !important;
-		background: var(--campaign-state-draft-surface) !important;
-		color: var(--campaign-state-draft-content) !important;
-	}
-
-	.campaign-tone-processing {
-		border-color: var(--campaign-state-processing-border) !important;
-		background: var(--campaign-state-processing-surface) !important;
-		color: var(--campaign-state-processing-content) !important;
-	}
-
-	.campaign-tone-supporting {
-		border-color: var(--campaign-state-supporting-border) !important;
-		background: var(--campaign-state-supporting-surface) !important;
-		color: var(--campaign-state-supporting-content) !important;
-	}
-
-	.campaign-tone-blocked {
-		border-color: var(--campaign-state-blocked-border) !important;
-		background: var(--campaign-state-blocked-surface) !important;
-		color: var(--campaign-state-blocked-content) !important;
-	}
-
-	.campaign-icon-token {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		border: 0 !important;
-		border-radius: 0;
-		background: transparent !important;
-		box-shadow: none !important;
-		padding: 0;
-	}
-
-	.campaign-status-badge {
-		border: 0 !important;
-		border-radius: 0;
-		background: transparent !important;
-		box-shadow: none;
-		padding-right: 0.125rem;
-		font-weight: var(--font-weight-ui-emphasis);
 	}
 
 	.campaign-mode-list {

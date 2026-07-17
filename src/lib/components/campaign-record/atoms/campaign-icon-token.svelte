@@ -1,35 +1,25 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-
-	type CampaignTone = 'official' | 'draft' | 'processing' | 'supporting' | 'blocked';
-	type IconSize = 'sm' | 'md' | 'lg';
+	import {
+		campaignIconTokenVariants,
+		type CampaignIconSize,
+		type CampaignTone
+	} from './campaign-atom-variants';
 
 	interface Props {
 		children: Snippet;
 		tone?: CampaignTone;
-		size?: IconSize;
+		size?: CampaignIconSize;
 		class?: string;
 	}
 
 	let { children, tone = 'supporting', size = 'md', class: className }: Props = $props();
-
-	const toneClass = $derived(`campaign-tone-${tone}`);
-	const sizeClass = $derived(
-		size === 'sm'
-			? 'size-5 [&>svg]:size-3.5'
-			: size === 'lg'
-				? 'size-7 [&>svg]:size-5'
-				: 'size-6 [&>svg]:size-4'
-	);
 </script>
 
 <span
-	class={[
-		'campaign-icon-token inline-flex shrink-0 items-center justify-center border-0 bg-transparent shadow-none',
-		toneClass,
-		sizeClass,
-		className
-	]}
+	data-tone={tone}
+	data-size={size}
+	class={campaignIconTokenVariants({ tone, size, class: className })}
 >
 	{@render children()}
 </span>

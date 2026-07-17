@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { LogIn, UserPlus } from '@lucide/svelte';
 
+	import {
+		campaignEditorialTitleVariants,
+		campaignKickerVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
@@ -221,8 +225,11 @@
 	>
 		<div class="grid gap-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(28rem,1fr)] lg:gap-12">
 			<header class="max-w-lg">
-				<p class="campaign-kicker mb-2">Private table access</p>
-				<h2 id="member-auth-heading" class="campaign-editorial-title text-2xl sm:text-3xl">
+				<p class={campaignKickerVariants({ class: 'mb-2' })}>Private table access</p>
+				<h2
+					id="member-auth-heading"
+					class={campaignEditorialTitleVariants({ class: 'text-2xl sm:text-3xl' })}
+				>
 					Table member identity
 				</h2>
 				<p class="mt-2 text-sm leading-6 text-muted-foreground">

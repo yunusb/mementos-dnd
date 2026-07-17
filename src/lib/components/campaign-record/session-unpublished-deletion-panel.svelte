@@ -8,6 +8,7 @@
 		Trash2
 	} from '@lucide/svelte';
 
+	import { campaignStateSurfaceVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import type {
@@ -385,10 +386,9 @@
 				{:else if feedback !== null}
 					<Alert
 						role={feedback.tone === 'success' ? 'status' : 'alert'}
-						class={[
-							feedback.tone === 'success' && 'campaign-tone-official',
-							feedback.tone === 'error' && 'campaign-tone-blocked'
-						]}
+						class={campaignStateSurfaceVariants({
+							tone: feedback.tone === 'success' ? 'official' : 'blocked'
+						})}
 					>
 						{#if feedback.tone === 'success'}
 							<CheckCircle2 class="size-4" aria-hidden="true" />
@@ -437,7 +437,7 @@
 					</div>
 
 					{#if confirmationOpen}
-						<Alert class="campaign-tone-blocked">
+						<Alert class={campaignStateSurfaceVariants({ tone: 'blocked' })}>
 							<Trash2 class="size-4" aria-hidden="true" />
 							<AlertTitle role="heading" aria-level={headingLevel + 1}>
 								{activeProcessing === null

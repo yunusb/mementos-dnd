@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { AlertTriangle, BadgeCheck, FileClock, LoaderCircle, RotateCcw } from '@lucide/svelte';
 
+	import {
+		campaignEditorialTitleVariants,
+		campaignMetadataLabelVariants,
+		campaignStateSurfaceVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import type {
@@ -221,14 +226,18 @@
 	>
 		<div class="min-w-0">
 			<p
-				class="text-[0.6875rem] font-semibold tracking-metadata text-campaign-state-official-content uppercase"
+				class={campaignMetadataLabelVariants({
+					class: 'text-[0.6875rem] text-campaign-state-official-content'
+				})}
 			>
 				Official correction
 			</p>
 			<svelte:element
 				this={headingTag}
 				id="session-corrected-publication-heading"
-				class="campaign-editorial-title mt-1 flex items-center gap-2 text-xl leading-tight"
+				class={campaignEditorialTitleVariants({
+					class: 'mt-1 flex items-center gap-2 text-xl leading-tight'
+				})}
 			>
 				<BadgeCheck
 					class="size-4 shrink-0 text-campaign-state-official-content"
@@ -259,7 +268,7 @@
 
 	<div class="space-y-4 border-t border-campaign-border px-4 py-4 sm:px-5">
 		{#if feedback?.tone === 'success'}
-			<Alert role="status" class="campaign-tone-official">
+			<Alert role="status" class={campaignStateSurfaceVariants({ tone: 'official' })}>
 				<BadgeCheck class="size-4" aria-hidden="true" />
 				<AlertTitle role="heading" aria-level={headingLevel + 1}>
 					{feedback.title}
@@ -304,7 +313,7 @@
 			</div>
 
 			{#if feedback?.tone === 'error'}
-				<Alert role="alert" class="campaign-tone-draft">
+				<Alert role="alert" class={campaignStateSurfaceVariants({ tone: 'draft' })}>
 					<AlertTriangle class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
 						{feedback.title}
@@ -322,7 +331,7 @@
 			{/if}
 
 			{#if confirmationOpen}
-				<Alert class="campaign-tone-official">
+				<Alert class={campaignStateSurfaceVariants({ tone: 'official' })}>
 					<FileClock class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
 						Publish corrected version?
@@ -392,7 +401,7 @@
 				</div>
 			{/if}
 		{:else if readinessResult !== null && !readinessResult.ok}
-			<Alert role="status" class="campaign-tone-draft">
+			<Alert role="status" class={campaignStateSurfaceVariants({ tone: 'draft' })}>
 				<AlertTriangle class="size-4" aria-hidden="true" />
 				<AlertTitle role="heading" aria-level={headingLevel + 1}>
 					Corrected publication unavailable

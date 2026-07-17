@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { AlertCircle, BookText, LoaderCircle, Plus, Save, Trash2 } from '@lucide/svelte';
 
+	import {
+		campaignEditorialTitleVariants,
+		campaignKickerVariants,
+		campaignStateSurfaceVariants
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -196,8 +201,11 @@
 				<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
 			</CampaignIconToken>
 			<div>
-				<p class="campaign-kicker">Processing context</p>
-				<h2 id="vocabulary-hints-heading" class="campaign-editorial-title mt-1 text-xl">
+				<p class={campaignKickerVariants()}>Processing context</p>
+				<h2
+					id="vocabulary-hints-heading"
+					class={campaignEditorialTitleVariants({ class: 'mt-1 text-xl' })}
+				>
 					Vocabulary hints
 				</h2>
 				<p class="mt-1 text-sm text-muted-foreground">Loading campaign vocabulary.</p>
@@ -215,8 +223,11 @@
 					<BookText class="size-4" aria-hidden="true" />
 				</CampaignIconToken>
 				<div class="min-w-0">
-					<p class="campaign-kicker">Processing context</p>
-					<h2 id="vocabulary-hints-heading" class="campaign-editorial-title mt-1 text-xl">
+					<p class={campaignKickerVariants()}>Processing context</p>
+					<h2
+						id="vocabulary-hints-heading"
+						class={campaignEditorialTitleVariants({ class: 'mt-1 text-xl' })}
+					>
 						Vocabulary hints
 					</h2>
 					<p class="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -265,9 +276,9 @@
 					<Alert
 						variant={feedback.tone === 'error' ? 'destructive' : 'default'}
 						class={feedback.tone === 'success'
-							? 'campaign-tone-official'
+							? campaignStateSurfaceVariants({ tone: 'official' })
 							: feedback.tone === 'status'
-								? 'campaign-tone-processing'
+								? campaignStateSurfaceVariants({ tone: 'processing' })
 								: undefined}
 						role={feedback.tone === 'error' ? 'alert' : 'status'}
 					>
@@ -361,8 +372,8 @@
 
 {#snippet VocabularyUnavailable(headingId: string)}
 	<section aria-labelledby={headingId} class="border-y border-border py-5">
-		<p class="campaign-kicker">Processing context</p>
-		<h2 id={headingId} class="campaign-editorial-title mt-1 text-xl">
+		<p class={campaignKickerVariants()}>Processing context</p>
+		<h2 id={headingId} class={campaignEditorialTitleVariants({ class: 'mt-1 text-xl' })}>
 			Vocabulary hints unavailable
 		</h2>
 		<p class="mt-1 text-sm leading-6 text-muted-foreground">

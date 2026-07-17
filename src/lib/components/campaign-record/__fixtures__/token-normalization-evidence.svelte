@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { campaignMetadataLabelVariants } from '../atoms/campaign-atom-variants';
 	import CampaignStatusBadge from '../atoms/campaign-status-badge.svelte';
 </script>
 
@@ -33,9 +34,7 @@
 			aria-labelledby="chronicle-heading"
 			class="mt-6 border border-campaign-record-border bg-campaign-record p-5 text-campaign-record-content sm:p-7"
 		>
-			<p
-				class="text-xs font-semibold tracking-metadata text-campaign-record-content-muted uppercase"
-			>
+			<p class={campaignMetadataLabelVariants({ class: 'text-campaign-record-content-muted' })}>
 				Chronicle · folio 07
 			</p>
 			<h2 id="chronicle-heading" class="mt-2 font-serif text-2xl font-editorial tracking-section">

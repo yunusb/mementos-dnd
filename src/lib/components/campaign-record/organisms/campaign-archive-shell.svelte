@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
 
+	import { campaignEditorialTitleVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import ThemeModeToggle from '$lib/components/common/atoms/theme-mode-toggle.svelte';
 
 	interface Props {
@@ -30,7 +31,9 @@
 				aria-label="Open Mementos DnD campaign archive"
 			>
 				<span
-					class="campaign-editorial-title truncate text-2xl leading-none text-foreground sm:text-[1.7rem]"
+					class={campaignEditorialTitleVariants({
+						class: 'truncate text-2xl leading-none text-foreground sm:text-[1.7rem]'
+					})}
 				>
 					Mementos
 				</span>
