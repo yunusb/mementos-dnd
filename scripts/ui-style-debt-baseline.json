@@ -3,13 +3,7 @@
 	"capturedAt": "2026-07-17",
 	"policy": "Every entry is existing debt, may only decrease, and names the Task that removes it.",
 	"allowedDebt": {
-		"global-product-selector": [
-			{
-				"fingerprint": ".campaign-mode-list",
-				"count": 1,
-				"owner": "US022-T014A"
-			}
-		],
+		"global-product-selector": [],
 		"product-important": [],
 		"dynamic-class-fragment": [],
 		"css-class-browser-locator": [

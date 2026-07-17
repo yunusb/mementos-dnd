@@ -1,0 +1,68 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { ArrowLeft } from '@lucide/svelte';
+
+	import {
+		campaignEditorialTitleVariants,
+		campaignKickerVariants,
+		type CampaignTone
+	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
+	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
+	import { Button } from '$lib/components/ui/button';
+
+	interface Props {
+		campaignId: string;
+		campaignName: string;
+		description: string;
+		sessionTitle: string;
+		status: string;
+		tone: CampaignTone;
+	}
+
+	let { campaignId, campaignName, description, sessionTitle, status, tone }: Props = $props();
+</script>
+
+<header
+	role="region"
+	aria-label="Session record context"
+	class="grid gap-4 border-b border-campaign-border pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8"
+>
+	<div class="flex min-w-0 items-start gap-3 sm:gap-4">
+		<span
+			class={campaignEditorialTitleVariants({
+				class: 'mt-0.5 hidden text-[2rem] leading-none text-campaign-action sm:block'
+			})}
+			aria-hidden="true"
+		>
+			{campaignName.slice(0, 1).toLocaleUpperCase()}
+		</span>
+		<div class="min-w-0">
+			<p class={campaignKickerVariants({ class: 'mb-1.5' })}>
+				<span>{campaignName}</span>
+				<span aria-hidden="true">·</span>
+				<span>Invited table member</span>
+			</p>
+			<h1
+				id="session-heading"
+				class={campaignEditorialTitleVariants({
+					class: 'text-[1.75rem] leading-[1.08] text-balance text-foreground sm:text-[2.2rem]'
+				})}
+			>
+				{sessionTitle}
+			</h1>
+			<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+				<CampaignStatusBadge {tone}>{status}</CampaignStatusBadge>
+				<p class="text-sm leading-5 text-muted-foreground">{description}</p>
+			</div>
+		</div>
+	</div>
+
+	<Button
+		href={resolve('/campaigns/[campaignId]', { campaignId })}
+		variant="ghost"
+		class="w-fit justify-self-start px-0 text-primary hover:bg-transparent hover:underline sm:justify-self-end"
+	>
+		<ArrowLeft data-icon="inline-start" class="size-4" aria-hidden="true" />
+		<span>Campaign archive</span>
+	</Button>
+</header>

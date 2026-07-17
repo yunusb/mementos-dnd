@@ -24,13 +24,13 @@ import type {
 	StartSessionCorrectionDraftRemoteResult
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
-import SessionMaterials from './session-materials.svelte';
+import SessionWorkspaceTemplate from './session-workspace-template.svelte';
 
-describe('SessionMaterials workspace modes', () => {
+describe('SessionWorkspaceTemplate modes', () => {
 	it('defaults a review-ready session to Chronicle and renders one mode at a time', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes()
@@ -56,7 +56,7 @@ describe('SessionMaterials workspace modes', () => {
 	it('defaults an actively processing session to Overview', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: processingMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes()
@@ -70,11 +70,11 @@ describe('SessionMaterials workspace modes', () => {
 	});
 });
 
-describe('SessionMaterials retry UI', () => {
+describe('SessionWorkspaceTemplate retry UI', () => {
 	it('shows no-active-processing copy when stored materials are already available', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes()
@@ -102,7 +102,7 @@ describe('SessionMaterials retry UI', () => {
 	it('keeps the current official version authoritative when no newer draft can be proven', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -169,7 +169,7 @@ describe('SessionMaterials retry UI', () => {
 			}
 		);
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -199,7 +199,7 @@ describe('SessionMaterials retry UI', () => {
 		}
 		rawAudio.rawAudio.fileName = undefined;
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session,
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes()
@@ -212,7 +212,7 @@ describe('SessionMaterials retry UI', () => {
 	it('keeps official-record actions in Chronicle and transcript support in Evidence', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes()
@@ -234,7 +234,7 @@ describe('SessionMaterials retry UI', () => {
 	it('deduplicates repeated version-history records before rendering', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -266,7 +266,7 @@ describe('SessionMaterials retry UI', () => {
 	it('prioritizes active processing state over review actions when a draft is still changing', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: processingMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes()
@@ -289,7 +289,7 @@ describe('SessionMaterials retry UI', () => {
 	it('keeps long transcript evidence folded under the campaign-log review workspace', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: longTranscriptReviewSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes()
@@ -311,7 +311,7 @@ describe('SessionMaterials retry UI', () => {
 		expect.hasAssertions();
 		const publication = publicationRemotes();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -376,7 +376,7 @@ describe('SessionMaterials retry UI', () => {
 		expect.hasAssertions();
 		const publication = publicationRemotes();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -416,7 +416,7 @@ describe('SessionMaterials retry UI', () => {
 			}
 		});
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -440,7 +440,7 @@ describe('SessionMaterials retry UI', () => {
 	it('shows a supporting-transcript unavailable state without publication controls', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: unpublishedMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -474,7 +474,7 @@ describe('SessionMaterials retry UI', () => {
 	it('keeps destructive session controls behind a deliberate disclosure', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: unpublishedMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -500,7 +500,7 @@ describe('SessionMaterials retry UI', () => {
 		const deletion = deletionRemotes();
 		const onSessionRefresh = vi.fn();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: unpublishedMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			onSessionRefresh,
@@ -575,7 +575,7 @@ describe('SessionMaterials retry UI', () => {
 	it('shows published deletion deferral without destructive controls', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -646,7 +646,7 @@ describe('SessionMaterials retry UI', () => {
 			});
 			const onSessionRefresh = vi.fn();
 
-			const screen = await render(SessionMaterials, {
+			const screen = await render(SessionWorkspaceTemplate, {
 				session,
 				retryProcessingStep: vi.fn(),
 				onSessionRefresh,
@@ -736,7 +736,7 @@ describe('SessionMaterials retry UI', () => {
 			deleteUnpublishedSessionDraft: async () => pendingDelete
 		});
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: processingMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -776,7 +776,7 @@ describe('SessionMaterials retry UI', () => {
 	it('shows active-processing deletion unavailable without destructive controls', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: processingMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -840,7 +840,7 @@ describe('SessionMaterials retry UI', () => {
 		async ({ code, heading, message }) => {
 			expect.hasAssertions();
 
-			const screen = await render(SessionMaterials, {
+			const screen = await render(SessionWorkspaceTemplate, {
 				session: unpublishedMaterialsSession(),
 				retryProcessingStep: vi.fn(),
 				...campaignLogDraftRevisionRemotes(),
@@ -874,7 +874,7 @@ describe('SessionMaterials retry UI', () => {
 		expect.hasAssertions();
 		const correction = correctionRemotes();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -952,7 +952,7 @@ describe('SessionMaterials retry UI', () => {
 			})
 		);
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes({ saveCampaignLogDraftRevision }),
@@ -1060,7 +1060,7 @@ describe('SessionMaterials retry UI', () => {
 			}
 		});
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -1175,7 +1175,7 @@ describe('SessionMaterials retry UI', () => {
 			})
 		});
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes({
@@ -1243,7 +1243,7 @@ describe('SessionMaterials retry UI', () => {
 		expect.hasAssertions();
 		const correctedPublication = correctedPublicationRemotes();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -1291,7 +1291,7 @@ describe('SessionMaterials retry UI', () => {
 			}
 		});
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -1332,7 +1332,7 @@ describe('SessionMaterials retry UI', () => {
 	it('hides corrected-publication controls when no active correction draft is available', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -1379,7 +1379,7 @@ describe('SessionMaterials retry UI', () => {
 			}
 		});
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -1410,7 +1410,7 @@ describe('SessionMaterials retry UI', () => {
 	it('shows correction unavailable state without start controls', async () => {
 		expect.hasAssertions();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			...campaignLogDraftRevisionRemotes(),
@@ -1448,7 +1448,7 @@ describe('SessionMaterials retry UI', () => {
 		);
 		const refreshSession = vi.fn();
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: failedTranscriptionSession(),
 			retryProcessingStep,
 			onSessionRefresh: refreshSession,
@@ -1492,7 +1492,7 @@ describe('SessionMaterials retry UI', () => {
 			})
 		);
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: failedCampaignLogSession(),
 			retryProcessingStep,
 			onSessionRefresh: vi.fn(),
@@ -1538,7 +1538,7 @@ describe('SessionMaterials retry UI', () => {
 			})
 		);
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: failedTranscriptionSession(),
 			retryProcessingStep,
 			...campaignLogDraftRevisionRemotes()
@@ -1623,7 +1623,7 @@ describe('SessionMaterials retry UI', () => {
 			})
 		);
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: failedCampaignLogSession(),
 			retryProcessingStep,
 			...campaignLogDraftRevisionRemotes()
@@ -1672,7 +1672,7 @@ describe('SessionMaterials retry UI', () => {
 			})
 		);
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			correctTranscript,
@@ -1718,7 +1718,7 @@ describe('SessionMaterials retry UI', () => {
 			})
 		);
 
-		const screen = await render(SessionMaterials, {
+		const screen = await render(SessionWorkspaceTemplate, {
 			session: readyMaterialsSession(),
 			retryProcessingStep: vi.fn(),
 			mapSpeakerLabels,

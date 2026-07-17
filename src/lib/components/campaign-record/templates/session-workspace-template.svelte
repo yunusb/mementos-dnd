@@ -1,35 +1,24 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import {
-		ArrowLeft,
-		BadgeCheck,
-		BookOpenText,
-		History,
-		LayoutDashboard,
-		Mic,
-		Search
-	} from '@lucide/svelte';
+	import { BadgeCheck, Mic } from '@lucide/svelte';
 
 	import {
 		campaignEditorialCopyVariants,
-		campaignEditorialTitleVariants,
-		campaignKickerVariants
+		campaignEditorialTitleVariants
 	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
-	import { Button } from '$lib/components/ui/button';
-	import * as Tabs from '$lib/components/ui/tabs';
 	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import CampaignFieldNote from '$lib/components/campaign-record/molecules/campaign-field-note.svelte';
 	import CampaignRecordSurface from '$lib/components/campaign-record/molecules/campaign-record-surface.svelte';
-	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
+	import SessionWorkspaceShell from '$lib/components/campaign-record/organisms/session-workspace-shell.svelte';
+	import SessionAudioUpload from '$lib/components/campaign-record/organisms/session-audio-upload.svelte';
 	import SessionCorrectionDraftPanel from '$lib/components/campaign-record/session-correction-draft-panel.svelte';
 	import SessionCorrectedPublicationPanel from '$lib/components/campaign-record/session-corrected-publication-panel.svelte';
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
 	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
 	import SessionPublicationPanel from '$lib/components/campaign-record/session-publication-panel.svelte';
-	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
+	import SessionProcessingStatus from '$lib/components/campaign-record/organisms/session-processing-status.svelte';
 	import SessionRecordVersionHistory from '$lib/components/campaign-record/session-record-version-history.svelte';
-	import SessionUnpublishedDeletionPanel from '$lib/components/campaign-record/session-unpublished-deletion-panel.svelte';
+	import SessionUnpublishedDeletionPanel from '$lib/components/campaign-record/organisms/session-unpublished-deletion-panel.svelte';
 	import type {
 		CorrectDraftTranscriptTextRemoteResult,
 		DeleteUnpublishedSessionDraftRemoteResult,
@@ -819,350 +808,268 @@
 	}
 </script>
 
-<section aria-labelledby="session-heading">
-	<header
-		role="region"
-		aria-label="Session record context"
-		class="grid gap-4 border-b border-campaign-border pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8"
-	>
-		<div class="flex min-w-0 items-start gap-3 sm:gap-4">
-			<span
-				class={campaignEditorialTitleVariants({
-					class: 'mt-0.5 hidden text-[2rem] leading-none text-campaign-action sm:block'
-				})}
-				aria-hidden="true"
-			>
-				{campaignName.slice(0, 1).toLocaleUpperCase()}
-			</span>
-			<div class="min-w-0">
-				<p class={campaignKickerVariants({ class: 'mb-1.5' })}>
-					<span>{campaignName}</span>
-					<span aria-hidden="true">·</span>
-					<span>Invited table member</span>
-				</p>
-				<h1
-					id="session-heading"
-					class={campaignEditorialTitleVariants({
-						class: 'text-[1.75rem] leading-[1.08] text-balance text-foreground sm:text-[2.2rem]'
-					})}
-				>
-					{session.title}
-				</h1>
-				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-					<CampaignStatusBadge tone={recordOverview.tone}
-						>{recordOverview.value}</CampaignStatusBadge
-					>
-					<p class="text-sm leading-5 text-muted-foreground">{recordOverview.description}</p>
-				</div>
-			</div>
-		</div>
-
-		<Button
-			href={resolve('/campaigns/[campaignId]', { campaignId: session.campaignId })}
-			variant="ghost"
-			class="w-fit justify-self-start px-0 text-primary hover:bg-transparent hover:underline sm:justify-self-end"
-		>
-			<ArrowLeft data-icon="inline-start" class="size-4" aria-hidden="true" />
-			<span>Campaign archive</span>
-		</Button>
-	</header>
-
-	<Tabs.Root bind:value={activeMode} class="gap-0">
-		<Tabs.List
-			variant="line"
-			aria-label="Session workspace"
-			class="campaign-mode-list grid h-auto w-full grid-cols-4 justify-start border-b border-campaign-border px-0 py-1 sm:flex"
-		>
-			<Tabs.Trigger
-				value="overview"
-				class="min-w-0 gap-0 px-1 py-2 text-xs sm:min-w-fit sm:gap-2 sm:px-3 sm:text-sm"
-			>
-				<LayoutDashboard class="hidden size-4 sm:block" aria-hidden="true" />
-				Overview
-			</Tabs.Trigger>
-			<Tabs.Trigger
-				value="chronicle"
-				class="min-w-0 gap-0 px-1 py-2 text-xs sm:min-w-fit sm:gap-2 sm:px-3 sm:text-sm"
-			>
-				<BookOpenText class="hidden size-4 sm:block" aria-hidden="true" />
-				Chronicle
-			</Tabs.Trigger>
-			<Tabs.Trigger
-				value="evidence"
-				class="min-w-0 gap-0 px-1 py-2 text-xs sm:min-w-fit sm:gap-2 sm:px-3 sm:text-sm"
-			>
-				<Search class="hidden size-4 sm:block" aria-hidden="true" />
-				Evidence
-			</Tabs.Trigger>
-			<Tabs.Trigger
-				value="history"
-				class="min-w-0 gap-0 px-1 py-2 text-xs sm:min-w-fit sm:gap-2 sm:px-3 sm:text-sm"
-			>
-				<History class="hidden size-4 sm:block" aria-hidden="true" />
-				History
-			</Tabs.Trigger>
-		</Tabs.List>
-
-		<Tabs.Content value="overview" class="space-y-5 pt-5" tabindex={0}>
-			{#if shouldPrioritizeCapture}
-				<SessionAudioUpload
-					campaignId={session.campaignId}
-					sessionId={session.sessionId}
-					onUploadAccepted={handleUploadAccepted}
-				/>
-			{/if}
-
-			{#if !shouldPrioritizeCapture}
-				<SessionProcessingStatus
-					status={session.processingStatus}
-					idleMode={hasReviewableMaterials ? 'materials_available' : 'awaiting_upload'}
-					onRetry={retryFailedStep}
-					{retryState}
-					{retryStep}
-					{retryFeedback}
-					retryUnavailableReason={retryUnavailableStep !== null &&
-					session.processingStatus?.status === 'failed' &&
-					session.processingStatus.failedStep === retryUnavailableStep
-						? retryUnavailableReason
-						: null}
-				/>
-			{/if}
-
-			{#if !unpublishedSessionDeleted}
-				<div class="space-y-5">
-					{#if materials.rawAudio?.materialType === 'raw_audio'}
-						{@render MaterialSection({
-							title: 'Raw audio',
-							tone: 'audio',
-							icon: Mic,
-							material: materials.rawAudio
-						})}
-					{/if}
-					{#if !shouldPrioritizeCapture}
-						{#if materials.rawAudio?.materialType === 'raw_audio'}
-							<details class="border-y border-campaign-border py-3">
-								<summary
-									class="cursor-pointer text-sm font-semibold text-primary underline-offset-4 hover:underline"
-								>
-									Replace retained audio
-								</summary>
-								<div class="mt-4">
-									<SessionAudioUpload
-										campaignId={session.campaignId}
-										sessionId={session.sessionId}
-										onUploadAccepted={handleUploadAccepted}
-									/>
-								</div>
-							</details>
-						{:else}
-							<SessionAudioUpload
-								campaignId={session.campaignId}
-								sessionId={session.sessionId}
-								onUploadAccepted={handleUploadAccepted}
-							/>
-						{/if}
-					{/if}
-				</div>
-			{/if}
-
-			<SessionUnpublishedDeletionPanel
+<SessionWorkspaceShell
+	bind:activeMode
+	campaignId={session.campaignId}
+	{campaignName}
+	description={recordOverview.description}
+	sessionTitle={session.title}
+	status={recordOverview.value}
+	tone={recordOverview.tone}
+>
+	{#snippet overview()}
+		{#if shouldPrioritizeCapture}
+			<SessionAudioUpload
 				campaignId={session.campaignId}
 				sessionId={session.sessionId}
-				sessionTitle={session.title}
-				{readUnpublishedSessionDeletionReadiness}
-				{deleteUnpublishedSessionDraft}
-				refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
-				onDeleted={handleUnpublishedSessionDeleted}
+				onUploadAccepted={handleUploadAccepted}
 			/>
-		</Tabs.Content>
+		{/if}
 
-		<Tabs.Content value="chronicle" class="space-y-5 pt-5" tabindex={0}>
-			{#if unpublishedSessionDeleted}
-				<p class="text-sm text-muted-foreground">This session record is no longer available.</p>
-			{:else}
-				<div class="space-y-6">
-					<div class="min-w-0 space-y-4">
-						{#if activeCorrectionDraft !== null}
-							<CampaignFieldNote>
-								<h2 class="text-sm font-semibold">Active correction draft</h2>
-								<p class="text-sm leading-6">
-									Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}.
-									Published versions remain unchanged until this correction is published.
+		{#if !shouldPrioritizeCapture}
+			<SessionProcessingStatus
+				status={session.processingStatus}
+				idleMode={hasReviewableMaterials ? 'materials_available' : 'awaiting_upload'}
+				onRetry={retryFailedStep}
+				{retryState}
+				{retryStep}
+				{retryFeedback}
+				retryUnavailableReason={retryUnavailableStep !== null &&
+				session.processingStatus?.status === 'failed' &&
+				session.processingStatus.failedStep === retryUnavailableStep
+					? retryUnavailableReason
+					: null}
+			/>
+		{/if}
+
+		{#if !unpublishedSessionDeleted}
+			<div class="space-y-5">
+				{#if materials.rawAudio?.materialType === 'raw_audio'}
+					{@render MaterialSection({
+						title: 'Raw audio',
+						tone: 'audio',
+						icon: Mic,
+						material: materials.rawAudio
+					})}
+				{/if}
+				{#if !shouldPrioritizeCapture}
+					{#if materials.rawAudio?.materialType === 'raw_audio'}
+						<details class="border-y border-campaign-border py-3">
+							<summary
+								class="cursor-pointer text-sm font-semibold text-primary underline-offset-4 hover:underline"
+							>
+								Replace retained audio
+							</summary>
+							<div class="mt-4">
+								<SessionAudioUpload
+									campaignId={session.campaignId}
+									sessionId={session.sessionId}
+									onUploadAccepted={handleUploadAccepted}
+								/>
+							</div>
+						</details>
+					{:else}
+						<SessionAudioUpload
+							campaignId={session.campaignId}
+							sessionId={session.sessionId}
+							onUploadAccepted={handleUploadAccepted}
+						/>
+					{/if}
+				{/if}
+			</div>
+		{/if}
+
+		<SessionUnpublishedDeletionPanel
+			campaignId={session.campaignId}
+			sessionId={session.sessionId}
+			sessionTitle={session.title}
+			{readUnpublishedSessionDeletionReadiness}
+			{deleteUnpublishedSessionDraft}
+			refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
+			onDeleted={handleUnpublishedSessionDeleted}
+		/>
+	{/snippet}
+
+	{#snippet chronicle()}
+		{#if unpublishedSessionDeleted}
+			<p class="text-sm text-muted-foreground">This session record is no longer available.</p>
+		{:else}
+			<div class="space-y-6">
+				<div class="min-w-0 space-y-4">
+					{#if activeCorrectionDraft !== null}
+						<CampaignFieldNote>
+							<h2 class="text-sm font-semibold">Active correction draft</h2>
+							<p class="text-sm leading-6">
+								Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}.
+								Published versions remain unchanged until this correction is published.
+							</p>
+						</CampaignFieldNote>
+						<SessionDraftCampaignLog
+							campaignId={session.campaignId}
+							sessionId={session.sessionId}
+							campaignLog={activeCorrectionDraft.draftRevision.campaignLog}
+							processingStatus={null}
+							hasDraftTranscript={true}
+							{readCampaignLogDraftRevision}
+							{saveCampaignLogDraftRevision}
+							onCampaignLogDraftRevisionSaved={handleCorrectionDraftSaved}
+							headingId="correction-draft-heading"
+							headingTitle="Correction draft"
+							initialDraftRevision={activeCorrectionDraft.draftRevision}
+							initialRevisionHistory={correctionRevisionHistory(activeCorrectionDraft)}
+							readyDescription="Review or edit the copied campaign-log sections for the table."
+							readyDetail={`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}. The correction remains draft work until published.`}
+							editingRevisionLabel="Editing correction draft"
+							editingRevisionDescription="Saving keeps this correction as draft work; it is not official."
+							extraBadges={[
+								`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}`
+							]}
+						/>
+					{:else if officialRecordCurrent && materials.publishedRecord?.materialType === 'published_session_record'}
+						{@render MaterialSection({
+							title: 'Official session record',
+							tone: 'official',
+							icon: BadgeCheck,
+							material: materials.publishedRecord
+						})}
+					{:else}
+						<SessionDraftCampaignLog
+							campaignId={session.campaignId}
+							sessionId={session.sessionId}
+							campaignLog={materials.campaignLog?.materialType === 'draft_campaign_log'
+								? materials.campaignLog.campaignLog
+								: null}
+							processingStatus={session.processingStatus}
+							hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
+							{readCampaignLogDraftRevision}
+							{saveCampaignLogDraftRevision}
+							onCampaignLogDraftRevisionSaved={handleCampaignLogDraftRevisionSaved}
+							onUnsavedChangesChange={(hasUnsavedChanges) =>
+								(hasLocalCampaignLogEdits = hasUnsavedChanges)}
+						/>
+					{/if}
+				</div>
+
+				{#if hasOfficialRecordWorkflow}
+					<section
+						aria-labelledby="official-record-workflow-heading"
+						class="space-y-4 border-t border-campaign-border pt-5"
+					>
+						<div class="flex items-start gap-2.5">
+							<BadgeCheck
+								class="mt-0.5 size-4 text-campaign-state-official-content"
+								aria-hidden="true"
+							/>
+							<div class="min-w-0 space-y-1">
+								<h2
+									id="official-record-workflow-heading"
+									class={campaignEditorialTitleVariants({ class: 'text-xl' })}
+								>
+									Publication
+								</h2>
+								<p class="text-sm leading-6 text-muted-foreground">
+									Publish the saved chronicle or read the latest table-visible version.
 								</p>
-							</CampaignFieldNote>
-							<SessionDraftCampaignLog
+							</div>
+						</div>
+
+						{#if showStandardPublication}
+							<SessionPublicationPanel
 								campaignId={session.campaignId}
 								sessionId={session.sessionId}
-								campaignLog={activeCorrectionDraft.draftRevision.campaignLog}
-								processingStatus={null}
-								hasDraftTranscript={true}
-								{readCampaignLogDraftRevision}
-								{saveCampaignLogDraftRevision}
-								onCampaignLogDraftRevisionSaved={handleCorrectionDraftSaved}
-								headingId="correction-draft-heading"
-								headingTitle="Correction draft"
-								initialDraftRevision={activeCorrectionDraft.draftRevision}
-								initialRevisionHistory={correctionRevisionHistory(activeCorrectionDraft)}
-								readyDescription="Review or edit the copied campaign-log sections for the table."
-								readyDetail={`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}. The correction remains draft work until published.`}
-								editingRevisionLabel="Editing correction draft"
-								editingRevisionDescription="Saving keeps this correction as draft work; it is not official."
-								extraBadges={[
-									`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}`
-								]}
+								{readSessionPublicationReadiness}
+								{publishSessionRecord}
+								refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
+								onPublished={handleSessionPublished}
 							/>
-						{:else if officialRecordCurrent && materials.publishedRecord?.materialType === 'published_session_record'}
+						{/if}
+
+						{#if materials.publishedRecord?.materialType === 'published_session_record' && !officialRecordCurrent}
 							{@render MaterialSection({
 								title: 'Official session record',
 								tone: 'official',
 								icon: BadgeCheck,
 								material: materials.publishedRecord
 							})}
-						{:else}
-							<SessionDraftCampaignLog
+						{/if}
+
+						{#if activeCorrectionDraft !== null || correctedPublicationRecentlyPublished}
+							<SessionCorrectedPublicationPanel
 								campaignId={session.campaignId}
 								sessionId={session.sessionId}
-								campaignLog={materials.campaignLog?.materialType === 'draft_campaign_log'
-									? materials.campaignLog.campaignLog
-									: null}
-								processingStatus={session.processingStatus}
-								hasDraftTranscript={materials.transcript?.materialType === 'draft_transcript'}
-								{readCampaignLogDraftRevision}
-								{saveCampaignLogDraftRevision}
-								onCampaignLogDraftRevisionSaved={handleCampaignLogDraftRevisionSaved}
-								onUnsavedChangesChange={(hasUnsavedChanges) =>
-									(hasLocalCampaignLogEdits = hasUnsavedChanges)}
+								{readSessionCorrectedPublicationReadiness}
+								{publishCorrectedSessionRecord}
+								sourceCorrectionDraftRevisionId={activeCorrectionDraft?.draftRevision.revisionId}
+								refreshKey={`${sessionKey}:${correctedPublicationRefreshVersion}`}
+								onCorrectedPublished={handleCorrectedSessionPublished}
 							/>
 						{/if}
-					</div>
+					</section>
+				{/if}
+			</div>
+		{/if}
+	{/snippet}
 
-					{#if hasOfficialRecordWorkflow}
-						<section
-							aria-labelledby="official-record-workflow-heading"
-							class="space-y-4 border-t border-campaign-border pt-5"
-						>
-							<div class="flex items-start gap-2.5">
-								<BadgeCheck
-									class="mt-0.5 size-4 text-campaign-state-official-content"
-									aria-hidden="true"
-								/>
-								<div class="min-w-0 space-y-1">
-									<h2
-										id="official-record-workflow-heading"
-										class={campaignEditorialTitleVariants({ class: 'text-xl' })}
-									>
-										Publication
-									</h2>
-									<p class="text-sm leading-6 text-muted-foreground">
-										Publish the saved chronicle or read the latest table-visible version.
-									</p>
-								</div>
-							</div>
+	{#snippet evidence()}
+		{#if unpublishedSessionDeleted}
+			<p class="text-sm text-muted-foreground">Supporting evidence is no longer available.</p>
+		{:else}
+			<SessionDraftTranscript
+				campaignId={session.campaignId}
+				sessionId={session.sessionId}
+				transcript={materials.transcript?.materialType === 'draft_transcript'
+					? materials.transcript.transcript
+					: null}
+				processingStatus={session.processingStatus}
+				{searchTranscript}
+				{correctTranscript}
+				{mapSpeakerLabels}
+				progressiveDisclosure
+			/>
+		{/if}
+	{/snippet}
 
-							{#if showStandardPublication}
-								<SessionPublicationPanel
-									campaignId={session.campaignId}
-									sessionId={session.sessionId}
-									{readSessionPublicationReadiness}
-									{publishSessionRecord}
-									refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
-									onPublished={handleSessionPublished}
-								/>
-							{/if}
-
-							{#if materials.publishedRecord?.materialType === 'published_session_record' && !officialRecordCurrent}
-								{@render MaterialSection({
-									title: 'Official session record',
-									tone: 'official',
-									icon: BadgeCheck,
-									material: materials.publishedRecord
-								})}
-							{/if}
-
-							{#if activeCorrectionDraft !== null || correctedPublicationRecentlyPublished}
-								<SessionCorrectedPublicationPanel
-									campaignId={session.campaignId}
-									sessionId={session.sessionId}
-									{readSessionCorrectedPublicationReadiness}
-									{publishCorrectedSessionRecord}
-									sourceCorrectionDraftRevisionId={activeCorrectionDraft?.draftRevision.revisionId}
-									refreshKey={`${sessionKey}:${correctedPublicationRefreshVersion}`}
-									onCorrectedPublished={handleCorrectedSessionPublished}
-								/>
-							{/if}
-						</section>
-					{/if}
+	{#snippet history()}
+		{#if unpublishedSessionDeleted}
+			<p class="text-sm text-muted-foreground">Session history is no longer available.</p>
+		{:else if materials.publishedRecord?.materialType === 'published_session_record'}
+			<div class="space-y-6">
+				{#key `${sessionKey}:${historyRefreshVersion}:${optimisticVersionHistory?.length ?? 0}`}
+					<SessionRecordVersionHistory
+						campaignId={session.campaignId}
+						sessionId={session.sessionId}
+						{readSessionRecordVersionHistory}
+						optimisticVersions={optimisticVersionHistory}
+						refreshKey={`${sessionKey}:${historyRefreshVersion}`}
+					/>
+				{/key}
+				<div class="border-t border-campaign-border pt-5">
+					<SessionCorrectionDraftPanel
+						campaignId={session.campaignId}
+						sessionId={session.sessionId}
+						{readSessionCorrectionDraftReadiness}
+						{startSessionCorrectionDraft}
+						{readCampaignLogDraftRevision}
+						{saveCampaignLogDraftRevision}
+						refreshKey={`${sessionKey}:${publicationRefreshVersion}:${correctionRefreshVersion}`}
+						onCorrectionDraftStateChange={handleCorrectionDraftStateChange}
+						onCorrectionDraftSaved={handleCorrectionDraftSaved}
+						showEditor={false}
+					/>
 				</div>
-			{/if}
-		</Tabs.Content>
-
-		<Tabs.Content value="evidence" class="space-y-4 pt-5" tabindex={0}>
-			{#if unpublishedSessionDeleted}
-				<p class="text-sm text-muted-foreground">Supporting evidence is no longer available.</p>
-			{:else}
-				<SessionDraftTranscript
-					campaignId={session.campaignId}
-					sessionId={session.sessionId}
-					transcript={materials.transcript?.materialType === 'draft_transcript'
-						? materials.transcript.transcript
-						: null}
-					processingStatus={session.processingStatus}
-					{searchTranscript}
-					{correctTranscript}
-					{mapSpeakerLabels}
-					progressiveDisclosure
-				/>
-			{/if}
-		</Tabs.Content>
-
-		<Tabs.Content value="history" class="space-y-4 pt-5" tabindex={0}>
-			{#if unpublishedSessionDeleted}
-				<p class="text-sm text-muted-foreground">Session history is no longer available.</p>
-			{:else if materials.publishedRecord?.materialType === 'published_session_record'}
-				<div class="space-y-6">
-					{#key `${sessionKey}:${historyRefreshVersion}:${optimisticVersionHistory?.length ?? 0}`}
-						<SessionRecordVersionHistory
-							campaignId={session.campaignId}
-							sessionId={session.sessionId}
-							{readSessionRecordVersionHistory}
-							optimisticVersions={optimisticVersionHistory}
-							refreshKey={`${sessionKey}:${historyRefreshVersion}`}
-						/>
-					{/key}
-					<div class="border-t border-campaign-border pt-5">
-						<SessionCorrectionDraftPanel
-							campaignId={session.campaignId}
-							sessionId={session.sessionId}
-							{readSessionCorrectionDraftReadiness}
-							{startSessionCorrectionDraft}
-							{readCampaignLogDraftRevision}
-							{saveCampaignLogDraftRevision}
-							refreshKey={`${sessionKey}:${publicationRefreshVersion}:${correctionRefreshVersion}`}
-							onCorrectionDraftStateChange={handleCorrectionDraftStateChange}
-							onCorrectionDraftSaved={handleCorrectionDraftSaved}
-							showEditor={false}
-						/>
-					</div>
-				</div>
-			{:else}
-				<section
-					class="border-y border-campaign-border py-5"
-					aria-labelledby="empty-history-heading"
-				>
-					<h2
-						id="empty-history-heading"
-						class={campaignEditorialTitleVariants({ class: 'text-xl' })}
-					>
-						No official history yet
-					</h2>
-					<p class="mt-1 text-sm leading-6 text-muted-foreground">
-						Publish the saved chronicle to create the table's first stable version.
-					</p>
-				</section>
-			{/if}
-		</Tabs.Content>
-	</Tabs.Root>
-</section>
+			</div>
+		{:else}
+			<section class="border-y border-campaign-border py-5" aria-labelledby="empty-history-heading">
+				<h2 id="empty-history-heading" class={campaignEditorialTitleVariants({ class: 'text-xl' })}>
+					No official history yet
+				</h2>
+				<p class="mt-1 text-sm leading-6 text-muted-foreground">
+					Publish the saved chronicle to create the table's first stable version.
+				</p>
+			</section>
+		{/if}
+	{/snippet}
+</SessionWorkspaceShell>
 
 {#snippet MaterialSection({
 	title,

@@ -5,7 +5,7 @@
 	import { campaignEditorialTitleVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import CampaignLedgerRow from '$lib/components/campaign-record/molecules/campaign-ledger-row.svelte';
-	import SessionProcessingStatus from '$lib/components/campaign-record/session-processing-status.svelte';
+	import SessionProcessingStatus from '$lib/components/campaign-record/organisms/session-processing-status.svelte';
 	import type { RemoteVisibleCampaignSessionView } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 	interface Props {

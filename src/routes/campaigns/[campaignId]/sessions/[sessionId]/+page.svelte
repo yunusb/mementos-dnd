@@ -1,7 +1,7 @@
 <script lang="ts">
 	import CampaignPageTemplate from '$lib/components/campaign-record/templates/campaign-page-template.svelte';
-	import SessionMaterials from '$lib/components/campaign-record/session-materials.svelte';
-	import SessionUnavailableState from '$lib/components/campaign-record/session-unavailable-state.svelte';
+	import SessionUnavailableState from '$lib/components/campaign-record/organisms/session-unavailable-state.svelte';
+	import SessionWorkspaceTemplate from '$lib/components/campaign-record/templates/session-workspace-template.svelte';
 	import RouteLoadingState from '$lib/components/common/molecules/route-loading-state.svelte';
 	import RouteMessageState from '$lib/components/common/molecules/route-message-state.svelte';
 	import {
@@ -42,7 +42,7 @@
 		)}
 		{@const result = sessionQuery.current}
 		{#if result.ok}
-			<SessionMaterials
+			<SessionWorkspaceTemplate
 				session={result.session}
 				campaignTitle={visibleCampaign?.title}
 				onSessionRefresh={() => sessionQuery.refresh()}
