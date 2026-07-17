@@ -76,7 +76,7 @@
 | US022-T009  | Establish the UI styling contract and debt guardrail                  | shadcn-svelte                | Complete | US022-T008  | Guardrail tests, baseline inventory, check/lint       |
 | US022-T010  | Normalize Tailwind design tokens and semantic utilities               | shadcn-svelte                | Complete | US022-T009  | Token audit, component tests, light/dark rendering    |
 | US022-T011  | Move product atoms and state variants to component ownership          | shadcn-svelte / svelte-5     | Complete | US022-T010  | Focused component tests and rendered atom evidence    |
-| US022-T012  | Consolidate reusable product molecules                                | shadcn-svelte / svelte-5     | Planned  | US022-T011  | Component contracts and accessibility checks          |
+| US022-T012  | Consolidate reusable product molecules                                | shadcn-svelte / svelte-5     | Complete | US022-T011  | Component contracts and accessibility checks          |
 | US022-T013  | Migrate common and archive organisms/templates                        | svelte-5 / shadcn-svelte     | Planned  | US022-T012  | Archive regressions and rendered surface evidence     |
 | US022-T014A | Migrate the session shell and material-state organisms                | svelte-5 / shadcn-svelte     | Planned  | US022-T013  | Session-shell/state regressions and rendered evidence |
 | US022-T014B | Migrate the Chronicle editing and publication organisms               | svelte-5 / shadcn-svelte     | Planned  | US022-T014A | Chronicle/action regressions and rendered evidence    |
@@ -1251,7 +1251,7 @@ Make the smallest reusable product elements own their complete Tailwind presenta
 
 ### US022-T012 - Consolidate Reusable Product Molecules
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022 post-completion technical follow-up
 **Acceptance Criteria Covered:** AC1, AC2, AC5
 **Primary Skill / Focus:** shadcn-svelte / svelte-5
@@ -1260,7 +1260,7 @@ Make the smallest reusable product elements own their complete Tailwind presenta
 **TDD Expectation:** Pragmatic; drive molecule behavior and accessible roles through component tests, with rendered evidence for purely presentational consolidation.
 **Context / Area:** `src/lib/components/campaign-record/molecules/**`, app-owned shadcn wrappers, repeated state/ledger/surface compositions
 **Release-readiness Impact:** None.
-**Evidence Status:** Not applicable
+**Evidence Status:** [US022-T012 Product Molecule Ownership Evidence](evidence/US022-T012-product-molecules.md)
 **Primary User Flow:** Invited table member encounters status/action messages, ledger rows, field notes, and record surfaces that preserve the accepted hierarchy and safe next action across workspace modes.
 **Story Evidence:** Molecule-level tests prove explicit tone, role, action, and layout contracts without relying on global CSS classes.
 **Release Evidence:** Not applicable.
@@ -1314,6 +1314,14 @@ Replace repeated global presentation classes with stable product molecules that 
 **Risks / Assumptions:**
 
 - Over-abstraction would obscure page-specific hierarchy; keep single-use compositions local unless a stable pattern is proven.
+
+**Completion Evidence (2026-07-17):**
+
+- App-owned `CampaignAlert`, `CampaignRecordSurface`, `CampaignFieldNote`, `CampaignStatusActionSummary`, and `CampaignLedgerRow` molecules now own the stable product roles while preserving existing copy, actions, and behavior.
+- All 13 T012-owned selectors and all 24 remaining product-layer `!important` declarations were removed. The exact styling-debt budget fell from 46 to 9 findings, with zero dynamic class fragments.
+- Focused red/green browser component contracts cover alert tone/role, record and note surfaces, publication-summary semantics, and indexed ledger-row labeling. `npm run test:component` passed 124/124.
+- `npm run validate` passed typecheck, lint, the exact style guard, runtime-harness tests, dependency boundaries, unit coverage, integration tests, CDLC validation, and the production build. `git diff --check` passed.
+- Sanitized light/dark desktop/mobile artifacts and the clean product-surface review are recorded in [US022-T012 Product Molecule Ownership Evidence](evidence/US022-T012-product-molecules.md). Review verdict: Pass with no finding. Implementation commit: `463f05d`.
 
 ### US022-T013 - Migrate Common And Archive Organisms And Templates
 
