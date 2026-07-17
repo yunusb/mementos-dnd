@@ -26,7 +26,7 @@ services:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 56000
-      ORIGIN: http://localhost:${MEMENTOS_APP_PORT:-56003}
+      ORIGIN: ${ORIGIN:-http://localhost:${MEMENTOS_APP_PORT:-56003}}
       BODY_SIZE_LIMIT: Infinity
       DATABASE_URL: postgres://mementos@postgres:5432/mementos
       APP_TARGET_MODE: local_real_provider

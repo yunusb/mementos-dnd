@@ -21,7 +21,13 @@ npm run container:local:ffmpeg
 docker compose -f compose.local.yml up app worker postgres
 ```
 
-The default container app URL is `http://localhost:56003`.
+The default container app URL is `http://localhost:56003`. For Tailscale or LAN access, set the canonical browser origin when starting the stack:
+
+```sh
+npm run compose:fake -- --public-url="http://$(tailscale ip -4):56003"
+```
+
+Setting `MEMENTOS_PUBLIC_URL` to the same origin before `npm run compose:fake` is equivalent. If the Tailscale CLI is unavailable, use the device's Tailscale IPv4 address explicitly. The selected public URL configures both SvelteKit's `ORIGIN` and Better Auth's base/trusted origin. Use that same URL from every browser that performs write actions; SvelteKit rejects remote-command POSTs sent from a different origin by design.
 
 Stop the runtime with:
 
@@ -48,15 +54,17 @@ If a port must be overridden locally, prefer another unused port in the `56000` 
 
 ## Secret And Fixture Handling
 
-The compose file does not require Better Auth, Mistral, Voxtral, Cloudflare, Hetzner, or S3-compatible secrets. It starts in:
+The `npm run compose:fake` wrapper starts the built local runtime with:
 
-- `APP_TARGET_MODE=fake_local`
-- `SESSION_PROCESSING_QUEUE_ADAPTER=fake_local`
+- `APP_TARGET_MODE=local_real_provider`
+- real Better Auth backed by the Compose Postgres database
+- `SESSION_PROCESSING_QUEUE_ADAPTER=postgres`
+- fake Voxtral and campaign-log generation adapters, so no Mistral provider cost is incurred
 - `CAMPAIGN_RECORD_OBJECT_STORAGE_ADAPTER=private_local`
 - `BODY_SIZE_LIMIT=Infinity`
 - `US020_CONTENT_LOGGING_DISABLED=true`
 
-Real-provider execution remains blocked until later US-020 tasks enable the real gates, provider adapters, cost caps, and explicit fixture handling. Do not put real secrets, raw audio, transcripts, generated campaign logs, or downloaded fixture files in this repository. Local runtime state and sensitive fixture material belong under ignored local paths or Docker volumes, never in committed files.
+The wrapper supplies a developer-local Better Auth secret when none is configured. `npm run compose:mistral` additionally requires `MISTRAL_API_KEY` and enables the explicitly capped Mistral provider path. Neither lane enables Cloudflare, Hetzner, or an S3-compatible storage adapter. Do not put real secrets, raw audio, transcripts, generated campaign logs, or downloaded fixture files in this repository. Local runtime state and sensitive fixture material belong under ignored local paths or Docker volumes, never in committed files.
 
 ## Local Storage Adapter
 
@@ -64,6 +72,6 @@ The private local storage adapter implements the Campaign Record multipart objec
 
 ## Current Limits
 
-- The worker container process still idles in fake/default mode. Queue claim/retry/idempotency behavior is implemented and validated in server modules, but standalone container polling against the real database/provider runtime remains later US-020 work.
-- Real Mistral/Voxtral processing, Better Auth connector validation, chunking, and the real-session fixture run remain later gated tasks.
-- The Postgres container uses trusted local-network authentication because this compose target is a developer-only fake/default runtime, not a production deployment.
+- The fake-provider lane runs the same Postgres-backed queue and worker path but substitutes fake transcription and campaign-log generation adapters. It proves runtime integration without provider quality or cost evidence.
+- Real Mistral/Voxtral processing and the private real-session fixture remain opt-in, cost-capped validation paths; the default Compose lane does not call them.
+- The Postgres container uses trusted local-network authentication because this Compose target is a developer-only local runtime, not a production deployment.

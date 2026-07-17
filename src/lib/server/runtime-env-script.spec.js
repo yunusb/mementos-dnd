@@ -10,7 +10,10 @@ const managedKeys = [
 	'MISTRAL_TRANSCRIPTION_CHUNK_SAFETY_MARGIN_SECONDS',
 	'MISTRAL_TRANSCRIPTION_CHUNK_CONCURRENCY',
 	'SESSION_PROCESSING_CHUNK_AUDIO_FILTER',
-	'MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP'
+	'MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP',
+	'MEMENTOS_PUBLIC_URL',
+	'BETTER_AUTH_URL',
+	'BETTER_AUTH_TRUSTED_ORIGINS'
 ];
 
 const savedEnvironment = new Map();
@@ -71,5 +74,45 @@ describe('local stack runtime env helper', () => {
 			SESSION_PROCESSING_CHUNK_AUDIO_FILTER: 'loudnorm=I=-18:LRA=11:TP=-1.5',
 			MISTRAL_SUMMARY_OUTPUT_TOKEN_CAP: '12000'
 		});
+	});
+
+	it('uses the configured public URL as the canonical Compose origin', () => {
+		delete process.env.BETTER_AUTH_URL;
+		delete process.env.BETTER_AUTH_TRUSTED_ORIGINS;
+		process.env.MEMENTOS_PUBLIC_URL = 'http://192.0.2.10:56003';
+
+		const env = composeRuntimeEnv({
+			provider: 'fake',
+			appPort: 56003,
+			postgresPort: 56032,
+			root: process.cwd()
+		});
+
+		expect(env).toMatchObject({
+			ORIGIN: 'http://192.0.2.10:56003',
+			BETTER_AUTH_URL: 'http://192.0.2.10:56003'
+		});
+		expect(env.BETTER_AUTH_TRUSTED_ORIGINS.split(',')).toContain('http://192.0.2.10:56003');
+	});
+
+	it('keeps the canonical Compose origin aligned when stale auth URLs are present', () => {
+		process.env.BETTER_AUTH_URL = 'http://localhost:56003';
+		process.env.BETTER_AUTH_TRUSTED_ORIGINS = 'http://localhost:56003';
+
+		const env = composeRuntimeEnv({
+			provider: 'fake',
+			appPort: 56003,
+			postgresPort: 56032,
+			appUrl: 'http://192.0.2.10:56003/',
+			root: process.cwd()
+		});
+
+		expect(env).toMatchObject({
+			ORIGIN: 'http://192.0.2.10:56003',
+			BETTER_AUTH_URL: 'http://192.0.2.10:56003'
+		});
+		expect(env.BETTER_AUTH_TRUSTED_ORIGINS.split(',')).toEqual(
+			expect.arrayContaining(['http://192.0.2.10:56003', 'http://localhost:56003'])
+		);
 	});
 });

@@ -182,7 +182,9 @@ export function composeRuntimeEnv(input) {
 
 	const appPort = String(input.appPort ?? process.env.MEMENTOS_APP_PORT ?? '56003');
 	const postgresPort = String(input.postgresPort ?? process.env.MEMENTOS_POSTGRES_PORT ?? '56032');
-	const appUrl = input.appUrl ?? `http://localhost:${appPort}`;
+	const appUrl = new URL(
+		input.appUrl ?? process.env.MEMENTOS_PUBLIC_URL ?? `http://localhost:${appPort}`
+	).origin;
 	const runtime = localRuntimeEnv({
 		provider,
 		authMode: input.authMode ?? 'better_auth',
@@ -196,8 +198,29 @@ export function composeRuntimeEnv(input) {
 		...runtime,
 		MEMENTOS_APP_PORT: appPort,
 		MEMENTOS_POSTGRES_PORT: postgresPort,
-		BETTER_AUTH_URL: process.env.BETTER_AUTH_URL ?? appUrl
+		BETTER_AUTH_URL: appUrl,
+		BETTER_AUTH_TRUSTED_ORIGINS: canonicalTrustedOrigins(
+			runtime.BETTER_AUTH_TRUSTED_ORIGINS,
+			appUrl
+		)
 	};
+}
+
+/**
+ * @param {string} configuredOrigins
+ * @param {string} appUrl
+ * @returns {string}
+ */
+function canonicalTrustedOrigins(configuredOrigins, appUrl) {
+	return [
+		...new Set([
+			new URL(appUrl).origin,
+			...configuredOrigins
+				.split(',')
+				.map((origin) => origin.trim())
+				.filter(Boolean)
+		])
+	].join(',');
 }
 
 /**

@@ -148,9 +148,15 @@ function runComposeStack() {
 	const postgresPort = Number(
 		readOption(optionArgs, 'postgres-port', process.env.MEMENTOS_POSTGRES_PORT ?? '56032')
 	);
+	const publicUrl = readOption(
+		optionArgs,
+		'public-url',
+		process.env.MEMENTOS_PUBLIC_URL ?? `http://localhost:${appPort}`
+	);
 	const env = {
 		...process.env,
-		...composeRuntimeEnv({ provider, appPort, postgresPort, root })
+		...composeRuntimeEnv({ provider, appPort, postgresPort, appUrl: publicUrl, root }),
+		MEMENTOS_PUBLIC_URL: publicUrl
 	};
 
 	runSync(
@@ -158,7 +164,7 @@ function runComposeStack() {
 		['compose', '-f', 'compose.local.yml', 'up', '-d', '--build', 'postgres', 'app', 'worker'],
 		{ env }
 	);
-	console.log(`Local Compose stack (${provider}) is running at http://localhost:${appPort}`);
+	console.log(`Local Compose stack (${provider}) is running at ${publicUrl}`);
 }
 
 function runComposeDown() {
@@ -220,5 +226,6 @@ function printUsage() {
 Options:
   --provider=fake|mistral
   --app-port=<port>
-  --postgres-port=<port>`);
+  --postgres-port=<port>
+  --public-url=<canonical browser origin>`);
 }

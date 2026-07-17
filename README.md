@@ -15,6 +15,14 @@ Local dev mode starts Docker Postgres, runs the SvelteKit app on host Node/Vite,
 
 `provider=mistral` requires `MISTRAL_API_KEY` and uses explicit cost caps. It means both real STT/diarization and real campaign-log generation. Use `npm run stack:down` to stop the Compose lane.
 
+When the built Compose stack is opened through Tailscale or another LAN hostname, start it with that browser-facing origin:
+
+```sh
+npm run compose:fake -- --public-url="http://$(tailscale ip -4):56003"
+```
+
+`MEMENTOS_PUBLIC_URL` provides the same setting through the environment. If the Tailscale CLI is unavailable, replace the command substitution with the device's Tailscale IPv4 address. The public URL aligns SvelteKit's canonical `ORIGIN` with Better Auth; use that same URL from desktop and mobile for write actions. A different origin such as `http://localhost:56003` can still load the page, but its POST mutations are intentionally rejected by SvelteKit's cross-site protection.
+
 The current local storage implementation is private filesystem storage behind the object-storage SPI. There is no MinIO/S3-compatible local adapter wired into the executable stack yet.
 
 Local services use the `56000` port range to avoid common defaults:
@@ -24,7 +32,7 @@ Local services use the `56000` port range to avoid common defaults:
 - Local container app host port: `56003`
 - Local container Postgres host port: `56032`
 
-The dev and preview servers bind to `0.0.0.0` for local-network and Tailscale access. Development host validation and CORS are intentionally broad; production hosts and origins must be explicit.
+The dev and preview servers bind to `0.0.0.0` for local-network and Tailscale access. Development host validation and CORS are intentionally broad; built production hosts and origins must be explicit through `--public-url` or `MEMENTOS_PUBLIC_URL`.
 
 ## Validation
 
