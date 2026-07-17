@@ -78,7 +78,7 @@
 | US022-T011  | Move product atoms and state variants to component ownership          | shadcn-svelte / svelte-5     | Complete | US022-T010  | Focused component tests and rendered atom evidence    |
 | US022-T012  | Consolidate reusable product molecules                                | shadcn-svelte / svelte-5     | Complete | US022-T011  | Component contracts and accessibility checks          |
 | US022-T013  | Migrate common and archive organisms/templates                        | svelte-5 / shadcn-svelte     | Complete | US022-T012  | Archive regressions and rendered surface evidence     |
-| US022-T014A | Migrate the session shell and material-state organisms                | svelte-5 / shadcn-svelte     | Planned  | US022-T013  | Session-shell/state regressions and rendered evidence |
+| US022-T014A | Migrate the session shell and material-state organisms                | svelte-5 / shadcn-svelte     | Complete | US022-T013  | Session-shell/state regressions and rendered evidence |
 | US022-T014B | Migrate the Chronicle editing and publication organisms               | svelte-5 / shadcn-svelte     | Planned  | US022-T014A | Chronicle/action regressions and rendered evidence    |
 | US022-T014C | Migrate the Evidence and History organisms                            | svelte-5 / shadcn-svelte     | Planned  | US022-T014B | Evidence/history regressions and rendered evidence    |
 | US022-T015  | Remove global product CSS and harden UI test contracts                | shadcn-svelte                | Planned  | US022-T014C | Zero-debt guardrail, semantic locators, full build    |
@@ -1399,7 +1399,7 @@ Make common and archive-level product composition own its Tailwind styling throu
 
 ### US022-T014A - Migrate The Session Shell And Material-State Organisms
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022 post-completion technical follow-up
 **Acceptance Criteria Covered:** AC1, AC2, AC4, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -1408,7 +1408,7 @@ Make common and archive-level product composition own its Tailwind styling throu
 **TDD Expectation:** Pragmatic; important navigation, state, retry, deletion, denial, and accessibility behavior remains protected by component tests, while ownership-only style relocation requires rendered evidence.
 **Context / Area:** session workspace shell/template, session header/material summary, Overview, upload, processing/retry, deletion/unavailable, and denied-state components
 **Release-readiness Impact:** None.
-**Evidence Status:** Not applicable
+**Evidence Status:** Complete — [US022-T014A Session-State Organism Evidence](evidence/US022-T014A-session-state-organisms.md)
 **Primary User Flow:** Invited table member opens a session, reads its current material/processing state in Overview, and reaches the same safe upload, retry, deletion, unavailable, or denied action without behavioral change.
 **Story Evidence:** Component and sanitized rendered evidence prove the session shell, mode navigation, material summary, state/action proximity, responsive behavior, and rare states survive the styling-ownership migration.
 **Release Evidence:** Not applicable; AI, queue, storage, deletion persistence, and access-policy paths are unchanged.
@@ -1464,6 +1464,13 @@ Make the session shell and material-state regions own their visual composition t
 **Risks / Assumptions:**
 
 - Session shell/state components are large and stateful; stop if style relocation begins changing behavior contracts.
+
+**Completion Evidence:**
+
+- `SessionRecordHeader` and `SessionWorkspaceShell` now own the compact running head, one-mode-at-a-time navigation, and responsive content composition; `SessionWorkspaceTemplate` remains the behavior-preserving controller/template.
+- Upload, processing/retry, unavailable/denied, and unpublished-deletion states now live at organism ownership boundaries. The final global product selector was removed, leaving zero global product selectors and an exact three-finding budget consisting only of CSS-class browser locators.
+- Focused red/green component contracts passed 3/3 and the full component suite passed 130/130. `npm run validate`, integration tests (242 passed, 2 gated skips), the production build, and `git diff --check` passed without actual E2E or provider execution.
+- Twenty sanitized light/dark desktop/mobile artifacts covering upload, processing, retryable failure, deletion, and denied states passed no-overflow/privacy scans and product-surface review with no finding. Evidence: [US022-T014A Session-State Organisms](evidence/US022-T014A-session-state-organisms.md). Implementation commit: `ae9db67`.
 
 ### US022-T014B - Migrate The Chronicle Editing And Publication Organisms
 
