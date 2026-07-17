@@ -9,13 +9,13 @@
 	import SessionCorrectedPublicationPanel from '$lib/components/campaign-record/organisms/session-corrected-publication-panel.svelte';
 	import SessionCorrectionDraftPanel from '$lib/components/campaign-record/organisms/session-correction-draft-panel.svelte';
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/organisms/session-draft-campaign-log.svelte';
+	import SessionDraftTranscript from '$lib/components/campaign-record/organisms/session-draft-transcript.svelte';
 	import SessionOfficialChronicle from '$lib/components/campaign-record/organisms/session-official-chronicle.svelte';
 	import SessionProcessingStatus from '$lib/components/campaign-record/organisms/session-processing-status.svelte';
 	import SessionPublicationPanel from '$lib/components/campaign-record/organisms/session-publication-panel.svelte';
+	import SessionRecordVersionHistory from '$lib/components/campaign-record/organisms/session-record-version-history.svelte';
 	import SessionUnpublishedDeletionPanel from '$lib/components/campaign-record/organisms/session-unpublished-deletion-panel.svelte';
 	import SessionWorkspaceShell from '$lib/components/campaign-record/organisms/session-workspace-shell.svelte';
-	import SessionDraftTranscript from '$lib/components/campaign-record/session-draft-transcript.svelte';
-	import SessionRecordVersionHistory from '$lib/components/campaign-record/session-record-version-history.svelte';
 	import type {
 		CorrectDraftTranscriptTextRemoteResult,
 		DeleteUnpublishedSessionDraftRemoteResult,
