@@ -9,7 +9,7 @@ architecture_ready: true
 tasks_ready: true
 active_milestone: M001
 active_user_story: US-022
-active_task: US022-T009
+active_task: US022-T010
 active_contexts:
   - campaign-record
   - membership-and-access
@@ -21,7 +21,7 @@ last_updated: 2026-07-17
 
 ## Current Focus
 
-M001 is complete for the accepted local-only target as of 2026-07-11. `US-022` closed the final product-surface gate with an independent Pass and no unresolved Critical, High, Medium, or Low finding; the Editorial Ledger is suitable for local table evaluation. The non-gating post-completion styling-foundation follow-up remains active under US022-T009 through T016. T009 is implemented, validated, and reviewed with no unresolved finding; its scoped commit is pending and must land before the active pointer advances to T010. This follow-up does not reopen or expand M001.
+M001 is complete for the accepted local-only target as of 2026-07-11. `US-022` closed the final product-surface gate with an independent Pass and no unresolved Critical, High, Medium, or Low finding; the Editorial Ledger is suitable for local table evaluation. The non-gating post-completion styling-foundation follow-up remains active under US022-T009 through T016. T009 is complete in commit `038e8aa`; T010 is the active Task for canonical Tailwind token normalization. This follow-up does not reopen or expand M001.
 
 The accepted M001 claim is local-only: SvelteKit app, local Docker/OCI app and worker path, Postgres queue/storage, private local storage, Better Auth-backed identity where gated, Mistral Voxtral transcription, Mistral Small 4 campaign-log generation, critical browser journeys, durable product-surface evidence, and redacted operational/cost records.
 
@@ -31,7 +31,7 @@ The accepted product surface feels DnD-native while staying clean, mobile-adapte
 
 `US022-T006B` remains behavior and information-architecture history in commit `b1fb5dd`; its rejected generic screenshots are not current evidence. `US022-T006C` and `US022-T006D` own the current Editorial Ledger foundation, archive, and session workspace. `US022-T007` proves actor-driven loading, terminal journeys, reload/revisit, durable side effects, and denial/privacy behavior. `US022-T008` records AC1-AC6 traceability, accepted substitutions, and the final local-only Pass.
 
-The 2026-07-16 authorized real-provider E2E rerun and earlier Tailscale write-path repair are complete. The 120-second excerpt passed the isolated local Docker path through real Voxtral and Mistral Small 4 with metadata-only evidence, and the normal fake-provider stack remains intentionally running at `http://100.96.7.111:56003` with that public URL as the canonical SvelteKit and Better Auth origin. For user-requested provider E2E, use the gated real-provider lane with explicit caps; default local/CI validation remains fake and no-cost. A 2026-07-17 minor UI follow-up removed the shared campaign-status badge's vertical rule and compensating left padding; implementation/validation review passed, and the rebuilt normal stack remains intentionally running at the canonical Tailscale URL. US022-T009 now guards the Atomic Design/Tailwind boundary with eight red/green tests and an exact 107-finding owner-mapped debt baseline; full `npm run validate` passed with 197 unit tests, 242 integration tests plus two gated skips, coverage thresholds, boundaries, CDLC/skill checks, and production build. No UI behavior, screenshot evidence, E2E, or provider execution changed for T009. Its commit and the earlier accepted pending work remain uncommitted.
+The 2026-07-16 authorized real-provider E2E rerun and earlier Tailscale write-path repair are complete. The 120-second excerpt passed the isolated local Docker path through real Voxtral and Mistral Small 4 with metadata-only evidence, and the normal fake-provider stack remains intentionally running at `http://100.96.7.111:56003` with that public URL as the canonical SvelteKit and Better Auth origin. For user-requested provider E2E, use the gated real-provider lane with explicit caps; default local/CI validation remains fake and no-cost. A 2026-07-17 minor UI follow-up removed the shared campaign-status badge's vertical rule and compensating left padding; implementation/validation review passed, and the rebuilt normal stack remains intentionally running at the canonical Tailscale URL. US022-T009 now guards the Atomic Design/Tailwind boundary with eight red/green tests and an exact 107-finding owner-mapped debt baseline; full `npm run validate` passed with 197 unit tests, 242 integration tests plus two gated skips, coverage thresholds, boundaries, CDLC/skill checks, and production build. No UI behavior, screenshot evidence, E2E, or provider execution changed for T009. T009 is committed as `038e8aa`; the earlier accepted pending runtime/provider/UI changes remain uncommitted.
 
 ## Stable Facts
 
@@ -115,4 +115,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-Create the scoped US022-T009 commit from its reviewed architecture/task docs, checker, tests, baseline, package integration, milestone row, and handoff while leaving unrelated pending runtime/provider/UI changes untouched. After that commit exists, advance the active pointer to T010 and begin canonical Tailwind token normalization with `shadcn-svelte`; preserve the completed local-only M001 boundary.
+Implement US022-T010 with `shadcn-svelte`: normalize reference values, semantic product roles, shadcn aliases, and Tailwind `@theme` utilities; remove or owner-route compatibility aliases and repeated magic values while preserving the accepted light/dark Editorial Ledger surface. Run focused token/component/rendered validation, review, handoff, and commit before T011.

@@ -1093,6 +1093,7 @@ Make UI styling debt measurable and prevent new hidden global component override
 - TDD green/refactor: eight focused tests pass for prohibited and allowed patterns; `npm run check:ui-styles` passes with 107 exactly matched, owner-mapped debt findings and fails on intentional new or stale debt fixtures.
 - Full validation passed through `npm run validate`: typecheck, formatting/ESLint, UI-style checker and tests, import boundaries, skill/CDLC validation, 197 unit tests with coverage thresholds, 242 integration tests with two gated skips, and production build. No E2E or provider execution was required or run.
 - Implementation/validation review first found four guardrail bypass/integration gaps; all were closed test-first, and the second pass found no unresolved Critical, High, Medium, or Low finding. Product behavior and rendered UI did not change, so new product-surface evidence was not applicable.
+- Commit: `038e8aa` (`chore(ui): guard styling architecture debt`).
 
 ### US022-T010 - Normalize Tailwind Design Tokens And Semantic Utilities
 
