@@ -5,6 +5,8 @@
 **Related Milestone/User Stories:** M001, especially US-002, US-005, US-006, US-007, US-008
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing, Transcription System, Summary System
 
+**Amended by:** [ADR-021: Replace Lifetime Upload Quota With Rolling Processing Allowance](ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md). ADR-009 remains accepted for provider selection, long-audio constraints, and the requirement for cost protection; ADR-021 supersedes the lifetime three-accepted-upload rule and admin-exemption representation.
+
 ## Context
 
 M001 needs to process realistic DnD session recordings at low cost. Discovery centered on a 6-hour French session with occasional English DnD terms. ADR-008 accepted a Cloudflare-first SvelteKit stack and Voxtral-first transcription benchmarking, with Google Speech-to-Text as a fallback candidate.

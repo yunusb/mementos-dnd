@@ -64,7 +64,7 @@ Keep the project language from the context docs. Do not rename domain concepts c
 - Session Processing uses provider-limit-aware audio chunking; chunk duration, overlap, safety margin, and concurrency come from provider capability/configuration, and reconstruction uses global timestamps plus deterministic non-overlap core windows.
 - Postgres operational records are the source of truth for admin cost visibility, provider usage, and audit-relevant operational facts; PostHog may be used as a capped redacted telemetry/product analytics sink.
 - Google Speech-to-Text is not part of the M001 baseline.
-- Non-admin users may create at most 3 accepted uploads per user per campaign before billing/admin controls exist; admins are exempt.
+- Cost-bearing processing uses a per-authenticated-user rolling 30-day processed-audio allowance across campaigns plus an independent deployment monetary ceiling. Session Processing owns reservations and usage reconciliation; Membership and Access owns durable global Operator Grants; accepted-upload count is not an allowance input (ADR-021).
 
 ## Hexagonal Architecture
 

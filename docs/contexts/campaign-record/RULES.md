@@ -13,6 +13,7 @@
 - `Campaign Log Drafted`: A structured draft log was generated from the transcript.
 - `Session Ready for Review`: Draft transcript and campaign log are available for review.
 - `Session Processing Failed`: Transcription or campaign log generation failed and can be retried from the failed step.
+- `Session Processing Allowance Unavailable`: Retained raw audio exists, but cost-bearing processing cannot start until allowance renews or an audited override is applied.
 - `Session Audio Retained`: The original uploaded recording remains available after processing.
 - `Unpublished Session Draft Deleted`: A mistaken or private unpublished session draft and its generated artifacts were removed.
 - `Active Processing Session Draft Deleted`: An unpublished active-processing session draft was removed from product-accessible campaign materials.
@@ -24,6 +25,7 @@
 ## Commands
 
 - `Upload Session Audio`: An invited table member submits audio for a session.
+- `Check Processing Allowance`: An invited table member receives an advisory preflight before transferring a recording.
 - `Maintain Vocabulary Hints`: An invited table member updates campaign-level important names or terms.
 - `Review Draft Transcript`: An invited table member checks and corrects generated text.
 - `Edit Draft Campaign Log`: Invited table members collaborate sequentially on structured memory before publication.
@@ -64,6 +66,8 @@
 - Speaker labels are best-effort and should not block transcription or publication.
 - Players should be encouraged to identify themselves at the beginning of a recording.
 - Long audio processing is asynchronous in MVP.
+- A known processing-allowance denial should stop upload before bytes transfer. Accepted raw-audio retention does not itself consume processing allowance.
+- If allowance becomes unavailable after trusted media validation, private retained audio may remain available for later processing while temporary multipart artifacts are removed.
 - Failed transcription or campaign-log generation should show a clear failed state and can be retried from the failed step.
 - Session Processing owns processing jobs, provider calls, retries, progress, and failure state.
 - Campaign Record owns transcript drafts and campaign log drafts created from successful processing outcomes.
@@ -75,6 +79,7 @@
 ## Lifecycle / States
 
 - `Uploaded`: Audio exists and is ready for processing.
+- `Allowance Unavailable`: Private retained audio exists, but processing is paused until rolling capacity renews or an audited override is applied.
 - `Transcribing`: Audio is being converted into text.
 - `Generating Campaign Log`: Transcript is being converted into structured campaign memory.
 - `Failed`: Transcription or campaign log generation failed and can be retried.

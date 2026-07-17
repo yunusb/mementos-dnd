@@ -14,6 +14,9 @@
 - `Retry Failed Processing Step`: Retry from the failed step without requiring re-upload when retained raw audio is available.
 - `Abandon Processing Job`: Mark active work as abandoned after Campaign Record deletes an unpublished session.
 - `Inspect Processing Status`: Report job progress, current step, and failure state.
+- `Inspect Processing Allowance`: Report remaining rolling processed-audio capacity and renewal timing for an authenticated person across campaigns.
+- `Reserve Processing Allowance`: Atomically reserve capacity while creating a cost-bearing processing attempt.
+- `Reconcile Processing Usage`: Finalize recorded audio/cost usage or release a reservation that cannot reach a provider.
 
 ## Domain Events / Outcomes
 
@@ -29,10 +32,20 @@
 - `Processing Job Completed`
 - `Processing Job Abandoned`
 - `Late Provider Callback Ignored`
+- `Processing Allowance Reserved`
+- `Processing Allowance Reconciled`
+- `Processing Allowance Released`
+- `Processing Allowance Unavailable`
+- `Processing Allowance Override Applied`
 
 ## Rules And Invariants
 
 - Processing starts only after Campaign Record has accepted and retained raw audio.
+- Cost-bearing processing starts only after an idempotent allowance reservation succeeds. Reservation and durable job/attempt creation share one consistency boundary.
+- A user's rolling processed-audio allowance includes finalized audio-bearing usage from the preceding 30 days plus active reservations across all campaigns.
+- Audio-bearing paid failures and retries consume processed-audio allowance; every paid attempt contributes to the independent deployment monetary ceiling.
+- An attempt that cannot reach a provider releases its reservation. An unknown provider outcome remains reserved and operator-visible until reconciled.
+- Operator override requires a current global Operator Grant from Membership and Access, is audited, and does not grant campaign-material access.
 - Processing jobs are asynchronous; users do not need to stay on the session page.
 - Processing must be idempotent enough that retried provider callbacks or worker retries do not create duplicate Campaign Record drafts.
 - Failed transcription or campaign-log generation must expose a clear failed state and support retry from the failed step.
@@ -52,7 +65,6 @@
 ## Deferred Rules
 
 - Provider/model selection UI.
-- Cost budgets and quota enforcement.
 - Full user-visible processing cancellation.
 - Partial live transcript/results during processing.
 - Reprocessing published records.

@@ -24,6 +24,7 @@ It helps a DnD table turn long session recordings into reviewed, searchable, ver
 - `Invited Table Member`: accesses raw audio, drafts, and published records for a campaign they belong to.
 - `DM / Session Owner`: often uploads recordings and reviews generated output, but does not exclusively control publication in M001.
 - `Player`: catches up, searches details, edits drafts, and can publish official versions.
+- `Admin / Operator`: keeps cost-bearing processing available and safe through allowance visibility, deployment-wide spend controls, and audited overrides without reading private campaign content.
 - `Transcription System`: converts retained raw audio into a draft transcript.
 - `Summary System`: converts transcript and vocabulary context into a structured campaign log.
 
@@ -63,11 +64,11 @@ M001 campaign logs use these accepted sections:
 
 ### Capture
 
-The table preserves one played session by uploading raw audio and optional vocabulary hints. Capture surfaces should show campaign/session context, access state, upload limits, accepted file expectations, draft state, and what happens after upload.
+The table preserves one played session by uploading raw audio and optional vocabulary hints. Capture surfaces should show campaign/session context, access state, accepted file expectations, processing-allowance availability, draft state, and what happens after upload. A known allowance denial should stop the transfer before bytes are sent.
 
 ### Process
 
-The system turns retained raw audio into draft transcript and draft campaign log material. Processing should feel durable and observable, not magical. Users should see waiting, transcribing, campaign-log generation, failed, ready-for-review, deleted, and abandoned states in product language rather than provider internals.
+The system turns retained raw audio into draft transcript and draft campaign log material. Processing should feel durable and observable, not magical. Users should see waiting, allowance unavailable, transcribing, campaign-log generation, failed, ready-for-review, deleted, and abandoned states in product language rather than provider internals.
 
 ### Review
 
@@ -86,6 +87,20 @@ An invited table member publishes a stable official session record version. Publ
 - Prefer durable memory over momentary automation. Processing progress, saved drafts, official versions, and revision history should feel persistent and recoverable.
 - Use tabletop flavor with restraint. The product should read unmistakably as a DnD campaign-memory workspace through domain language, table-memory semantics, and small tabletop cues; novelty fantasy styling must not compete with reading, reviewing, or publishing.
 - Design for returning before the next game. The app should make it obvious what changed, what needs attention, and what record the table can rely on.
+
+## Processing Allowance Direction
+
+Cost-bearing processing uses a rolling allowance rather than a lifetime upload quota.
+
+- Each authenticated user has one rolling 30-day processed-audio allowance across all campaigns. Creating another campaign does not create another allowance.
+- Upload attempts and accepted raw-audio retention do not consume the allowance by themselves. Audio-bearing processing attempts consume processed-audio minutes, including paid failed attempts and paid retries; every cost-bearing processing attempt still contributes to the deployment monetary ceiling.
+- The system should reserve expected allowance immediately before cost-bearing processing begins and reconcile the reservation with recorded usage after each attempt.
+- A separate deployment-wide monetary ceiling protects the operator independently of the user allowance. Reaching either control pauses new cost-bearing processing without making existing campaign records unavailable.
+- Request throttling is a distinct anti-abuse control. It may slow repeated upload or processing commands, but it must not become another permanent content quota.
+- The experience should check likely allowance before transferring a recording, then make an authoritative decision after trusted media validation and before cost-bearing processing. A post-validation denial must clean temporary multipart data rather than leave orphaned storage.
+- Members should see remaining processing time, the rolling renewal timing, and a clear next action. They should not need to understand provider pricing, model names, or internal cost calculations.
+- Admin/operator overrides are explicit and auditable. An override may allow one attempt beyond the user's rolling allowance, but it cannot bypass the hard deployment monetary ceiling. Overrides do not grant access to private campaign materials or weaken campaign membership checks.
+- Exact allowance quantities, deployment monetary ceilings, reservation tolerances, and request-throttling thresholds are operational policy values. They must be bounded and visible to operators without becoming hard-coded lifetime product limits.
 
 ## Information Architecture Direction
 
@@ -159,6 +174,7 @@ Story-specific UI direction lives in `docs/work/<milestone-story>/DESIGN.md`.
 - Partial live transcript/results during processing.
 - Full user-visible processing cancellation outside active-draft deletion.
 - Deletion controls for published session records.
+- Billing plans, payments, and user-purchased processing allowances.
 
 ## Readiness
 
