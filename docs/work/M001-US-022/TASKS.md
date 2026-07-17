@@ -80,7 +80,7 @@
 | US022-T013  | Migrate common and archive organisms/templates                        | svelte-5 / shadcn-svelte     | Complete | US022-T012  | Archive regressions and rendered surface evidence     |
 | US022-T014A | Migrate the session shell and material-state organisms                | svelte-5 / shadcn-svelte     | Complete | US022-T013  | Session-shell/state regressions and rendered evidence |
 | US022-T014B | Migrate the Chronicle editing and publication organisms               | svelte-5 / shadcn-svelte     | Complete | US022-T014A | Chronicle/action regressions and rendered evidence    |
-| US022-T014C | Migrate the Evidence and History organisms                            | svelte-5 / shadcn-svelte     | Planned  | US022-T014B | Evidence/history regressions and rendered evidence    |
+| US022-T014C | Migrate the Evidence and History organisms                            | svelte-5 / shadcn-svelte     | Complete | US022-T014B | Evidence/history regressions and rendered evidence    |
 | US022-T015  | Remove global product CSS and harden UI test contracts                | shadcn-svelte                | Planned  | US022-T014C | Zero-debt guardrail, semantic locators, full build    |
 | US022-T016  | Review the refactored product surface and hand off                    | review / handoff-writer      | Planned  | US022-T015  | Desktop/mobile evidence and final review verdict      |
 
@@ -1548,7 +1548,7 @@ Make Chronicle editing and publication regions own their visual composition with
 
 ### US022-T014C - Migrate The Evidence And History Organisms
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022 post-completion technical follow-up
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -1557,7 +1557,7 @@ Make Chronicle editing and publication regions own their visual composition with
 **TDD Expectation:** Pragmatic; transcript disclosure and history interaction behavior remain protected by component tests, while ownership-only style relocation requires rendered evidence.
 **Context / Area:** transcript Evidence, source/reference rows, publication/version History, collapsed older versions, and related session template composition
 **Release-readiness Impact:** None.
-**Evidence Status:** Not applicable
+**Evidence Status:** Complete — [US022-T014C Evidence And History Organism Evidence](evidence/US022-T014C-evidence-history-organisms.md)
 **Primary User Flow:** Invited table member opens Evidence or History, inspects supporting transcript material or official versions, and receives the same private, progressively disclosed, trustworthy result on desktop and mobile.
 **Story Evidence:** Component and sanitized rendered evidence prove supporting hierarchy, disclosure, history grouping, privacy-safe labels, and mobile density survive the styling-ownership migration.
 **Release Evidence:** Not applicable; transcript storage, publication snapshots, version persistence, and access policy are unchanged.
@@ -1612,6 +1612,13 @@ Make Evidence and History regions own their visual composition without changing 
 **Risks / Assumptions:**
 
 - Evidence and History are dense and privacy-sensitive; keep fixtures sanitized and stop if presentation relocation exposes internal identifiers or content.
+
+**Completion Evidence:**
+
+- Transcript disclosure/search/correction and official-record version grouping now live at organism ownership boundaries; `SessionWorkspaceTemplate` retains mode, optimistic History, correction entry, and remote-function orchestration.
+- The History boundary was test-driven from a missing-organism failure to 2/2 green. Focused moved-component/template regressions passed 68/68, focused History/composition contracts passed 5/5, and the full component suite passed 141/141.
+- The exact style budget remains three CSS-class browser locators, with zero global product selectors, product-layer `!important`, deprecated aliases, raw colors, inline styles, or dynamic Tailwind fragments.
+- `npm run validate`, integration tests (242 passed, 2 gated skips), the production build, and `git diff --check` passed. Twenty sanitized light/dark desktop/mobile folded/open/search Evidence and current/expanded History artifacts passed no-overflow/privacy scans and product-surface review with no finding. Evidence: [US022-T014C Evidence And History Organisms](evidence/US022-T014C-evidence-history-organisms.md). Implementation commit: `b0c3875`.
 
 ### US022-T015 - Remove Global Product CSS And Harden UI Test Contracts
 
