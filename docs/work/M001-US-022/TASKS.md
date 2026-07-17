@@ -1622,7 +1622,7 @@ Make Evidence and History regions own their visual composition without changing 
 
 ### US022-T015 - Remove Global Product CSS And Harden UI Test Contracts
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022 post-completion technical follow-up
 **Acceptance Criteria Covered:** AC1, AC2, AC4, AC5, AC6
 **Primary Skill / Focus:** shadcn-svelte
@@ -1631,7 +1631,7 @@ Make Evidence and History regions own their visual composition without changing 
 **TDD Expectation:** Required for final guardrail rules and locator/test-support behavior; CSS deletion itself is a mechanical cleanup after consumers are proven migrated.
 **Context / Area:** `src/routes/layout.css`, UI-style guardrail/baseline, component consumers, component/browser test locators, production build output
 **Release-readiness Impact:** None; this closes the follow-up's architecture debt without adding a release claim.
-**Evidence Status:** Not applicable
+**Evidence Status:** Complete — [US022-T015 Zero-Debt UI Contract Evidence](evidence/US022-T015-zero-debt-ui-contract.md)
 **Primary User Flow:** Invited table member completes the already-supported archive/session actions through the refactored presentation and reaches the same accepted upload, saved draft, published record, processing/failure, unavailable, or denied terminal state; persisted records and provider/runtime side effects remain unchanged.
 **Story Evidence:** The zero-debt checker, component regressions, production CSS inspection, and semantic locator contracts prove the migration is complete.
 **Release Evidence:** Not applicable; no provider or runtime capability is changed.
@@ -1688,6 +1688,13 @@ Leave global CSS as a token/base/accessibility foundation and make UI tests inde
 **Risks / Assumptions:**
 
 - A selector may be consumed dynamically; production build, static source inspection, component coverage, and rendered evidence must agree before deletion.
+
+**Completion Evidence:**
+
+- The final three presentation-class browser contracts were removed: one obsolete absence assertion was deleted and both editorial font checks now inspect the semantic primary heading.
+- The migration baseline was deleted and the guardrail now rejects every analyzer finding directly. Its red/green contract passes 9/9 and `npm run check:ui-styles` reports zero findings.
+- `layout.css` has no global product component layer or product-layer `!important`; its only remaining `!important` is the browser-wide reduced-motion override. Fresh client/server production CSS contains none of the retired selectors or compatibility aliases inspected.
+- `npm run validate`, 141/141 component tests, production CSS inspection, implementation review, and `git diff --check` passed. No actual E2E or provider request ran. Evidence: [US022-T015 Zero-Debt UI Contract Evidence](evidence/US022-T015-zero-debt-ui-contract.md). Implementation commit: `7bbb387`.
 
 ### US022-T016 - Review The Refactored Product Surface And Hand Off
 
