@@ -8,8 +8,8 @@
 		Trash2
 	} from '@lucide/svelte';
 
-	import { campaignStateSurfaceVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
-	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
+	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
+	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import type {
 		DeleteUnpublishedSessionDraftRemoteResult,
@@ -384,11 +384,9 @@
 						<span>Loading deletion context...</span>
 					</p>
 				{:else if feedback !== null}
-					<Alert
+					<CampaignAlert
 						role={feedback.tone === 'success' ? 'status' : 'alert'}
-						class={campaignStateSurfaceVariants({
-							tone: feedback.tone === 'success' ? 'official' : 'blocked'
-						})}
+						tone={feedback.tone === 'success' ? 'official' : 'blocked'}
 					>
 						{#if feedback.tone === 'success'}
 							<CheckCircle2 class="size-4" aria-hidden="true" />
@@ -401,7 +399,7 @@
 							</AlertTitle>
 						{/if}
 						<AlertDescription>{feedback.message}</AlertDescription>
-					</Alert>
+					</CampaignAlert>
 				{/if}
 
 				{#if readiness !== null && deleteState !== 'deleted'}
@@ -437,7 +435,7 @@
 					</div>
 
 					{#if confirmationOpen}
-						<Alert class={campaignStateSurfaceVariants({ tone: 'blocked' })}>
+						<CampaignAlert tone="blocked">
 							<Trash2 class="size-4" aria-hidden="true" />
 							<AlertTitle role="heading" aria-level={headingLevel + 1}>
 								{activeProcessing === null
@@ -510,7 +508,7 @@
 									</Button>
 								</div>
 							</AlertDescription>
-						</Alert>
+						</CampaignAlert>
 					{:else}
 						<div class="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:flex-wrap">
 							<Button

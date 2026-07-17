@@ -3,10 +3,10 @@
 
 	import {
 		campaignEditorialTitleVariants,
-		campaignKickerVariants,
-		campaignStateSurfaceVariants
+		campaignKickerVariants
 	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
-	import { Alert, AlertDescription } from '$lib/components/ui/alert';
+	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
+	import { AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
@@ -273,20 +273,19 @@
 				</form>
 
 				{#if feedback !== null}
-					<Alert
-						variant={feedback.tone === 'error' ? 'destructive' : 'default'}
-						class={feedback.tone === 'success'
-							? campaignStateSurfaceVariants({ tone: 'official' })
+					<CampaignAlert
+						tone={feedback.tone === 'success'
+							? 'official'
 							: feedback.tone === 'status'
-								? campaignStateSurfaceVariants({ tone: 'processing' })
-								: undefined}
+								? 'processing'
+								: 'blocked'}
 						role={feedback.tone === 'error' ? 'alert' : 'status'}
 					>
 						{#if feedback.tone === 'error'}
 							<AlertCircle class="mt-0.5 size-4" aria-hidden="true" />
 						{/if}
 						<AlertDescription>{feedback.message}</AlertDescription>
-					</Alert>
+					</CampaignAlert>
 				{/if}
 
 				{#if result.hints.length === 0}

@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { AlertTriangle, BadgeCheck, FileClock, LoaderCircle, RotateCcw } from '@lucide/svelte';
 
-	import {
-		campaignMetadataLabelVariants,
-		campaignStateSurfaceVariants
-	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
-	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
+	import { campaignMetadataLabelVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
+	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
+	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/session-draft-campaign-log.svelte';
 	import type {
@@ -369,12 +367,10 @@
 				{/if}
 
 				{#if feedback !== null}
-					<Alert
+					<CampaignAlert
 						role={feedback.tone === 'success' ? 'status' : 'alert'}
-						class={campaignStateSurfaceVariants({
-							tone: feedback.tone === 'success' ? 'official' : 'blocked',
-							class: 'rounded-sm'
-						})}
+						tone={feedback.tone === 'success' ? 'official' : 'blocked'}
+						class="rounded-sm"
 					>
 						{#if feedback.tone === 'success'}
 							<BadgeCheck class="size-4" aria-hidden="true" />
@@ -390,11 +386,11 @@
 								<p>Latest official v{feedback.latestOfficialRecord.versionNumber}</p>
 							{/if}
 						</AlertDescription>
-					</Alert>
+					</CampaignAlert>
 				{/if}
 
 				{#if confirmationOpen && !hasSourceConflict}
-					<Alert class={campaignStateSurfaceVariants({ tone: 'processing', class: 'rounded-sm' })}>
+					<CampaignAlert tone="processing" class="rounded-sm">
 						<FileClock class="size-4" aria-hidden="true" />
 						<AlertTitle role="heading" aria-level={headingLevel + 1}>
 							Start correction draft from official v{latestOfficialRecord.versionNumber}?
@@ -432,7 +428,7 @@
 								</Button>
 							</div>
 						</AlertDescription>
-					</Alert>
+					</CampaignAlert>
 				{:else}
 					<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
 						{#if !hasSourceConflict}
@@ -457,16 +453,13 @@
 					</div>
 				{/if}
 			{:else if readinessResult !== null && !readinessResult.ok}
-				<Alert
-					role="status"
-					class={campaignStateSurfaceVariants({ tone: 'draft', class: 'rounded-sm' })}
-				>
+				<CampaignAlert role="status" tone="draft" class="rounded-sm">
 					<AlertTriangle class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
 						Correction cannot start
 					</AlertTitle>
 					<AlertDescription>{correctionUnavailableMessage(readinessResult)}</AlertDescription>
-				</Alert>
+				</CampaignAlert>
 			{/if}
 		</div>
 	</section>

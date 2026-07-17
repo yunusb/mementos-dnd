@@ -77,6 +77,9 @@
 	--campaign-accent: var(--reference-color-brass-600);
 	--campaign-accent-content: var(--reference-color-brass-800);
 	--campaign-accent-subtle: var(--reference-color-brass-100);
+	--campaign-field-note-border: color-mix(in srgb, var(--campaign-accent) 72%, transparent);
+	--campaign-field-note-surface: color-mix(in srgb, var(--campaign-accent-subtle) 48%, transparent);
+	--campaign-record-inset: color-mix(in srgb, var(--campaign-accent) 45%, transparent);
 	--campaign-state-official-border: color-mix(
 		in srgb,
 		var(--reference-color-moss-700) 58%,
@@ -257,6 +260,8 @@
 	--color-campaign-accent: var(--campaign-accent);
 	--color-campaign-accent-content: var(--campaign-accent-content);
 	--color-campaign-accent-subtle: var(--campaign-accent-subtle);
+	--color-campaign-field-note-border: var(--campaign-field-note-border);
+	--color-campaign-field-note-surface: var(--campaign-field-note-surface);
 	--color-campaign-state-official-border: var(--campaign-state-official-border);
 	--color-campaign-state-official-surface: var(--campaign-state-official-surface);
 	--color-campaign-state-official-content: var(--campaign-state-official-content);
@@ -280,6 +285,7 @@
 	--radius-3xl: calc(var(--radius) + 0.5rem);
 	--radius-4xl: calc(var(--radius) + 0.75rem);
 	--radius-document: 0.125rem;
+	--shadow-record-inset: inset 0 2px 0 var(--campaign-record-inset);
 }
 
 @layer base {
@@ -336,104 +342,6 @@
 
 	.campaign-archive-frame::before {
 		content: none;
-	}
-
-	.campaign-context-header {
-		border-bottom: 1px solid var(--campaign-border);
-		padding-bottom: 1rem;
-	}
-
-	.campaign-surface {
-		border: 1px solid var(--campaign-border) !important;
-		border-radius: var(--radius-sm);
-		background: var(--campaign-surface) !important;
-		box-shadow: none !important;
-	}
-
-	.campaign-document-surface {
-		border: 1px solid var(--campaign-record-border) !important;
-		border-radius: var(--radius-document);
-		background: var(--campaign-record) !important;
-		color: var(--campaign-record-content);
-		box-shadow: inset 0 2px 0 color-mix(in srgb, var(--campaign-accent) 45%, transparent) !important;
-	}
-
-	/* Kept as a compatibility name; only real drop targets should add border-dashed themselves. */
-	.campaign-surface-dashed {
-		border: 1px solid var(--campaign-border) !important;
-		border-radius: var(--radius-sm);
-		background: color-mix(in srgb, var(--campaign-surface) 72%, transparent) !important;
-		box-shadow: none !important;
-	}
-
-	.campaign-stat {
-		border: 0;
-		border-top: 1px solid var(--campaign-border);
-		border-radius: 0;
-		background: transparent;
-		padding: 0.625rem 0;
-	}
-
-	.campaign-ledger-card {
-		border-color: var(--campaign-border) !important;
-		border-radius: var(--radius-document) !important;
-		background: var(--campaign-surface) !important;
-		box-shadow: none !important;
-	}
-
-	.campaign-map-panel {
-		border: 1px solid var(--campaign-border) !important;
-		border-radius: var(--radius-sm);
-		background: var(--campaign-surface) !important;
-		box-shadow: none !important;
-	}
-
-	.campaign-ledger-row {
-		position: relative;
-		border: 0 !important;
-		border-top: 1px solid var(--campaign-border) !important;
-		border-radius: 0 !important;
-		background: transparent !important;
-		box-shadow: none !important;
-	}
-
-	.campaign-ledger-row::before {
-		content: none;
-	}
-
-	.campaign-entry-panel {
-		border: 1px solid var(--campaign-border) !important;
-		border-radius: var(--radius-sm);
-		background: var(--campaign-surface) !important;
-		box-shadow: none !important;
-	}
-
-	.campaign-field-note {
-		border: 0;
-		border-left: 2px solid color-mix(in srgb, var(--campaign-accent) 72%, transparent);
-		border-radius: 0;
-		background: color-mix(in srgb, var(--campaign-accent-subtle) 48%, transparent);
-	}
-
-	.campaign-step-marker {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		border: 0;
-		border-left: 2px solid var(--campaign-border);
-		border-radius: 0;
-		background: transparent;
-		padding: 0.125rem 0 0.125rem 0.5rem;
-		font-size: 0.75rem;
-		font-weight: var(--font-weight-ui-emphasis);
-		color: var(--campaign-content-muted);
-	}
-
-	.campaign-evidence-row {
-		border: 0;
-		border-top: 1px solid var(--campaign-border);
-		border-radius: 0;
-		background: transparent;
 	}
 
 	.campaign-mode-list {

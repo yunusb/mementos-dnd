@@ -14,11 +14,9 @@
 		X
 	} from '@lucide/svelte';
 
-	import {
-		campaignMetadataLabelVariants,
-		campaignStateSurfaceVariants
-	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
-	import { Alert, AlertDescription } from '$lib/components/ui/alert';
+	import { campaignMetadataLabelVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
+	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
+	import { AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
@@ -808,13 +806,9 @@
 								<span>{speakerLabelMappingFeedback.message}</span>
 							</p>
 						{:else if speakerLabelMappingFeedback.tone === 'error'}
-							<Alert
-								role="alert"
-								variant="destructive"
-								class={campaignStateSurfaceVariants({ tone: 'blocked', class: 'rounded-sm py-2' })}
-							>
+							<CampaignAlert role="alert" tone="blocked" class="rounded-sm py-2">
 								<AlertDescription>{speakerLabelMappingFeedback.message}</AlertDescription>
-							</Alert>
+							</CampaignAlert>
 						{:else}
 							<p role="status" class="text-sm leading-6 text-muted-foreground">
 								{speakerLabelMappingFeedback.message}
@@ -861,16 +855,9 @@
 
 						{#if speakerLabelMappingFeedback !== null && speakerLabelMappingFeedback.message !== 'Unsaved label changes are only visible to you until saved.'}
 							{#if speakerLabelMappingFeedback.tone === 'error'}
-								<Alert
-									role="alert"
-									variant="destructive"
-									class={campaignStateSurfaceVariants({
-										tone: 'blocked',
-										class: 'rounded-sm py-2'
-									})}
-								>
+								<CampaignAlert role="alert" tone="blocked" class="rounded-sm py-2">
 									<AlertDescription>{speakerLabelMappingFeedback.message}</AlertDescription>
-								</Alert>
+								</CampaignAlert>
 							{:else}
 								<p role="status" class="text-sm leading-6 text-muted-foreground">
 									{speakerLabelMappingFeedback.message}
@@ -935,13 +922,9 @@
 								<span>{correctionFeedback.message}</span>
 							</p>
 						{:else if correctionFeedback.tone === 'error'}
-							<Alert
-								role="alert"
-								variant="destructive"
-								class={campaignStateSurfaceVariants({ tone: 'blocked', class: 'rounded-sm py-2' })}
-							>
+							<CampaignAlert role="alert" tone="blocked" class="rounded-sm py-2">
 								<AlertDescription>{correctionFeedback.message}</AlertDescription>
-							</Alert>
+							</CampaignAlert>
 						{:else}
 							<p role="status" class="text-sm leading-6 text-muted-foreground">
 								{correctionFeedback.message}
@@ -990,16 +973,9 @@
 
 						{#if correctionFeedback !== null && correctionFeedback.message !== 'Unsaved changes are only visible to you until saved.'}
 							{#if correctionFeedback.tone === 'error'}
-								<Alert
-									role="alert"
-									variant="destructive"
-									class={campaignStateSurfaceVariants({
-										tone: 'blocked',
-										class: 'rounded-sm py-2'
-									})}
-								>
+								<CampaignAlert role="alert" tone="blocked" class="rounded-sm py-2">
 									<AlertDescription>{correctionFeedback.message}</AlertDescription>
-								</Alert>
+								</CampaignAlert>
 							{:else}
 								<p role="status" class="text-sm leading-6 text-muted-foreground">
 									{correctionFeedback.message}
@@ -1051,14 +1027,14 @@
 
 				{#if searchFeedback !== null}
 					{#if searchFeedback.tone === 'error'}
-						<Alert
+						<CampaignAlert
 							id="draft-transcript-search-feedback"
 							role="alert"
-							variant="destructive"
-							class={campaignStateSurfaceVariants({ tone: 'blocked', class: 'rounded-sm py-2' })}
+							tone="blocked"
+							class="rounded-sm py-2"
 						>
 							<AlertDescription>{searchFeedback.message}</AlertDescription>
-						</Alert>
+						</CampaignAlert>
 					{:else}
 						<p
 							id="draft-transcript-search-feedback"

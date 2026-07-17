@@ -14,10 +14,11 @@
 
 	import {
 		campaignDocumentSectionTitleVariants,
-		campaignEditorialTitleVariants,
-		campaignStateSurfaceVariants
+		campaignEditorialTitleVariants
 	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
-	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
+	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
+	import CampaignRecordSurface from '$lib/components/campaign-record/molecules/campaign-record-surface.svelte';
+	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
 	import type {
@@ -1054,7 +1055,7 @@
 	</Button>
 {/snippet}
 
-<article aria-labelledby={headingId} class="campaign-document-surface overflow-clip">
+<CampaignRecordSurface aria-labelledby={headingId} class="overflow-clip">
 	<header class="border-b border-campaign-record-border px-4 py-5 sm:px-7 sm:py-6">
 		<div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 			<div class="min-w-0">
@@ -1157,14 +1158,12 @@
 				</div>
 
 				{#if staleConflictLatestRevision !== null}
-					<Alert
+					<CampaignAlert
 						id="campaign-log-draft-revision-stale-conflict"
 						role="alert"
 						tabindex={-1}
-						class={campaignStateSurfaceVariants({
-							tone: 'draft',
-							class: 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
-						})}
+						tone="draft"
+						class="outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 					>
 						<AlertTriangle class="size-4" aria-hidden="true" />
 						<AlertTitle role="heading" aria-level={headingLevel + 1}>
@@ -1209,7 +1208,7 @@
 								</Button>
 							</div>
 						</AlertDescription>
-					</Alert>
+					</CampaignAlert>
 				{/if}
 
 				{#if saveFeedback !== null}
@@ -1224,9 +1223,9 @@
 							<span>{saveFeedback.message}</span>
 						</p>
 					{:else if saveFeedback.tone === 'error'}
-						<Alert role="alert" variant="destructive" class="py-2">
+						<CampaignAlert role="alert" tone="blocked" class="py-2">
 							<AlertDescription>{saveFeedback.message}</AlertDescription>
-						</Alert>
+						</CampaignAlert>
 					{:else}
 						<p role="status" class="text-sm leading-6 text-muted-foreground">
 							{saveFeedback.message}
@@ -1251,9 +1250,9 @@
 			</div>
 		</section>
 	{:else if saveFeedback !== null && saveFeedback.tone === 'error'}
-		<Alert role="alert" variant="destructive" class="m-4 py-2 sm:m-7">
+		<CampaignAlert role="alert" tone="blocked" class="m-4 py-2 sm:m-7">
 			<AlertDescription>{saveFeedback.message}</AlertDescription>
-		</Alert>
+		</CampaignAlert>
 	{/if}
 
 	{#if currentCampaignLog !== null && currentCampaignLog.sections !== undefined}
@@ -1512,4 +1511,4 @@
 			</p>
 		</div>
 	{/if}
-</article>
+</CampaignRecordSurface>

@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { AlertTriangle, CheckCircle, LoaderCircle } from '@lucide/svelte';
 
-	import {
-		campaignMetadataLabelVariants,
-		campaignStateSurfaceVariants
-	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
-	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
+	import { campaignMetadataLabelVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
+	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
+	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import type {
 		RemoteOfficialPublishedSessionRecordSummary,
 		ReadSessionRecordVersionHistoryRemoteResult,
@@ -244,16 +242,13 @@
 				</details>
 			{/if}
 		{:else if historyResult !== null && !historyResult.ok}
-			<Alert
-				role="status"
-				class={campaignStateSurfaceVariants({ tone: 'draft', class: 'mt-3 rounded-sm' })}
-			>
+			<CampaignAlert role="status" tone="draft" class="mt-3 rounded-sm">
 				<AlertTriangle class="size-4" aria-hidden="true" />
 				<AlertTitle role="heading" aria-level={headingLevel + 1}>
 					Version history unavailable
 				</AlertTitle>
 				<AlertDescription>{unavailableMessage(historyResult)}</AlertDescription>
-			</Alert>
+			</CampaignAlert>
 		{/if}
 	</div>
 </section>

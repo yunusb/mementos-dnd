@@ -19,6 +19,8 @@
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { campaignDisplayName } from '$lib/components/campaign-record/display-labels';
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
+	import CampaignFieldNote from '$lib/components/campaign-record/molecules/campaign-field-note.svelte';
+	import CampaignRecordSurface from '$lib/components/campaign-record/molecules/campaign-record-surface.svelte';
 	import SessionAudioUpload from '$lib/components/campaign-record/session-audio-upload.svelte';
 	import SessionCorrectionDraftPanel from '$lib/components/campaign-record/session-correction-draft-panel.svelte';
 	import SessionCorrectedPublicationPanel from '$lib/components/campaign-record/session-corrected-publication-panel.svelte';
@@ -981,13 +983,13 @@
 				<div class="space-y-6">
 					<div class="min-w-0 space-y-4">
 						{#if activeCorrectionDraft !== null}
-							<div class="campaign-field-note space-y-1 border-y border-campaign-border px-3 py-3">
+							<CampaignFieldNote>
 								<h2 class="text-sm font-semibold">Active correction draft</h2>
 								<p class="text-sm leading-6">
 									Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}.
 									Published versions remain unchanged until this correction is published.
 								</p>
-							</div>
+							</CampaignFieldNote>
 							<SessionDraftCampaignLog
 								campaignId={session.campaignId}
 								sessionId={session.sessionId}
@@ -1173,11 +1175,11 @@
 	icon: typeof BadgeCheck;
 	material: RemoteCampaignSessionMaterial;
 })}
-	<section
+	<CampaignRecordSurface
+		element="section"
 		aria-labelledby={`material-${tone}`}
-		class={tone === 'official'
-			? 'campaign-document-surface overflow-hidden'
-			: 'border-y border-campaign-border py-4'}
+		variant={tone === 'official' ? 'record' : 'plain'}
+		class={tone === 'official' ? 'overflow-hidden' : 'border-y border-campaign-border py-4'}
 	>
 		<header class={['flex items-start gap-2.5', tone === 'official' && 'px-4 py-4 sm:px-5']}>
 			<Icon
@@ -1253,5 +1255,5 @@
 				</div>
 			</div>
 		{/if}
-	</section>
+	</CampaignRecordSurface>
 {/snippet}

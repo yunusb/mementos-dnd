@@ -20,113 +20,12 @@
 				"owner": "US022-T013"
 			},
 			{
-				"fingerprint": ".campaign-context-header",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-surface",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-document-surface",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-surface-dashed",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-stat",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-ledger-card",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-map-panel",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-ledger-row",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-ledger-row::before",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-entry-panel",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-field-note",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-step-marker",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-evidence-row",
-				"count": 1,
-				"owner": "US022-T012"
-			},
-			{
 				"fingerprint": ".campaign-mode-list",
 				"count": 1,
 				"owner": "US022-T014A"
 			}
 		],
-		"product-important": [
-			{
-				"fingerprint": ".campaign-surface",
-				"count": 3,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-document-surface",
-				"count": 3,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-surface-dashed",
-				"count": 3,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-ledger-card",
-				"count": 4,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-map-panel",
-				"count": 3,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-ledger-row",
-				"count": 5,
-				"owner": "US022-T012"
-			},
-			{
-				"fingerprint": ".campaign-entry-panel",
-				"count": 3,
-				"owner": "US022-T012"
-			}
-		],
+		"product-important": [],
 		"dynamic-class-fragment": [],
 		"css-class-browser-locator": [
 			{

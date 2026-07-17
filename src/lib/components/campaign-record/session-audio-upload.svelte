@@ -4,7 +4,8 @@
 	import { tick } from 'svelte';
 
 	import { campaignKickerVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
-	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
+	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
+	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
@@ -401,11 +402,11 @@
 					</div>
 				</div>
 			{:else if status === 'failed' && message !== null}
-				<Alert variant="destructive">
+				<CampaignAlert tone="blocked">
 					<AlertCircle class="mt-0.5 size-4" aria-hidden="true" />
 					<AlertTitle>Upload needs attention</AlertTitle>
 					<AlertDescription>{message}</AlertDescription>
-				</Alert>
+				</CampaignAlert>
 			{:else if status === 'aborted' && message !== null}
 				<p class="border-l-2 border-border pl-3 text-sm text-muted-foreground" role="status">
 					{message}

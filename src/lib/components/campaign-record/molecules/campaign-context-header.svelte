@@ -5,6 +5,7 @@
 		campaignEditorialTitleVariants,
 		campaignKickerVariants
 	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
+	import { campaignContextHeaderVariants } from './campaign-molecule-variants';
 
 	interface Props {
 		heading: string;
@@ -29,9 +30,7 @@
 	const headingTag = $derived(`h${headingLevel}`);
 </script>
 
-<header
-	class="campaign-context-header grid gap-5 border-b border-campaign-border pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8 sm:pb-6"
->
+<header class={campaignContextHeaderVariants()}>
 	<div class="min-w-0">
 		{#if kicker}
 			<div class={campaignKickerVariants({ class: 'mb-2.5' })}>
