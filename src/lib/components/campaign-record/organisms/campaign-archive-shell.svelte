@@ -17,7 +17,7 @@
 </script>
 
 <main class="campaign-archive-shell min-h-svh text-foreground">
-	<header class="border-b border-campaign-line bg-campaign-surface">
+	<header class="border-b border-campaign-border bg-campaign-surface">
 		<div
 			class={[
 				'mx-auto flex min-h-14 w-full items-center justify-between gap-4 px-4 sm:min-h-16 sm:px-6 lg:px-8',
@@ -26,7 +26,7 @@
 		>
 			<a
 				href={resolve('/')}
-				class="group inline-flex min-w-0 items-center gap-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+				class="group inline-flex min-w-0 items-center gap-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 				aria-label="Open Mementos DnD campaign archive"
 			>
 				<span
@@ -35,7 +35,7 @@
 					Mementos
 				</span>
 				<span
-					class="hidden border-l border-campaign-line pl-4 text-[0.68rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase sm:inline"
+					class="hidden border-l border-campaign-border pl-4 text-[0.68rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase sm:inline"
 				>
 					Table records
 				</span>
@@ -43,7 +43,7 @@
 
 			<div class="flex shrink-0 items-center gap-2 sm:gap-4">
 				<span
-					class="hidden text-[0.68rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase md:inline"
+					class="hidden text-[0.68rem] font-semibold tracking-kicker text-muted-foreground uppercase md:inline"
 				>
 					Private table material
 				</span>

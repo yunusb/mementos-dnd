@@ -158,7 +158,7 @@
 							class="grid min-w-0 gap-4 py-5 pl-4 sm:grid-cols-[3.25rem_minmax(0,1fr)_auto] sm:items-center sm:pl-5"
 						>
 							<span
-								class="campaign-editorial-title hidden text-2xl text-campaign-field sm:block"
+								class="campaign-editorial-title hidden text-2xl text-campaign-action sm:block"
 								aria-hidden="true"
 							>
 								{campaignMonogram(campaign.title)}

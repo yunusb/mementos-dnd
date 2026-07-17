@@ -344,17 +344,23 @@
 
 		<div class="min-w-0 space-y-4">
 			<div
-				class="grid gap-2 border-l-2 border-campaign-slate pl-3 text-sm leading-5 sm:grid-cols-2"
+				class="grid gap-2 border-l-2 border-campaign-state-processing-content pl-3 text-sm leading-5 sm:grid-cols-2"
 			>
 				<p class="flex items-start gap-2">
-					<FileAudio class="mt-0.5 size-4 shrink-0 text-campaign-slate" aria-hidden="true" />
+					<FileAudio
+						class="mt-0.5 size-4 shrink-0 text-campaign-state-processing-content"
+						aria-hidden="true"
+					/>
 					<span
 						><strong class="font-semibold">File.</strong> MP3, M4A, WebM, or Ogg; up to 6 hours and 1
 						GB.</span
 					>
 				</p>
 				<p class="flex items-start gap-2">
-					<ShieldCheck class="mt-0.5 size-4 shrink-0 text-campaign-slate" aria-hidden="true" />
+					<ShieldCheck
+						class="mt-0.5 size-4 shrink-0 text-campaign-state-processing-content"
+						aria-hidden="true"
+					/>
 					<span
 						><strong class="font-semibold">Privacy.</strong> Raw audio remains private table material.</span
 					>
@@ -362,8 +368,10 @@
 			</div>
 
 			{#if status === 'starting' || status === 'uploading' || status === 'restoring'}
-				<div class="border-l-2 border-campaign-slate pl-3" role="status">
-					<p class="text-sm font-semibold text-campaign-slate">Upload in progress</p>
+				<div class="border-l-2 border-campaign-state-processing-content pl-3" role="status">
+					<p class="text-sm font-semibold text-campaign-state-processing-content">
+						Upload in progress
+					</p>
 					<p class="mt-0.5 text-sm leading-6 text-muted-foreground">
 						{message ?? 'Preparing upload.'}
 					</p>
@@ -373,10 +381,13 @@
 					class="grid grid-cols-[auto_minmax(0,1fr)] gap-3 border-y border-border py-3"
 					role="status"
 				>
-					<CheckCircle2 class="mt-0.5 size-4 text-campaign-moss" aria-hidden="true" />
+					<CheckCircle2
+						class="mt-0.5 size-4 text-campaign-state-official-content"
+						aria-hidden="true"
+					/>
 					<div class="min-w-0">
 						<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-							<p class="font-semibold text-campaign-moss">Upload accepted</p>
+							<p class="font-semibold text-campaign-state-official-content">Upload accepted</p>
 							<p class="text-xs text-muted-foreground">Private recording retained</p>
 						</div>
 						<p class="mt-1 truncate text-sm font-medium">
@@ -431,7 +442,7 @@
 							class="flex flex-wrap items-center justify-between gap-2 border-y border-border py-2.5"
 						>
 							<div class="min-w-0">
-								<p class="text-xs font-semibold tracking-wide text-campaign-brass uppercase">
+								<p class="text-xs font-semibold tracking-wide text-campaign-accent uppercase">
 									Ready to upload
 								</p>
 								<p class="truncate text-sm text-muted-foreground">

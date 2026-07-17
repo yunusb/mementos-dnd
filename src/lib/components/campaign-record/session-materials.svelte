@@ -816,11 +816,11 @@
 	<header
 		role="region"
 		aria-label="Session record context"
-		class="grid gap-4 border-b border-campaign-line pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8"
+		class="grid gap-4 border-b border-campaign-border pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8"
 	>
 		<div class="flex min-w-0 items-start gap-3 sm:gap-4">
 			<span
-				class="campaign-editorial-title mt-0.5 hidden text-[2rem] leading-none text-campaign-field sm:block"
+				class="campaign-editorial-title mt-0.5 hidden text-[2rem] leading-none text-campaign-action sm:block"
 				aria-hidden="true"
 			>
 				{campaignName.slice(0, 1).toLocaleUpperCase()}
@@ -860,7 +860,7 @@
 		<Tabs.List
 			variant="line"
 			aria-label="Session workspace"
-			class="campaign-mode-list grid h-auto w-full grid-cols-4 justify-start border-b border-campaign-line px-0 py-1 sm:flex"
+			class="campaign-mode-list grid h-auto w-full grid-cols-4 justify-start border-b border-campaign-border px-0 py-1 sm:flex"
 		>
 			<Tabs.Trigger
 				value="overview"
@@ -929,7 +929,7 @@
 					{/if}
 					{#if !shouldPrioritizeCapture}
 						{#if materials.rawAudio?.materialType === 'raw_audio'}
-							<details class="border-y border-campaign-line py-3">
+							<details class="border-y border-campaign-border py-3">
 								<summary
 									class="cursor-pointer text-sm font-semibold text-primary underline-offset-4 hover:underline"
 								>
@@ -972,7 +972,7 @@
 				<div class="space-y-6">
 					<div class="min-w-0 space-y-4">
 						{#if activeCorrectionDraft !== null}
-							<div class="campaign-field-note space-y-1 border-y border-campaign-line px-3 py-3">
+							<div class="campaign-field-note space-y-1 border-y border-campaign-border px-3 py-3">
 								<h2 class="text-sm font-semibold">Active correction draft</h2>
 								<p class="text-sm leading-6">
 									Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}.
@@ -1028,10 +1028,13 @@
 					{#if hasOfficialRecordWorkflow}
 						<section
 							aria-labelledby="official-record-workflow-heading"
-							class="space-y-4 border-t border-campaign-line pt-5"
+							class="space-y-4 border-t border-campaign-border pt-5"
 						>
 							<div class="flex items-start gap-2.5">
-								<BadgeCheck class="mt-0.5 size-4 text-campaign-official-fg" aria-hidden="true" />
+								<BadgeCheck
+									class="mt-0.5 size-4 text-campaign-state-official-content"
+									aria-hidden="true"
+								/>
 								<div class="min-w-0 space-y-1">
 									<h2
 										id="official-record-workflow-heading"
@@ -1115,7 +1118,7 @@
 							refreshKey={`${sessionKey}:${historyRefreshVersion}`}
 						/>
 					{/key}
-					<div class="border-t border-campaign-line pt-5">
+					<div class="border-t border-campaign-border pt-5">
 						<SessionCorrectionDraftPanel
 							campaignId={session.campaignId}
 							sessionId={session.sessionId}
@@ -1131,7 +1134,10 @@
 					</div>
 				</div>
 			{:else}
-				<section class="border-y border-campaign-line py-5" aria-labelledby="empty-history-heading">
+				<section
+					class="border-y border-campaign-border py-5"
+					aria-labelledby="empty-history-heading"
+				>
 					<h2 id="empty-history-heading" class="campaign-editorial-title text-xl">
 						No official history yet
 					</h2>
@@ -1159,13 +1165,15 @@
 		aria-labelledby={`material-${tone}`}
 		class={tone === 'official'
 			? 'campaign-document-surface overflow-hidden'
-			: 'border-y border-campaign-line py-4'}
+			: 'border-y border-campaign-border py-4'}
 	>
 		<header class={['flex items-start gap-2.5', tone === 'official' && 'px-4 py-4 sm:px-5']}>
 			<Icon
 				class={[
 					'mt-0.5 size-4 shrink-0',
-					tone === 'official' ? 'text-campaign-official-fg' : 'text-campaign-processing-fg'
+					tone === 'official'
+						? 'text-campaign-state-official-content'
+						: 'text-campaign-state-processing-content'
 				]}
 				aria-hidden="true"
 			/>
@@ -1193,7 +1201,7 @@
 				</div>
 			</dl>
 		{:else if material.materialType === 'published_session_record'}
-			<div class="border-t border-campaign-record-line">
+			<div class="border-t border-campaign-record-border">
 				<div class="px-4 py-4 sm:px-5">
 					<CampaignStatusBadge tone="official">
 						Official v{material.publishedRecord.versionNumber}
@@ -1202,19 +1210,19 @@
 						{material.publishedRecord.title}
 					</h3>
 				</div>
-				<div class="border-t border-campaign-record-line">
+				<div class="border-t border-campaign-record-border">
 					{#each publishedChronicleSections(material.publishedRecord.body) as section, index (section.label)}
 						<section
 							data-official-chronicle-section-index={String(index + 1).padStart(2, '0')}
-							class="grid grid-cols-[3rem_minmax(0,1fr)] border-b border-campaign-record-line last:border-b-0 sm:grid-cols-[4rem_minmax(0,1fr)]"
+							class="grid grid-cols-[3rem_minmax(0,1fr)] border-b border-campaign-record-border last:border-b-0 sm:grid-cols-[4rem_minmax(0,1fr)]"
 						>
 							<p
-								class="text-campaign-record-muted px-3 py-4 text-center text-xs font-semibold tracking-[0.16em] tabular-nums sm:px-4 sm:py-5"
+								class="px-3 py-4 text-center text-xs font-semibold tracking-[0.16em] text-campaign-record-content-muted tabular-nums sm:px-4 sm:py-5"
 								aria-hidden="true"
 							>
 								{String(index + 1).padStart(2, '0')}
 							</p>
-							<div class="border-l border-campaign-record-line px-4 py-4 sm:px-5 sm:py-5">
+							<div class="border-l border-campaign-record-border px-4 py-4 sm:px-5 sm:py-5">
 								<h4 class="campaign-editorial-title text-lg leading-tight">{section.label}</h4>
 								<div class="mt-2 max-w-[70ch] space-y-2">
 									{#each section.lines as line, lineIndex (lineIndex)}

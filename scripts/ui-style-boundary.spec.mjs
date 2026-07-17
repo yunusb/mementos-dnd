@@ -75,6 +75,32 @@ test('reports raw colors outside the token source', () => {
 	);
 });
 
+test('requires raw token-source colors to be reference values', () => {
+	const issues = analyzeUiStyleFiles([
+		{
+			path: 'src/routes/layout.css',
+			content: `
+:root {
+	--reference-color-ink-900: #1d211c;
+	--campaign-content: #1d211c;
+	--campaign-surface: var(--reference-color-ink-900);
+}
+
+.demo {
+	color: #fff;
+}
+`
+		}
+	]);
+
+	assert.deepEqual(
+		issues
+			.filter(({ rule }) => rule === 'token-layer-violation')
+			.map(({ fingerprint }) => fingerprint),
+		['--campaign-content|#1d211c', 'color|#fff']
+	);
+});
+
 test('reports app-owned inline styles but ignores generated primitive internals', () => {
 	const issues = analyzeUiStyleFiles([
 		{

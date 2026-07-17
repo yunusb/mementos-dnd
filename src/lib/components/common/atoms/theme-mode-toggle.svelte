@@ -68,7 +68,7 @@
 	role="switch"
 	aria-checked={mode === 'dark'}
 	aria-label={mode === 'dark' ? 'Use light theme' : 'Use dark theme'}
-	class="inline-flex h-9 items-center gap-2 border-b border-transparent bg-transparent px-1 text-sm font-medium text-campaign-ink transition-colors outline-none hover:border-campaign-ink hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-wait disabled:opacity-50 sm:px-2"
+	class="inline-flex h-9 items-center gap-2 border-b border-transparent bg-transparent px-1 text-sm font-medium text-campaign-content transition-colors outline-none hover:border-campaign-content hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-wait disabled:opacity-50 sm:px-2"
 	onclick={toggleThemeMode}
 	disabled={!ready}
 >

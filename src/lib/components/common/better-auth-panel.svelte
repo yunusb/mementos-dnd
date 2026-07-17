@@ -194,19 +194,20 @@
 </script>
 
 {#if status === 'checking'}
-	<div class="border-y border-campaign-line py-3" role="status" aria-live="polite">
+	<div class="border-y border-campaign-border py-3" role="status" aria-live="polite">
 		<p class="flex items-center gap-3 text-sm text-muted-foreground">
-			<span class="h-px w-6 bg-campaign-slate" aria-hidden="true"></span>
+			<span class="h-px w-6 bg-campaign-state-processing-content" aria-hidden="true"></span>
 			<span>Checking table member identity</span>
 		</p>
 	</div>
 {:else if status === 'authenticated'}
 	<div
-		class="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-campaign-line py-2.5 text-sm"
+		class="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-campaign-border py-2.5 text-sm"
 		role="status"
 	>
-		<span class="flex items-center gap-2 font-medium text-campaign-official-fg">
-			<span class="size-1.5 rounded-full bg-campaign-moss" aria-hidden="true"></span>
+		<span class="flex items-center gap-2 font-medium text-campaign-state-official-content">
+			<span class="size-1.5 rounded-full bg-campaign-state-official-content" aria-hidden="true"
+			></span>
 			Table member
 		</span>
 		<span class="text-muted-foreground">
@@ -214,7 +215,10 @@
 		</span>
 	</div>
 {:else if status === 'unauthenticated' || status === 'error'}
-	<section aria-labelledby="member-auth-heading" class="border-y border-campaign-line py-6 sm:py-7">
+	<section
+		aria-labelledby="member-auth-heading"
+		class="border-y border-campaign-border py-6 sm:py-7"
+	>
 		<div class="grid gap-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(28rem,1fr)] lg:gap-12">
 			<header class="max-w-lg">
 				<p class="campaign-kicker mb-2">Private table access</p>
@@ -228,7 +232,7 @@
 
 			<div class="space-y-5">
 				<div
-					class="flex w-fit border-b border-campaign-line"
+					class="flex w-fit border-b border-campaign-border"
 					role="group"
 					aria-label="Identity mode"
 				>
@@ -238,7 +242,7 @@
 						size="sm"
 						aria-pressed={isSignUp}
 						class={isSignUp
-							? 'rounded-none border-b-2 border-campaign-forest px-2.5 text-campaign-forest shadow-none hover:bg-transparent'
+							? 'rounded-none border-b-2 border-campaign-action px-2.5 text-campaign-action shadow-none hover:bg-transparent'
 							: 'rounded-none border-b-2 border-transparent px-2.5 text-muted-foreground shadow-none hover:bg-transparent'}
 						onclick={() => selectMode('sign_up')}
 					>
@@ -250,7 +254,7 @@
 						size="sm"
 						aria-pressed={mode === 'sign_in'}
 						class={mode === 'sign_in'
-							? 'rounded-none border-b-2 border-campaign-forest px-2.5 text-campaign-forest shadow-none hover:bg-transparent'
+							? 'rounded-none border-b-2 border-campaign-action px-2.5 text-campaign-action shadow-none hover:bg-transparent'
 							: 'rounded-none border-b-2 border-transparent px-2.5 text-muted-foreground shadow-none hover:bg-transparent'}
 						onclick={() => selectMode('sign_in')}
 					>

@@ -705,11 +705,11 @@
 	function badgeToneClass(tone: TranscriptStateTone): string {
 		switch (tone) {
 			case 'ready':
-				return 'text-campaign-supporting-fg';
+				return 'text-campaign-state-supporting-content';
 			case 'pending':
-				return 'text-campaign-processing-fg';
+				return 'text-campaign-state-processing-content';
 			case 'failed':
-				return 'text-campaign-blocked-fg';
+				return 'text-campaign-state-blocked-content';
 			case 'empty':
 				return 'text-muted-foreground';
 		}
@@ -717,15 +717,17 @@
 </script>
 
 <section aria-labelledby="draft-transcript-heading" class="min-w-0">
-	<header class="border-b border-campaign-line pb-4">
-		<p class="mb-2 text-xs leading-5 font-semibold tracking-[0.12em] text-campaign-slate uppercase">
+	<header class="border-b border-campaign-border pb-4">
+		<p
+			class="mb-2 text-xs leading-5 font-semibold tracking-kicker text-campaign-state-processing-content uppercase"
+		>
 			Table evidence
 		</p>
 		<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 			<div class="min-w-0">
 				<div
 					id="draft-transcript-heading"
-					class="font-record text-2xl leading-tight font-medium tracking-[-0.015em] text-foreground"
+					class="font-record text-2xl leading-tight font-medium tracking-section text-foreground"
 					role="heading"
 					aria-level={headingLevel}
 				>
@@ -751,7 +753,7 @@
 	</header>
 
 	<div class="flex flex-col">
-		<div class="order-1 space-y-1 border-b border-campaign-line py-3">
+		<div class="order-1 space-y-1 border-b border-campaign-border py-3">
 			<p class="text-sm leading-6 text-foreground">{transcriptState.description}</p>
 			<p class="text-sm leading-6 text-muted-foreground">{transcriptState.detail}</p>
 			{#if currentTranscript !== null && (currentTranscript.language || updatedText)}
@@ -770,7 +772,7 @@
 		{#if canMapSpeakerLabels && !isEditingTranscript}
 			<div
 				class={[
-					'space-y-3 border-b border-campaign-line py-3',
+					'space-y-3 border-b border-campaign-border py-3',
 					speakerLabelMappingState === 'idle' ? 'order-4' : 'order-2'
 				]}
 			>
@@ -778,7 +780,7 @@
 					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div class="min-w-0 space-y-1">
 							<p
-								class="text-xs leading-5 font-semibold tracking-[0.1em] text-muted-foreground uppercase"
+								class="text-xs leading-5 font-semibold tracking-metadata text-muted-foreground uppercase"
 							>
 								Transcript utility
 							</p>
@@ -798,7 +800,7 @@
 								id="draft-transcript-speaker-label-saved-status"
 								role="status"
 								tabindex="-1"
-								class="flex gap-2 text-sm leading-6 text-campaign-official-fg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+								class="flex gap-2 text-sm leading-6 text-campaign-state-official-content outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 							>
 								<CheckCircle class="mt-1 size-4 shrink-0" aria-hidden="true" />
 								<span>{speakerLabelMappingFeedback.message}</span>
@@ -896,7 +898,7 @@
 		{#if canCorrectTranscript}
 			<div
 				class={[
-					'space-y-3 border-b border-campaign-line py-3',
+					'space-y-3 border-b border-campaign-border py-3',
 					correctionState === 'idle' ? 'order-5' : 'order-2'
 				]}
 			>
@@ -904,7 +906,7 @@
 					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div class="min-w-0 space-y-1">
 							<p
-								class="text-xs leading-5 font-semibold tracking-[0.1em] text-muted-foreground uppercase"
+								class="text-xs leading-5 font-semibold tracking-metadata text-muted-foreground uppercase"
 							>
 								Transcript utility
 							</p>
@@ -924,7 +926,7 @@
 								id="draft-transcript-correction-saved-status"
 								role="status"
 								tabindex="-1"
-								class="flex gap-2 text-sm leading-6 text-campaign-official-fg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+								class="flex gap-2 text-sm leading-6 text-campaign-state-official-content outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 							>
 								<CheckCircle class="mt-1 size-4 shrink-0" aria-hidden="true" />
 								<span>{correctionFeedback.message}</span>
@@ -1005,7 +1007,7 @@
 
 		{#if canSearchTranscript}
 			<form
-				class="order-2 space-y-3 border-b border-campaign-line py-4"
+				class="order-2 space-y-3 border-b border-campaign-border py-4"
 				aria-label="Draft transcript search"
 				onsubmit={(event) => {
 					event.preventDefault();
@@ -1064,16 +1066,18 @@
 
 				{#if searchResult !== null && activeMatch !== null}
 					<div
-						class="grid min-w-0 grid-cols-[4.75rem_minmax(0,1fr)] border-y border-l-2 border-campaign-line border-l-campaign-slate bg-campaign-slate-soft/40"
+						class="grid min-w-0 grid-cols-[4.75rem_minmax(0,1fr)] border-y border-l-2 border-campaign-border border-l-campaign-state-processing-content bg-campaign-state-processing-surface/40"
 					>
-						<div class="px-3 py-3 text-xs leading-5 text-campaign-slate tabular-nums">
+						<div
+							class="px-3 py-3 text-xs leading-5 text-campaign-state-processing-content tabular-nums"
+						>
 							{#if activeMatch.startOffsetSeconds !== undefined}
 								{formatTranscriptOffset(activeMatch.startOffsetSeconds)}
 							{:else}
 								—
 							{/if}
 						</div>
-						<div class="min-w-0 border-l border-campaign-line px-3 py-3">
+						<div class="min-w-0 border-l border-campaign-border px-3 py-3">
 							<div class="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 								<span class="text-xs leading-5 text-muted-foreground tabular-nums">
 									Match {currentMatchIndex + 1} of {searchResult.matchCount}
@@ -1117,24 +1121,24 @@
 			<div class="order-3">
 				{#if segments.length > 0}
 					<div
-						class="hidden grid-cols-[5.5rem_minmax(0,1fr)] border-b border-campaign-line py-2 text-xs leading-5 font-semibold tracking-[0.1em] text-muted-foreground uppercase sm:grid"
+						class="hidden grid-cols-[5.5rem_minmax(0,1fr)] border-b border-campaign-border py-2 text-xs leading-5 font-semibold tracking-metadata text-muted-foreground uppercase sm:grid"
 					>
 						<span class="px-3">Time</span>
-						<span class="border-l border-campaign-line px-3">Speaker / excerpt</span>
+						<span class="border-l border-campaign-border px-3">Speaker / excerpt</span>
 					</div>
-					<ol class="border-b border-campaign-line" aria-label="Draft transcript segments">
+					<ol class="border-b border-campaign-border" aria-label="Draft transcript segments">
 						{#each visibleSegmentEntries as { segment, segmentIndex } (segmentIndex)}
 							{@render TranscriptSegmentRow(segment, segmentIndex)}
 						{/each}
 						{#if foldedSegmentEntries.length > 0}
-							<li class="min-w-0 border-t border-campaign-line px-3 py-3">
+							<li class="min-w-0 border-t border-campaign-border px-3 py-3">
 								<details>
 									<summary
-										class="cursor-pointer text-sm leading-6 font-semibold text-campaign-forest underline-offset-4 hover:underline"
+										class="cursor-pointer text-sm leading-6 font-semibold text-campaign-action underline-offset-4 hover:underline"
 									>
 										Show full transcript evidence
 									</summary>
-									<ol class="mt-3 border-b border-campaign-line">
+									<ol class="mt-3 border-b border-campaign-border">
 										{#each foldedSegmentEntries as { segment, segmentIndex } (segmentIndex)}
 											{@render TranscriptSegmentRow(segment, segmentIndex)}
 										{/each}
@@ -1145,7 +1149,7 @@
 					</ol>
 				{:else}
 					<p
-						class="border-y border-campaign-line py-4 text-sm leading-6 break-words whitespace-pre-wrap text-foreground"
+						class="border-y border-campaign-border py-4 text-sm leading-6 break-words whitespace-pre-wrap text-foreground"
 					>
 						{currentTranscript.content}
 					</p>
@@ -1162,13 +1166,15 @@
 		id={`draft-transcript-segment-${segmentIndex}`}
 		aria-current={searchTone === 'active' ? 'true' : undefined}
 		class={[
-			'grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] border-t border-campaign-line',
-			searchTone === 'matched' && 'bg-campaign-slate-soft/25',
+			'grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] border-t border-campaign-border',
+			searchTone === 'matched' && 'bg-campaign-state-processing-surface/25',
 			searchTone === 'active' &&
-				'border-l-2 border-l-campaign-slate bg-campaign-slate-soft/45 ring-2 ring-campaign-slate/30 outline-none ring-inset'
+				'border-l-2 border-l-campaign-state-processing-content bg-campaign-state-processing-surface/45 ring-2 ring-campaign-state-processing-content/30 outline-none ring-inset'
 		]}
 	>
-		<div class="min-w-0 px-3 py-3 text-xs leading-5 text-campaign-slate tabular-nums">
+		<div
+			class="min-w-0 px-3 py-3 text-xs leading-5 text-campaign-state-processing-content tabular-nums"
+		>
 			{#if transcriptRange !== null}
 				<span class="block">{transcriptRange}</span>
 			{:else}
@@ -1177,14 +1183,14 @@
 				</span>
 			{/if}
 		</div>
-		<div class="min-w-0 border-l border-campaign-line px-3 py-3">
+		<div class="min-w-0 border-l border-campaign-border px-3 py-3">
 			<p class="mb-1 text-sm leading-5 font-semibold break-words text-foreground">
 				{segment.speakerLabel?.label ?? 'Unlabeled segment'}
 			</p>
 			{#if isEditingTranscript}
 				<textarea
 					id={`draft-transcript-segment-editor-${segmentIndex}`}
-					class="min-h-24 w-full min-w-0 resize-y rounded-sm border border-input bg-background px-3 py-2 text-sm leading-6 text-foreground shadow-none transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+					class="min-h-24 w-full min-w-0 resize-y rounded-sm border border-input bg-background px-3 py-2 text-sm leading-6 text-foreground shadow-none transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
 					aria-label={segmentEditorLabel(segment, segmentIndex)}
 					value={correctedSegmentTexts[segmentIndex] ?? segment.text}
 					disabled={correctionState === 'submitting'}

@@ -280,7 +280,7 @@
 			class="grid cursor-pointer list-none grid-cols-[2.75rem_minmax(0,1fr)] [&::-webkit-details-marker]:hidden"
 		>
 			<span
-				class="border-r border-border pt-4 pr-3 text-right text-[0.65rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase"
+				class="border-r border-border pt-4 pr-3 text-right text-[0.65rem] font-semibold tracking-kicker text-muted-foreground uppercase"
 				aria-hidden="true"
 			>
 				Ctl
@@ -290,10 +290,10 @@
 					class={[
 						'mt-0.5 shrink-0',
 						deleteState === 'deleted' || unavailableDisplay?.tone === 'success'
-							? 'text-campaign-moss'
+							? 'text-campaign-state-official-content'
 							: unavailableDisplay !== null
-								? 'text-campaign-brass'
-								: 'text-campaign-oxblood'
+								? 'text-campaign-accent'
+								: 'text-campaign-state-blocked-content'
 					]}
 				>
 					{#if deleteState === 'deleted' || unavailableDisplay?.tone === 'success'}
@@ -429,7 +429,7 @@
 							aria-label="Deletion scope"
 						>
 							{#each readiness.productAccessibleMaterials as materialClass (materialClass)}
-								<span class="border-l-2 border-campaign-oxblood pl-2">
+								<span class="border-l-2 border-campaign-state-blocked-content pl-2">
 									{materialLabel(materialClass)}
 								</span>
 							{/each}
@@ -516,7 +516,7 @@
 							<Button
 								type="button"
 								variant="outline"
-								class="border-campaign-oxblood text-campaign-oxblood hover:bg-campaign-oxblood-soft hover:text-campaign-oxblood"
+								class="border-campaign-state-blocked-content text-campaign-state-blocked-content hover:bg-campaign-state-blocked-surface hover:text-campaign-state-blocked-content"
 								disabled={deleteState === 'submitting'}
 								onclick={() => (confirmationOpen = true)}
 							>
@@ -539,8 +539,9 @@
 						role="status"
 						class={[
 							'border-l-2 py-1 pl-3 text-sm leading-6',
-							unavailableDisplay.tone === 'success' && 'border-campaign-moss text-campaign-moss',
-							unavailableDisplay.tone !== 'success' && 'border-campaign-brass text-campaign-brass'
+							unavailableDisplay.tone === 'success' &&
+								'border-campaign-state-official-content text-campaign-state-official-content',
+							unavailableDisplay.tone !== 'success' && 'border-campaign-accent text-campaign-accent'
 						]}
 					>
 						{unavailableDisplay.message}

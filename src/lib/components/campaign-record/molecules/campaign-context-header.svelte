@@ -25,7 +25,7 @@
 </script>
 
 <header
-	class="campaign-context-header grid gap-5 border-b border-campaign-line pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8 sm:pb-6"
+	class="campaign-context-header grid gap-5 border-b border-campaign-border pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8 sm:pb-6"
 >
 	<div class="min-w-0">
 		{#if kicker}
@@ -37,7 +37,7 @@
 		<svelte:element
 			this={headingTag}
 			id={headingId}
-			class="campaign-editorial-title max-w-4xl text-[2rem] leading-[1.04] text-balance sm:text-[2.55rem]"
+			class="campaign-editorial-title max-w-4xl text-[2rem] leading-display text-balance sm:text-[2.55rem]"
 		>
 			{heading}
 		</svelte:element>

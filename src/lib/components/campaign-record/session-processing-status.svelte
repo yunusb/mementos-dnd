@@ -407,24 +407,24 @@
 	function retryMessageClass(tone: RetryFeedbackTone): string {
 		switch (tone) {
 			case 'status':
-				return 'border-campaign-slate text-campaign-slate';
+				return 'border-campaign-state-processing-content text-campaign-state-processing-content';
 			case 'success':
-				return 'border-campaign-moss text-campaign-moss';
+				return 'border-campaign-state-official-content text-campaign-state-official-content';
 			case 'error':
-				return 'border-campaign-oxblood text-campaign-oxblood';
+				return 'border-campaign-state-blocked-content text-campaign-state-blocked-content';
 		}
 	}
 
 	function guardrailClass(tone: CampaignTone): string {
 		switch (tone) {
 			case 'official':
-				return 'border-campaign-moss text-campaign-moss';
+				return 'border-campaign-state-official-content text-campaign-state-official-content';
 			case 'draft':
-				return 'border-campaign-brass text-campaign-brass';
+				return 'border-campaign-accent text-campaign-accent';
 			case 'processing':
-				return 'border-campaign-slate text-campaign-slate';
+				return 'border-campaign-state-processing-content text-campaign-state-processing-content';
 			case 'blocked':
-				return 'border-campaign-oxblood text-campaign-oxblood';
+				return 'border-campaign-state-blocked-content text-campaign-state-blocked-content';
 			case 'supporting':
 				return 'border-border text-foreground';
 		}
@@ -504,11 +504,11 @@
 	function railStateClass(state: ProcessingRailState): string {
 		switch (state) {
 			case 'complete':
-				return 'border-campaign-moss text-campaign-moss';
+				return 'border-campaign-state-official-content text-campaign-state-official-content';
 			case 'current':
-				return 'border-campaign-slate text-campaign-slate';
+				return 'border-campaign-state-processing-content text-campaign-state-processing-content';
 			case 'failed':
-				return 'border-campaign-oxblood text-campaign-oxblood';
+				return 'border-campaign-state-blocked-content text-campaign-state-blocked-content';
 			case 'upcoming':
 				return 'border-border text-muted-foreground';
 		}
@@ -519,13 +519,13 @@
 			case 'idle':
 				return 'text-foreground';
 			case 'transcribing':
-				return 'text-campaign-slate';
+				return 'text-campaign-state-processing-content';
 			case 'generating':
-				return 'text-campaign-brass';
+				return 'text-campaign-accent';
 			case 'ready':
-				return 'text-campaign-moss';
+				return 'text-campaign-state-official-content';
 			case 'failed':
-				return 'text-campaign-oxblood';
+				return 'text-campaign-state-blocked-content';
 		}
 	}
 </script>
@@ -554,7 +554,7 @@
 			<svelte:element
 				this={headingTag}
 				id="session-processing-status-heading"
-				class="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase"
+				class="text-xs font-semibold tracking-kicker text-muted-foreground uppercase"
 			>
 				Processing status
 			</svelte:element>
@@ -576,7 +576,7 @@
 					<li
 						class={['border-l-2 py-2.5 pl-2 first:border-l-0 sm:pl-3', railStateClass(step.state)]}
 					>
-						<p class="text-[0.65rem] font-semibold tracking-[0.12em] uppercase tabular-nums">
+						<p class="text-[0.65rem] font-semibold tracking-kicker uppercase tabular-nums">
 							{step.index} / {railStateLabel(step.state)}
 						</p>
 						<p class="mt-0.5 text-xs font-semibold sm:text-sm">{step.label}</p>

@@ -238,9 +238,9 @@
 	<div class="space-y-4">
 		<section
 			aria-labelledby="active-correction-context-heading"
-			class="border-y border-campaign-line py-3"
+			class="border-y border-campaign-border py-3"
 		>
-			<div class="flex items-start gap-2 text-campaign-draft-fg">
+			<div class="flex items-start gap-2 text-campaign-state-draft-content">
 				<FileClock class="mt-1 size-4 shrink-0" aria-hidden="true" />
 				<div class="min-w-0 space-y-1">
 					<div
@@ -261,7 +261,7 @@
 						Transcript evidence remains available for this correction draft.
 					</p>
 					{#if feedback?.tone === 'success'}
-						<p role="status" class="text-sm leading-6 text-campaign-official-fg">
+						<p role="status" class="text-sm leading-6 text-campaign-state-official-content">
 							{feedback.message}
 						</p>
 					{/if}
@@ -297,11 +297,13 @@
 {:else}
 	<section
 		aria-labelledby="session-correction-draft-heading"
-		class="border-t border-campaign-line pt-4"
+		class="border-t border-campaign-border pt-4"
 	>
 		<header class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
 			<div class="min-w-0">
-				<p class="text-xs leading-5 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+				<p
+					class="text-xs leading-5 font-semibold tracking-metadata text-muted-foreground uppercase"
+				>
 					Correction workflow
 				</p>
 				<div
@@ -310,7 +312,7 @@
 					role="heading"
 					aria-level={headingLevel}
 				>
-					<FileClock class="size-4 shrink-0 text-campaign-draft-fg" aria-hidden="true" />
+					<FileClock class="size-4 shrink-0 text-campaign-state-draft-content" aria-hidden="true" />
 					{#if readinessResult !== null && !readinessResult.ok}
 						Correction unavailable
 					{:else}
@@ -320,18 +322,18 @@
 			</div>
 			<div class="shrink-0 text-sm leading-6 font-semibold">
 				{#if latestOfficialRecord !== null}
-					<span class="text-campaign-official-fg">
+					<span class="text-campaign-state-official-content">
 						Based on official v{latestOfficialRecord.versionNumber}
 					</span>
 				{:else if loadState === 'loading'}
-					<span class="text-campaign-processing-fg">Loading correction context</span>
+					<span class="text-campaign-state-processing-content">Loading correction context</span>
 				{:else}
-					<span class="text-campaign-draft-fg">Unavailable</span>
+					<span class="text-campaign-state-draft-content">Unavailable</span>
 				{/if}
 			</div>
 		</header>
 
-		<div class="mt-3 space-y-4 border-t border-campaign-line pt-3">
+		<div class="mt-3 space-y-4 border-t border-campaign-border pt-3">
 			{#if loadState === 'loading'}
 				<p role="status" class="flex gap-2 text-sm leading-6 text-muted-foreground">
 					<LoaderCircle

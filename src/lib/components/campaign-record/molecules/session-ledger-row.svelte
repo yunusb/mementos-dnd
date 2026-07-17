@@ -82,7 +82,7 @@
 	>
 		<div class="min-w-0">
 			<p
-				class="mb-1 text-[0.68rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase tabular-nums"
+				class="mb-1 text-[0.68rem] font-semibold tracking-kicker text-muted-foreground uppercase tabular-nums"
 			>
 				Session {String(index).padStart(2, '0')}
 			</p>

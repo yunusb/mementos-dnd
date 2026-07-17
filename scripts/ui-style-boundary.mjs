@@ -203,6 +203,34 @@ function analyzeRawColors(file, issues) {
 	}
 }
 
+function analyzeTokenLayers(file, issues) {
+	if (file.path !== 'src/routes/layout.css') {
+		return;
+	}
+
+	const declarationPattern = /^\s*(--[a-z0-9-]+|[a-z-]+)\s*:\s*([^;]+);/gim;
+	const rawColorPattern =
+		/#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\([^\n;}]*/i;
+	for (const match of file.content.matchAll(declarationPattern)) {
+		const propertyName = match[1];
+		const rawColor = rawColorPattern.exec(match[2])?.[0];
+		if (rawColor === undefined || propertyName.startsWith('--reference-color-')) {
+			continue;
+		}
+
+		issues.push(
+			issue({
+				rule: 'token-layer-violation',
+				fingerprint: `${propertyName}|${rawColor.trim()}`,
+				path: file.path,
+				content: file.content,
+				offset: match.index ?? 0,
+				message: 'Raw token-source colors must be declared as reference values.'
+			})
+		);
+	}
+}
+
 function analyzeInlineStyles(file, issues) {
 	if (!file.path.endsWith('.svelte') || file.path.startsWith('src/lib/components/ui/')) {
 		return;
@@ -296,6 +324,7 @@ export function analyzeUiStyleFiles(files) {
 		if (file.path.endsWith('.css')) {
 			analyzeGlobalCss(file, issues);
 			analyzeCompatibilityAliases(file, issues);
+			analyzeTokenLayers(file, issues);
 		}
 
 		analyzeRawColors(file, issues);

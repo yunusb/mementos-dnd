@@ -214,13 +214,15 @@
 
 <section
 	aria-labelledby="session-corrected-publication-heading"
-	class="border-y border-campaign-line bg-campaign-surface"
+	class="border-y border-campaign-border bg-campaign-surface"
 >
 	<header
 		class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5"
 	>
 		<div class="min-w-0">
-			<p class="text-[0.6875rem] font-semibold tracking-[0.1em] text-campaign-moss uppercase">
+			<p
+				class="text-[0.6875rem] font-semibold tracking-metadata text-campaign-state-official-content uppercase"
+			>
 				Official correction
 			</p>
 			<svelte:element
@@ -228,31 +230,34 @@
 				id="session-corrected-publication-heading"
 				class="campaign-editorial-title mt-1 flex items-center gap-2 text-xl leading-tight"
 			>
-				<BadgeCheck class="size-4 shrink-0 text-campaign-moss" aria-hidden="true" />
+				<BadgeCheck
+					class="size-4 shrink-0 text-campaign-state-official-content"
+					aria-hidden="true"
+				/>
 				<span>Corrected publication</span>
 			</svelte:element>
 		</div>
 
 		<div class="min-w-0 text-xs leading-5 sm:max-w-64 sm:text-right">
 			{#if feedback?.tone === 'success'}
-				<p class="font-semibold text-campaign-moss">Official record updated</p>
-				<p class="text-campaign-muted-ink">Available in History</p>
+				<p class="font-semibold text-campaign-state-official-content">Official record updated</p>
+				<p class="text-campaign-content-muted">Available in History</p>
 			{:else if readiness !== null}
-				<p class="font-semibold text-campaign-moss">
+				<p class="font-semibold text-campaign-state-official-content">
 					Create official version {readiness.nextVersionNumber}
 				</p>
-				<p class="text-campaign-muted-ink">
+				<p class="text-campaign-content-muted">
 					Based on official v{readiness.latestOfficialRecord.versionNumber}
 				</p>
 			{:else if loadState === 'loading'}
-				<p class="text-campaign-slate">Loading corrected-publication context</p>
+				<p class="text-campaign-state-processing-content">Loading corrected-publication context</p>
 			{:else}
-				<p class="font-semibold text-campaign-brass-ink">Unavailable</p>
+				<p class="font-semibold text-campaign-accent-content">Unavailable</p>
 			{/if}
 		</div>
 	</header>
 
-	<div class="space-y-4 border-t border-campaign-line px-4 py-4 sm:px-5">
+	<div class="space-y-4 border-t border-campaign-border px-4 py-4 sm:px-5">
 		{#if feedback?.tone === 'success'}
 			<Alert role="status" class="campaign-tone-official">
 				<BadgeCheck class="size-4" aria-hidden="true" />
@@ -273,12 +278,12 @@
 				<span>Loading corrected-publication context...</span>
 			</p>
 		{:else if readiness !== null}
-			<div class="max-w-[72ch] space-y-2 text-sm leading-6">
+			<div class="max-w-record space-y-2 text-sm leading-6">
 				<p class="font-medium">
 					Publish the latest saved correction draft as the next official table-visible version.
 				</p>
 				<ul
-					class="divide-y divide-campaign-line border-y border-campaign-line text-muted-foreground"
+					class="divide-y divide-campaign-border border-y border-campaign-border text-muted-foreground"
 				>
 					{#if activeSourceCorrectionDraftRevisionId !== null}
 						<li class="py-2">Latest saved correction draft selected</li>

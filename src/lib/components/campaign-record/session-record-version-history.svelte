@@ -167,13 +167,15 @@
 </script>
 
 <section aria-labelledby="session-version-history-heading" class="min-w-0">
-	<header class="border-b border-campaign-line pb-4">
-		<p class="text-xs leading-5 font-semibold tracking-[0.12em] text-campaign-slate uppercase">
+	<header class="border-b border-campaign-border pb-4">
+		<p
+			class="text-xs leading-5 font-semibold tracking-kicker text-campaign-state-processing-content uppercase"
+		>
 			Official record history
 		</p>
 		<div
 			id="session-version-history-heading"
-			class="font-record mt-2 text-2xl leading-tight font-medium tracking-[-0.015em] text-foreground"
+			class="font-record mt-2 text-2xl leading-tight font-medium tracking-section text-foreground"
 			role="heading"
 			aria-level={headingLevel}
 		>
@@ -204,13 +206,13 @@
 				</p>
 			{/if}
 			<div
-				class="hidden grid-cols-[4.5rem_minmax(0,1fr)_minmax(10rem,0.6fr)] border-b border-campaign-line py-2 text-xs leading-5 font-semibold tracking-[0.1em] text-muted-foreground uppercase md:grid"
+				class="hidden grid-cols-[4.5rem_minmax(0,1fr)_minmax(10rem,0.6fr)] border-b border-campaign-border py-2 text-xs leading-5 font-semibold tracking-metadata text-muted-foreground uppercase md:grid"
 			>
 				<span>Version</span>
 				<span>Publication</span>
 				<span>Origin</span>
 			</div>
-			<ol class="divide-y divide-campaign-line border-b border-campaign-line">
+			<ol class="divide-y divide-campaign-border border-b border-campaign-border">
 				{#each currentVersions as version (version.recordId)}
 					{@render VersionHistoryEntry(version)}
 				{/each}
@@ -221,13 +223,13 @@
 				{/if}
 			</ol>
 			{#if olderVersions.length > 0}
-				<details class="border-b border-campaign-line">
+				<details class="border-b border-campaign-border">
 					<summary
-						class="cursor-pointer py-3 text-sm leading-6 font-semibold text-campaign-forest underline-offset-4 hover:underline"
+						class="cursor-pointer py-3 text-sm leading-6 font-semibold text-campaign-action underline-offset-4 hover:underline"
 					>
 						{olderVersionSummary(olderVersions.length)}
 					</summary>
-					<ol class="divide-y divide-campaign-line border-t border-campaign-line">
+					<ol class="divide-y divide-campaign-border border-t border-campaign-border">
 						{#each olderVersions as version (version.recordId)}
 							{@render VersionHistoryEntry(version)}
 						{/each}
@@ -257,7 +259,7 @@
 			<p
 				class={[
 					'flex items-center gap-2 text-sm leading-5 font-semibold',
-					version.current ? 'text-campaign-official-fg' : 'text-foreground'
+					version.current ? 'text-campaign-state-official-content' : 'text-foreground'
 				]}
 			>
 				{#if version.current}

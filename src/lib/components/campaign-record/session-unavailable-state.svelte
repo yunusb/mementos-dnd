@@ -36,7 +36,7 @@
 				transcript, and campaign-log material stay concealed.
 			</p>
 
-			<div class="mt-5 border-l-2 border-campaign-slate pl-3">
+			<div class="mt-5 border-l-2 border-campaign-state-processing-content pl-3">
 				<p class="text-sm font-semibold">No private session material is shown from this state.</p>
 				<p class="mt-1 text-sm leading-6 text-muted-foreground">
 					Return to the campaign workspace to continue with records visible to this member.
