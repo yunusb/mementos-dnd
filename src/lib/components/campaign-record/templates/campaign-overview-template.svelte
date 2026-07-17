@@ -2,8 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
-	import SessionList from '$lib/components/campaign-record/session-list.svelte';
-	import CampaignVocabularyHints from '$lib/components/campaign-record/campaign-vocabulary-hints.svelte';
+	import CampaignVocabularyHints from '$lib/components/campaign-record/organisms/campaign-vocabulary-hints.svelte';
+	import SessionList from '$lib/components/campaign-record/organisms/session-list.svelte';
 	import type {
 		CreateCampaignSessionRemoteResult,
 		RemoteVisibleCampaignSessionView

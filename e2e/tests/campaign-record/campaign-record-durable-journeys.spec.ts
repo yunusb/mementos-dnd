@@ -506,7 +506,7 @@ async function captureTerminalEvidence(
 	}
 
 	if (options.captureShell) {
-		const shell = page.locator('.campaign-archive-shell');
+		const shell = page.getByRole('main');
 		const documentBackground = await page.evaluate(
 			() => getComputedStyle(document.documentElement).backgroundColor
 		);

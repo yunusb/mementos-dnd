@@ -17,7 +17,7 @@
 	);
 </script>
 
-<main class="campaign-archive-shell min-h-svh text-foreground">
+<main class="min-h-svh bg-campaign-canvas text-foreground">
 	<header class="border-b border-campaign-border bg-campaign-surface">
 		<div
 			class={[
@@ -55,12 +55,7 @@
 		</div>
 	</header>
 
-	<div
-		class={[
-			'campaign-archive-frame mx-auto w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10',
-			widthClass
-		]}
-	>
+	<div class={['relative mx-auto w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10', widthClass]}>
 		{@render children()}
 	</div>
 </main>

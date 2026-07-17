@@ -9,6 +9,7 @@
 	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import CampaignContextHeader from '$lib/components/campaign-record/molecules/campaign-context-header.svelte';
+	import CampaignLedgerRow from '$lib/components/campaign-record/molecules/campaign-ledger-row.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
@@ -155,52 +156,44 @@
 				aria-label="Visible campaign records"
 			>
 				{#each campaigns as campaign, index (campaign.campaignId)}
-					<li class="grid grid-cols-[2.75rem_minmax(0,1fr)]">
-						<div
-							class="border-r border-border pt-5 pr-3 text-right text-xs text-muted-foreground tabular-nums"
+					<CampaignLedgerRow
+						index={index + 1}
+						contentClass="sm:grid-cols-[3.25rem_minmax(0,1fr)_auto] sm:items-center lg:grid-cols-[3.25rem_minmax(0,1fr)_auto]"
+					>
+						<span
+							class={campaignEditorialTitleVariants({
+								class: 'hidden text-2xl text-campaign-action sm:block'
+							})}
 							aria-hidden="true"
 						>
-							{String(index + 1).padStart(2, '0')}
-						</div>
+							{campaignMonogram(campaign.title)}
+						</span>
 
-						<div
-							class="grid min-w-0 gap-4 py-5 pl-4 sm:grid-cols-[3.25rem_minmax(0,1fr)_auto] sm:items-center sm:pl-5"
-						>
-							<span
-								class={campaignEditorialTitleVariants({
-									class: 'hidden text-2xl text-campaign-action sm:block'
-								})}
-								aria-hidden="true"
-							>
-								{campaignMonogram(campaign.title)}
-							</span>
-
-							<div class="min-w-0">
-								<a
-									id={`campaign-record-${index + 1}-title`}
-									href={campaignHref(campaign.campaignId)}
-									class={campaignEditorialTitleVariants({
-										class:
-											'block w-fit max-w-full text-xl text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
-									})}
-								>
-									{campaign.title}
-								</a>
-								<p class="mt-1 text-sm leading-5 text-muted-foreground">
-									Private table record · Invited member access
-								</p>
-							</div>
-
+						<div class="min-w-0">
 							<a
+								id={`campaign-record-${index + 1}-title`}
 								href={campaignHref(campaign.campaignId)}
-								aria-describedby={`campaign-record-${index + 1}-title`}
-								class="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:justify-self-end"
+								class={campaignEditorialTitleVariants({
+									class:
+										'block w-fit max-w-full text-xl text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
+								})}
 							>
-								<span>Open record</span>
-								<ArrowRight class="size-4" aria-hidden="true" />
+								{campaign.title}
 							</a>
+							<p class="mt-1 text-sm leading-5 text-muted-foreground">
+								Private table record · Invited member access
+							</p>
 						</div>
-					</li>
+
+						<a
+							href={campaignHref(campaign.campaignId)}
+							aria-label={`Open record: ${campaign.title}`}
+							class="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:justify-self-end"
+						>
+							<span>Open record</span>
+							<ArrowRight class="size-4" aria-hidden="true" />
+						</a>
+					</CampaignLedgerRow>
 				{/each}
 			</ol>
 		</section>

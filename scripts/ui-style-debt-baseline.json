@@ -5,21 +5,6 @@
 	"allowedDebt": {
 		"global-product-selector": [
 			{
-				"fingerprint": ".campaign-archive-shell",
-				"count": 1,
-				"owner": "US022-T013"
-			},
-			{
-				"fingerprint": ".campaign-archive-frame",
-				"count": 1,
-				"owner": "US022-T013"
-			},
-			{
-				"fingerprint": ".campaign-archive-frame::before",
-				"count": 1,
-				"owner": "US022-T013"
-			},
-			{
 				"fingerprint": ".campaign-mode-list",
 				"count": 1,
 				"owner": "US022-T014A"
@@ -28,11 +13,6 @@
 		"product-important": [],
 		"dynamic-class-fragment": [],
 		"css-class-browser-locator": [
-			{
-				"fingerprint": "e2e/tests/campaign-record/campaign-record-durable-journeys.spec.ts|.campaign-archive-shell",
-				"count": 1,
-				"owner": "US022-T015"
-			},
 			{
 				"fingerprint": "e2e/tests/campaign-record/editorial-ledger-foundation.spec.ts|.campaign-stat",
 				"count": 1,
@@ -45,11 +25,6 @@
 			},
 			{
 				"fingerprint": "e2e/tests/campaign-record/living-campaign-chronicle.spec.ts|.campaign-document-surface .campaign-editorial-title",
-				"count": 1,
-				"owner": "US022-T015"
-			},
-			{
-				"fingerprint": "e2e/tests/campaign-record/living-campaign-chronicle.spec.ts|.campaign-archive-shell",
 				"count": 1,
 				"owner": "US022-T015"
 			}

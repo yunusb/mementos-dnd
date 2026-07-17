@@ -1,9 +1,9 @@
 <script lang="ts">
-	import HomeLanding from '$lib/components/common/home-landing.svelte';
+	import HomeLandingTemplate from '$lib/components/common/templates/home-landing-template.svelte';
 </script>
 
 <svelte:head>
 	<title>Mementos DnD</title>
 </svelte:head>
 
-<HomeLanding />
+<HomeLandingTemplate />

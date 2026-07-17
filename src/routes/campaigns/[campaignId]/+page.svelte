@@ -1,8 +1,8 @@
 <script lang="ts">
-	import PageShell from '$lib/components/campaign-record/page-shell.svelte';
-	import CampaignOverview from '$lib/components/campaign-record/campaign-overview.svelte';
-	import RouteLoadingState from '$lib/components/common/route-loading-state.svelte';
-	import RouteMessageCard from '$lib/components/common/route-message-card.svelte';
+	import CampaignOverviewTemplate from '$lib/components/campaign-record/templates/campaign-overview-template.svelte';
+	import CampaignPageTemplate from '$lib/components/campaign-record/templates/campaign-page-template.svelte';
+	import RouteLoadingState from '$lib/components/common/molecules/route-loading-state.svelte';
+	import RouteMessageState from '$lib/components/common/molecules/route-message-state.svelte';
 	import {
 		createCampaignSession,
 		listVisibleCampaigns,
@@ -25,11 +25,11 @@
 	<title>Campaign Record · Mementos DnD</title>
 </svelte:head>
 
-<PageShell maxWidth="6xl">
+<CampaignPageTemplate maxWidth="6xl">
 	{#if (campaignsQuery.loading && !campaignsQuery.ready) || (sessionsQuery.loading && !sessionsQuery.ready)}
 		<RouteLoadingState label="Loading campaign" />
 	{:else if campaignsQuery.error || sessionsQuery.error}
-		<RouteMessageCard
+		<RouteMessageState
 			title="Campaign load failed"
 			description="The campaign sessions could not be opened for this request."
 		/>
@@ -40,7 +40,7 @@
 			(campaign) => campaign.campaignId === data.campaignId
 		)}
 		{#if sessionsResult.ok}
-			<CampaignOverview
+			<CampaignOverviewTemplate
 				campaignId={data.campaignId}
 				campaignTitle={visibleCampaign?.title}
 				sessions={sessionsResult.sessions}
@@ -48,10 +48,10 @@
 				createCampaignSession={createCampaignSessionAndRefresh}
 			/>
 		{:else}
-			<RouteMessageCard
+			<RouteMessageState
 				title="Campaign unavailable"
 				description="The campaign sessions could not be opened for this request."
 			/>
 		{/if}
 	{/if}
-</PageShell>
+</CampaignPageTemplate>

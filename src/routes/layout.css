@@ -332,18 +332,6 @@
 }
 
 @layer components {
-	.campaign-archive-shell {
-		background: var(--campaign-canvas);
-	}
-
-	.campaign-archive-frame {
-		position: relative;
-	}
-
-	.campaign-archive-frame::before {
-		content: none;
-	}
-
 	.campaign-mode-list {
 		scrollbar-width: thin;
 	}

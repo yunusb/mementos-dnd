@@ -2,11 +2,11 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
-	import BetterAuthPanel from '$lib/components/common/better-auth-panel.svelte';
-	import CampaignStart from '$lib/components/campaign-record/campaign-start.svelte';
+	import BetterAuthPanel from '$lib/components/common/organisms/better-auth-panel.svelte';
+	import CampaignStart from '$lib/components/campaign-record/organisms/campaign-start.svelte';
 	import CampaignArchiveShell from '$lib/components/campaign-record/organisms/campaign-archive-shell.svelte';
-	import RouteLoadingState from '$lib/components/common/route-loading-state.svelte';
-	import RouteMessageCard from '$lib/components/common/route-message-card.svelte';
+	import RouteLoadingState from '$lib/components/common/molecules/route-loading-state.svelte';
+	import RouteMessageState from '$lib/components/common/molecules/route-message-state.svelte';
 	import {
 		createCampaign,
 		listVisibleCampaigns
@@ -42,7 +42,7 @@
 		{#if campaignsQuery.loading && !campaignsQuery.ready}
 			<RouteLoadingState label="Loading campaign records" />
 		{:else if campaignsQuery.error}
-			<RouteMessageCard
+			<RouteMessageState
 				title="Campaign records unavailable"
 				description="The campaign workspace could not be opened for the current member."
 			/>

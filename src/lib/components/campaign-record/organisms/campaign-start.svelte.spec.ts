@@ -58,7 +58,9 @@ describe('CampaignStart', () => {
 		});
 
 		await expect.element(screen.getByRole('heading', { name: 'Campaign records' })).toBeVisible();
-		await expect.element(screen.getByRole('link', { name: 'Campaign M001' })).toBeVisible();
+		await expect
+			.element(screen.getByRole('link', { name: 'Campaign M001', exact: true }))
+			.toBeVisible();
 		await expect.element(screen.getByRole('button', { name: 'New campaign' })).toBeVisible();
 		await expect.element(screen.getByLabelText('Campaign name')).not.toBeInTheDocument();
 

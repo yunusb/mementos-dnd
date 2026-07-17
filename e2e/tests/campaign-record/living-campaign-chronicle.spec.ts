@@ -639,7 +639,7 @@ async function expectLoadedEditorialFonts(page: Page) {
 }
 
 async function expectShellWithoutBackgroundImage(page: Page) {
-	const backgroundImage = await page.locator('.campaign-archive-shell').evaluate((element) => {
+	const backgroundImage = await page.getByRole('main').evaluate((element) => {
 		return getComputedStyle(element).backgroundImage;
 	});
 	expect(backgroundImage).toBe('none');

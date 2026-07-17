@@ -1,9 +1,9 @@
 <script lang="ts">
-	import PageShell from '$lib/components/campaign-record/page-shell.svelte';
+	import CampaignPageTemplate from '$lib/components/campaign-record/templates/campaign-page-template.svelte';
 	import SessionMaterials from '$lib/components/campaign-record/session-materials.svelte';
 	import SessionUnavailableState from '$lib/components/campaign-record/session-unavailable-state.svelte';
-	import RouteLoadingState from '$lib/components/common/route-loading-state.svelte';
-	import RouteMessageCard from '$lib/components/common/route-message-card.svelte';
+	import RouteLoadingState from '$lib/components/common/molecules/route-loading-state.svelte';
+	import RouteMessageState from '$lib/components/common/molecules/route-message-state.svelte';
 	import {
 		listVisibleCampaigns,
 		openCampaignSession
@@ -26,11 +26,11 @@
 	<title>Session · Mementos DnD</title>
 </svelte:head>
 
-<PageShell maxWidth="7xl">
+<CampaignPageTemplate maxWidth="7xl">
 	{#if (campaignsQuery.loading && !campaignsQuery.ready) || (sessionQuery.loading && !sessionQuery.ready)}
 		<RouteLoadingState label="Loading session" size="md" />
 	{:else if campaignsQuery.error || sessionQuery.error}
-		<RouteMessageCard
+		<RouteMessageState
 			title="Session unavailable"
 			description="The session could not be opened for the current member."
 			headingLevel={1}
@@ -51,4 +51,4 @@
 			<SessionUnavailableState campaignId={data.campaignId} />
 		{/if}
 	{/if}
-</PageShell>
+</CampaignPageTemplate>
