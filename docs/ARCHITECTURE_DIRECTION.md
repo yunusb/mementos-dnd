@@ -175,6 +175,32 @@ src/
 - UI/presentation components, pages, and layouts may import shadcn-svelte components.
 - Core modules, application services, SPIs, persistence adapters, provider adapters, and server-only infrastructure must not import shadcn-svelte, Tailwind UI helpers, Svelte components, or browser UI code.
 
+## UI Composition, Styling, and Design-Token Direction
+
+The accepted UI foundation uses Atomic Design as a responsibility model rather than a mandatory repository-wide folder taxonomy. shadcn-svelte primitives under `$lib/components/ui/**` are the lowest reusable layer; app-owned product atoms and molecules express stable Campaign Record presentation concepts; organisms compose complete archive, Chronicle, Evidence, History, processing, and state regions; templates own page-level structure; SvelteKit routes load data and compose templates without owning reusable presentation.
+
+Tailwind v4 theme variables are the implementation API for design tokens. The token model has three responsibilities:
+
+1. Reference values centralize raw palette, typography, spacing, measure, radius, and motion values.
+2. Semantic aliases name product roles such as canvas, surface, record, content, border, primary action, draft, official, processing, supporting, and blocked state.
+3. Component variants map stable component props to complete, statically detectable Tailwind utility strings through app-owned Svelte components and `tailwind-variants`.
+
+`src/routes/layout.css` is the global foundation layer. It may contain Tailwind/shadcn/font imports, light/dark runtime token values, `@theme` mappings, minimal document defaults, accessibility-wide media behavior, and rare low-level custom utilities that Tailwind does not express coherently. It must not become a second component implementation layer.
+
+The UI styling boundary is:
+
+- Product component appearance lives with the owning Svelte component as Tailwind utilities or static variants. Repeated cross-file presentation becomes a shadcn-backed primitive, an app-owned product component, or a deliberate custom utility—not a hidden global selector.
+- Product component selectors, compatibility selectors, and product-layer `!important` declarations do not belong in global CSS. Browser-wide accessibility overrides may use `!important` only when the cascade requires it and the exception is explicit.
+- Raw color literals remain inside the token source. Components consume semantic Tailwind utilities instead of palette literals or direct `var(...)` expressions.
+- Conditional variants map props to complete class strings. Dynamically interpolated Tailwind class fragments are not allowed because source detection cannot guarantee their generation.
+- Arbitrary values are reserved for genuine one-off layout constraints. Repeated typographic, spacing, focus, measure, or motion values must become theme tokens or component variants.
+- shadcn-svelte source remains app-owned under `$lib/components/ui/**`; product-specific wrappers stay outside that directory so generated primitives do not absorb Campaign Record semantics.
+- CSS class names are not browser-test contracts. Tests prefer roles, accessible names, `data-slot`, or deliberate test IDs; rendered-screen evidence remains responsible for visual conformance.
+
+No design-token exchange pipeline or new design-system dependency is baseline. DTCG-compatible JSON or a transformation tool is deferred until a second consumer such as a design tool or another platform needs the same source tokens. This clarification extends ADR-017 and is reversible implementation direction, so it does not require a new ADR.
+
+Implementation references are the official [Tailwind theme-variable guidance](https://tailwindcss.com/docs/theme), [utility reuse and component guidance](https://tailwindcss.com/docs/styling-with-utility-classes), [static source-detection constraints](https://tailwindcss.com/docs/detecting-classes-in-source-files), [shadcn-svelte theming guidance](https://www.shadcn-svelte.com/docs/theming), and Brad Frost's [Atomic Design composition model](https://atomicdesign.bradfrost.com/chapter-2/). The [DTCG format specification](https://www.designtokens.org/TR/2025.10/format/) is a future interoperability reference, not an implementation requirement.
+
 ## Testing and Validation Direction
 
 Validation follows ADR-014's layered model. Core unit and application tests run without SvelteKit, Drizzle, Better Auth, Cloudflare bindings, Mistral clients, shadcn-svelte, browser APIs, or provider secrets. They use fake SPIs to prove domain policy, use-case orchestration, idempotency, authorization, stale-save behavior, publication snapshots, cost guardrails, and redaction rules. The default validation path includes a coverage gate focused first on framework-free context core/application modules, with thresholds tightened or expanded as implementation matures.

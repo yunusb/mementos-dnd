@@ -39,6 +39,9 @@
 - Editorial Ledger task-plan review on 2026-07-10 passed with follow-ups resolved: T006C no longer claims mobile session-review AC4; T006D owns representative seeded visual-conformance evidence; T007 explicitly owns actor-driven reload/revisit, durable-side-effect, and denial proof without duplicating valid T006D screenshots.
 - US022-T007 durable journey evidence completed on 2026-07-11 with actor-driven reload/revisit and durable-side-effect coverage, a private-safe loading boundary, full access-denial scans, project-scoped concurrent E2E build outputs, 12 sanitized artifacts, and an independent mixed-review pass recorded in [US022-T007 Durable Journey Evidence](evidence/US022-T007-durable-journeys.md).
 - US022-T008 final product-surface review completed on 2026-07-11 with a Pass verdict and no unresolved Critical, High, Medium, or Low finding. AC1-AC6, current light/dark desktop/mobile evidence, durable terminal journeys, privacy, original-fantasy content, and owned substitutions are recorded in [US022-T008 Final Product-Surface Review](evidence/US022-T008-final-product-surface-review.md).
+- A post-completion styling-foundation follow-up was accepted on 2026-07-17 after the shared status treatment exposed hidden global component overrides. US022-T009 through US022-T016 formalize Atomic Design responsibility boundaries, Tailwind v4 design-token ownership, component-local static variants, removal of global product selectors and product-layer `!important`, decoupled browser locators, automated guardrails, and a final rendered-surface review. This is a non-gating maintainability and regression-safety follow-up; it does not reopen or expand the completed local-only M001 claim.
+- Styling-foundation planning review completed on 2026-07-17. The first pass found T014 too broad because it combined the session shell, material states, Chronicle workflow, Evidence, and History; task breakdown resolved it as T014A-T014C with independent validation and handoff boundaries. The second pass found no unresolved Critical, High, Medium, or Low planning issue and preserved the completed M001 release boundary.
+- US022-T009 completed on 2026-07-17 with a repository-owned UI-style boundary checker, exact owner-mapped debt baseline, lint/default-validation integration, eight red/green behavior tests, and a second-pass mixed review with no unresolved finding. The baseline tracks 30 global selector rules representing 28 distinct product class names, 44 product-layer `!important` declarations, 26 deprecated aliases, two dynamic class fragments, and five presentation-class browser locators; raw colors and app-owned inline styles remain zero-budget rules.
 
 ## Task Breakdown Review (2026-06-21)
 
@@ -56,20 +59,30 @@
 
 ## Task Overview
 
-| ID          | Task                                                                  | Primary Skill / Focus        | Status   | Depends On  | Validation                                         |
-| ----------- | --------------------------------------------------------------------- | ---------------------------- | -------- | ----------- | -------------------------------------------------- |
-| US022-T001  | Audit current M001 UX surfaces against the US-022 journey matrix      | review / browser audit focus | Complete | US-022      | Baseline screenshots, finding ledger, no-leak scan |
-| US022-T002  | Establish DnD-leaning visual foundation and reusable surface patterns | svelte-5 / shadcn-svelte     | Complete | US022-T001  | Component tests, desktop/mobile screenshots        |
-| US022-T003  | Harden campaign entry, session ledger, capture, and vocabulary UX     | svelte-5 / shadcn-svelte     | Complete | US022-T002  | Component + Playwright journey checks              |
-| US022-T004  | Harden processing, retry, deletion, and denied-state UX               | svelte-5 / shadcn-svelte     | Complete | US022-T002  | Component + Playwright rare-state checks           |
-| US022-T005  | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Complete | US022-T002  | Component + mobile long-review evidence            |
-| US022-T006  | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Complete | US022-T005  | Component + Playwright publication checks          |
-| US022-T006A | Apply Adventurer's Dossier component-depth UI refresh                 | svelte-5 / shadcn-svelte     | Complete | US022-T006  | Component tests, desktop/mobile screenshots        |
-| US022-T006B | Rebuild the Living Campaign Chronicle workspace                       | svelte-5 / shadcn-svelte     | Complete | US022-T006A | Component tests, rendered design review, contrast  |
-| US022-T006C | Establish Editorial Ledger foundations and campaign archive           | shadcn-svelte / svelte-5     | Complete | US022-T006B | Component tests, archive evidence, design review   |
-| US022-T006D | Recompose the session workspace as an Editorial Ledger                | svelte-5 / shadcn-svelte     | Complete | US022-T006C | Component tests, session evidence, design review   |
-| US022-T007  | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Complete | US022-T006D | Feature-flow E2E, evidence ledger, privacy scan    |
-| US022-T008  | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Complete | US022-T007  | Final review verdict, validation summary, state    |
+| ID          | Task                                                                  | Primary Skill / Focus        | Status   | Depends On  | Validation                                            |
+| ----------- | --------------------------------------------------------------------- | ---------------------------- | -------- | ----------- | ----------------------------------------------------- |
+| US022-T001  | Audit current M001 UX surfaces against the US-022 journey matrix      | review / browser audit focus | Complete | US-022      | Baseline screenshots, finding ledger, no-leak scan    |
+| US022-T002  | Establish DnD-leaning visual foundation and reusable surface patterns | svelte-5 / shadcn-svelte     | Complete | US022-T001  | Component tests, desktop/mobile screenshots           |
+| US022-T003  | Harden campaign entry, session ledger, capture, and vocabulary UX     | svelte-5 / shadcn-svelte     | Complete | US022-T002  | Component + Playwright journey checks                 |
+| US022-T004  | Harden processing, retry, deletion, and denied-state UX               | svelte-5 / shadcn-svelte     | Complete | US022-T002  | Component + Playwright rare-state checks              |
+| US022-T005  | Harden transcript and campaign-log review UX                          | svelte-5 / shadcn-svelte     | Complete | US022-T002  | Component + mobile long-review evidence               |
+| US022-T006  | Harden publication, correction, and version-history UX                | svelte-5 / shadcn-svelte     | Complete | US022-T005  | Component + Playwright publication checks             |
+| US022-T006A | Apply Adventurer's Dossier component-depth UI refresh                 | svelte-5 / shadcn-svelte     | Complete | US022-T006  | Component tests, desktop/mobile screenshots           |
+| US022-T006B | Rebuild the Living Campaign Chronicle workspace                       | svelte-5 / shadcn-svelte     | Complete | US022-T006A | Component tests, rendered design review, contrast     |
+| US022-T006C | Establish Editorial Ledger foundations and campaign archive           | shadcn-svelte / svelte-5     | Complete | US022-T006B | Component tests, archive evidence, design review      |
+| US022-T006D | Recompose the session workspace as an Editorial Ledger                | svelte-5 / shadcn-svelte     | Complete | US022-T006C | Component tests, session evidence, design review      |
+| US022-T007  | Add US-022 feature-flow E2E and durable evidence matrix               | playwright-e2e               | Complete | US022-T006D | Feature-flow E2E, evidence ledger, privacy scan       |
+| US022-T008  | Run final skeptical product-surface review and handoff                | review / handoff-writer      | Complete | US022-T007  | Final review verdict, validation summary, state       |
+| US022-T009  | Establish the UI styling contract and debt guardrail                  | shadcn-svelte                | Complete | US022-T008  | Guardrail tests, baseline inventory, check/lint       |
+| US022-T010  | Normalize Tailwind design tokens and semantic utilities               | shadcn-svelte                | Planned  | US022-T009  | Token audit, component tests, light/dark rendering    |
+| US022-T011  | Move product atoms and state variants to component ownership          | shadcn-svelte / svelte-5     | Planned  | US022-T010  | Focused component tests and rendered atom evidence    |
+| US022-T012  | Consolidate reusable product molecules                                | shadcn-svelte / svelte-5     | Planned  | US022-T011  | Component contracts and accessibility checks          |
+| US022-T013  | Migrate common and archive organisms/templates                        | svelte-5 / shadcn-svelte     | Planned  | US022-T012  | Archive regressions and rendered surface evidence     |
+| US022-T014A | Migrate the session shell and material-state organisms                | svelte-5 / shadcn-svelte     | Planned  | US022-T013  | Session-shell/state regressions and rendered evidence |
+| US022-T014B | Migrate the Chronicle editing and publication organisms               | svelte-5 / shadcn-svelte     | Planned  | US022-T014A | Chronicle/action regressions and rendered evidence    |
+| US022-T014C | Migrate the Evidence and History organisms                            | svelte-5 / shadcn-svelte     | Planned  | US022-T014B | Evidence/history regressions and rendered evidence    |
+| US022-T015  | Remove global product CSS and harden UI test contracts                | shadcn-svelte                | Planned  | US022-T014C | Zero-debt guardrail, semantic locators, full build    |
+| US022-T016  | Review the refactored product surface and hand off                    | review / handoff-writer      | Planned  | US022-T015  | Desktop/mobile evidence and final review verdict      |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. For visual-only Svelte presentation changes, record why strict TDD is not applicable and cover state behavior with component tests or Playwright evidence.
 
@@ -91,18 +104,20 @@ Each implementation Task must finish with implementation review, state/work docu
 | Editorial Ledger session workspace      | Overview, Chronicle, Evidence, History, and rare states use the accepted folio, operational-ledger, semantic-state, and responsive vocabulary                                   | Focused local light/dark desktop/mobile rendering proves session-surface conformance                        | Release-proven | Closed by T008 Pass for the accepted local-only M001 target                | US022-T006D |
 | US-022 evidence matrix                  | Playwright feature flow covers journey families and writes durable rendered evidence                                                                                            | Local fake-provider browser runtime with seeded/sanitized states proves product-surface coverage            | Release-proven | Closed by T008 Pass; substitutions remain bounded and owned                | US022-T007  |
 | Final US-022 product-surface readiness  | Review aggregates journey evidence, validation, substitutions, and unresolved findings                                                                                          | Final verdict proves the UI gate for local table evaluation                                                 | Release-proven | None inside US-022; cloud/production/full-recording claims remain deferred | US022-T008  |
+| UI styling architecture                 | Product appearance is owned by Atomic Design layers using semantic Tailwind tokens and static component variants                                                                | No new release path is claimed; final rendered evidence protects the accepted Editorial Ledger surface      | Not applicable | Planned post-completion follow-up T009-T016                                | US022-T016  |
 
 ## Validation Substitution Ledger
 
-| Substitution                                                             | Real Product Path                                                                                                           | Owner Task / Gate                                       | Blocks Completion?                                                      |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Seeded campaign/session/material states for rare processing/retry states | US-021 local stack path with Better Auth identity, campaign/session creation, upload, processing, retry, and material reads | US022-T004 for UI state treatment; US022-T007 evidence  | No, when substitution is recorded and real local stack path stays owned |
-| Seeded published/correction/version states                               | Normal member review -> save draft -> publish -> correction draft -> corrected publication path                             | US022-T006 and US022-T007                               | No, for UI hardening; real path remains proven by existing M001 stories |
-| Sanitized screenshots and redacted content                               | Member-facing UI over private campaign material                                                                             | Every UI Task; final audit in US022-T008                | No, required for privacy-safe evidence                                  |
-| Fake-local auth in fast Playwright feature flows                         | Better Auth local identity path backed by app Postgres/Drizzle                                                              | US-021 evidence; US022-T007 must name any fake-auth use | No for US-022 UI hardening; remains a broader release gap if expanded   |
-| Fake-provider local runtime for UI evidence                              | Local Mistral provider path already proven for bounded US-021 evidence                                                      | US-021 for real-provider path; US022-T007 for UI matrix | No for UI evidence; no new AI/provider readiness claim is made          |
-| Bounded 120-second real-provider excerpt                                 | Full private multi-hour recording                                                                                           | US021-T005/T006 for bounded proof and deferral          | No for local M001; blocks full-recording/beta/production-quality claims |
-| Private local storage and Postgres queue                                 | Cloud storage, managed database, queues, backups, TLS, and production operations                                            | US-020/US-021 locally; M003 or later for cloud          | No for local M001; blocks cloud/production readiness                    |
+| Substitution                                                             | Real Product Path                                                                                                           | Owner Task / Gate                                                                                            | Blocks Completion?                                                      |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Seeded campaign/session/material states for rare processing/retry states | US-021 local stack path with Better Auth identity, campaign/session creation, upload, processing, retry, and material reads | US022-T004 for UI state treatment; US022-T007 evidence                                                       | No, when substitution is recorded and real local stack path stays owned |
+| Seeded published/correction/version states                               | Normal member review -> save draft -> publish -> correction draft -> corrected publication path                             | US022-T006 and US022-T007                                                                                    | No, for UI hardening; real path remains proven by existing M001 stories |
+| Sanitized screenshots and redacted content                               | Member-facing UI over private campaign material                                                                             | Every UI Task; final audit in US022-T008                                                                     | No, required for privacy-safe evidence                                  |
+| Sanitized rendered component/surface fixtures for T010-T016              | The already-proven member journeys and real-provider local path represented without committing private campaign material    | US022-T016 for final surface evidence; US022-T007 and US-021 retain ownership of terminal/real-path evidence | No; the follow-up changes presentation ownership, not provider behavior |
+| Fake-local auth in fast Playwright feature flows                         | Better Auth local identity path backed by app Postgres/Drizzle                                                              | US-021 evidence; US022-T007 must name any fake-auth use                                                      | No for US-022 UI hardening; remains a broader release gap if expanded   |
+| Fake-provider local runtime for UI evidence                              | Local Mistral provider path already proven for bounded US-021 evidence                                                      | US-021 for real-provider path; US022-T007 for UI matrix                                                      | No for UI evidence; no new AI/provider readiness claim is made          |
+| Bounded 120-second real-provider excerpt                                 | Full private multi-hour recording                                                                                           | US021-T005/T006 for bounded proof and deferral                                                               | No for local M001; blocks full-recording/beta/production-quality claims |
+| Private local storage and Postgres queue                                 | Cloud storage, managed database, queues, backups, TLS, and production operations                                            | US-020/US-021 locally; M003 or later for cloud                                                               | No for local M001; blocks cloud/production readiness                    |
 
 ## Tasks
 
@@ -1004,3 +1019,683 @@ Prevent another "tests passed but the main workflow still feels wrong" failure b
 **Substitution Result:** Fast browser validation retains owned fake-auth/provider and seeded/sanitized rare-state substitutions. US-020/US-021 own the accepted local real path. Full multi-hour quality and cloud/production operations remain unproven or deferred and are not part of this completion claim.
 
 **Completion Result:** US-022 is complete for local table evaluation. This does not claim full-recording quality, beta readiness, Hetzner/Cloudflare readiness, backups, TLS, or production operations.
+
+### US022-T009 - Establish The UI Styling Contract And Debt Guardrail
+
+**Implementation Status:** Complete
+**Linked User Story:** US-022 post-completion technical follow-up
+**Acceptance Criteria Covered:** AC2, AC6
+**Primary Skill / Focus:** shadcn-svelte
+**Relevant Installed Skills:** shadcn-svelte, svelte-5
+**Additional Concerns:** static analysis, debt budgets, Tailwind source detection, maintainable validation
+**TDD Expectation:** Required for guardrail behavior; add failing fixtures for each prohibited pattern before implementing the checker, then refactor after green.
+**Context / Area:** `scripts/`, `package.json`, `src/routes/layout.css`, `src/lib/components/**`, UI test support
+**Release-readiness Impact:** None; this protects presentation architecture without changing the accepted runtime path.
+**Evidence Status:** Not applicable
+**Primary User Flow:** Not applicable; this Task creates an engineering guardrail and changes no user-visible behavior.
+**Story Evidence:** A repeatable inventory and executable check make the accepted Tailwind/shadcn/Atomic ownership boundary observable.
+**Release Evidence:** Not applicable; provider, auth, queue, storage, worker, and deployment paths are unchanged.
+**Remaining Release Gap:** None introduced; existing full-recording and cloud/production gaps remain unchanged.
+**Release-risk Review:** Not required; no release axis changes.
+**Real-path Evidence:** Not applicable.
+**Fake/local-only Remainder:** None introduced.
+**Substitution Used:** None.
+**Real-path Owner:** Not applicable.
+**Product Surface Evidence:** Not applicable; the Task adds validation infrastructure only.
+
+**Goal:**
+Make UI styling debt measurable and prevent new hidden global component overrides while the migration proceeds.
+
+**Scope:**
+
+- Add a checked-in UI-style boundary validator and package command.
+- Detect product component selectors in global CSS, product-layer `!important`, raw colors outside the token source, inline styles, dynamically interpolated Tailwind fragments, deprecated token aliases, and CSS-class browser locators.
+- Record the verified starting inventory and a temporary, explicit non-growth budget for existing debt.
+- Give every baseline exception a removal owner in T010-T015; do not silently allow new violations.
+
+**Non-goals:**
+
+- Migrating tokens or components.
+- Changing rendered UI.
+- Adding a new lint/design-system dependency when a small repository-owned check is sufficient.
+
+**Dependencies:**
+
+- Accepted UI styling direction in `docs/ARCHITECTURE_DIRECTION.md`.
+- Existing ADR-017 shadcn-svelte ownership boundary.
+
+**Implementation Notes:**
+
+- The verified baseline contains 30 global selector rules representing 28 distinct `campaign-*` class names, 44 component-layer `!important` declarations, 26 compatibility aliases, two dynamic class fragments, and five CSS-class browser locators.
+- The temporary debt budget must shrink as later Tasks complete and reach zero for prohibited product-layer patterns in T015.
+- Keep generated shadcn primitive internals out of product-specific restrictions unless the rule is intentionally architecture-wide.
+
+**Validation:**
+
+- Red/green tests for every checker rule and for allowed token/base/accessibility cases.
+- Run the checker against the repository and an intentional violation fixture.
+- `npm run check`, `npm run lint`, `npm run validate:cdlc`, `git diff --check`.
+
+**Definition of Done:**
+
+- The UI-style check passes with a reviewed baseline budget and fails on newly introduced violations.
+- Every tolerated baseline violation names T010-T015 as its removal owner.
+- No product behavior, product direction, runtime path, or release-readiness claim changes.
+- Implementation review, handoff, commit, and context cleanup complete before T010 begins.
+
+**Risks / Assumptions:**
+
+- Over-broad regex rules can create noise; fixtures must distinguish generated shadcn patterns, legitimate global accessibility rules, and prohibited product styles.
+
+**Completion Evidence (2026-07-17):**
+
+- TDD red: `node --test scripts/ui-style-boundary.spec.mjs` first failed because the checker module did not exist; expanded review-driven tests then failed for UI helper files, component-test locators, markerless deprecated aliases, and non-UI raw-color filtering.
+- TDD green/refactor: eight focused tests pass for prohibited and allowed patterns; `npm run check:ui-styles` passes with 107 exactly matched, owner-mapped debt findings and fails on intentional new or stale debt fixtures.
+- Full validation passed through `npm run validate`: typecheck, formatting/ESLint, UI-style checker and tests, import boundaries, skill/CDLC validation, 197 unit tests with coverage thresholds, 242 integration tests with two gated skips, and production build. No E2E or provider execution was required or run.
+- Implementation/validation review first found four guardrail bypass/integration gaps; all were closed test-first, and the second pass found no unresolved Critical, High, Medium, or Low finding. Product behavior and rendered UI did not change, so new product-surface evidence was not applicable.
+
+### US022-T010 - Normalize Tailwind Design Tokens And Semantic Utilities
+
+**Implementation Status:** Planned
+**Linked User Story:** US-022 post-completion technical follow-up
+**Acceptance Criteria Covered:** AC2, AC4, AC5
+**Primary Skill / Focus:** shadcn-svelte
+**Relevant Installed Skills:** shadcn-svelte, svelte-5
+**Additional Concerns:** light/dark semantics, contrast, typography rhythm, compatibility migration
+**TDD Expectation:** Pragmatic; strict TDD is not applicable to value-preserving token consolidation, but semantic state/component behavior and the token contract require automated regression checks before broad replacement.
+**Context / Area:** `src/routes/layout.css`, Tailwind theme mappings, UI primitives and product token consumers
+**Release-readiness Impact:** None; this preserves the accepted product surface while reducing token indirection.
+**Evidence Status:** Not applicable
+**Primary User Flow:** Invited table member views the existing Archive, Chronicle, Evidence, History, and state surfaces in light or dark mode and observes the same semantic hierarchy and readable contrast after token normalization.
+**Story Evidence:** Focused rendered and component evidence proves canonical semantic roles still render correctly across themes.
+**Release Evidence:** Not applicable; no real provider or operational path changes.
+**Remaining Release Gap:** None introduced.
+**Release-risk Review:** Not required; only the UI presentation layer changes.
+**Real-path Evidence:** Not applicable.
+**Fake/local-only Remainder:** None introduced.
+**Substitution Used:** Sanitized rendered component/surface fixtures.
+**Real-path Owner:** US022-T007 and US-021 retain ownership of actor-driven terminal and real-provider paths; T016 owns final presentation evidence.
+**Product Surface Evidence:** Focused sanitized light/dark rendered evidence for the archive foundation, Chronicle folio, semantic statuses, warning/failure contrast, and focus treatment.
+
+**Goal:**
+Create one comprehensible Tailwind v4 token API for the Editorial Ledger without compatibility-name drift or repeated magic values.
+
+**Scope:**
+
+- Separate reference values, semantic product roles, and Tailwind `@theme` mappings.
+- Preserve required shadcn aliases while removing unused and duplicate compatibility aliases.
+- Migrate active `field`, `rune`, `paper`, archive, and state-role consumers to canonical semantic utilities.
+- Promote repeated record measure, record leading, kicker/metadata tracking, focus-ring width, and other repeated design decisions into theme tokens or owning component variants.
+- Mark any alias that cannot yet be removed as deprecated with an explicit T011-T015 consumer/removal owner.
+
+**Non-goals:**
+
+- Introducing DTCG JSON, Style Dictionary, Figma synchronization, or another token dependency.
+- Changing the accepted color direction, typography pairing, responsive behavior, or product state meanings.
+- Rewriting component behavior.
+
+**Dependencies:**
+
+- T009 guardrail and verified inventory.
+- `docs/DESIGN.md` semantic color, typography, spacing, and shape direction.
+
+**Implementation Notes:**
+
+- Use `@theme` only for values that should generate Tailwind utilities; keep non-utility runtime variables in `:root`/`.dark`.
+- Components consume semantic utilities rather than direct `var(...)` expressions or raw colors.
+- Genuine one-off grid templates may remain arbitrary values; repeated design values may not.
+
+**Validation:**
+
+- UI-style guardrail and token-contract tests.
+- Focused component tests for theme/state variants.
+- Sanitized light/dark rendered inspection for semantic state and contrast regressions.
+- `npm run check`, `npm run lint`, `npm run test:component`, `npm run build`, `git diff --check`.
+
+**Definition of Done:**
+
+- Canonical tokens are named by role and exposed as Tailwind utilities where appropriate.
+- Raw colors remain confined to the token source.
+- Every remaining compatibility alias has a named removal owner; unused aliases are gone.
+- Accepted light/dark hierarchy, contrast, and typography remain visually equivalent or improved without changing design direction.
+- Implementation review, handoff, commit, and context cleanup complete before T011 begins.
+
+**Risks / Assumptions:**
+
+- Token alias removal has wide visual blast radius; migrate by role and inspect both themes before deleting aliases.
+
+### US022-T011 - Move Product Atoms And State Variants To Component Ownership
+
+**Implementation Status:** Planned
+**Linked User Story:** US-022 post-completion technical follow-up
+**Acceptance Criteria Covered:** AC1, AC2, AC5
+**Primary Skill / Focus:** shadcn-svelte / svelte-5
+**Relevant Installed Skills:** shadcn-svelte, svelte-5
+**Additional Concerns:** static Tailwind detection, accessible semantics, reusable typography, non-color state communication
+**TDD Expectation:** Pragmatic; component behavior and semantic variant contracts should be test-first, while utility-only visual relocation may record TDD as not applicable and requires rendered inspection.
+**Context / Area:** `src/lib/components/campaign-record/atoms/**`, shared editorial typography/state atoms, related component specs
+**Release-readiness Impact:** None.
+**Evidence Status:** Not applicable
+**Primary User Flow:** Invited table member scans campaign/session identity and draft, official, processing, supporting, or blocked state labels without a change in meaning, accessibility, or hierarchy.
+**Story Evidence:** Product-atom component tests and rendered variants prove each stable tone/size/typography contract.
+**Release Evidence:** Not applicable.
+**Remaining Release Gap:** None introduced.
+**Release-risk Review:** Not required.
+**Real-path Evidence:** Not applicable.
+**Fake/local-only Remainder:** None introduced.
+**Substitution Used:** Sanitized atom/component fixtures.
+**Real-path Owner:** Existing US-022 journey evidence owns user flows; T016 owns final visual regression evidence.
+**Product Surface Evidence:** Compact light/dark atom matrix covering status, icon, editorial title, kicker/metadata, and section-title variants.
+
+**Goal:**
+Make the smallest reusable product elements own their complete Tailwind presentation and static variant contracts.
+
+**Scope:**
+
+- Migrate `CampaignStatusBadge`, `CampaignIconToken`, editorial title/copy, kicker/metadata label, and document-section title responsibilities from global selectors into app-owned components or variants.
+- Replace `campaign-tone-${tone}` construction with complete statically detectable class maps or `tailwind-variants` definitions.
+- Preserve non-pill routine state treatment, inline unboxed icons, Newsreader/Public Sans role separation, and text-based state meaning.
+- Remove migrated atom selectors and their product-layer `!important` declarations from global CSS as consumers close.
+
+**Non-goals:**
+
+- Using the shadcn Badge pill treatment where it conflicts with `DESIGN.md`.
+- Changing state copy or domain state names.
+- Reorganizing every component merely to satisfy folder terminology.
+
+**Dependencies:**
+
+- T010 canonical semantic token utilities.
+
+**Implementation Notes:**
+
+- shadcn primitives remain under `$lib/components/ui/**`; product atoms remain outside that directory.
+- Expose explicit props for supported variants instead of accepting conflicting presentation from callers.
+- Tests should assert accessible/semantic outcomes and representative rendered variants, not generated primitive internals.
+
+**Validation:**
+
+- Focused atom component tests for every tone/size/typography variant.
+- Tailwind production build proves every conditional class is statically generated.
+- UI-style guardrail, `npm run check`, `npm run lint`, `npm run test:component`, `npm run build`, `git diff --check`.
+
+**Definition of Done:**
+
+- Product atoms contain no dependency on global product selectors.
+- Conditional Tailwind variants are complete static strings.
+- Atom semantics remain understandable without color and remain accessible in light/dark themes.
+- T009 debt budget is reduced for every migrated selector/declaration.
+- Implementation review, handoff, commit, and context cleanup complete before T012 begins.
+
+**Risks / Assumptions:**
+
+- Caller-provided classes can reintroduce conflicts; constrain or merge class overrides intentionally with `cn`/`tailwind-merge` behavior.
+
+### US022-T012 - Consolidate Reusable Product Molecules
+
+**Implementation Status:** Planned
+**Linked User Story:** US-022 post-completion technical follow-up
+**Acceptance Criteria Covered:** AC1, AC2, AC5
+**Primary Skill / Focus:** shadcn-svelte / svelte-5
+**Relevant Installed Skills:** shadcn-svelte, svelte-5
+**Additional Concerns:** alert semantics, ledger rhythm, field-note accessibility, composition boundaries
+**TDD Expectation:** Pragmatic; drive molecule behavior and accessible roles through component tests, with rendered evidence for purely presentational consolidation.
+**Context / Area:** `src/lib/components/campaign-record/molecules/**`, app-owned shadcn wrappers, repeated state/ledger/surface compositions
+**Release-readiness Impact:** None.
+**Evidence Status:** Not applicable
+**Primary User Flow:** Invited table member encounters status/action messages, ledger rows, field notes, and record surfaces that preserve the accepted hierarchy and safe next action across workspace modes.
+**Story Evidence:** Molecule-level tests prove explicit tone, role, action, and layout contracts without relying on global CSS classes.
+**Release Evidence:** Not applicable.
+**Remaining Release Gap:** None introduced.
+**Release-risk Review:** Not required.
+**Real-path Evidence:** Not applicable.
+**Fake/local-only Remainder:** None introduced.
+**Substitution Used:** Sanitized component fixtures.
+**Real-path Owner:** Existing story evidence owns behavior; T016 owns final visual regression evidence.
+**Product Surface Evidence:** Focused molecule matrix for status alerts, ledger rows, field notes, record surfaces, and action-adjacent summaries.
+
+**Goal:**
+Replace repeated global presentation classes with stable product molecules that compose shadcn primitives and product atoms.
+
+**Scope:**
+
+- Add or consolidate product-owned `CampaignAlert`, ledger-row, field-note, record-surface, and status/action-summary patterns where repeated use justifies a component.
+- Move shared `campaign-tone-*` Alert overrides into explicit product variants.
+- Reuse shadcn Alert, Button, Input, Tabs, and other primitives where their semantics fit; wrap rather than mutate them with Campaign Record meaning.
+- Remove migrated molecule selectors and caller-side duplicate utility combinations.
+
+**Non-goals:**
+
+- Creating components for single-use markup without a stable responsibility.
+- Changing product copy, state behavior, forms, commands, or persistence.
+- Nesting new cards or reintroducing pill-based routine status.
+
+**Dependencies:**
+
+- T011 product atom variants.
+
+**Implementation Notes:**
+
+- Atomic Design is a composition model: extract only interfaces that remain meaningful outside one call site.
+- Prefer component props and slots/snippets over caller class overrides for structural variants.
+
+**Validation:**
+
+- Focused molecule component tests for role, label, action, and state behavior.
+- Keyboard/focus/label checks for interactive compositions.
+- UI-style guardrail, `npm run check`, `npm run lint`, `npm run test:component`, `npm run build`, `git diff --check`.
+
+**Definition of Done:**
+
+- Shared state, ledger, note, and record-surface patterns have one app-owned implementation each.
+- Product molecules consume canonical semantic utilities and atoms without global selector dependencies.
+- Existing accessibility and product-state behavior remain intact.
+- T009 debt budget shrinks for all migrated selectors and compatibility names.
+- Implementation review, handoff, commit, and context cleanup complete before T013 begins.
+
+**Risks / Assumptions:**
+
+- Over-abstraction would obscure page-specific hierarchy; keep single-use compositions local unless a stable pattern is proven.
+
+### US022-T013 - Migrate Common And Archive Organisms And Templates
+
+**Implementation Status:** Planned
+**Linked User Story:** US-022 post-completion technical follow-up
+**Acceptance Criteria Covered:** AC1, AC2, AC4, AC5
+**Primary Skill / Focus:** svelte-5 / shadcn-svelte
+**Relevant Installed Skills:** svelte-5, shadcn-svelte
+**Additional Concerns:** route composition, first-screen hierarchy, archive ledger, auth/denied presentation regression
+**TDD Expectation:** Pragmatic; preserve state and interaction behavior with focused component regressions, while style ownership movement requires rendered evidence rather than strict TDD.
+**Context / Area:** common shell/landing/auth/loading components, campaign start/overview/session list/vocabulary components, archive shell, campaign page template and route composition
+**Release-readiness Impact:** None.
+**Evidence Status:** Not applicable
+**Primary User Flow:** Invited table member enters the authenticated workspace, creates/selects a campaign, scans the session ledger, and reaches the next campaign action with unchanged terminal behavior and a visually stable Editorial Ledger hierarchy.
+**Story Evidence:** Component and sanitized rendered evidence prove common/archive composition, mobile reflow, loading/empty/denied states, and route boundaries remain intact.
+**Release Evidence:** Not applicable; auth policy and persistence paths are unchanged.
+**Remaining Release Gap:** None introduced.
+**Release-risk Review:** Not required; browser access-control behavior is not changed, only its presentation ownership.
+**Real-path Evidence:** Not applicable.
+**Fake/local-only Remainder:** None introduced.
+**Substitution Used:** Sanitized archive/identity fixtures for rendered evidence.
+**Real-path Owner:** US022-T007 and US-021 retain actor-driven auth/campaign/session path ownership; T016 owns final presentation review.
+**Product Surface Evidence:** Sanitized light/dark desktop/mobile archive, first-run, loading, empty, and denied surfaces under the T016 evidence folder or a Task-local precursor folder.
+
+**Goal:**
+Make common and archive-level product composition own its Tailwind styling through atoms, molecules, organisms, and templates.
+
+**Scope:**
+
+- Migrate common landing, Better Auth orientation, route loading/message, campaign start, campaign overview, session ledger, vocabulary, archive shell, and campaign page composition away from global product selectors.
+- Introduce or clarify archive/page templates only where they own stable layout structure.
+- Keep SvelteKit routes responsible for data/query orchestration and template composition rather than reusable presentation markup.
+- Preserve compact running head, archive ledger rhythm, first-screen action, responsive reflow, and private-safe denied states.
+
+**Non-goals:**
+
+- Changing Better Auth behavior, membership policy, campaign/session commands, or vocabulary behavior.
+- Redesigning the accepted Editorial Ledger surface.
+- Migrating session-workspace organisms owned by T014.
+
+**Dependencies:**
+
+- T012 reusable product molecules.
+
+**Implementation Notes:**
+
+- Avoid a mechanical directory-only rename; move code only when responsibility becomes clearer.
+- Product organisms may compose `ui/**` primitives but must keep product semantics outside generated primitive source.
+
+**Validation:**
+
+- Focused common/archive component regressions.
+- Sanitized light/dark desktop/mobile rendered evidence with no horizontal overflow and preserved first-screen hierarchy.
+- UI-style guardrail, `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run build`, `git diff --check`.
+
+**Definition of Done:**
+
+- Common/archive components and routes have no dependency on migrated global product selectors.
+- Routes remain composition-only and product structure follows the accepted Atomic responsibility model.
+- Archive/entry/loading/denied rendered evidence shows no Critical or High regression.
+- T009 debt budget is reduced for common/archive selectors and aliases.
+- Implementation review, handoff, commit, and context cleanup complete before T014A begins.
+
+**Risks / Assumptions:**
+
+- Archive and identity components share tokens with session surfaces; T010 canonical tokens must stay stable while T014A-T014C proceed.
+
+### US022-T014A - Migrate The Session Shell And Material-State Organisms
+
+**Implementation Status:** Planned
+**Linked User Story:** US-022 post-completion technical follow-up
+**Acceptance Criteria Covered:** AC1, AC2, AC4, AC5
+**Primary Skill / Focus:** svelte-5 / shadcn-svelte
+**Relevant Installed Skills:** svelte-5, shadcn-svelte
+**Additional Concerns:** mode separation, rare states, safe destructive controls, mobile action reachability
+**TDD Expectation:** Pragmatic; important navigation, state, retry, deletion, denial, and accessibility behavior remains protected by component tests, while ownership-only style relocation requires rendered evidence.
+**Context / Area:** session workspace shell/template, session header/material summary, Overview, upload, processing/retry, deletion/unavailable, and denied-state components
+**Release-readiness Impact:** None.
+**Evidence Status:** Not applicable
+**Primary User Flow:** Invited table member opens a session, reads its current material/processing state in Overview, and reaches the same safe upload, retry, deletion, unavailable, or denied action without behavioral change.
+**Story Evidence:** Component and sanitized rendered evidence prove the session shell, mode navigation, material summary, state/action proximity, responsive behavior, and rare states survive the styling-ownership migration.
+**Release Evidence:** Not applicable; AI, queue, storage, deletion persistence, and access-policy paths are unchanged.
+**Remaining Release Gap:** None introduced.
+**Release-risk Review:** Not required because release axes are not modified; privacy and access presentation remain validation concerns.
+**Real-path Evidence:** Not applicable.
+**Fake/local-only Remainder:** None introduced.
+**Substitution Used:** Sanitized session/material/state fixtures for presentation evidence.
+**Real-path Owner:** US022-T007 owns terminal/reload/denial journeys and US-021 owns the local real-provider path; T016 owns final presentation review.
+**Product Surface Evidence:** Sanitized light/dark desktop/mobile session shell, Overview, upload, processing, failure, unavailable, and denied representative surfaces.
+
+**Goal:**
+Make the session shell and material-state regions own their visual composition through product components and templates without changing product behavior.
+
+**Scope:**
+
+- Migrate the session header/material summary, workspace shell/template, Overview, upload, processing/retry, deletion, unavailable, and denial presentation away from global product selectors.
+- Extract stable shell and material-state organisms where doing so reduces repeated layout and preserves one-mode-at-a-time mobile composition.
+- Keep mode navigation, state/action proximity, safe destructive controls, and semantic rare-state treatment.
+- Remove caller-side utility conflicts as product component APIs become explicit.
+
+**Non-goals:**
+
+- Changing remote functions, domain/application behavior, processing providers, deletion rules, or access policy.
+- Rewriting large stateful components solely to satisfy Atomic folder naming.
+- Migrating Chronicle, Evidence, or History content owned by T014B/T014C.
+- Adding new visual direction or product scope.
+
+**Dependencies:**
+
+- T013 common/archive ownership and stable shared templates.
+
+**Implementation Notes:**
+
+- Split large components only at stable shell/material-state boundaries; do not combine behavioral refactors with style migration.
+- Preserve existing data-slot/ARIA semantics and add deliberate component contracts before removing caller overrides.
+
+**Validation:**
+
+- Focused session component regressions for mode navigation, upload, processing/retry, deletion, unavailable, and denied states.
+- Sanitized rendered surface matrix for representative light/dark desktop/mobile shell and material states.
+- Privacy-safe text scan and no-overflow checks as supporting evidence.
+- UI-style guardrail, `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run build`, `git diff --check`.
+
+**Definition of Done:**
+
+- Session shell and material-state components have no dependency on migrated global product selectors.
+- Existing state behavior and accessible interactions pass focused regressions.
+- Representative shell/state rendered evidence has no unresolved Critical or High finding.
+- T009 debt budget is reduced for every migrated shell/state selector and token alias.
+- Implementation review, handoff, commit, and context cleanup complete before T014B begins.
+
+**Risks / Assumptions:**
+
+- Session shell/state components are large and stateful; stop if style relocation begins changing behavior contracts.
+
+### US022-T014B - Migrate The Chronicle Editing And Publication Organisms
+
+**Implementation Status:** Planned
+**Linked User Story:** US-022 post-completion technical follow-up
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
+**Primary Skill / Focus:** svelte-5 / shadcn-svelte
+**Relevant Installed Skills:** svelte-5, shadcn-svelte
+**Additional Concerns:** Chronicle readability, editing states, publication trust, mobile action reachability
+**TDD Expectation:** Pragmatic; editing, stale-save, publication, correction, disclosure, and accessibility behavior remain protected by component tests, while ownership-only style relocation requires rendered evidence.
+**Context / Area:** Chronicle document, campaign-log editor, save/stale states, publication/correction actions, and related session template composition
+**Release-readiness Impact:** None.
+**Evidence Status:** Not applicable
+**Primary User Flow:** Invited table member opens Chronicle, reviews and edits the draft, then encounters the same saved, stale, official, or corrected-publication state with actions and durable behavior unchanged.
+**Story Evidence:** Component and sanitized rendered evidence prove Chronicle hierarchy, editing feedback, official actions, action placement, and mobile reachability survive the styling-ownership migration.
+**Release Evidence:** Not applicable; campaign-log generation, save/publication persistence, and version rules are unchanged.
+**Remaining Release Gap:** None introduced.
+**Release-risk Review:** Not required; release axes are not modified.
+**Real-path Evidence:** Not applicable.
+**Fake/local-only Remainder:** None introduced.
+**Substitution Used:** Sanitized Chronicle/editing/publication fixtures for presentation evidence.
+**Real-path Owner:** US022-T007 owns terminal/reload publication journeys and US-021 owns the real-provider path; T016 owns final presentation review.
+**Product Surface Evidence:** Sanitized light/dark desktop/mobile Chronicle draft, editing, stale, official, and corrected-publication representative surfaces.
+
+**Goal:**
+Make Chronicle editing and publication regions own their visual composition without changing campaign-log or version behavior.
+
+**Scope:**
+
+- Migrate Chronicle document typography/structure, campaign-log editing, save feedback, stale state, publication, and correction presentation away from global product selectors.
+- Extract stable Chronicle/action organisms where their interfaces clarify document and workflow ownership.
+- Preserve the continuous numbered folio, comfortable reading measure, deliberate official actions, and safe mobile action placement.
+- Remove caller-side utility conflicts as Chronicle component contracts become explicit.
+
+**Non-goals:**
+
+- Changing remote functions, campaign-log schema/generation, edit commands, optimistic concurrency, publication snapshots, or correction rules.
+- Migrating transcript Evidence or version History presentation owned by T014C.
+- Redesigning the accepted Chronicle or rewriting stateful behavior for folder purity.
+
+**Dependencies:**
+
+- T014A session shell and material-state ownership.
+
+**Implementation Notes:**
+
+- Keep document typography and workflow actions distinct even when they share the Chronicle organism.
+- Preserve existing ARIA, form, and save-status semantics before removing global selectors.
+
+**Validation:**
+
+- Focused Chronicle component regressions for editing, save/unsaved/stale, publication, correction, and mobile action behavior.
+- Sanitized light/dark desktop/mobile Chronicle rendered evidence.
+- Privacy-safe text scan and no-overflow checks as supporting evidence.
+- UI-style guardrail, `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run build`, `git diff --check`.
+
+**Definition of Done:**
+
+- Chronicle/editing/publication components have no dependency on migrated global product selectors.
+- Existing editing, stale-save, publication, correction, and accessible interaction behavior passes focused regressions.
+- Chronicle rendered evidence has no unresolved Critical or High finding.
+- T009 debt budget is reduced for every migrated Chronicle/action selector and token alias.
+- Implementation review, handoff, commit, and context cleanup complete before T014C begins.
+
+**Risks / Assumptions:**
+
+- Document layout and workflow state are tightly coupled in current components; extract only stable boundaries and stop if behavior changes.
+
+### US022-T014C - Migrate The Evidence And History Organisms
+
+**Implementation Status:** Planned
+**Linked User Story:** US-022 post-completion technical follow-up
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
+**Primary Skill / Focus:** svelte-5 / shadcn-svelte
+**Relevant Installed Skills:** svelte-5, shadcn-svelte
+**Additional Concerns:** supporting-evidence hierarchy, disclosure, version trust, privacy, mobile density
+**TDD Expectation:** Pragmatic; transcript disclosure and history interaction behavior remain protected by component tests, while ownership-only style relocation requires rendered evidence.
+**Context / Area:** transcript Evidence, source/reference rows, publication/version History, collapsed older versions, and related session template composition
+**Release-readiness Impact:** None.
+**Evidence Status:** Not applicable
+**Primary User Flow:** Invited table member opens Evidence or History, inspects supporting transcript material or official versions, and receives the same private, progressively disclosed, trustworthy result on desktop and mobile.
+**Story Evidence:** Component and sanitized rendered evidence prove supporting hierarchy, disclosure, history grouping, privacy-safe labels, and mobile density survive the styling-ownership migration.
+**Release Evidence:** Not applicable; transcript storage, publication snapshots, version persistence, and access policy are unchanged.
+**Remaining Release Gap:** None introduced.
+**Release-risk Review:** Not required; release axes are not modified.
+**Real-path Evidence:** Not applicable.
+**Fake/local-only Remainder:** None introduced.
+**Substitution Used:** Sanitized transcript/history fixtures for presentation evidence.
+**Real-path Owner:** US022-T007 owns Evidence/History reload and denial journeys; US-021 owns the real-provider path; T016 owns final presentation review.
+**Product Surface Evidence:** Sanitized light/dark desktop/mobile Evidence disclosure, source rows, current History, and collapsed older-version surfaces.
+
+**Goal:**
+Make Evidence and History regions own their visual composition without changing transcript, publication, version, or access behavior.
+
+**Scope:**
+
+- Migrate transcript disclosure, evidence/source rows, History ledger, current-version emphasis, and older-version disclosure away from global product selectors.
+- Extract stable Evidence and History organisms where their interfaces clarify supporting-material and version-ledger ownership.
+- Preserve Chronicle-first hierarchy, privacy-safe labels, progressive disclosure, flat ledger rhythm, and mobile scanability.
+- Remove caller-side utility conflicts as Evidence/History component contracts become explicit.
+
+**Non-goals:**
+
+- Changing transcript content/storage, publication snapshots, version persistence, correction rules, or access policy.
+- Reworking Chronicle editing/publication behavior owned by T014B.
+- Introducing new disclosure patterns or visual direction.
+
+**Dependencies:**
+
+- T014B Chronicle editing/publication ownership.
+
+**Implementation Notes:**
+
+- Keep Evidence supporting rather than visually promoting it above Chronicle.
+- Preserve semantic disclosure controls and accessible version labels before removing global selectors.
+
+**Validation:**
+
+- Focused component regressions for transcript disclosure, source rows, current/older History, and denied/private-safe states.
+- Sanitized light/dark desktop/mobile Evidence/History rendered evidence.
+- Privacy-safe text scan and no-overflow checks as supporting evidence.
+- UI-style guardrail, `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run build`, `git diff --check`.
+
+**Definition of Done:**
+
+- Evidence/History components have no dependency on migrated global product selectors.
+- Existing disclosure, version grouping, privacy, and accessible interaction behavior passes focused regressions.
+- Evidence/History rendered evidence has no unresolved Critical or High finding.
+- T009 debt budget is reduced for every migrated Evidence/History selector and token alias.
+- Implementation review, handoff, commit, and context cleanup complete before T015 begins.
+
+**Risks / Assumptions:**
+
+- Evidence and History are dense and privacy-sensitive; keep fixtures sanitized and stop if presentation relocation exposes internal identifiers or content.
+
+### US022-T015 - Remove Global Product CSS And Harden UI Test Contracts
+
+**Implementation Status:** Planned
+**Linked User Story:** US-022 post-completion technical follow-up
+**Acceptance Criteria Covered:** AC1, AC2, AC4, AC5, AC6
+**Primary Skill / Focus:** shadcn-svelte
+**Relevant Installed Skills:** shadcn-svelte, svelte-5, playwright-e2e
+**Additional Concerns:** zero-debt enforcement, semantic locators, production CSS, regression suite reliability
+**TDD Expectation:** Required for final guardrail rules and locator/test-support behavior; CSS deletion itself is a mechanical cleanup after consumers are proven migrated.
+**Context / Area:** `src/routes/layout.css`, UI-style guardrail/baseline, component consumers, component/browser test locators, production build output
+**Release-readiness Impact:** None; this closes the follow-up's architecture debt without adding a release claim.
+**Evidence Status:** Not applicable
+**Primary User Flow:** Invited table member completes the already-supported archive/session actions through the refactored presentation and reaches the same accepted upload, saved draft, published record, processing/failure, unavailable, or denied terminal state; persisted records and provider/runtime side effects remain unchanged.
+**Story Evidence:** The zero-debt checker, component regressions, production CSS inspection, and semantic locator contracts prove the migration is complete.
+**Release Evidence:** Not applicable; no provider or runtime capability is changed.
+**Remaining Release Gap:** None introduced.
+**Release-risk Review:** Not required; the Task touches presentation and test contracts only.
+**Real-path Evidence:** Not applicable. If an actual E2E run is required, it must use the explicit gated real-provider lane with cumulative cost accounting; no fake-provider E2E is authorized for this follow-up.
+**Fake/local-only Remainder:** None introduced.
+**Substitution Used:** Sanitized rendered component/surface harness for product-surface regression without provider execution.
+**Real-path Owner:** US-021 and the accepted 2026-07-16 real-provider rerun retain provider/runtime ownership; T016 owns final UI evidence.
+**Product Surface Evidence:** Supporting final sanitized surface captures are retained for T016; no private real-provider content is committed.
+
+**Goal:**
+Leave global CSS as a token/base/accessibility foundation and make UI tests independent of implementation class names.
+
+**Scope:**
+
+- Delete the global product `@layer components` selectors after all consumers are migrated.
+- Delete obsolete compatibility aliases and reduce product-layer `!important` to zero; retain only explicit browser-wide accessibility exceptions.
+- Replace browser/test locators that depend on presentation classes with roles, accessible names, `data-slot`, or deliberate test IDs.
+- Tighten the T009 guardrail from a migration budget to the final zero-debt contract.
+- Inspect emitted production CSS to confirm deleted selectors and aliases are absent.
+
+**Non-goals:**
+
+- Removing the global Tailwind/shadcn/font imports, theme variables, `@theme` mappings, document defaults, or justified accessibility rules.
+- Changing rendered design or application behavior.
+- Running a fake-provider E2E suite.
+
+**Dependencies:**
+
+- T010-T014C consumers migrated and independently reviewed.
+
+**Implementation Notes:**
+
+- Target outcomes: zero global product-component selectors, zero product-layer `!important`, zero deprecated compatibility aliases, zero raw colors outside tokens, zero CSS-class browser contracts, and zero dynamically interpolated Tailwind fragments.
+- Line count is diagnostic, not the architecture rule; the expected deletion is the current roughly 231-line global component block.
+
+**Validation:**
+
+- Red/green guardrail tests for the final zero-debt policy.
+- Focused component and test-support regressions for semantic locators.
+- Production build and emitted-CSS inspection.
+- `npm run check`, `npm run lint`, `npm run test:component`, `npm run check:boundaries`, `npm run build`, `npm run validate:cdlc`, `git diff --check`.
+- Any E2E execution requires the gated real-provider lane, explicit caps, metadata-only evidence, and current cumulative spend accounting.
+
+**Definition of Done:**
+
+- The final UI-style guardrail passes with no migration budget.
+- `layout.css` contains only the accepted global foundation responsibilities and justified exceptions.
+- Browser/test contracts no longer locate product elements by presentation class.
+- Production CSS contains no deleted product selectors or deprecated aliases.
+- Implementation review, handoff, commit, and context cleanup complete before T016 begins.
+
+**Risks / Assumptions:**
+
+- A selector may be consumed dynamically; production build, static source inspection, component coverage, and rendered evidence must agree before deletion.
+
+### US022-T016 - Review The Refactored Product Surface And Hand Off
+
+**Implementation Status:** Planned
+**Linked User Story:** US-022 post-completion technical follow-up
+**Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
+**Primary Skill / Focus:** review / handoff-writer
+**Relevant Installed Skills:** review, handoff-writer
+**Additional Concerns:** final product-surface verdict, Atomic/token conformance, validation summary, release-boundary preservation
+**TDD Expectation:** Not applicable; this is a review and handoff Task and must not implement fixes inside the review.
+**Context / Area:** T009-T015 diffs/evidence, `docs/DESIGN.md`, `docs/work/M001-US-022/DESIGN.md`, architecture direction, task/state docs
+**Release-readiness Impact:** Summarizes the post-completion UI-foundation evidence without changing the accepted local-only M001 boundary.
+**Evidence Status:** Story-proven
+**Primary User Flow:** Product team inspects the refactored Archive, Overview, Chronicle, Evidence, History, and representative state surfaces and verifies that invited table members receive the same clear, private, responsive terminal UI after styling ownership changes.
+**Story Evidence:** Final review maps the accepted Atomic/Tailwind/token constraints and US-022 AC1-AC6 regressions to component validation and durable rendered artifacts.
+**Release Evidence:** Existing US022-T007/T008 and US-021 evidence remains the release path; this Task proves no provider/runtime claim and records that boundary explicitly.
+**Remaining Release Gap:** No new gap. Full-recording and cloud/production gaps remain exactly as recorded in `docs/STATE.md`.
+**Release-risk Review:** Required as the final aggregator of browser presentation, privacy-safe evidence, and release-boundary wording; it must not create first proof of a product flow.
+**Real-path Evidence:** Summarizes existing actor-driven and real-provider evidence; no paid provider call is required unless an actual E2E rerun is separately authorized and cost-accounted.
+**Fake/local-only Remainder:** None added by the styling refactor; sanitized presentation fixtures remain privacy-safe evidence, not a release substitute.
+**Substitution Used:** Sanitized rendered component/surface fixtures.
+**Real-path Owner:** US022-T007/T008 and US-021 remain owners of terminal and real-provider evidence.
+**Product Surface Evidence:** Durable sanitized light/dark desktop/mobile artifacts under `docs/work/M001-US-022/evidence/US022-T016-ui-styling-foundation/`, covering Archive, Overview, Chronicle, Evidence, History, and representative success/warning/failure/denied states.
+
+**Goal:**
+Prove that the architecture cleanup preserved the accepted Editorial Ledger product surface and record the repository as ready for the next scoped outcome.
+
+**Scope:**
+
+- Review T009-T015 implementation and validation evidence against architecture direction, ADR-017, `docs/DESIGN.md`, and the US-022 story design.
+- Audit Atomic responsibility boundaries, token semantics, product component ownership, global CSS responsibilities, semantic test locators, accessibility, responsive behavior, and privacy-safe evidence.
+- Record the final product-surface verdict and every unresolved finding by severity and owner.
+- Update task, milestone, and canonical state/handoff records; document runtime and commit status.
+
+**Non-goals:**
+
+- Fixing review findings inside this Task.
+- Re-running AI processing merely to prove CSS ownership.
+- Expanding M001, reopening the accepted local-only claim, or asserting beta/cloud/production readiness.
+
+**Dependencies:**
+
+- T015 zero-debt guardrail and validation complete.
+
+**Implementation Notes:**
+
+- Unresolved Critical or High product-surface or architecture findings block completion.
+- A styling metric pass does not replace rendered comparison; rendered evidence does not replace the review verdict.
+
+**Validation:**
+
+- `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run build`, `npm run validate:cdlc`, UI-style guardrail, `git diff --check`.
+- Review durable light/dark desktop/mobile artifacts against global/story design.
+- Confirm no private audio, transcript, campaign-log content, private URL, provider payload, prompt, or secret appears in evidence.
+- Do not run fake-provider E2E. Any actual E2E execution uses the gated real-provider lane with explicit caps and metadata-only evidence.
+
+**Definition of Done:**
+
+- Final implementation/validation/product-surface review verdict is recorded with no unresolved Critical or High finding.
+- Global CSS and component ownership targets are traceable to executable validation.
+- Task/milestone/state docs record completion, remaining release gaps, commit status, and runtime cleanup.
+- M001 remains complete for the same local-only boundary; the follow-up creates no broader readiness claim.
+
+**Risks / Assumptions:**
+
+- If rendered output changes materially, route to `product-direction` rather than accepting architecture cleanup as visual redesign authority.

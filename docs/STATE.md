@@ -1,27 +1,27 @@
 ---
 stage: Handoff
 depth: D3
-recommended_next_skill: workflow-router
+recommended_next_skill: shadcn-svelte
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
-active_milestone: null
-active_user_story: null
-active_task: null
+active_milestone: M001
+active_user_story: US-022
+active_task: US022-T009
 active_contexts:
   - campaign-record
   - membership-and-access
   - session-processing
-last_updated: 2026-07-11
+last_updated: 2026-07-17
 ---
 
 # State
 
 ## Current Focus
 
-M001 is complete for the accepted local-only target as of 2026-07-11. `US-022` closed the final product-surface gate with an independent Pass and no unresolved Critical, High, Medium, or Low finding; the Editorial Ledger is suitable for local table evaluation.
+M001 is complete for the accepted local-only target as of 2026-07-11. `US-022` closed the final product-surface gate with an independent Pass and no unresolved Critical, High, Medium, or Low finding; the Editorial Ledger is suitable for local table evaluation. The non-gating post-completion styling-foundation follow-up remains active under US022-T009 through T016. T009 is implemented, validated, and reviewed with no unresolved finding; its scoped commit is pending and must land before the active pointer advances to T010. This follow-up does not reopen or expand M001.
 
 The accepted M001 claim is local-only: SvelteKit app, local Docker/OCI app and worker path, Postgres queue/storage, private local storage, Better Auth-backed identity where gated, Mistral Voxtral transcription, Mistral Small 4 campaign-log generation, critical browser journeys, durable product-surface evidence, and redacted operational/cost records.
 
@@ -31,12 +31,12 @@ The accepted product surface feels DnD-native while staying clean, mobile-adapte
 
 `US022-T006B` remains behavior and information-architecture history in commit `b1fb5dd`; its rejected generic screenshots are not current evidence. `US022-T006C` and `US022-T006D` own the current Editorial Ledger foundation, archive, and session workspace. `US022-T007` proves actor-driven loading, terminal journeys, reload/revisit, durable side effects, and denial/privacy behavior. `US022-T008` records AC1-AC6 traceability, accepted substitutions, and the final local-only Pass.
 
+The 2026-07-16 authorized real-provider E2E rerun and earlier Tailscale write-path repair are complete. The 120-second excerpt passed the isolated local Docker path through real Voxtral and Mistral Small 4 with metadata-only evidence, and the normal fake-provider stack remains intentionally running at `http://100.96.7.111:56003` with that public URL as the canonical SvelteKit and Better Auth origin. For user-requested provider E2E, use the gated real-provider lane with explicit caps; default local/CI validation remains fake and no-cost. A 2026-07-17 minor UI follow-up removed the shared campaign-status badge's vertical rule and compensating left padding; implementation/validation review passed, and the rebuilt normal stack remains intentionally running at the canonical Tailscale URL. US022-T009 now guards the Atomic Design/Tailwind boundary with eight red/green tests and an exact 107-finding owner-mapped debt baseline; full `npm run validate` passed with 197 unit tests, 242 integration tests plus two gated skips, coverage thresholds, boundaries, CDLC/skill checks, and production build. No UI behavior, screenshot evidence, E2E, or provider execution changed for T009. Its commit and the earlier accepted pending work remain uncommitted.
+
 ## Stable Facts
 
-- Product direction: [PRODUCT_DIRECTION.md](PRODUCT_DIRECTION.md)
-- Visual design context: [DESIGN.md](DESIGN.md)
-- Architecture direction: [ARCHITECTURE_DIRECTION.md](ARCHITECTURE_DIRECTION.md)
-- Milestone plan and story index: [M001.md](product/milestones/M001/M001.md)
+- Product and visual direction: [PRODUCT_DIRECTION.md](PRODUCT_DIRECTION.md); [DESIGN.md](DESIGN.md)
+- Architecture and milestone index: [ARCHITECTURE_DIRECTION.md](ARCHITECTURE_DIRECTION.md); [M001.md](product/milestones/M001/M001.md)
 - US-020 release-readiness evidence: [US-020 Tasks](work/M001-US-020/TASKS.md)
 - US-021 local MVP readiness story: [US-021](product/milestones/M001/user-stories/US-021-prove-local-mvp-product-readiness.md)
 - US-021 story design: [M001-US-021 Design](work/M001-US-021/DESIGN.md)
@@ -44,8 +44,7 @@ The accepted product surface feels DnD-native while staying clean, mobile-adapte
 - US-022 UI/UX hardening story: [US-022](product/milestones/M001/user-stories/US-022-harden-m001-campaign-workspace-ux.md)
 - US-022 story design: [M001-US-022 Design](work/M001-US-022/DESIGN.md)
 - US-022 task breakdown: [M001-US-022 Tasks](work/M001-US-022/TASKS.md)
-- M001 retrospective: [M001-retrospective.md](retrospectives/M001-retrospective.md)
-- Primary-flow validation gap retrospective: [2026-06-20-primary-flow-validation-gap.md](retrospectives/2026-06-20-primary-flow-validation-gap.md)
+- Retrospectives: [M001](retrospectives/M001-retrospective.md); [primary-flow validation gap](retrospectives/2026-06-20-primary-flow-validation-gap.md); [Tailscale origin write path](retrospectives/2026-07-14-tailscale-origin-write-path.md)
 - ADR-018 sets the first release-readiness target as local Docker/OCI real-provider validation before cloud deployment readiness.
 - ADR-019 uses Better Auth backed by the app's Postgres/Drizzle persistence path.
 - ADR-020 defers cloud deployment planning until M003 or later and keeps M001 open until local MVP product readiness is proven.
@@ -67,7 +66,6 @@ The accepted product surface feels DnD-native while staying clean, mobile-adapte
 - US021-T005A final product-surface review on 2026-06-20: reviewed `docs/DESIGN.md`, the US-021 story design, and durable desktop/mobile evidence. Verdict: pass with follow-ups; no Critical or High product-surface findings block `US021-T006`. Medium follow-ups are internal-looking revision/reference identifiers in member review surfaces, very long mobile session review, and incomplete first-class screenshot coverage for rare waiting/abandoned-style states. Evidence is recorded in [US021-T005A Final Product-Surface Review](work/M001-US-021/evidence/US021-T005A-final-product-surface-review.md).
 - US021-T006 final readiness on 2026-06-20: `npm run validate:mvp` passed after final harness/provider hardening. Final gate included typecheck, lint, import-boundary checks, skill/CDLC validation, unit coverage, integration tests, build, fake/local browser E2E, and gated real-provider E2E. Real-provider metadata: approved 120-second excerpt, 44 draft transcript segments, 9 campaign-log sections, 3 completed audio chunk attempts, 2.15 processed audio minutes, 1 completed campaign-log attempt, browser access E2E passed, and isolated Compose resources removed. Evidence is recorded in [US021-T006 Final Readiness](work/M001-US-021/evidence/US021-T006-final-readiness.md).
 - Real-provider retry recovery follow-up on 2026-06-20: live long-recording retry exposed that the Postgres queue runtime had no queue-backed retry port, so the UI returned `session_processing_rejected`. A queue retry port now requeues failed transcription jobs from retained raw audio, the actual SvelteKit remote retry command returned success for the long recording, and the worker moved the job back to active transcription. The long recording also exposed local disk pressure from WAV chunk artifacts; local real-provider chunk output now defaults to `m4a`, and ffmpeg chunking cleans already-created artifacts when a later chunk fails. A later campaign-log retry exposed provider `429` pressure and invalid final JSON for the full transcript. Session Processing now stages long campaign-log generation through compact evidence batches, delays Mistral summary requests by default, caps final evidence/final section sizes, validates staged evidence and final source references before accepting provider output, and estimates staged request-envelope spend before submission. Live metadata-only evidence for job `processing-job-b7dd0ca2-0f92-41bf-8e24-cbcca70fbe2e`: 131 transcription chunks completed, 15 staged campaign-log evidence attempts plus 1 final campaign-log attempt completed on the successful retry, queue state is `completed`, processing status is `ready_for_review`, and a `draft_campaign_log` material was stored. Validation passed: TDD red/green focused campaign-log adapter regression, focused queue retry checks, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:integration`, Prettier checks on touched files, and `git diff --check`.
-- `npm run validate:cdlc` is a lifecycle-structure check. It must not be described as proving historical task evidence unless it actually checks a current-contract work doc.
 - US022-T001 baseline audit on 2026-06-21 passed as product-surface baseline evidence: focused fake-local Playwright screenshots, no-overflow checks, private-runtime leak checks, and a skeptical review report are recorded in [US022-T001 Baseline Audit](work/M001-US-022/evidence/US022-T001-baseline-audit.md). This completed the audit only; US-022 readiness remained blocked by High findings for member-facing internal identifiers, weak DnD product signal, and mobile long-review ergonomics.
 - US022-T002 visual foundation on 2026-06-21 passed with follow-ups: DnD-native light/dark CSS-variable theme roles, atomic campaign-record atoms/molecules/organism shell, and rendered light/dark desktop/mobile evidence are recorded in [US022-T002 Visual Foundation](work/M001-US-022/evidence/US022-T002-visual-foundation.md). Validation passed: `npm run check`, `npm run lint`, `npm run test:component`, `git diff --check`, and focused Playwright rendered evidence for both themes. This completes only the shared foundation; entry/capture, state, review, publication, final feature-flow evidence, and final product-surface review remain open.
 - US022-T003 entry/capture UX on 2026-06-21 passed with follow-ups: campaign entry, session ledger, upload-ready, unsupported-format validation, accepted-upload, Better Auth orientation, and vocabulary support surfaces were hardened with light/dark desktop/mobile evidence recorded in [US022-T003 Entry, Capture, And Vocabulary UX](work/M001-US-022/evidence/US022-T003-entry-capture-ux.md). Validation passed: `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run test:component`, `npm run validate:cdlc`, `git diff --check`, and focused light/dark Playwright evidence runs. This completes only the entry/capture/vocabulary slice; state-heavy rare states, review, publication, final feature-flow evidence, and final product-surface review remain open.
@@ -85,13 +83,15 @@ The accepted product surface feels DnD-native while staying clean, mobile-adapte
 - US022-T007 durable journey evidence on 2026-07-11: seven actor-driven Playwright journeys prove accepted upload revisit, private-safe loading, saved Chronicle reload, official/corrected History reload, retry recovery, missing-audio re-upload guidance, deletion/unavailable, and member/unauthenticated denial. The complete fake-local suite passed 53 tests with one gated real-provider skip; component 117, unit 195, integration 242 with 2 gated skips, check, lint, boundaries, build, CDLC, concurrent-stack isolation, and cleanup passed. Independent mixed review found no unresolved finding. Evidence: [US022-T007 Durable Journey Evidence](work/M001-US-022/evidence/US022-T007-durable-journeys.md).
 - US022-T008 final product-surface review on 2026-07-11: accepted-upload replacement UX, member-safe copy, original sanitized fantasy fixtures, and affected canonical evidence were finalized. Independent mixed review passed AC1-AC6 with no unresolved finding. Fresh validation passed: check, lint, boundaries (240 modules / 187 dependencies), unit 195, integration 242 with 2 gated skips, component 118, build, CDLC, T006C 3/3 per theme, T006D 8/8 per theme, T007 7/7, and the complete fake-local browser suite 53 with 1 gated real-provider skip. Evidence: [US022-T008 Final Product-Surface Review](work/M001-US-022/evidence/US022-T008-final-product-surface-review.md).
 - T008 handoff runtime on 2026-07-11: the committed `compose:fake` app/worker images were rebuilt and left running at `http://localhost:56003`; app and worker are up, Postgres is healthy, and `/` returns HTTP 200. A developer-local Docker credential-helper stall was bypassed with an empty temporary public-only Docker client config; repository configuration and credentials were unchanged.
+- Real-provider E2E alignment on 2026-07-14: `e2e/tests/campaign-record/real-provider-materials.spec.ts` verifies Chronicle first, Evidence transcript disclosure second, all nine generated Chronicle sections, real transcript-segment structure, symmetric non-member/unauthenticated denial, both redesigned ledger links, and raw-audio/upload-token privacy. The first provider stages completed but the browser assertion failed because the redesigned ledger exposes title and Review links; the exact selector and denial checks were hardened. The capped isolated retry then passed with 43 transcript segments, 9 `campaign_log.v1` sections, 3 completed chunks, 1 queue attempt, 1 campaign-log attempt, `ready_for_review`, completed queue state, and no content logging; integrated browser E2E passed 1/1 and the retained-stack privacy rerun passed 1/1 without another provider call. Fresh `npm run check`, `npm run lint`, and the complete fake-local browser suite (53 passed, 1 gated skip) passed. TDD was not applicable because no production behavior changed. Implementation/validation review passed with the cross-run estimate caveat below. An explicitly authorized fresh rerun on 2026-07-16 again passed the full isolated container path using real Voxtral and Mistral Small 4: 43 transcript segments, all 9 campaign-log sections, 3 completed audio chunks, 1 queue attempt, 1 completed campaign-log attempt, 2.15 processed audio minutes, 4 aggregate estimated minor cost units, content logging disabled, and browser member/non-member/unauthenticated privacy E2E 1/1. Validation review passed; isolated containers, volumes, network, images, and ports were removed, while the normal Tailscale stack remained healthy. Changes remain uncommitted.
+- Tailscale canonical-origin follow-up on 2026-07-14: the reported add-hint and create-session failures were SvelteKit HTTP 403 cross-site rejections because the built Compose app advertised localhost while the browser used its Tailscale origin. `--public-url` / `MEMENTOS_PUBLIC_URL` now selects and normalizes the canonical Compose URL, overrides stale Better Auth base URLs, merges the canonical trusted origin, and is documented for operators. TDD evidence passed from a focused red test to 3/3 green. A fresh synthetic Better Auth browser flow against the real running Tailscale URL created a campaign, added one vocabulary hint, created two sessions, observed HTTP 200 for every remote command, verified 1 membership / 1 hint / 2 session rows, and removed all synthetic users and campaigns. Fresh `npm run check`, `npm run lint`, `npm run build`, `npm run check:boundaries`, `npm run validate:cdlc`, focused Vitest, `git diff --check`, and the complete fake-local browser suite (53 passed, 1 gated provider skip) passed. Coverage thresholds and product-surface screenshots were not applicable because no framework-free core behavior or visual UI changed. Independent implementation/validation review passed after its stale runtime-doc and embedded Tailnet-address findings were closed. The normal app/worker/Postgres stack remains intentionally running at the canonical Tailscale URL; the isolated E2E stack and synthetic records were cleaned. Changes remain uncommitted.
 - Real-provider evidence is metadata-only. Do not commit or log raw audio, transcript text, campaign-log content, prompts, provider payloads, private URLs, or secrets.
-- M001 interim retrospective is a documentation/process artifact; it does not change runtime behavior.
 
 ## Release-Readiness Gaps
 
 - Full-recording quality remains unproven. US021-T005/T006 passed the accepted 120-second local real-provider gate, and one 2026-06-20 long-recording retry completed through transcription, campaign-log generation, and `ready_for_review`; no full five-hour/six-hour content-quality claim is made until the resulting transcript and campaign log are reviewed safely.
 - Fast default E2E still uses fake-local auth cookies; real Better Auth is covered by gated/local real-provider paths rather than every fast feature-flow spec.
+- Fresh post-redesign real-provider E2E is proven for the accepted bounded local path. Provider cost metadata conservatively estimated 4 minor units per provider execution and 12 across the three executions through 2026-07-16, but the harness does not reconcile billed or estimated spend across separate runs; manually account against the authorized cumulative envelope before any future paid rerun.
 - Hetzner deployment readiness is deferred until M003 or later.
 - Cloudflare deployment readiness, R2, Queues, Containers, production backups, TLS, and production operations are deferred until M003 or later.
 - Residual dependency risk remains: 4 moderate Drizzle Kit-chain audit findings through `@esbuild-kit`/nested `esbuild`. This is accepted for local MVP release-readiness only and must be revisited before broader production sign-off or build/migration exposure changes.
@@ -115,4 +115,4 @@ Accepted on 2026-06-20 after the M001 validation discussion:
 
 ## Next Action
 
-No M001 Task remains active. Route the next accepted repository or product objective through `workflow-router`; preserve the local-only completion boundary and do not infer cloud, production, beta, or full-recording readiness from M001.
+Create the scoped US022-T009 commit from its reviewed architecture/task docs, checker, tests, baseline, package integration, milestone row, and handoff while leaving unrelated pending runtime/provider/UI changes untouched. After that commit exists, advance the active pointer to T010 and begin canonical Tailwind token normalization with `shadcn-svelte`; preserve the completed local-only M001 boundary.
