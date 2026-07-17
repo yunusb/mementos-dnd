@@ -40,7 +40,6 @@ test.describe('Editorial Ledger foundation and campaign archive', () => {
 		await expect(page.getByRole('heading', { name: 'Campaign records' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'New campaign' })).toBeVisible();
 		await expect(page.getByRole('list', { name: 'Visible campaign records' })).toBeVisible();
-		await expect(page.locator('.campaign-stat')).toHaveCount(0);
 		await expectLoadedEditorialFonts(page);
 		await expectPrimaryWorkInFirstViewport(
 			page,
@@ -163,17 +162,18 @@ async function expectLoadedEditorialFonts(page: Page) {
 
 	const roles = await page.evaluate(() => {
 		const body = getComputedStyle(document.body).fontFamily;
-		const editorial = document.querySelector<HTMLElement>('.campaign-editorial-title');
-		const editorialFamily = editorial === null ? '' : getComputedStyle(editorial).fontFamily;
+		const primaryHeading = document.querySelector<HTMLElement>('h1');
+		const primaryHeadingFamily =
+			primaryHeading === null ? '' : getComputedStyle(primaryHeading).fontFamily;
 		const externalFonts = performance
 			.getEntriesByType('resource')
 			.map((entry) => entry.name)
 			.filter((name) => /fonts\.(googleapis|gstatic)\.com/.test(name));
-		return { body, editorialFamily, externalFonts };
+		return { body, primaryHeadingFamily, externalFonts };
 	});
 
 	expect(roles.body).toContain('Public Sans');
-	expect(roles.editorialFamily).toContain('Newsreader');
+	expect(roles.primaryHeadingFamily).toContain('Newsreader');
 	expect(roles.externalFonts).toEqual([]);
 }
 

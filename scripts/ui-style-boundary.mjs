@@ -336,67 +336,11 @@ export function analyzeUiStyleFiles(files) {
 	return issues;
 }
 
-function groupedIssueCounts(issues) {
-	const counts = new Map();
-	for (const currentIssue of issues) {
-		const key = `${currentIssue.rule}\u0000${currentIssue.fingerprint}`;
-		counts.set(key, (counts.get(key) ?? 0) + 1);
-	}
-	return counts;
-}
-
-export function compareUiStyleDebt(issues, baseline) {
-	const problems = [];
-	const actualCounts = groupedIssueCounts(issues);
-	const baselineCounts = new Map();
-
-	for (const [rule, entries] of Object.entries(baseline.allowedDebt ?? {})) {
-		for (const entry of entries) {
-			const key = `${rule}\u0000${entry.fingerprint}`;
-			baselineCounts.set(key, entry.count);
-			if (!/^US022-T(?:010|011|012|013|014A|014B|014C|015)$/.test(entry.owner)) {
-				problems.push({
-					kind: 'invalid-baseline-owner',
-					rule,
-					fingerprint: entry.fingerprint,
-					message: `Baseline debt must name a T010-T015 removal owner, received ${entry.owner}.`
-				});
-			}
-		}
-	}
-
-	for (const [key, actualCount] of actualCounts) {
-		const [rule, fingerprint] = key.split('\u0000');
-		const allowedCount = baselineCounts.get(key) ?? 0;
-		if (actualCount > allowedCount) {
-			const example = issues.find(
-				(currentIssue) => currentIssue.rule === rule && currentIssue.fingerprint === fingerprint
-			);
-			problems.push({
-				kind: 'new-debt',
-				rule,
-				fingerprint,
-				path: example?.path,
-				line: example?.line,
-				message: `Found ${actualCount}, baseline allows ${allowedCount}.`
-			});
-		}
-	}
-
-	for (const [key, allowedCount] of baselineCounts) {
-		const actualCount = actualCounts.get(key) ?? 0;
-		if (actualCount < allowedCount) {
-			const [rule, fingerprint] = key.split('\u0000');
-			problems.push({
-				kind: 'stale-baseline',
-				rule,
-				fingerprint,
-				message: `Found ${actualCount}, baseline still allows ${allowedCount}; shrink the debt budget.`
-			});
-		}
-	}
-
-	return problems;
+export function enforceZeroUiStyleDebt(issues) {
+	return issues.map((currentIssue) => ({
+		...currentIssue,
+		kind: 'prohibited-debt'
+	}));
 }
 
 async function collectFilesInDirectory(root, directory) {
@@ -438,26 +382,10 @@ export async function collectUiStyleFiles(root = process.cwd()) {
 	);
 }
 
-function summarizeIssues(issues) {
-	const counts = new Map();
-	for (const currentIssue of issues) {
-		counts.set(currentIssue.rule, (counts.get(currentIssue.rule) ?? 0) + 1);
-	}
-	return [...counts.entries()]
-		.sort(([left], [right]) => left.localeCompare(right))
-		.map(([rule, count]) => `${rule}=${count}`)
-		.join(', ');
-}
-
 export async function runUiStyleBoundary(root = process.cwd()) {
-	const baselinePath = path.join(root, 'scripts/ui-style-debt-baseline.json');
-	const [files, baselineContent] = await Promise.all([
-		collectUiStyleFiles(root),
-		readFile(baselinePath, 'utf8')
-	]);
-	const baseline = JSON.parse(baselineContent);
+	const files = await collectUiStyleFiles(root);
 	const issues = analyzeUiStyleFiles(files);
-	const problems = compareUiStyleDebt(issues, baseline);
+	const problems = enforceZeroUiStyleDebt(issues);
 
 	if (problems.length > 0) {
 		console.error('UI style boundary failed:');
@@ -473,9 +401,7 @@ export async function runUiStyleBoundary(root = process.cwd()) {
 		return 1;
 	}
 
-	console.log(
-		`UI style boundary passed with ${issues.length} explicitly owned debt findings (${summarizeIssues(issues)}).`
-	);
+	console.log('UI style boundary passed with zero debt findings.');
 	return 0;
 }
 

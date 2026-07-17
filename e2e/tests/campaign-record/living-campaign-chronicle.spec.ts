@@ -620,12 +620,10 @@ async function expectLoadedEditorialFonts(page: Page) {
 
 	const roles = await page.evaluate(() => {
 		const body = getComputedStyle(document.body).fontFamily;
-		const record = document.querySelector<HTMLElement>(
-			'.campaign-document-surface .campaign-editorial-title'
-		);
+		const primaryHeading = document.querySelector<HTMLElement>('h1');
 		return {
 			body,
-			record: record === null ? '' : getComputedStyle(record).fontFamily,
+			primaryHeading: primaryHeading === null ? '' : getComputedStyle(primaryHeading).fontFamily,
 			externalFonts: performance
 				.getEntriesByType('resource')
 				.map((entry) => entry.name)
@@ -634,7 +632,7 @@ async function expectLoadedEditorialFonts(page: Page) {
 	});
 
 	expect(roles.body).toContain('Public Sans');
-	expect(roles.record).toContain('Newsreader');
+	expect(roles.primaryHeading).toContain('Newsreader');
 	expect(roles.externalFonts).toEqual([]);
 }
 

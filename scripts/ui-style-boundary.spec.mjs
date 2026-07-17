@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { analyzeUiStyleFiles, compareUiStyleDebt } from './ui-style-boundary.mjs';
+import { analyzeUiStyleFiles, enforceZeroUiStyleDebt } from './ui-style-boundary.mjs';
 
 test('reports product component selectors from the global component layer', () => {
 	const issues = analyzeUiStyleFiles([
@@ -201,58 +201,42 @@ page.getByRole('heading', { name: 'Campaign records' });
 	);
 });
 
-test('requires exact owner-mapped debt and rejects new or stale baseline entries', () => {
-	const baseline = {
-		version: 1,
-		allowedDebt: {
-			'global-product-selector': [
-				{
-					fingerprint: '.campaign-surface',
-					count: 1,
-					owner: 'US022-T012'
-				},
-				{
-					fingerprint: '.campaign-resolved',
-					count: 1,
-					owner: 'US022-T013'
-				}
-			]
-		}
-	};
+test('rejects every prohibited issue under the final zero-debt contract', () => {
 	const issues = [
 		{
 			rule: 'global-product-selector',
 			fingerprint: '.campaign-surface',
 			path: 'src/routes/layout.css',
 			line: 1,
-			message: 'Existing debt.'
+			message: 'Product component styling must be owned by a Svelte component.'
 		},
 		{
-			rule: 'global-product-selector',
-			fingerprint: '.campaign-new',
-			path: 'src/routes/layout.css',
+			rule: 'css-class-browser-locator',
+			fingerprint: 'e2e/tests/example.spec.ts|.campaign-surface',
+			path: 'e2e/tests/example.spec.ts',
 			line: 2,
-			message: 'New debt.'
+			message: 'Browser tests must use semantic locators instead of presentation classes.'
 		}
 	];
 
 	assert.deepEqual(
-		compareUiStyleDebt(issues, baseline).map(({ kind, rule, fingerprint }) => ({
+		enforceZeroUiStyleDebt(issues).map(({ kind, rule, fingerprint }) => ({
 			kind,
 			rule,
 			fingerprint
 		})),
 		[
 			{
-				kind: 'new-debt',
+				kind: 'prohibited-debt',
 				rule: 'global-product-selector',
-				fingerprint: '.campaign-new'
+				fingerprint: '.campaign-surface'
 			},
 			{
-				kind: 'stale-baseline',
-				rule: 'global-product-selector',
-				fingerprint: '.campaign-resolved'
+				kind: 'prohibited-debt',
+				rule: 'css-class-browser-locator',
+				fingerprint: 'e2e/tests/example.spec.ts|.campaign-surface'
 			}
 		]
 	);
+	assert.deepEqual(enforceZeroUiStyleDebt([]), []);
 });
