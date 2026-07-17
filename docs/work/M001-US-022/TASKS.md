@@ -79,7 +79,7 @@
 | US022-T012  | Consolidate reusable product molecules                                | shadcn-svelte / svelte-5     | Complete | US022-T011  | Component contracts and accessibility checks          |
 | US022-T013  | Migrate common and archive organisms/templates                        | svelte-5 / shadcn-svelte     | Complete | US022-T012  | Archive regressions and rendered surface evidence     |
 | US022-T014A | Migrate the session shell and material-state organisms                | svelte-5 / shadcn-svelte     | Complete | US022-T013  | Session-shell/state regressions and rendered evidence |
-| US022-T014B | Migrate the Chronicle editing and publication organisms               | svelte-5 / shadcn-svelte     | Planned  | US022-T014A | Chronicle/action regressions and rendered evidence    |
+| US022-T014B | Migrate the Chronicle editing and publication organisms               | svelte-5 / shadcn-svelte     | Complete | US022-T014A | Chronicle/action regressions and rendered evidence    |
 | US022-T014C | Migrate the Evidence and History organisms                            | svelte-5 / shadcn-svelte     | Planned  | US022-T014B | Evidence/history regressions and rendered evidence    |
 | US022-T015  | Remove global product CSS and harden UI test contracts                | shadcn-svelte                | Planned  | US022-T014C | Zero-debt guardrail, semantic locators, full build    |
 | US022-T016  | Review the refactored product surface and hand off                    | review / handoff-writer      | Planned  | US022-T015  | Desktop/mobile evidence and final review verdict      |
@@ -1474,7 +1474,7 @@ Make the session shell and material-state regions own their visual composition t
 
 ### US022-T014B - Migrate The Chronicle Editing And Publication Organisms
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022 post-completion technical follow-up
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -1483,7 +1483,7 @@ Make the session shell and material-state regions own their visual composition t
 **TDD Expectation:** Pragmatic; editing, stale-save, publication, correction, disclosure, and accessibility behavior remain protected by component tests, while ownership-only style relocation requires rendered evidence.
 **Context / Area:** Chronicle document, campaign-log editor, save/stale states, publication/correction actions, and related session template composition
 **Release-readiness Impact:** None.
-**Evidence Status:** Not applicable
+**Evidence Status:** Complete — [US022-T014B Chronicle Organism Evidence](evidence/US022-T014B-chronicle-organisms.md)
 **Primary User Flow:** Invited table member opens Chronicle, reviews and edits the draft, then encounters the same saved, stale, official, or corrected-publication state with actions and durable behavior unchanged.
 **Story Evidence:** Component and sanitized rendered evidence prove Chronicle hierarchy, editing feedback, official actions, action placement, and mobile reachability survive the styling-ownership migration.
 **Release Evidence:** Not applicable; campaign-log generation, save/publication persistence, and version rules are unchanged.
@@ -1538,6 +1538,13 @@ Make Chronicle editing and publication regions own their visual composition with
 **Risks / Assumptions:**
 
 - Document layout and workflow state are tightly coupled in current components; extract only stable boundaries and stop if behavior changes.
+
+**Completion Evidence:**
+
+- Draft editing/stale recovery, standard publication, correction drafting, and corrected publication now live at organism ownership boundaries; `SessionWorkspaceTemplate` remains the controller for remote commands, optimistic refreshes, and mode/state orchestration.
+- `SessionOfficialChronicle` owns the complete numbered official folio and legacy-body fallback. The exact style budget remains three CSS-class browser locators, with zero global product selectors, product-layer `!important`, or dynamic Tailwind fragments.
+- The official Chronicle boundary was test-driven from a missing-component failure to 2/2 green. Focused moved-workspace regressions passed 63/63, focused organism/composition contracts passed 6/6, and the full component suite passed 136/136.
+- `npm run validate`, integration tests (242 passed, 2 gated skips), the production build, and `git diff --check` passed. Twenty sanitized light/dark desktop/mobile draft, editing, stale, official, and corrected-publication artifacts passed no-overflow/privacy scans and product-surface review with no finding. Evidence: [US022-T014B Chronicle Organisms](evidence/US022-T014B-chronicle-organisms.md). Implementation commit: `78efbad`.
 
 ### US022-T014C - Migrate The Evidence And History Organisms
 
