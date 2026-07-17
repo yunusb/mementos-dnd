@@ -32,15 +32,21 @@ test.describe('Real-provider generated session materials', () => {
 
 			await page.goto(`${appUrl}/campaigns/campaign-m001`);
 			await expect(
-				page.getByRole('link', { name: 'US-020 real-provider fixture session' })
+				page.getByRole('link', { name: 'US-020 real-provider fixture session', exact: true })
 			).toBeVisible();
-			await page.getByRole('link', { name: 'US-020 real-provider fixture session' }).click();
+			await page
+				.getByRole('link', { name: 'US-020 real-provider fixture session', exact: true })
+				.click();
 
 			await expect(
 				page.getByRole('heading', { name: 'US-020 real-provider fixture session' })
 			).toBeVisible();
-			await expect(page.getByRole('heading', { name: 'Draft transcript' })).toBeVisible();
+			await expect(page.getByRole('tab', { name: 'Chronicle' })).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
 			await expect(page.getByRole('heading', { name: 'Draft campaign log' })).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Draft transcript' })).not.toBeVisible();
 			const campaignLogSection = page.locator('[aria-labelledby="draft-campaign-log-heading"]');
 			await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
 			await expect(campaignLogSection.getByRole('heading', { name: 'Recap' })).toBeVisible();
@@ -68,6 +74,16 @@ test.describe('Real-provider generated session materials', () => {
 			).toBeVisible();
 			await expectNoPrivateRuntimeLeak(page);
 
+			await page.getByRole('tab', { name: 'Evidence' }).click();
+			await expect(page.getByRole('tab', { name: 'Evidence' })).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+			await expect(page.getByRole('heading', { name: 'Draft transcript' })).toBeVisible();
+			await expect(page.getByRole('list', { name: 'Draft transcript segments' })).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Draft campaign log' })).not.toBeVisible();
+			await expectNoPrivateRuntimeLeak(page);
+
 			const nonMemberPage = await nonMemberContext.newPage();
 			await nonMemberPage.goto(
 				`${appUrl}/campaigns/campaign-m001/sessions/${realProviderSessionId}`
@@ -81,12 +97,22 @@ test.describe('Real-provider generated session materials', () => {
 			await expect(
 				nonMemberPage.getByRole('heading', { name: 'Draft campaign log' })
 			).not.toBeVisible();
+			await expect(
+				nonMemberPage.getByRole('heading', { name: 'US-020 real-provider fixture session' })
+			).not.toBeVisible();
+			await expect(nonMemberPage.getByRole('tab', { name: 'Chronicle' })).not.toBeVisible();
+			await expect(nonMemberPage.getByRole('tab', { name: 'Evidence' })).not.toBeVisible();
 			await expectNoPrivateRuntimeLeak(nonMemberPage);
 
 			await nonMemberPage.goto(`${appUrl}/campaigns/campaign-m001`);
 			await expect(
-				nonMemberPage.getByRole('link', { name: 'US-020 real-provider fixture session' })
+				nonMemberPage.getByRole('link', {
+					name: 'US-020 real-provider fixture session',
+					exact: true
+				})
 			).not.toBeVisible();
+			await expectSessionAbsentFromListing(nonMemberPage);
+			await expectNoPrivateRuntimeLeak(nonMemberPage);
 
 			const unauthenticatedContext = await browser.newContext();
 			try {
@@ -100,14 +126,27 @@ test.describe('Real-provider generated session materials', () => {
 				await expect(
 					unauthenticatedPage.getByRole('heading', { name: 'Draft transcript' })
 				).not.toBeVisible();
+				await expect(
+					unauthenticatedPage.getByRole('heading', { name: 'Draft campaign log' })
+				).not.toBeVisible();
+				await expect(
+					unauthenticatedPage.getByRole('heading', {
+						name: 'US-020 real-provider fixture session'
+					})
+				).not.toBeVisible();
+				await expect(unauthenticatedPage.getByRole('tab', { name: 'Chronicle' })).not.toBeVisible();
+				await expect(unauthenticatedPage.getByRole('tab', { name: 'Evidence' })).not.toBeVisible();
 				await expectNoPrivateRuntimeLeak(unauthenticatedPage);
 
 				await unauthenticatedPage.goto(`${appUrl}/campaigns/campaign-m001`);
 				await expect(
 					unauthenticatedPage.getByRole('link', {
-						name: 'US-020 real-provider fixture session'
+						name: 'US-020 real-provider fixture session',
+						exact: true
 					})
 				).not.toBeVisible();
+				await expectSessionAbsentFromListing(unauthenticatedPage);
+				await expectNoPrivateRuntimeLeak(unauthenticatedPage);
 			} finally {
 				await unauthenticatedContext.close();
 			}
@@ -172,6 +211,13 @@ async function expectNoPrivateRuntimeLeak(page: Page): Promise<void> {
 	await expect(page.locator('body')).not.toContainText('MISTRAL_API_KEY');
 	await expect(page.locator('body')).not.toContainText('BETTER_AUTH_SECRET');
 	await expect(page.locator('a[href*="raw-audio"]')).toHaveCount(0);
+	await expect(page.locator('a[href*="upload-token"]')).toHaveCount(0);
+}
+
+async function expectSessionAbsentFromListing(page: Page): Promise<void> {
+	await expect(
+		page.locator(`a[href="/campaigns/campaign-m001/sessions/${realProviderSessionId}"]`)
+	).toHaveCount(0);
 }
 
 function databaseUrl(): string {
