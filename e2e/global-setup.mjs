@@ -2,8 +2,12 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import pg from 'pg';
 
 import { hostDatabaseUrl, localRuntimeEnv } from '../scripts/runtime-env.mjs';
+import { waitForRequiredDatabaseSchema } from './runtime-schema-readiness.mjs';
+
+const { Client } = pg;
 
 export default async function globalSetup() {
 	if (
@@ -115,6 +119,26 @@ export default async function globalSetup() {
 		);
 		runSync('npm', ['run', 'build:local-container'], buildEnv);
 
+		if (runtimeMode === 'local_real_provider') {
+			worker = spawn('node', [state.workerEntryPath], {
+				cwd: root,
+				env: {
+					...commonEnv,
+					SESSION_PROCESSING_WORKER_ENABLED: 'true',
+					DATABASE_URL: hostDatabaseUrl(postgresPort)
+				},
+				stdio: 'inherit'
+			});
+			state.workerPid = worker.pid ?? null;
+			writeRuntimeState(state);
+			globalThis.__MEMENTOS_E2E_RUNTIME__ = { app, worker, state };
+			await waitForRequiredDatabaseSchema({
+				processHandle: worker,
+				checkSchema: () => isRequiredSchemaReady(hostDatabaseUrl(postgresPort))
+			});
+			await assertStillRunning(worker, 'worker');
+		}
+
 		app = spawn('node', [state.appEntryPath], {
 			cwd: root,
 			env: {
@@ -133,27 +157,24 @@ export default async function globalSetup() {
 
 		await waitForServer(appUrl, app, 'app');
 
-		if (runtimeMode === 'local_real_provider') {
-			worker = spawn('node', [state.workerEntryPath], {
-				cwd: root,
-				env: {
-					...commonEnv,
-					SESSION_PROCESSING_WORKER_ENABLED: 'true',
-					DATABASE_URL: hostDatabaseUrl(postgresPort)
-				},
-				stdio: 'inherit'
-			});
-			state.workerPid = worker.pid ?? null;
-			writeRuntimeState(state);
-			globalThis.__MEMENTOS_E2E_RUNTIME__ = { app, worker, state };
-			await assertStillRunning(worker, 'worker');
-		}
-
 		globalThis.__MEMENTOS_E2E_RUNTIME__ = { app, worker, state };
 		writeRuntimeState(state);
 	} catch (error) {
 		await cleanupRuntime(state, root, { app, worker });
 		throw error;
+	}
+}
+
+async function isRequiredSchemaReady(connectionString) {
+	const client = new Client({ connectionString });
+	try {
+		await client.connect();
+		const result = await client.query(
+			"select to_regclass('public.campaign_record_campaigns') as relation"
+		);
+		return typeof result.rows[0]?.relation === 'string';
+	} finally {
+		await client.end().catch(() => {});
 	}
 }
 
