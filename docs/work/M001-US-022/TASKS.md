@@ -77,7 +77,7 @@
 | US022-T010  | Normalize Tailwind design tokens and semantic utilities               | shadcn-svelte                | Complete | US022-T009  | Token audit, component tests, light/dark rendering    |
 | US022-T011  | Move product atoms and state variants to component ownership          | shadcn-svelte / svelte-5     | Complete | US022-T010  | Focused component tests and rendered atom evidence    |
 | US022-T012  | Consolidate reusable product molecules                                | shadcn-svelte / svelte-5     | Complete | US022-T011  | Component contracts and accessibility checks          |
-| US022-T013  | Migrate common and archive organisms/templates                        | svelte-5 / shadcn-svelte     | Planned  | US022-T012  | Archive regressions and rendered surface evidence     |
+| US022-T013  | Migrate common and archive organisms/templates                        | svelte-5 / shadcn-svelte     | Complete | US022-T012  | Archive regressions and rendered surface evidence     |
 | US022-T014A | Migrate the session shell and material-state organisms                | svelte-5 / shadcn-svelte     | Planned  | US022-T013  | Session-shell/state regressions and rendered evidence |
 | US022-T014B | Migrate the Chronicle editing and publication organisms               | svelte-5 / shadcn-svelte     | Planned  | US022-T014A | Chronicle/action regressions and rendered evidence    |
 | US022-T014C | Migrate the Evidence and History organisms                            | svelte-5 / shadcn-svelte     | Planned  | US022-T014B | Evidence/history regressions and rendered evidence    |
@@ -1325,7 +1325,7 @@ Replace repeated global presentation classes with stable product molecules that 
 
 ### US022-T013 - Migrate Common And Archive Organisms And Templates
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022 post-completion technical follow-up
 **Acceptance Criteria Covered:** AC1, AC2, AC4, AC5
 **Primary Skill / Focus:** svelte-5 / shadcn-svelte
@@ -1334,7 +1334,7 @@ Replace repeated global presentation classes with stable product molecules that 
 **TDD Expectation:** Pragmatic; preserve state and interaction behavior with focused component regressions, while style ownership movement requires rendered evidence rather than strict TDD.
 **Context / Area:** common shell/landing/auth/loading components, campaign start/overview/session list/vocabulary components, archive shell, campaign page template and route composition
 **Release-readiness Impact:** None.
-**Evidence Status:** Not applicable
+**Evidence Status:** [US022-T013 Common And Archive Ownership Evidence](evidence/US022-T013-common-archive.md)
 **Primary User Flow:** Invited table member enters the authenticated workspace, creates/selects a campaign, scans the session ledger, and reaches the next campaign action with unchanged terminal behavior and a visually stable Editorial Ledger hierarchy.
 **Story Evidence:** Component and sanitized rendered evidence prove common/archive composition, mobile reflow, loading/empty/denied states, and route boundaries remain intact.
 **Release Evidence:** Not applicable; auth policy and persistence paths are unchanged.
@@ -1388,6 +1388,14 @@ Make common and archive-level product composition own its Tailwind styling throu
 **Risks / Assumptions:**
 
 - Archive and identity components share tokens with session surfaces; T010 canonical tokens must stay stable while T014A-T014C proceed.
+
+**Completion Evidence (2026-07-17):**
+
+- Common and Campaign Record atoms, molecules, organisms, and templates now have explicit ownership paths. `CampaignPageTemplate` and `CampaignOverviewTemplate` own page composition while SvelteKit routes retain remote query branching and command-refresh orchestration.
+- `CampaignArchiveShell` owns its complete static Tailwind presentation, `CampaignStart` composes `CampaignLedgerRow`, and flat ruled route loading/message states replace generic Card treatment.
+- All three T013-owned global selectors and two affected presentation-class Playwright locators were removed. The exact styling-debt budget fell from 9 to 4 findings.
+- The focused archive component contract passed 3/3 and the full component suite passed 127/127. `npm run validate`, integration tests, the production build, and `git diff --check` passed.
+- Twenty sanitized archive, first-run, loading, empty, and denied desktop/mobile light/dark artifacts passed no-overflow checks and a skeptical review with no finding. Evidence: [US022-T013 Common And Archive Ownership](evidence/US022-T013-common-archive.md). Implementation commit: `9514de4`.
 
 ### US022-T014A - Migrate The Session Shell And Material-State Organisms
 
