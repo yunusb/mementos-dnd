@@ -42,6 +42,7 @@
 - A post-completion styling-foundation follow-up was accepted on 2026-07-17 after the shared status treatment exposed hidden global component overrides. US022-T009 through US022-T016 formalize Atomic Design responsibility boundaries, Tailwind v4 design-token ownership, component-local static variants, removal of global product selectors and product-layer `!important`, decoupled browser locators, automated guardrails, and a final rendered-surface review. This is a non-gating maintainability and regression-safety follow-up; it does not reopen or expand the completed local-only M001 claim.
 - Styling-foundation planning review completed on 2026-07-17. The first pass found T014 too broad because it combined the session shell, material states, Chronicle workflow, Evidence, and History; task breakdown resolved it as T014A-T014C with independent validation and handoff boundaries. The second pass found no unresolved Critical, High, Medium, or Low planning issue and preserved the completed M001 release boundary.
 - US022-T009 completed on 2026-07-17 with a repository-owned UI-style boundary checker, exact owner-mapped debt baseline, lint/default-validation integration, eight red/green behavior tests, and a second-pass mixed review with no unresolved finding. The baseline tracks 30 global selector rules representing 28 distinct product class names, 44 product-layer `!important` declarations, 26 deprecated aliases, two dynamic class fragments, and five presentation-class browser locators; raw colors and app-owned inline styles remain zero-budget rules.
+- US022-T010-T016 completed on 2026-07-17 with canonical Tailwind tokens, explicit Atomic responsibility paths, component-owned static presentation, zero style debt, 141 component regressions, 92 Task-local rendered artifacts, and a 36-artifact final review matrix. The final architecture/validation/product-surface review passed with no unresolved Critical, High, Medium, or Low finding. Evidence: [US022-T016 Final UI Styling Foundation Review](evidence/US022-T016-ui-styling-foundation.md).
 
 ## Task Breakdown Review (2026-06-21)
 
@@ -81,8 +82,8 @@
 | US022-T014A | Migrate the session shell and material-state organisms                | svelte-5 / shadcn-svelte     | Complete | US022-T013  | Session-shell/state regressions and rendered evidence |
 | US022-T014B | Migrate the Chronicle editing and publication organisms               | svelte-5 / shadcn-svelte     | Complete | US022-T014A | Chronicle/action regressions and rendered evidence    |
 | US022-T014C | Migrate the Evidence and History organisms                            | svelte-5 / shadcn-svelte     | Complete | US022-T014B | Evidence/history regressions and rendered evidence    |
-| US022-T015  | Remove global product CSS and harden UI test contracts                | shadcn-svelte                | Planned  | US022-T014C | Zero-debt guardrail, semantic locators, full build    |
-| US022-T016  | Review the refactored product surface and hand off                    | review / handoff-writer      | Planned  | US022-T015  | Desktop/mobile evidence and final review verdict      |
+| US022-T015  | Remove global product CSS and harden UI test contracts                | shadcn-svelte                | Complete | US022-T014C | Zero-debt guardrail, semantic locators, full build    |
+| US022-T016  | Review the refactored product surface and hand off                    | review / handoff-writer      | Complete | US022-T015  | Desktop/mobile evidence and final review verdict      |
 
 Unless explicitly marked not applicable, behavior implementation should follow TDD. For visual-only Svelte presentation changes, record why strict TDD is not applicable and cover state behavior with component tests or Playwright evidence.
 
@@ -104,7 +105,7 @@ Each implementation Task must finish with implementation review, state/work docu
 | Editorial Ledger session workspace      | Overview, Chronicle, Evidence, History, and rare states use the accepted folio, operational-ledger, semantic-state, and responsive vocabulary                                   | Focused local light/dark desktop/mobile rendering proves session-surface conformance                        | Release-proven | Closed by T008 Pass for the accepted local-only M001 target                | US022-T006D |
 | US-022 evidence matrix                  | Playwright feature flow covers journey families and writes durable rendered evidence                                                                                            | Local fake-provider browser runtime with seeded/sanitized states proves product-surface coverage            | Release-proven | Closed by T008 Pass; substitutions remain bounded and owned                | US022-T007  |
 | Final US-022 product-surface readiness  | Review aggregates journey evidence, validation, substitutions, and unresolved findings                                                                                          | Final verdict proves the UI gate for local table evaluation                                                 | Release-proven | None inside US-022; cloud/production/full-recording claims remain deferred | US022-T008  |
-| UI styling architecture                 | Product appearance is owned by Atomic Design layers using semantic Tailwind tokens and static component variants                                                                | No new release path is claimed; final rendered evidence protects the accepted Editorial Ledger surface      | Not applicable | Planned post-completion follow-up T009-T016                                | US022-T016  |
+| UI styling architecture                 | Product appearance is owned by Atomic Design layers using semantic Tailwind tokens and static component variants                                                                | No new release path is claimed; final rendered evidence protects the accepted Editorial Ledger surface      | Not applicable | Closed by the T016 Pass; future UI changes retain the zero-debt contract   | US022-T016  |
 
 ## Validation Substitution Ledger
 
@@ -1698,7 +1699,7 @@ Leave global CSS as a token/base/accessibility foundation and make UI tests inde
 
 ### US022-T016 - Review The Refactored Product Surface And Hand Off
 
-**Implementation Status:** Planned
+**Implementation Status:** Complete
 **Linked User Story:** US-022 post-completion technical follow-up
 **Acceptance Criteria Covered:** AC1, AC2, AC3, AC4, AC5, AC6
 **Primary Skill / Focus:** review / handoff-writer
@@ -1707,12 +1708,12 @@ Leave global CSS as a token/base/accessibility foundation and make UI tests inde
 **TDD Expectation:** Not applicable; this is a review and handoff Task and must not implement fixes inside the review.
 **Context / Area:** T009-T015 diffs/evidence, `docs/DESIGN.md`, `docs/work/M001-US-022/DESIGN.md`, architecture direction, task/state docs
 **Release-readiness Impact:** Summarizes the post-completion UI-foundation evidence without changing the accepted local-only M001 boundary.
-**Evidence Status:** Story-proven
+**Evidence Status:** Complete — [US022-T016 Final UI Styling Foundation Review](evidence/US022-T016-ui-styling-foundation.md)
 **Primary User Flow:** Product team inspects the refactored Archive, Overview, Chronicle, Evidence, History, and representative state surfaces and verifies that invited table members receive the same clear, private, responsive terminal UI after styling ownership changes.
 **Story Evidence:** Final review maps the accepted Atomic/Tailwind/token constraints and US-022 AC1-AC6 regressions to component validation and durable rendered artifacts.
 **Release Evidence:** Existing US022-T007/T008 and US-021 evidence remains the release path; this Task proves no provider/runtime claim and records that boundary explicitly.
 **Remaining Release Gap:** No new gap. Full-recording and cloud/production gaps remain exactly as recorded in `docs/STATE.md`.
-**Release-risk Review:** Required as the final aggregator of browser presentation, privacy-safe evidence, and release-boundary wording; it must not create first proof of a product flow.
+**Release-risk Review:** Passed with no finding; the review aggregates existing browser presentation, privacy-safe evidence, and release-boundary proof without creating first proof of a product flow.
 **Real-path Evidence:** Summarizes existing actor-driven and real-provider evidence; no paid provider call is required unless an actual E2E rerun is separately authorized and cost-accounted.
 **Fake/local-only Remainder:** None added by the styling refactor; sanitized presentation fixtures remain privacy-safe evidence, not a release substitute.
 **Substitution Used:** Sanitized rendered component/surface fixtures.
@@ -1761,3 +1762,11 @@ Prove that the architecture cleanup preserved the accepted Editorial Ledger prod
 **Risks / Assumptions:**
 
 - If rendered output changes materially, route to `product-direction` rather than accepting architecture cleanup as visual redesign authority.
+
+**Completion Evidence:**
+
+- The final review mapped T009-T015 against ADR-017, architecture direction, global/story design, AC1-AC6, and the retained actor-driven/release evidence. Atomic responsibilities, token layers, global CSS, static variants, semantic locators, accessibility, responsiveness, and privacy all passed with no finding.
+- Thirty-six unchanged, sanitized light/dark desktop/mobile artifacts index Archive, Overview processing, Chronicle draft, Evidence, History, official success, stale conflict, processing failure, and denied/unavailable states under the T016 evidence folder. Evidence commit: `114aa69`.
+- Fresh validation remained green: `npm run validate`, 141/141 component tests, the 9/9 zero-debt guardrail, emitted client/server CSS inspection, final CDLC validation, and `git diff --check`. No actual E2E or provider request ran for T015/T016.
+- Runtime handoff verified HTTP 200 at `http://100.96.7.111:56003`; app and worker containers are running and Postgres is healthy. T016 did not restart or mutate the stack.
+- Final verdict: Pass with no unresolved Critical, High, Medium, or Low finding. The local-only M001 boundary and its full-recording/cloud/production gaps remain unchanged. Evidence: [US022-T016 Final UI Styling Foundation Review](evidence/US022-T016-ui-styling-foundation.md).
