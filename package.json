@@ -55,6 +55,7 @@
 		"@eslint/js": "^10.0.1",
 		"@fontsource-variable/newsreader": "^5.2.10",
 		"@fontsource-variable/public-sans": "^5.2.7",
+		"@inlang/paraglide-js": "^2.22.0",
 		"@internationalized/date": "^3.12.2",
 		"@lucide/svelte": "^1.17.0",
 		"@playwright/test": "^1.60.0",

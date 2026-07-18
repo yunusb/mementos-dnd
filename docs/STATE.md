@@ -25,7 +25,7 @@ M001 is complete for its accepted local-only target, including the US-022 Atomic
 
 The user accepted replacing the lifetime three-accepted-upload rule with a rolling processing allowance and adding complete French/English interface localization to M002. The architecture is recorded by [ADR-021](decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md) and [ADR-022](decisions/ADR-022-adopt-paraglide-js-for-french-and-english-interface-localization.md). [M002](product/milestones/M002/M002.md) and US-023 through US-028 are accepted.
 
-Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. No implementation Task has started. The next Task is `US028-T001`, establishing the Paraglide SvelteKit request-local runtime before new M002 presentation copy. Core-only `US024-T001` and `US025-T001` remain independent starting work.
+Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. `US028-T001` implemented and reviewed the Paraglide SvelteKit request-local runtime; its commit is pending. After that task boundary is committed, `US028-T002` establishes complete catalogs, locale formatting, and hardcoded-copy guardrails before broad UI migration. Core-only `US024-T001` and `US025-T001` remain independent future work.
 
 ## Stable Facts
 
@@ -39,6 +39,7 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - Session Processing owns allowance usage, reservations, reconciliation, and the deployment ceiling. Campaign Record owns preflight composition, upload lifecycle, retained private audio, and multipart cleanup. Membership and Access owns durable global Operator Grants.
 - A per-attempt operator override may bypass only the user's rolling allowance. It cannot bypass the hard deployment ceiling or grant campaign access.
 - M002 uses Paraglide JS for complete app-owned French/English interface copy. French is the base/fallback locale; resolution is explicit cookie, supported browser preference, then base locale. Private URLs stay unprefixed, and interface locale never changes campaign-content language.
+- `US028-T001` implemented Paraglide JS 2.22 through the Vite compiler, tracked `fr`/`en` inlang project, request-local SvelteKit middleware outside Better Auth population, and per-response `html[lang]`/`dir`; generated output is excluded from formatting/lint/source control.
 - Default local/CI validation remains fake and no-cost. Real-provider validation remains explicitly gated, authorized, cumulatively capped, metadata-only, and isolated.
 
 ## Recent Changes
@@ -48,12 +49,14 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - 2026-07-18: the user accepted M002. Story design formalized preflight, retained-audio recovery, and the operator Processing Safety ledger against the Editorial Ledger direction. Design review passed with no blocking finding.
 - 2026-07-18: US-028 and ADR-022 added complete French/English localization to M002 using a request-local Paraglide SvelteKit runtime, cookie/browser/French resolution, stable routes, and a strict boundary between UI locale and private campaign-content language.
 - 2026-07-18: the amended 26-Task M002 breakdown passed planning review with no unresolved Critical, High, or Medium finding. Localization establishes runtime/catalog/copy guardrails before new UI, migrates existing surfaces in bounded families, protects unsaved editors, and closes with terminal dual-locale/product-surface evidence before the final paid-provider gate.
+- 2026-07-18: `US028-T001` implemented and reviewed the real local Paraglide/SvelteKit SSR runtime. Cookie preference overrides browser language, French is the unsupported/absent fallback, private paths remain unchanged, concurrent request locales are isolated, and Better Auth request population remains inside the locale boundary.
 - 2026-07-17: US022-T011 through US022-T016 completed the Atomic/token styling follow-up with zero style-contract findings and a passing final product-surface review.
 
 ## Validation Status
 
 - Passed: planning review, Prettier check, `npm run validate:cdlc`, changed-Markdown local-link validation, and `git diff --check` for the localization direction, ADR, Milestone/User Story, story design, 26-Task sequence, and handoff. Actor/source traceability and final locale-evidence reuse follow-ups were corrected.
-- Implementation validation: Not applicable. No Paraglide dependency/configuration, catalog, UI migration, allowance implementation, database migration, provider execution, or storage cleanup occurred during planning.
+- `US028-T001` passed four runtime integration tests, seven Better Auth integration tests, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run build`, and live production-build French/English/cookie HTML checks. Implementation review passed with no Critical, High, or Medium finding; strict TDD was not applicable to configuration, so pragmatic integration coverage was used. The preview process was stopped. Commit pending.
+- UI/product-surface validation remains not applicable for T001 because no visible copy/control changed; T003–T006 own component/browser/rendered evidence.
 - Latest accepted M001 evidence remains linked above; do not reinterpret it as M002 evidence.
 
 ## Open Questions / Risks
@@ -68,8 +71,8 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 ## Release-Readiness Gaps
 
 - The running product still enforces the lifetime accepted-upload quota. M002 blocks any claim that rolling allowance is available.
-- The running product is still English-only and has no Paraglide runtime/catalog or language control. US-028 blocks any claim that the complete French/English interface is available.
-- M002 design and Tasks are ready, but no localization/allowance implementation, database migration, M002 product-surface evidence, or terminal browser-flow evidence exists yet.
+- The Paraglide request-local runtime is implemented, but catalogs contain only non-private bootstrap messages and the running product remains English-only with no language control. US028-T002–T006 block any claim that the complete French/English interface is available.
+- M002 direction/design/Tasks and the localization runtime are ready, but broad localization, allowance implementation, database migration, M002 product-surface evidence, and terminal browser-flow evidence do not exist yet.
 - Fake clocks/providers remain substitutions for allowance behavior; US-024/US-026 own durable Postgres behavior and US-027 owns the gated real-provider path.
 - Full-recording quality remains unproven. The accepted provider gate proves bounded local processing only.
 - Fast default E2E uses fake-local auth; the gated local real-provider path covers real Better Auth where required.
@@ -79,5 +82,5 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 
 ## Next Action
 
-1. Start `US028-T001` with `sveltekit`: install/configure the official Paraglide SvelteKit integration, compose request-local middleware with Better Auth population, and prove locale precedence, root metadata, stable routes, and concurrent SSR isolation.
-2. Do not migrate broad UI copy or run a real provider during this Task. Catalog/copy guardrails are `US028-T002`; the first paid-provider work remains `US027-T001` and requires fresh explicit authorization and cumulative cap accounting.
+1. Commit the reviewed `US028-T001` runtime foundation, then start `US028-T002` with `svelte-5`: establish catalog conventions, locale formatting, typed error mapping, and an executable hardcoded app-copy/missing-message guard.
+2. Do not run a real provider. The first paid-provider work remains `US027-T001` and requires fresh explicit authorization and cumulative cap accounting.

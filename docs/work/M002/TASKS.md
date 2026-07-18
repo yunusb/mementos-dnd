@@ -22,34 +22,34 @@
 
 ## Task Overview
 
-| ID         | Task                                                               | Primary Skill / Focus                | Status  | Depends On                                                 | Main Validation                                         |
-| ---------- | ------------------------------------------------------------------ | ------------------------------------ | ------- | ---------------------------------------------------------- | ------------------------------------------------------- |
-| US024-T001 | Model rolling allowance, reservation, and reconciliation           | `tdd`                                | Planned | ADR-021                                                    | Core red-green-refactor and coverage                    |
-| US024-T002 | Persist the allowance ledger and atomic reservation boundary       | Database implementation focus        | Planned | US024-T001                                                 | Postgres migration/concurrency integration              |
-| US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Planned | US024-T001                                                 | Core/application and adapter contract tests             |
-| US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Planned | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
-| US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
-| US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Planned | US024-T002                                                 | Application/integration tests with fake adapters        |
-| US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Planned | US024-T002, US024-T003                                     | Worker/provider contract and idempotency integration    |
-| US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Planned | US024-T003, US024-T004, US028-T003                         | Component, accessibility, and style-contract tests      |
-| US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Planned | US024-T005                                                 | Terminal browser flow and desktop/mobile evidence       |
-| US025-T001 | Model Operator Grants and provider-independent authority           | `tdd`                                | Planned | ADR-021                                                    | Core authorization/audit red-green-refactor             |
-| US025-T002 | Persist Operator Grants and provide explicit bootstrap             | Database implementation focus        | Planned | US025-T001                                                 | Postgres/auth integration and command smoke             |
-| US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Planned | US024-T002, US025-T002                                     | Application/security/integration tests                  |
-| US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Planned | US025-T003, US028-T003                                     | Remote integration and component tests                  |
-| US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Planned | US025-T004                                                 | Better Auth browser/security and rendered evidence      |
-| US026-T001 | Migrate reliable usage and remove lifetime-quota enforcement       | Database implementation focus        | Planned | US023-T002, US024-T003, US025-T002                         | Forward/rollback/backfill integration                   |
-| US026-T002 | Reconcile and clean terminal multipart artifacts                   | Backend storage implementation focus | Planned | US024-T003                                                 | Private-storage cleanup integration                     |
-| US026-T003 | Prove idempotent local migration and cleanup                       | Validation and operations focus      | Planned | US026-T001, US026-T002                                     | Existing-DB/local-storage rehearsal                     |
-| US027-T001 | Prove real-provider usage mapping at adapter boundaries            | Backend provider integration focus   | Planned | US024-T004, US026-T001                                     | Gated Voxtral/Mistral adapter integration               |
-| US027-T002 | Prove isolated worker-pipeline allowance accounting                | Backend runtime integration focus    | Planned | US026-T003, US027-T001                                     | Gated app/worker/Postgres/storage pipeline              |
-| US027-T003 | Prove the gated real-provider primary flow and final M002 evidence | `playwright-e2e`                     | Planned | US023-T003, US024-T006, US025-T005, US027-T002, US028-T006 | Browser terminal flow, privacy, review, cleanup         |
-| US028-T001 | Establish the Paraglide SvelteKit request-local runtime            | `sveltekit`                          | Planned | ADR-022                                                    | Build, middleware, SSR isolation integration            |
-| US028-T002 | Establish complete catalogs, formatting, and copy guardrails       | `svelte-5`                           | Planned | US028-T001                                                 | Catalog compile, message contract, source guard         |
-| US028-T003 | Deliver the shared language control and localized app foundation   | `shadcn-svelte`                      | Planned | US028-T002                                                 | Component, SSR, accessibility, persistence              |
-| US028-T004 | Localize existing campaign and session workspace surfaces          | `svelte-5`                           | Planned | US028-T003                                                 | Component/route matrix and rendered fixtures            |
-| US028-T005 | Protect active editors and private content during locale changes   | `svelte-5`                           | Planned | US028-T004                                                 | Editor interaction, formatting, unchanged-content tests |
-| US028-T006 | Prove the complete dual-locale product surface and runtime         | `playwright-e2e`                     | Planned | US028-T005, US023-T003, US024-T006, US025-T005             | Terminal browser flows, privacy, rendered evidence      |
+| ID         | Task                                                               | Primary Skill / Focus                | Status   | Depends On                                                 | Main Validation                                         |
+| ---------- | ------------------------------------------------------------------ | ------------------------------------ | -------- | ---------------------------------------------------------- | ------------------------------------------------------- |
+| US024-T001 | Model rolling allowance, reservation, and reconciliation           | `tdd`                                | Planned  | ADR-021                                                    | Core red-green-refactor and coverage                    |
+| US024-T002 | Persist the allowance ledger and atomic reservation boundary       | Database implementation focus        | Planned  | US024-T001                                                 | Postgres migration/concurrency integration              |
+| US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Planned  | US024-T001                                                 | Core/application and adapter contract tests             |
+| US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Planned  | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
+| US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned  | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
+| US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Planned  | US024-T002                                                 | Application/integration tests with fake adapters        |
+| US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Planned  | US024-T002, US024-T003                                     | Worker/provider contract and idempotency integration    |
+| US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Planned  | US024-T003, US024-T004, US028-T003                         | Component, accessibility, and style-contract tests      |
+| US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Planned  | US024-T005                                                 | Terminal browser flow and desktop/mobile evidence       |
+| US025-T001 | Model Operator Grants and provider-independent authority           | `tdd`                                | Planned  | ADR-021                                                    | Core authorization/audit red-green-refactor             |
+| US025-T002 | Persist Operator Grants and provide explicit bootstrap             | Database implementation focus        | Planned  | US025-T001                                                 | Postgres/auth integration and command smoke             |
+| US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Planned  | US024-T002, US025-T002                                     | Application/security/integration tests                  |
+| US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Planned  | US025-T003, US028-T003                                     | Remote integration and component tests                  |
+| US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Planned  | US025-T004                                                 | Better Auth browser/security and rendered evidence      |
+| US026-T001 | Migrate reliable usage and remove lifetime-quota enforcement       | Database implementation focus        | Planned  | US023-T002, US024-T003, US025-T002                         | Forward/rollback/backfill integration                   |
+| US026-T002 | Reconcile and clean terminal multipart artifacts                   | Backend storage implementation focus | Planned  | US024-T003                                                 | Private-storage cleanup integration                     |
+| US026-T003 | Prove idempotent local migration and cleanup                       | Validation and operations focus      | Planned  | US026-T001, US026-T002                                     | Existing-DB/local-storage rehearsal                     |
+| US027-T001 | Prove real-provider usage mapping at adapter boundaries            | Backend provider integration focus   | Planned  | US024-T004, US026-T001                                     | Gated Voxtral/Mistral adapter integration               |
+| US027-T002 | Prove isolated worker-pipeline allowance accounting                | Backend runtime integration focus    | Planned  | US026-T003, US027-T001                                     | Gated app/worker/Postgres/storage pipeline              |
+| US027-T003 | Prove the gated real-provider primary flow and final M002 evidence | `playwright-e2e`                     | Planned  | US023-T003, US024-T006, US025-T005, US027-T002, US028-T006 | Browser terminal flow, privacy, review, cleanup         |
+| US028-T001 | Establish the Paraglide SvelteKit request-local runtime            | `sveltekit`                          | Complete | ADR-022                                                    | Build, middleware, SSR isolation integration            |
+| US028-T002 | Establish complete catalogs, formatting, and copy guardrails       | `svelte-5`                           | Planned  | US028-T001                                                 | Catalog compile, message contract, source guard         |
+| US028-T003 | Deliver the shared language control and localized app foundation   | `shadcn-svelte`                      | Planned  | US028-T002                                                 | Component, SSR, accessibility, persistence              |
+| US028-T004 | Localize existing campaign and session workspace surfaces          | `svelte-5`                           | Planned  | US028-T003                                                 | Component/route matrix and rendered fixtures            |
+| US028-T005 | Protect active editors and private content during locale changes   | `svelte-5`                           | Planned  | US028-T004                                                 | Editor interaction, formatting, unchanged-content tests |
+| US028-T006 | Prove the complete dual-locale product surface and runtime         | `playwright-e2e`                     | Planned  | US028-T005, US023-T003, US024-T006, US025-T005             | Terminal browser flows, privacy, rendered evidence      |
 
 ## Critical Path
 
@@ -111,7 +111,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US024-T001 — Model Rolling Allowance, Reservation, And Reconciliation
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-024
 - **Acceptance Criteria Covered:** AC1, AC2, AC4–AC10
 - **Primary Skill / Focus:** `tdd`
@@ -901,6 +901,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** Focused failing-then-passing runtime integration tests, concurrent SSR isolation, cookie/header precedence, unsupported/absent preference fallback, auth-hook regression, hydration consistency, `npm run check`, lint, boundaries, and production build.
 
 **Definition of Done:** The built local app serves isolated French/English SSR responses through the composed middleware with stable URLs and no auth regression; implementation review, handoff/state update, intentional commit, and runtime/context cleanup complete.
+
+**Validation Evidence:** Passed on 2026-07-18: four focused request-local runtime integration tests; seven Better Auth route/runtime integration tests; `npm run check`; `npm run lint`; `npm run check:boundaries`; `npm run build`; and live production-build HTTP checks for French/English `Accept-Language`, cookie precedence, stable query/path, and per-response `html[lang]`/`dir`. Implementation review passed with no Critical, High, or Medium finding. Strict framework-free TDD was not applicable to build/middleware configuration; behavior was covered with pragmatic integration tests. The preview process was stopped after validation.
 
 **Risks / Assumptions:** Paraglide runtime APIs can change across package versions; implementation must pin/inspect the installed version and follow its official current SvelteKit contract.
 
