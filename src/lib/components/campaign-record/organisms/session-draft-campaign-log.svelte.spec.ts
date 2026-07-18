@@ -9,6 +9,7 @@ import type {
 	ReadLatestCampaignLogDraftRevisionRemoteResult,
 	SaveCampaignLogDraftRevisionRemoteResult
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+import { requestInterfaceLocaleChange } from '$lib/i18n/locale-switch';
 
 import SessionDraftCampaignLog from './session-draft-campaign-log.svelte';
 
@@ -441,6 +442,138 @@ describe('SessionDraftCampaignLog', () => {
 		await expect
 			.element(screen.getByText('Discarded local campaign-log edit.'))
 			.not.toBeInTheDocument();
+	});
+
+	it('keeps private Chronicle edits and cancels a requested locale change', async () => {
+		expect.hasAssertions();
+
+		const applyLocale = vi.fn(async () => undefined);
+		const privateEdit = 'Nadia keeps the moonlit key beneath the old bridge.';
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps()
+		});
+
+		await enterChronicleEditMode(screen);
+		await screen.getByRole('textbox', { name: 'Recap' }).fill(privateEdit);
+		const localeChange = requestInterfaceLocaleChange('fr', applyLocale);
+
+		await expect
+			.element(screen.getByRole('alertdialog', { name: 'Change interface language?' }))
+			.toBeVisible();
+		await screen.getByRole('button', { name: 'Keep editing' }).click();
+
+		expect(await localeChange).toBe(false);
+		expect(applyLocale).not.toHaveBeenCalled();
+		await expect.element(screen.getByRole('textbox', { name: 'Recap' })).toHaveValue(privateEdit);
+	});
+
+	it('discards private Chronicle edits only after explicit locale-change confirmation', async () => {
+		expect.hasAssertions();
+
+		const saveCampaignLogDraftRevision = vi.fn();
+		const applyLocale = vi.fn(async () => undefined);
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
+		});
+
+		await enterChronicleEditMode(screen);
+		await screen.getByRole('textbox', { name: 'Recap' }).fill('Private edit to discard.');
+		const localeChange = requestInterfaceLocaleChange('fr', applyLocale);
+
+		await expect
+			.element(screen.getByRole('button', { name: 'Discard edits and change language' }))
+			.toBeVisible();
+		await screen.getByRole('button', { name: 'Discard edits and change language' }).click();
+
+		expect(await localeChange).toBe(true);
+		expect(applyLocale).toHaveBeenCalledOnce();
+		expect(saveCampaignLogDraftRevision).not.toHaveBeenCalled();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Recap' }))
+			.toHaveValue('The party crossed the old bridge before dawn.');
+	});
+
+	it('saves private Chronicle edits before applying a requested locale change', async () => {
+		expect.hasAssertions();
+
+		const privateEdit = 'Éloïse confie la clé de lune à Maël.';
+		const saveCampaignLogDraftRevision = vi.fn(
+			async (input: unknown): Promise<SaveCampaignLogDraftRevisionRemoteResult> => {
+				const { campaignLog: savedCampaignLog } = input as {
+					campaignLog: RemoteDraftCampaignLog;
+				};
+				return {
+					ok: true,
+					draftRevision: draftRevision({
+						revisionId: 'draft-campaign-log-revision-002',
+						campaignLog: savedCampaignLog
+					}),
+					revisionHistory: [revisionMetadata({ revisionId: 'draft-campaign-log-revision-002' })]
+				};
+			}
+		);
+		const applyLocale = vi.fn(async () => undefined);
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
+		});
+
+		await enterChronicleEditMode(screen);
+		await screen.getByRole('textbox', { name: 'Recap' }).fill(privateEdit);
+		const localeChange = requestInterfaceLocaleChange('fr', applyLocale);
+		await screen.getByRole('button', { name: 'Save and continue' }).click();
+
+		expect(await localeChange).toBe(true);
+		expect(saveCampaignLogDraftRevision).toHaveBeenCalledOnce();
+		expect(saveCampaignLogDraftRevision).toHaveBeenCalledWith(
+			expect.objectContaining({
+				campaignLog: expect.objectContaining({
+					sections: expect.objectContaining({
+						recap: expect.objectContaining({ description: privateEdit })
+					})
+				})
+			})
+		);
+		expect(applyLocale).toHaveBeenCalledOnce();
+	});
+
+	it('keeps the locale-change dialog and private edits after a stale save', async () => {
+		expect.hasAssertions();
+
+		const privateEdit = 'Local correction kept after another member saved.';
+		const saveCampaignLogDraftRevision = vi.fn(
+			async (): Promise<SaveCampaignLogDraftRevisionRemoteResult> => ({
+				ok: false,
+				code: 'STALE_DRAFT_REVISION',
+				latestRevision: revisionMetadata({
+					revisionId: 'draft-campaign-log-revision-003',
+					createdBy: 'person-other-member'
+				})
+			})
+		);
+		const applyLocale = vi.fn(async () => undefined);
+		const screen = await render(SessionDraftCampaignLog, {
+			...editableCampaignLogProps({ saveCampaignLogDraftRevision })
+		});
+
+		await enterChronicleEditMode(screen);
+		await screen.getByRole('textbox', { name: 'Recap' }).fill(privateEdit);
+		void requestInterfaceLocaleChange('fr', applyLocale);
+		await screen.getByRole('button', { name: 'Save and continue' }).click();
+
+		await expect
+			.element(screen.getByRole('alertdialog', { name: 'Change interface language?' }))
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'Your edits are still here. Resolve the save issue before changing language.'
+				)
+			)
+			.toBeVisible();
+		expect(applyLocale).not.toHaveBeenCalled();
+		await expect.element(screen.getByRole('textbox', { name: 'Recap' })).toHaveValue(privateEdit);
+
+		await screen.getByRole('button', { name: 'Keep editing' }).click();
 	});
 
 	it('preserves local campaign-log text after validation failure', async () => {

@@ -269,6 +269,31 @@ describe('US-016 correction draft persistence adapters', () => {
 					origin: 'member_saved'
 				}
 			});
+			await expect(
+				service.readSessionCorrectionDraftReadiness({
+					person: authenticatedPerson(ids.otherMemberId),
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId
+				})
+			).resolves.toMatchObject({
+				ok: true,
+				readiness: {
+					status: 'active',
+					correctionDraft: {
+						draftRevision: {
+							revisionId: campaignLogDraftRevisionId('draft-campaign-log-revision-correction-002'),
+							campaignLog: {
+								sections: {
+									recap: {
+										description:
+											'Saved correction draft text that must not mutate the official record.'
+									}
+								}
+							}
+						}
+					}
+				}
+			});
 
 			const materialsAfterCorrectionSave = await repository.reader.getSessionMaterials(ids);
 			expect(
@@ -341,7 +366,7 @@ describe('US-016 correction draft persistence adapters', () => {
 						source_published_at: '2026-06-13T18:20:00.000Z',
 						source_published_by: ids.memberId,
 						supporting_transcript_snapshot_reference_id: 'draft-transcript-session-001',
-						active_revision_id: 'draft-campaign-log-revision-correction-001',
+						active_revision_id: 'draft-campaign-log-revision-correction-002',
 						started_by: ids.memberId
 					}
 				]);

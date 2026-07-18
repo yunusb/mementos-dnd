@@ -17,11 +17,13 @@
 		campaignEditorialTitleVariants
 	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
+	import LocaleChangeConfirmation from '$lib/components/campaign-record/molecules/locale-change-confirmation.svelte';
 	import CampaignRecordSurface from '$lib/components/campaign-record/molecules/campaign-record-surface.svelte';
 	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
 	import { formatDateTime } from '$lib/i18n/format';
+	import { registerLocaleChangeGuard } from '$lib/i18n/locale-switch';
 	import type {
 		RemoteCampaignSessionProcessingStatus,
 		RemoteCampaignLogDraftRevision,
@@ -46,6 +48,7 @@
 		campaignLog: RemoteDraftCampaignLog;
 	}) => Promise<SaveCampaignLogDraftRevisionRemoteResult>;
 	type CampaignLogSaveState = 'idle' | 'submitting';
+	type CampaignLogSaveOutcome = 'saved' | 'invalid' | 'stale' | 'failed' | 'unavailable';
 	type CampaignLogRevisionLoadState = 'idle' | 'loading' | 'ready' | 'unavailable';
 	type StaleConflictLoadIntent = 'load' | 'discard';
 	type StaleConflictLoadState = 'idle' | 'loading';
@@ -135,6 +138,13 @@
 	let chronicleEditMode = $state(false);
 	let selectedSection = $state<keyof RemoteDraftCampaignLogSections>('recap');
 	let lastReportedUnsavedChanges = $state<boolean | null>(null);
+	let localeChangeConfirmationOpen = $state(false);
+	let localeChangeSaving = $state(false);
+	let localeChangeSaveIssue = $state(false);
+	let pendingLocaleChangeDecision = $state<{
+		promise: Promise<boolean>;
+		resolve: (accepted: boolean) => void;
+	} | null>(null);
 	const visibleCampaignLog = $derived(
 		shouldHideCurrentCampaignLog(campaignLog, processingStatus) ? null : campaignLog
 	);
@@ -189,6 +199,23 @@
 
 		lastReportedUnsavedChanges = hasUnsavedChanges;
 		onUnsavedChangesChange?.(hasUnsavedChanges);
+	});
+
+	$effect(() => {
+		const unregister = registerLocaleChangeGuard(requestLocaleChangeDecision);
+
+		return () => {
+			unregister();
+			const pendingDecision = pendingLocaleChangeDecision;
+			pendingLocaleChangeDecision = null;
+			pendingDecision?.resolve(false);
+		};
+	});
+
+	$effect(() => {
+		if (!localeChangeConfirmationOpen && pendingLocaleChangeDecision !== null) {
+			finishLocaleChangeDecision(false);
+		}
 	});
 
 	$effect(() => {
@@ -588,7 +615,7 @@
 		saveFeedback = null;
 	}
 
-	async function saveDraftRevision() {
+	async function saveDraftRevision(): Promise<CampaignLogSaveOutcome> {
 		if (
 			!editorEnabled ||
 			!hasUnsavedChanges ||
@@ -601,7 +628,7 @@
 			saveCampaignLogDraftRevision === undefined ||
 			hasStaleConflict
 		) {
-			return;
+			return 'unavailable';
 		}
 
 		const validationMessage = validateDraftSections(draftSections);
@@ -610,7 +637,7 @@
 				tone: 'error',
 				message: validationMessage
 			};
-			return;
+			return 'invalid';
 		}
 
 		saveState = 'submitting';
@@ -619,12 +646,23 @@
 			message: m.chronicle_saving_revision_status()
 		};
 
-		const result = await saveCampaignLogDraftRevision({
-			campaignId,
-			sessionId,
-			baseRevisionId: loadedDraftRevision.revisionId,
-			campaignLog: campaignLogForSave(currentCampaignLog, draftSections)
-		});
+		let result: SaveCampaignLogDraftRevisionRemoteResult;
+		try {
+			result = await saveCampaignLogDraftRevision({
+				campaignId,
+				sessionId,
+				baseRevisionId: loadedDraftRevision.revisionId,
+				campaignLog: campaignLogForSave(currentCampaignLog, draftSections)
+			});
+		} catch {
+			saveState = 'idle';
+			clearStaleConflict();
+			saveFeedback = {
+				tone: 'error',
+				message: m.chronicle_save_invalid()
+			};
+			return 'failed';
+		}
 
 		saveState = 'idle';
 
@@ -643,7 +681,7 @@
 			};
 			await onCampaignLogDraftRevisionSaved?.(result.draftRevision);
 			void focusSavedDraftRevisionStatus();
-			return;
+			return 'saved';
 		}
 
 		if (result.code === 'STALE_DRAFT_REVISION') {
@@ -651,7 +689,7 @@
 			staleConflictAcknowledged = false;
 			saveFeedback = null;
 			void focusStaleDraftRevisionConflict();
-			return;
+			return 'stale';
 		}
 
 		clearStaleConflict();
@@ -659,6 +697,66 @@
 			tone: 'error',
 			message: saveFailureMessage(result)
 		};
+		return 'failed';
+	}
+
+	function requestLocaleChangeDecision(): boolean | Promise<boolean> {
+		if (!hasUnsavedChanges) {
+			return true;
+		}
+
+		if (pendingLocaleChangeDecision !== null) {
+			return pendingLocaleChangeDecision.promise;
+		}
+
+		let resolveDecision: (accepted: boolean) => void = () => undefined;
+		const promise = new Promise<boolean>((resolve) => {
+			resolveDecision = resolve;
+		});
+		pendingLocaleChangeDecision = { promise, resolve: resolveDecision };
+		localeChangeSaveIssue = false;
+		localeChangeConfirmationOpen = true;
+		return promise;
+	}
+
+	async function saveBeforeLocaleChange() {
+		if (localeChangeSaving) {
+			return;
+		}
+
+		localeChangeSaving = true;
+		localeChangeSaveIssue = false;
+		const outcome = await saveDraftRevision();
+		localeChangeSaving = false;
+
+		if (outcome === 'saved') {
+			finishLocaleChangeDecision(true);
+			return;
+		}
+
+		localeChangeSaveIssue = true;
+	}
+
+	function keepEditingAfterLocaleChangeRequest() {
+		finishLocaleChangeDecision(false);
+	}
+
+	function discardBeforeLocaleChange() {
+		discardDraftChanges();
+		finishLocaleChangeDecision(true);
+	}
+
+	function finishLocaleChangeDecision(accepted: boolean) {
+		const pendingDecision = pendingLocaleChangeDecision;
+		if (pendingDecision === null) {
+			return;
+		}
+
+		pendingLocaleChangeDecision = null;
+		localeChangeConfirmationOpen = false;
+		localeChangeSaving = false;
+		localeChangeSaveIssue = false;
+		pendingDecision.resolve(accepted);
 	}
 
 	async function loadLatestDraftAfterStaleConflict(intent: StaleConflictLoadIntent) {
@@ -1045,6 +1143,15 @@
 		<span>{m.chronicle_return_reading()}</span>
 	</Button>
 {/snippet}
+
+<LocaleChangeConfirmation
+	bind:open={localeChangeConfirmationOpen}
+	saving={localeChangeSaving}
+	saveIssue={localeChangeSaveIssue}
+	onSaveAndContinue={saveBeforeLocaleChange}
+	onKeepEditing={keepEditingAfterLocaleChangeRequest}
+	onDiscardAndContinue={discardBeforeLocaleChange}
+/>
 
 <CampaignRecordSurface aria-labelledby={headingId} class="overflow-clip">
 	<header class="border-b border-campaign-record-border px-4 py-5 sm:px-7 sm:py-6">

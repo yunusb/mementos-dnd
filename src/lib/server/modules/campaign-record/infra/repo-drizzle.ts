@@ -1530,6 +1530,16 @@ export class DrizzleCampaignSessionMaterialRepository
 					}
 				});
 
+			await tx
+				.update(campaignRecordSessionCorrectionDrafts)
+				.set({ activeRevisionId: save.revisionId })
+				.where(
+					and(
+						eq(campaignRecordSessionCorrectionDrafts.campaignId, save.campaignId),
+						eq(campaignRecordSessionCorrectionDrafts.sessionId, save.sessionId)
+					)
+				);
+
 			return { status: 'saved' as const };
 		});
 

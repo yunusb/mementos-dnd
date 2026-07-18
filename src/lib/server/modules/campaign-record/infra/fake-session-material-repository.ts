@@ -1011,6 +1011,19 @@ export class FakeCampaignSessionMaterialRepository
 			sessionId: save.sessionId,
 			campaignLog: save.campaignLog
 		});
+		const activeCorrectionDraftIndex = this.correctionDrafts.findIndex(
+			(correctionDraft) =>
+				correctionDraft.campaignId === save.campaignId &&
+				correctionDraft.sessionId === save.sessionId
+		);
+		if (activeCorrectionDraftIndex >= 0) {
+			const activeCorrectionDraft = this.correctionDrafts[activeCorrectionDraftIndex];
+			this.correctionDrafts[activeCorrectionDraftIndex] = {
+				...activeCorrectionDraft,
+				status: 'active',
+				draftRevision: savedRevision
+			};
+		}
 
 		return {
 			status: 'found',

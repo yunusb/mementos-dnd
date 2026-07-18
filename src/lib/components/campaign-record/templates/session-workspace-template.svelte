@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import { BadgeCheck, Mic } from '@lucide/svelte';
 
 	import { campaignEditorialTitleVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
@@ -302,7 +303,19 @@
 		publicationReadinessContext = null;
 		hasLocalCampaignLogEdits = false;
 		sessionPublicationRecentlyPublished = false;
-		activeMode = defaultSessionMode(session);
+		activeMode = readStoredSessionMode(sessionKey) ?? defaultSessionMode(session);
+	});
+
+	$effect(() => {
+		if (!browser || currentSessionKey !== sessionKey) {
+			return;
+		}
+
+		try {
+			window.sessionStorage.setItem(sessionModeStorageKey(sessionKey), activeMode);
+		} catch {
+			// A private browsing policy may disable session storage; mode selection still works in memory.
+		}
 	});
 
 	$effect(() => {
@@ -741,6 +754,29 @@
 			case undefined:
 				return m.processing_step_fallback();
 		}
+	}
+
+	function sessionModeStorageKey(value: string): string {
+		return `mementos-session-mode:${value}`;
+	}
+
+	function readStoredSessionMode(value: string): SessionMode | null {
+		if (!browser) {
+			return null;
+		}
+
+		try {
+			const storedMode = window.sessionStorage.getItem(sessionModeStorageKey(value));
+			return isSessionMode(storedMode) ? storedMode : null;
+		} catch {
+			return null;
+		}
+	}
+
+	function isSessionMode(value: string | null): value is SessionMode {
+		return (
+			value === 'overview' || value === 'chronicle' || value === 'evidence' || value === 'history'
+		);
 	}
 
 	function defaultSessionMode(value: RemoteCampaignSessionView): SessionMode {

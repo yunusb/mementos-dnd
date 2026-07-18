@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
+import { requestInterfaceLocaleChange } from '$lib/i18n/locale-switch';
 import type { RetryFailedProcessingStepRemoteResult } from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
 import type {
 	CorrectDraftTranscriptTextRemoteResult,
@@ -67,6 +68,33 @@ describe('SessionWorkspaceTemplate modes', () => {
 			.toHaveAttribute('aria-selected', 'true');
 		await expect.element(screen.getByRole('heading', { name: 'Processing status' })).toBeVisible();
 		await expect.element(screen.getByText('Draft campaign log', { exact: true })).not.toBeVisible();
+	});
+
+	it('restores and persists the selected session mode across a same-tab reload', async () => {
+		expect.hasAssertions();
+
+		const storageKey = 'mementos-session-mode:campaign-m001:session-001';
+		window.sessionStorage.removeItem(storageKey);
+		const firstRender = await render(SessionWorkspaceTemplate, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await firstRender.getByRole('tab', { name: 'Evidence' }).click();
+		expect(window.sessionStorage.getItem(storageKey)).toBe('evidence');
+		await firstRender.unmount();
+
+		const reloadedRender = await render(SessionWorkspaceTemplate, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
+		});
+		await expect
+			.element(reloadedRender.getByRole('tab', { name: 'Evidence' }))
+			.toHaveAttribute('aria-selected', 'true');
+
+		window.sessionStorage.removeItem(storageKey);
 	});
 });
 
@@ -1013,6 +1041,47 @@ describe('SessionWorkspaceTemplate retry UI', () => {
 			)
 			.toBeVisible();
 		await expect.element(screen.getByText('Publish corrected version')).toBeVisible();
+	});
+
+	it('guards private active-correction edits before a locale change', async () => {
+		expect.hasAssertions();
+		const applyLocale = vi.fn(async () => undefined);
+		const privateCorrection = 'Maël garde la clé de lune dans la chapelle.';
+
+		const screen = await render(SessionWorkspaceTemplate, {
+			session: readyMaterialsSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...correctionRemotes({
+				readinessResult: {
+					ok: true,
+					readiness: {
+						status: 'active',
+						campaignId: 'campaign-m001',
+						sessionId: 'session-001',
+						latestOfficialRecord: sourceOfficialRecord(),
+						supportingTranscriptSnapshotReferenceId:
+							'draft-transcript-snapshot-campaign-m001-session-001-2026-06-13T10:05:00.000Z',
+						correctionDraft: correctionDraft({ status: 'active' })
+					}
+				}
+			})
+		});
+
+		await screen.getByRole('button', { name: 'Edit chronicle' }).click();
+		await screen.getByRole('textbox', { name: 'Recap' }).fill(privateCorrection);
+		const localeChange = requestInterfaceLocaleChange('fr', applyLocale);
+
+		await expect
+			.element(screen.getByRole('alertdialog', { name: 'Change interface language?' }))
+			.toBeVisible();
+		await screen.getByRole('button', { name: 'Keep editing' }).click();
+
+		expect(await localeChange).toBe(false);
+		expect(applyLocale).not.toHaveBeenCalled();
+		await expect
+			.element(screen.getByRole('textbox', { name: 'Recap' }))
+			.toHaveValue(privateCorrection);
 	});
 
 	it('publishes an active correction draft as the next official version with compact history', async () => {

@@ -48,7 +48,7 @@
 | US028-T002 | Establish complete catalogs, formatting, and copy guardrails       | `svelte-5`                           | Complete | US028-T001                                                 | Catalog compile, message contract, source guard         |
 | US028-T003 | Deliver the shared language control and localized app foundation   | `shadcn-svelte`                      | Complete | US028-T002                                                 | Component, SSR, accessibility, persistence              |
 | US028-T004 | Localize existing campaign and session workspace surfaces          | `svelte-5`                           | Complete | US028-T003                                                 | Component/route matrix and rendered fixtures            |
-| US028-T005 | Protect active editors and private content during locale changes   | `svelte-5`                           | Planned  | US028-T004                                                 | Editor interaction, formatting, unchanged-content tests |
+| US028-T005 | Protect active editors and private content during locale changes   | `svelte-5`                           | Complete | US028-T004                                                 | Editor interaction, formatting, unchanged-content tests |
 | US028-T006 | Prove the complete dual-locale product surface and runtime         | `playwright-e2e`                     | Planned  | US028-T005, US023-T003, US024-T006, US025-T005             | Terminal browser flows, privacy, rendered evidence      |
 
 ## Critical Path
@@ -111,7 +111,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US024-T001 — Model Rolling Allowance, Reservation, And Reconciliation
 
-- **Implementation Status:** Complete
+- **Implementation Status:** Planned
 - **Linked User Story:** US-024
 - **Acceptance Criteria Covered:** AC1, AC2, AC4–AC10
 - **Primary Skill / Focus:** `tdd`
@@ -152,7 +152,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US024-T002 — Persist The Allowance Ledger And Atomic Reservation Boundary
 
-- **Implementation Status:** Complete
+- **Implementation Status:** Planned
 - **Linked User Story:** US-024
 - **Acceptance Criteria Covered:** AC1, AC2, AC5–AC8
 - **Primary Skill / Focus:** Database implementation focus
@@ -1045,7 +1045,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US028-T005 — Protect Active Editors And Private Content During Locale Changes
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-028
 - **Acceptance Criteria Covered:** AC2, AC4–AC6, AC8, AC9
 - **Primary Skill / Focus:** `svelte-5`
@@ -1083,6 +1083,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** Red/green editor interaction tests, localized confirmation/focus semantics, save/cancel/discard and stale-conflict matrix, duplicate switch/action cases, persisted-record/private-content diff, upload/processing continuity, cookie/route assertions, catalog/copy/style gates, typecheck, lint, boundaries, and build.
 
 **Definition of Done:** No locale path can silently discard dirty review/correction work or mutate persisted campaign/process content, and every deliberate outcome is localized/accessibly testable; review/handoff/commit/cleanup completes.
+
+**Validation Evidence:** Passed on 2026-07-18. Red/green coverage proves guard rejection, successful application, duplicate-request suppression, complete French confirmation semantics, disabled duplicate actions while saving, keep/edit/discard/save outcomes, stale-save preservation, correction dirty-state guarding, and same-tab session-mode restoration. The active correction-draft pointer now advances with the saved revision in both fake and Drizzle repositories; seven adapter-contract tests prove the reload reads the saved correction without mutating the official record. The full unit suite passes 227 tests and the full integration suite passes 246 tests with two intentional skips. Two isolated Playwright production-stack journeys prove keep/save/discard over the local Postgres/SSR path plus safe retained-audio and active-processing continuity; three sanitized confirmation renders are reviewed in the [US028-T005 product-surface review](../M002-US-028/evidence/US028-T005-product-surface-review.md). The catalogs contain 696 compatible messages; zero-copy and zero-style-debt gates, `npm run check`, `npm run lint`, `npm run check:boundaries`, and `npm run build` pass. No paid provider ran. The review found no unresolved Critical, High, or Medium implementation or product-surface issue. The aggregate component command has a recorded Low shared-Chromium timeout caveat; every T005-owned component behavior passes in isolation.
 
 **Risks / Assumptions:** Paraglide may update copy in place without reload; implementation should choose the least disruptive path and keep the guard at the shared switch contract rather than coupling editors to runtime internals.
 

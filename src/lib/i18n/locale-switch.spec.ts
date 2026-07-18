@@ -37,4 +37,27 @@ describe('requestInterfaceLocaleChange', () => {
 		expect(changed).toBe(true);
 		expect(applyLocale).toHaveBeenCalledWith('en');
 	});
+
+	it('rejects a duplicate request while a guarded locale change is unresolved', async () => {
+		const applyLocale = vi.fn(async () => undefined);
+		let resolveGuard: ((accepted: boolean) => void) | undefined;
+		const guardedDecision = new Promise<boolean>((resolve) => {
+			resolveGuard = resolve;
+		});
+		const unregister = registerLocaleChangeGuard(() => guardedDecision);
+
+		try {
+			const firstRequest = requestInterfaceLocaleChange('fr', applyLocale);
+			const duplicateRequest = requestInterfaceLocaleChange('en', applyLocale);
+			expect(applyLocale).not.toHaveBeenCalled();
+
+			resolveGuard?.(true);
+			expect(await firstRequest).toBe(true);
+			expect(await duplicateRequest).toBe(false);
+			expect(applyLocale).toHaveBeenCalledOnce();
+			expect(applyLocale).toHaveBeenCalledWith('fr');
+		} finally {
+			unregister();
+		}
+	});
 });
