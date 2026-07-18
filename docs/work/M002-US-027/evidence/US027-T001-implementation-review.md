@@ -2,9 +2,9 @@
 
 ## Scope And Verdict
 
-This review covers the deterministic adapter, persistence, pricing-configuration, migration, privacy, and default-off gate preparation for `US027-T001`.
+This review covers the deterministic adapter, persistence, pricing configuration, migration, privacy, default-off behavior, and authorized real-provider execution for `US027-T001`.
 
-**Conditional pass for deterministic readiness.** No unresolved Critical, High, or Medium implementation finding exists in the reviewed scope. The Task is not Complete and has no real-path verdict because the required freshly authorized, cumulatively capped calls to Voxtral and Mistral Small have not run.
+**Pass for US027-T001.** No unresolved Critical, High, or Medium implementation or validation finding exists. The freshly authorized, cumulatively capped calls to Voxtral and Mistral Small passed after one live assertion correction that preserved provider-source fidelity.
 
 ## Findings
 
@@ -18,6 +18,7 @@ This review covers the deterministic adapter, persistence, pricing-configuration
 - Cached-token pricing is explicit runtime policy instead of an adapter constant. App, worker, Compose, direct gated tests, and the real-provider harness share the same validated multiplier.
 - Additive migration `0028` and repository round trips retain total/cached token metadata without introducing content columns or cross-context imports.
 - The default gate requires two affirmative switches and all cap/privacy prerequisites. Ordinary local validation and CI skip it.
+- The live Voxtral response omitted provider correlation while reporting complete usage. The gate now records that source limitation honestly, requires the deterministic internal attempt ID, and still rejects empty or invented provider correlation. Mistral Small returned provider response correlation normally.
 
 ## TDD Evidence
 
@@ -42,8 +43,9 @@ This review covers the deterministic adapter, persistence, pricing-configuration
 - 325 unit/coverage tests pass; 311 integration tests pass with ten intentional skips across three gated suites.
 - Focused adapter, persistence, runtime-config, and wiring checks pass.
 - Typecheck, lint, Prettier, zero UI-style/copy debt, 867-message catalog compatibility, migration check, dependency boundaries, app/worker builds, CDLC validation, and `git diff --check` pass.
-- The real-provider mapping command skips by default. No paid request or private fixture inspection occurred.
+- Before authorization, the real-provider mapping command skipped by default and no paid request or private fixture inspection occurred.
+- The authorized real-provider mapping gate passed within the accepted €0.10 cumulative envelope. The first run's failed correlation assertion and the bounded passing retry are recorded in the [real-provider evidence](US027-T001-real-provider-evidence.md).
 
-## Blocking Completion Gate
+## Remaining Release Gap
 
-The exact paid gate and prerequisites are recorded in [US027-T001 deterministic readiness](US027-T001-deterministic-readiness.md). `US027-T001` may become Complete only after both real provider families return reconcilable metadata within the approved cumulative cap, the metadata-only evidence passes privacy review, and the isolated run leaves no validation artifact. `US027-T002` remains dependency-blocked until then.
+`US027-T001` is Complete for its adapter-boundary scope. `US027-T002` owns the isolated app-worker-Postgres-private-storage allowance path, including persistence of absent Voxtral provider correlation without invention. `US027-T003` owns the final Better Auth browser flow and M002 evidence aggregation.

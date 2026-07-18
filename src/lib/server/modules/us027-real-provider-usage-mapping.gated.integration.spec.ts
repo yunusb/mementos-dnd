@@ -154,8 +154,8 @@ describeRealProvider('US027-T001 gated real-provider usage mapping', () => {
 		for (const attempt of completedAudio) {
 			expect(attempt).toEqual(
 				expect.objectContaining({
+					attemptId: expect.any(String),
 					providerName: 'mistral_voxtral',
-					providerCorrelationId: expect.any(String),
 					usage: expect.objectContaining({
 						audioDurationSeconds: expect.any(Number),
 						totalTokens: expect.any(Number),
@@ -164,6 +164,9 @@ describeRealProvider('US027-T001 gated real-provider usage mapping', () => {
 					})
 				})
 			);
+			expect(
+				attempt.providerCorrelationId === undefined || attempt.providerCorrelationId.length > 0
+			).toBe(true);
 		}
 		expect(completedCampaignLog).toEqual(
 			expect.objectContaining({
@@ -202,9 +205,11 @@ describeRealProvider('US027-T001 gated real-provider usage mapping', () => {
 			fixtureDurationSeconds,
 			audioAttemptCount: completedAudio.length,
 			audioUsage: completedAudio.map((attempt) => attempt.usage),
-			audioCorrelationPresent: completedAudio.every(
+			audioCorrelationStatus: completedAudio.every(
 				(attempt) => attempt.providerCorrelationId !== undefined
-			),
+			)
+				? 'reported'
+				: 'provider_unavailable',
 			campaignLogAttemptCount: campaignLogAttempts.attempts.length,
 			campaignLogUsage: completedCampaignLog?.usage,
 			campaignLogCorrelationPresent: completedCampaignLog?.providerCorrelationId !== undefined,

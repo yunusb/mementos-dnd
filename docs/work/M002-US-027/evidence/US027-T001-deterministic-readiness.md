@@ -1,10 +1,10 @@
 # US027-T001 Deterministic Provider-Mapping Readiness
 
-## Current Status
+## Final Status
 
-The deterministic implementation for `US027-T001` is ready for its explicitly authorized paid-provider gate. The Task remains **Planned**, not Complete, because neither Mistral provider was called during this preparation and therefore no real correlation, usage, or cost evidence exists yet.
+The deterministic implementation and explicitly authorized paid-provider gate for `US027-T001` are **Complete**. The [real-provider evidence](US027-T001-real-provider-evidence.md) records the bounded execution, one source-faithful correlation correction, the passing retry, cumulative cap accounting, privacy review, and cleanup.
 
-No private fixture, developer credential, transcript, campaign log, prompt, provider payload, or generated content was inspected or logged.
+No private content, developer credential, transcript, campaign log, prompt, provider payload, generated content, or private path was logged or committed.
 
 ## Implemented Boundary
 
@@ -47,7 +47,7 @@ US027_CONTENT_LOGGING_DISABLED=true \
 npm run test:real-provider:usage-mapping
 ```
 
-The command must run only after the user explicitly authorizes this exact gate and cumulative cap. A successful run must be followed by a privacy scan, review, handoff update, and cleanup confirmation before `US027-T001` becomes Complete.
+The command ran only after the user explicitly authorized this exact gate and cumulative cap. The privacy scan, review, handoff, and cleanup confirmation passed before `US027-T001` became Complete.
 
 ## Fresh Deterministic Validation
 
