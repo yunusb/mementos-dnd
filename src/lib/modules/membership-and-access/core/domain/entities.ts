@@ -1,4 +1,5 @@
 import type { AuthenticatedPersonId, CampaignId, CampaignSessionId } from './value-objects';
+import { InvalidOperatorGrantValueError } from './errors';
 
 export const campaignMaterialTypes = [
 	'raw_audio',
@@ -19,6 +20,17 @@ export type CampaignScopedMaterialAction = 'read' | 'maintain';
 
 export type CampaignMembershipStatus = 'active';
 
+export type OperatorGrantStatus = 'active' | 'revoked';
+
+export const operatorActions = [
+	'inspect_processing_safety',
+	'override_user_allowance',
+	'change_deployment_ceiling',
+	'manage_operator_grants'
+] as const;
+
+export type OperatorAction = (typeof operatorActions)[number];
+
 export interface AuthenticatedPerson {
 	personId: AuthenticatedPersonId;
 }
@@ -28,6 +40,27 @@ export interface CampaignMembership {
 	campaignId: CampaignId;
 	status: CampaignMembershipStatus;
 }
+
+interface OperatorGrantBase {
+	personId: AuthenticatedPersonId;
+	grantedBy: AuthenticatedPersonId;
+	grantedAt: string;
+	revision: number;
+}
+
+export interface ActiveOperatorGrant extends OperatorGrantBase {
+	status: 'active';
+	revokedBy: null;
+	revokedAt: null;
+}
+
+export interface RevokedOperatorGrant extends OperatorGrantBase {
+	status: 'revoked';
+	revokedBy: AuthenticatedPersonId;
+	revokedAt: string;
+}
+
+export type OperatorGrant = ActiveOperatorGrant | RevokedOperatorGrant;
 
 export interface CampaignReference {
 	campaignId: CampaignId;
@@ -60,6 +93,55 @@ export function activeCampaignMembership(input: {
 		campaignId: input.campaignId,
 		status: 'active'
 	};
+}
+
+export function activeOperatorGrant(input: {
+	personId: AuthenticatedPersonId;
+	grantedBy: AuthenticatedPersonId;
+	grantedAt: string;
+	revision: number;
+}): ActiveOperatorGrant {
+	assertOperatorGrantRevision(input.revision);
+	assertInstant('grantedAt', input.grantedAt);
+
+	return {
+		personId: input.personId,
+		status: 'active',
+		grantedBy: input.grantedBy,
+		grantedAt: input.grantedAt,
+		revokedBy: null,
+		revokedAt: null,
+		revision: input.revision
+	};
+}
+
+export function revokeOperatorGrant(input: {
+	grant: ActiveOperatorGrant;
+	revokedBy: AuthenticatedPersonId;
+	revokedAt: string;
+}): RevokedOperatorGrant {
+	assertInstant('revokedAt', input.revokedAt);
+
+	return {
+		...input.grant,
+		status: 'revoked',
+		revokedBy: input.revokedBy,
+		revokedAt: input.revokedAt,
+		revision: input.grant.revision + 1
+	};
+}
+
+export function regrantOperatorAuthority(input: {
+	grant: RevokedOperatorGrant;
+	grantedBy: AuthenticatedPersonId;
+	grantedAt: string;
+}): ActiveOperatorGrant {
+	return activeOperatorGrant({
+		personId: input.grant.personId,
+		grantedBy: input.grantedBy,
+		grantedAt: input.grantedAt,
+		revision: input.grant.revision + 1
+	});
 }
 
 export function campaignReference(input: { campaignId: CampaignId }): CampaignReference {
@@ -115,7 +197,20 @@ export function isActiveCampaignMember(input: {
 export type MembershipAndAccessEntity =
 	| AuthenticatedPerson
 	| CampaignMembership
+	| OperatorGrant
 	| CampaignReference
 	| CampaignSessionReference
 	| CampaignMaterialReference
 	| CampaignScopedMaterialReference;
+
+function assertOperatorGrantRevision(revision: number): void {
+	if (!Number.isSafeInteger(revision) || revision < 1) {
+		throw new InvalidOperatorGrantValueError('revision');
+	}
+}
+
+function assertInstant(fieldName: 'grantedAt' | 'revokedAt', value: string): void {
+	if (!Number.isFinite(Date.parse(value))) {
+		throw new InvalidOperatorGrantValueError(fieldName);
+	}
+}

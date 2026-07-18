@@ -11,3 +11,10 @@ export class InvalidMembershipAndAccessValueError extends MembershipAndAccessDom
 		this.name = 'InvalidMembershipAndAccessValueError';
 	}
 }
+
+export class InvalidOperatorGrantValueError extends MembershipAndAccessDomainError {
+	constructor(fieldName: 'revision' | 'grantedAt' | 'revokedAt') {
+		super(`Operator Grant ${fieldName} is invalid`);
+		this.name = 'InvalidOperatorGrantValueError';
+	}
+}

@@ -1,11 +1,14 @@
 import type {
 	CampaignMembership,
 	CampaignReference,
-	CampaignSessionReference
+	CampaignSessionReference,
+	OperatorGrant
 } from './domain/entities';
+import type { OperatorAuthorityAuditFact } from './domain/events';
 import type {
 	CampaignMaterialAccessDecision,
-	CampaignScopedMaterialAccessDecision
+	CampaignScopedMaterialAccessDecision,
+	OperatorAuthorityDecision
 } from './domain/policies';
 
 export type AccessDecisionResult =
@@ -37,6 +40,36 @@ export interface MembershipWriteUnavailableResult {
 	reason: 'membership_write_unavailable';
 }
 
+export interface OperatorAuthorityChangeSuccessResult {
+	ok: true;
+	outcome: 'granted' | 'revoked';
+	grant: OperatorGrant;
+	auditFact: OperatorAuthorityAuditFact;
+}
+
+export interface OperatorAuthorityChangeUnchangedResult {
+	ok: true;
+	outcome: 'already_granted' | 'already_revoked';
+	grant: OperatorGrant | null;
+}
+
+export interface OperatorAuthorityRequiredResult {
+	ok: false;
+	reason: 'operator_authority_required';
+	denialBehavior: 'conceal_operational_facts';
+}
+
+export interface OperatorAuthorityChangeUnavailableResult {
+	ok: false;
+	reason: 'operator_authority_change_unavailable';
+}
+
+export type OperatorAuthorityChangeResult =
+	| OperatorAuthorityChangeSuccessResult
+	| OperatorAuthorityChangeUnchangedResult
+	| OperatorAuthorityRequiredResult
+	| OperatorAuthorityChangeUnavailableResult;
+
 export type GrantCampaignCreatorMembershipResult =
 	| GrantCampaignCreatorMembershipSuccessResult
 	| MembershipAndAccessDeniedResult
@@ -44,6 +77,8 @@ export type GrantCampaignCreatorMembershipResult =
 
 export type MembershipAndAccessResult =
 	| AccessDecisionResult
+	| OperatorAuthorityDecision
 	| VisibleCampaignSessionsResult
 	| VisibleCampaignsResult
-	| GrantCampaignCreatorMembershipResult;
+	| GrantCampaignCreatorMembershipResult
+	| OperatorAuthorityChangeResult;

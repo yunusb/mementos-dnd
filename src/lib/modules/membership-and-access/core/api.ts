@@ -2,15 +2,22 @@ import type {
 	AuthorizeCampaignMaterialAccessQuery,
 	AuthorizeCampaignScopedMaterialAccessQuery,
 	FilterVisibleCampaignsQuery,
-	FilterVisibleCampaignSessionsQuery
+	FilterVisibleCampaignSessionsQuery,
+	ResolveOperatorAuthorityQuery
 } from './queries';
 import type {
 	AccessDecisionResult,
 	GrantCampaignCreatorMembershipResult,
+	OperatorAuthorityChangeResult,
 	VisibleCampaignsResult,
 	VisibleCampaignSessionsResult
 } from './results';
-import type { GrantCampaignCreatorMembershipCommand } from './commands';
+import type {
+	GrantCampaignCreatorMembershipCommand,
+	GrantOperatorAuthorityCommand,
+	RevokeOperatorAuthorityCommand
+} from './commands';
+import type { OperatorAuthorityDecision } from './domain/policies';
 
 export const membershipAndAccessContextName = 'membership-and-access' as const;
 
@@ -28,6 +35,15 @@ export interface MembershipAndAccessServiceApi {
 	grantCampaignCreatorMembership(
 		command: GrantCampaignCreatorMembershipCommand
 	): Promise<GrantCampaignCreatorMembershipResult>;
+	resolveOperatorAuthority(
+		query: ResolveOperatorAuthorityQuery
+	): Promise<OperatorAuthorityDecision>;
+	grantOperatorAuthority(
+		command: GrantOperatorAuthorityCommand
+	): Promise<OperatorAuthorityChangeResult>;
+	revokeOperatorAuthority(
+		command: RevokeOperatorAuthorityCommand
+	): Promise<OperatorAuthorityChangeResult>;
 }
 
 export type {
@@ -40,7 +56,14 @@ export type {
 	CampaignScopedMaterialReference,
 	CampaignScopedMaterialType,
 	CampaignMembership,
-	CampaignSessionReference
+	CampaignSessionReference,
+	OperatorAction,
+	OperatorGrant
 } from './domain/entities';
-export { campaignMaterialTypes, campaignScopedMaterialTypes } from './domain/entities';
+export {
+	activeOperatorGrant,
+	campaignMaterialTypes,
+	campaignScopedMaterialTypes,
+	operatorActions
+} from './domain/entities';
 export type { AuthenticatedPersonId, CampaignId, CampaignSessionId } from './domain/value-objects';

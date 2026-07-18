@@ -4,7 +4,9 @@ import type {
 	CampaignMaterialReference,
 	CampaignScopedMaterialAction,
 	CampaignScopedMaterialReference,
-	CampaignMembership
+	CampaignMembership,
+	OperatorAction,
+	OperatorGrant
 } from './entities';
 import { isActiveCampaignMember } from './entities';
 import type { CampaignId } from './value-objects';
@@ -14,6 +16,26 @@ export type AccessAllowedReason = 'campaign_member';
 export type AccessDeniedReason = 'unauthenticated' | 'not_campaign_member';
 
 export type AccessDenialBehavior = 'conceal_resource';
+
+export interface OperatorAuthorityAllowed {
+	allowed: true;
+	reason: 'current_operator_grant';
+	action: OperatorAction;
+	authority: {
+		personId: AuthenticatedPerson['personId'];
+		grantRevision: number;
+		grantedAt: string;
+	};
+}
+
+export interface OperatorAuthorityDenied {
+	allowed: false;
+	reason: 'operator_authority_required';
+	denialBehavior: 'conceal_operational_facts';
+	action: OperatorAction;
+}
+
+export type OperatorAuthorityDecision = OperatorAuthorityAllowed | OperatorAuthorityDenied;
 
 export interface CampaignMaterialAccessAllowed {
 	allowed: true;
@@ -124,6 +146,36 @@ export function canAccessCampaign(input: {
 	);
 }
 
+export function decideOperatorAuthority(input: {
+	person: AuthenticatedPerson | null;
+	grant: OperatorGrant | null;
+	action: OperatorAction;
+}): OperatorAuthorityDecision {
+	if (
+		input.person === null ||
+		input.grant?.status !== 'active' ||
+		input.grant.personId !== input.person.personId
+	) {
+		return {
+			allowed: false,
+			reason: 'operator_authority_required',
+			denialBehavior: 'conceal_operational_facts',
+			action: input.action
+		};
+	}
+
+	return {
+		allowed: true,
+		reason: 'current_operator_grant',
+		action: input.action,
+		authority: {
+			personId: input.person.personId,
+			grantRevision: input.grant.revision,
+			grantedAt: input.grant.grantedAt
+		}
+	};
+}
+
 function denyCampaignMaterialAccess(
 	reason: AccessDeniedReason,
 	material: CampaignMaterialReference,
@@ -155,4 +207,5 @@ function denyCampaignScopedMaterialAccess(
 export type MembershipAndAccessPolicy =
 	| typeof decideCampaignMaterialAccess
 	| typeof decideCampaignScopedMaterialAccess
-	| typeof canAccessCampaign;
+	| typeof canAccessCampaign
+	| typeof decideOperatorAuthority;

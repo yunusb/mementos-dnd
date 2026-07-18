@@ -33,7 +33,7 @@
 | US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Complete | US024-T002, US024-T003                                     | Worker/provider contract and idempotency integration    |
 | US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Complete | US024-T003, US024-T004, US028-T003                         | Component, accessibility, and style-contract tests      |
 | US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Complete | US024-T005                                                 | Terminal browser flow and desktop/mobile evidence       |
-| US025-T001 | Model Operator Grants and provider-independent authority           | `tdd`                                | Planned  | ADR-021                                                    | Core authorization/audit red-green-refactor             |
+| US025-T001 | Model Operator Grants and provider-independent authority           | `tdd`                                | Complete | ADR-021                                                    | Core authorization/audit red-green-refactor             |
 | US025-T002 | Persist Operator Grants and provide explicit bootstrap             | Database implementation focus        | Planned  | US025-T001                                                 | Postgres/auth integration and command smoke             |
 | US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Planned  | US024-T002, US025-T002                                     | Application/security/integration tests                  |
 | US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Planned  | US025-T003, US028-T003                                     | Remote integration and component tests                  |
@@ -470,7 +470,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US025-T001 — Model Operator Grants And Provider-Independent Authority
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-025
 - **Acceptance Criteria Covered:** AC1, AC2, AC4, AC7
 - **Primary Skill / Focus:** `tdd`
@@ -503,6 +503,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Definition of Done:** Authority and campaign access remain demonstrably orthogonal; review/handoff/commit/cleanup completes.
 
 **Risks / Assumptions:** The initial operator cannot bootstrap through public self-service.
+
+**Validation Evidence:** Passed on 2026-07-18. Thirteen focused Operator Grant tests prove attributed grant/revoke/regrant revisions, all operator-action decisions, duplicate and concurrent-duplicate idempotency, deny-after-revocation, revoke-during-write fail-closed behavior, domain validation, and the operator/member access matrix. The future persistence transaction is required by the core SPI to compare both target and administrative-actor grant revisions while saving the grant and audit fact atomically. Full unit coverage passes 282 tests across 31 files at 85.75% statements, 76.49% branches, 87.13% functions, and 85.69% lines. Check, lint, zero style/copy debt, the 733-message catalog contract, dependency boundaries, and `git diff --check` pass. The [implementation review](../M002-US-025/evidence/US025-T001-implementation-review.md) records no unresolved Critical, High, or Medium finding. Persistence, bootstrap/recovery, and Better Auth subject integration remain explicitly assigned to T002.
 
 ### US025-T002 — Persist Operator Grants And Provide Explicit Bootstrap
 

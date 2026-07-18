@@ -5,7 +5,8 @@ import type {
 	CampaignMaterialReference,
 	CampaignScopedMaterialAction,
 	CampaignScopedMaterialReference,
-	CampaignSessionReference
+	CampaignSessionReference,
+	OperatorAction
 } from './domain/entities';
 import type { CampaignId } from './domain/value-objects';
 
@@ -32,8 +33,14 @@ export interface FilterVisibleCampaignsQuery {
 	campaigns: readonly CampaignReference[];
 }
 
+export interface ResolveOperatorAuthorityQuery {
+	person: AuthenticatedPerson | null;
+	action: OperatorAction;
+}
+
 export type MembershipAndAccessQuery =
 	| AuthorizeCampaignMaterialAccessQuery
 	| AuthorizeCampaignScopedMaterialAccessQuery
 	| FilterVisibleCampaignSessionsQuery
-	| FilterVisibleCampaignsQuery;
+	| FilterVisibleCampaignsQuery
+	| ResolveOperatorAuthorityQuery;
