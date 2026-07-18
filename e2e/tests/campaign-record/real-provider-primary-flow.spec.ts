@@ -78,7 +78,15 @@ test.describe('Real-provider private recording primary flow', () => {
 					timeout: 200_000,
 					intervals: [1_000, 2_000, 3_000, 5_000]
 				})
-				.toBe('ready_for_review');
+				.toMatch(/^(failed|ready_for_review)$/);
+			const terminalStatus = await processingStatus(database, session);
+			if (terminalStatus === 'failed') {
+				console.log(
+					'[us027-primary-flow] sanitized failure evidence',
+					JSON.stringify(await sanitizedFailureEvidence(database, session))
+				);
+			}
+			expect(terminalStatus).toBe('ready_for_review');
 
 			await page.goto(session.sessionUrl);
 			const processingRegion = page.getByRole('region', { name: 'Processing status' });
@@ -236,6 +244,111 @@ async function processingStatus(database: pg.Client, session: SessionIdentity): 
 		[session.campaignId, session.sessionId]
 	);
 	return result.rows[0]?.status ?? 'missing';
+}
+
+async function sanitizedFailureEvidence(database: pg.Client, session: SessionIdentity) {
+	const job = await queryOne<{
+		status: string;
+		failed_step: string | null;
+		failure_class: string | null;
+	}>(
+		database,
+		`select status, failed_step, failure_class from session_processing_jobs
+		 where campaign_id = $1 and session_id = $2`,
+		[session.campaignId, session.sessionId]
+	);
+	const queue = await queryOne<{
+		state: string;
+		attempt_count: number;
+		max_attempts: number;
+		last_failure_class: string | null;
+	}>(
+		database,
+		`select state, attempt_count, max_attempts, last_failure_class
+		 from session_processing_queue_jobs where job_id =
+		 (select id from session_processing_jobs where campaign_id = $1 and session_id = $2)`,
+		[session.campaignId, session.sessionId]
+	);
+	const allowanceAttempts = await database.query<{
+		step: string;
+		state: string;
+		provider_dispatched: boolean;
+	}>(
+		`select step, state, provider_dispatch_started_at is not null as provider_dispatched
+		 from session_processing_allowance_attempts where campaign_id = $1 and session_id = $2
+		 order by step`,
+		[session.campaignId, session.sessionId]
+	);
+	const usage = await database.query<{
+		step: string;
+		outcome: string;
+		processed_audio_seconds: number;
+		cost_minor_units: number;
+	}>(
+		`select step, outcome, processed_audio_seconds, cost_minor_units
+		 from session_processing_allowance_usage where campaign_id = $1 and session_id = $2
+		 order by step`,
+		[session.campaignId, session.sessionId]
+	);
+	const queueAttempts = await database.query<{
+		attempt_number: number;
+		outcome: string;
+		failure_class: string | null;
+	}>(
+		`select attempt_number, outcome, failure_class from session_processing_queue_attempts
+		 where job_id = (select id from session_processing_jobs
+		 where campaign_id = $1 and session_id = $2) order by attempt_number`,
+		[session.campaignId, session.sessionId]
+	);
+	const audioAttempts = await database.query<{
+		attempt_number: number;
+		status: string;
+		provider_name: string | null;
+		provider_model: string | null;
+		failure_class: string | null;
+		audio_duration_millis: number | null;
+		estimated_cost_minor_units: number | null;
+		cost_currency: string | null;
+	}>(
+		`select attempt_number, status, provider_name, provider_model, failure_class,
+		 audio_duration_millis, estimated_cost_minor_units, cost_currency
+		 from session_processing_audio_chunk_attempts where job_id =
+		 (select id from session_processing_jobs where campaign_id = $1 and session_id = $2)
+		 order by started_at`,
+		[session.campaignId, session.sessionId]
+	);
+	const campaignLogAttempts = await database.query<{
+		attempt_number: number;
+		status: string;
+		provider_name: string | null;
+		provider_model: string | null;
+		failure_class: string | null;
+		input_tokens: number | null;
+		cached_input_tokens: number | null;
+		output_tokens: number | null;
+		total_tokens: number | null;
+		estimated_cost_minor_units: number | null;
+		cost_currency: string | null;
+	}>(
+		`select attempt_number, status, provider_name, provider_model, failure_class,
+		 input_tokens, cached_input_tokens, output_tokens, total_tokens,
+		 estimated_cost_minor_units, cost_currency
+		 from session_processing_campaign_log_generation_attempts where job_id =
+		 (select id from session_processing_jobs where campaign_id = $1 and session_id = $2)
+		 order by started_at`,
+		[session.campaignId, session.sessionId]
+	);
+
+	return {
+		job,
+		queue,
+		allowanceAttempts: allowanceAttempts.rows,
+		usage: usage.rows,
+		queueAttempts: queueAttempts.rows,
+		audioAttempts: audioAttempts.rows,
+		campaignLogAttempts: campaignLogAttempts.rows,
+		contentLoggingDisabled: true
+	};
 }
 
 async function assertDurableTerminalState(
