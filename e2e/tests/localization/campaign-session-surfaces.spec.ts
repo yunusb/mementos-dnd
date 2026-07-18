@@ -23,19 +23,34 @@ test.describe('French and English campaign session surfaces', () => {
 			await page.goto(sessionUrl);
 
 			await expect(page.getByRole('heading', { name: 'The Broken Bridge' })).toBeVisible();
+			await page.getByRole('tab', { name: 'Chronicle' }).click();
+			const privateRecap = await page
+				.locator('[data-official-chronicle-section-index="01"] p')
+				.last()
+				.innerText();
+			await page.getByRole('tab', { name: 'Evidence' }).click();
+			const privateTranscript = await page
+				.getByRole('list', { name: 'Draft transcript segments' })
+				.getByRole('listitem')
+				.first()
+				.locator('p')
+				.last()
+				.innerText();
+			await page.getByRole('tab', { name: 'Chronicle' }).click();
 			await page.getByRole('combobox', { name: 'Interface language' }).selectOption('fr');
 			await expect(page).toHaveURL(sessionUrl);
 			await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+			await page.getByRole('tab', { name: 'Chronique' }).click();
 			await expect(
 				page.getByRole('heading', { name: 'Compte rendu officiel de la session' })
 			).toBeVisible();
-			await expect(page.getByText('Latest official account.')).toBeVisible();
+			await expect(page.getByText(privateRecap, { exact: true })).toBeVisible();
 			await captureSurface(page, 'US028-T004-desktop-fr-light-chronicle.png');
 
 			await page.setViewportSize({ width: 390, height: 844 });
 			await page.getByRole('tab', { name: 'Sources' }).click();
 			await expect(page.getByRole('heading', { name: 'Transcription provisoire' })).toBeVisible();
-			await expect(page.getByText('A draft transcript for the table.').first()).toBeVisible();
+			await expect(page.getByText(privateTranscript, { exact: true })).toBeVisible();
 			await expect(
 				page.getByRole('searchbox', { name: 'Rechercher dans la transcription' })
 			).toBeVisible();
@@ -46,7 +61,7 @@ test.describe('French and English campaign session surfaces', () => {
 			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 			await page.getByRole('tab', { name: 'Evidence' }).click();
 			await expect(page.getByRole('heading', { name: 'Draft transcript' })).toBeVisible();
-			await expect(page.getByText('A draft transcript for the table.').first()).toBeVisible();
+			await expect(page.getByText(privateTranscript, { exact: true })).toBeVisible();
 
 			await page.getByRole('tab', { name: 'History' }).click();
 			await expect(page.getByRole('heading', { name: 'Version history' })).toBeVisible();

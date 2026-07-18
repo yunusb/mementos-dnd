@@ -46,12 +46,12 @@ test.describe('Campaign record durable journeys', () => {
 		const sessionRow = page
 			.getByRole('listitem')
 			.filter({ has: page.getByRole('link', { name: actorSession.sessionTitle, exact: true }) });
-		await expect(sessionRow.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(sessionRow.getByText('Ready for review', { exact: true })).toBeVisible();
 		await sessionRow.getByRole('link', { name: `Review: ${actorSession.sessionTitle}` }).click();
 
 		await openSessionMode(page, 'Overview');
 		const processingStatus = page.getByRole('region', { name: 'Processing status' });
-		await expect(processingStatus.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(processingStatus.getByText('Ready for review', { exact: true })).toBeVisible();
 		await revealRetainedUpload(page);
 		await expect(page.getByText('Upload accepted')).toBeVisible();
 		await expect(page.getByText(fileName)).toBeVisible();
@@ -221,14 +221,14 @@ test.describe('Campaign record durable journeys', () => {
 			processingStatus.getByRole('button', { name: 'Retry campaign-log generation' })
 		).toBeVisible();
 		await processingStatus.getByRole('button', { name: 'Retry campaign-log generation' }).click();
-		await expect(processingStatus.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(processingStatus.getByText('Ready for review', { exact: true })).toBeVisible();
 		await expect(
 			processingStatus.getByText('Retry finished. Draft materials are ready for review.')
 		).toBeVisible();
 
 		await page.reload();
 		await openSessionMode(page, 'Overview');
-		await expect(processingStatus.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(processingStatus.getByText('Ready for review', { exact: true })).toBeVisible();
 		await expect(
 			processingStatus.getByRole('button', { name: 'Retry campaign-log generation' })
 		).not.toBeVisible();

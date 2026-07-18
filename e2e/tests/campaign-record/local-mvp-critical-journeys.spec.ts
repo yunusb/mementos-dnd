@@ -47,6 +47,7 @@ test.describe('Local MVP campaign record journeys', () => {
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 		await expect(page.getByRole('heading', { name: 'The Broken Bridge' })).toBeVisible();
+		await page.getByRole('tab', { name: 'Chronicle' }).click();
 		await expect(page.getByRole('tab', { name: 'Chronicle' })).toHaveAttribute(
 			'aria-selected',
 			'true'
@@ -71,6 +72,7 @@ test.describe('Local MVP campaign record journeys', () => {
 		await captureEvidence(page, 'US021-T004-mobile-campaign-workspace.png');
 
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.getByRole('tab', { name: 'Chronicle' }).click();
 		await expect(page.getByRole('tab', { name: 'Chronicle' })).toHaveAttribute(
 			'aria-selected',
 			'true'

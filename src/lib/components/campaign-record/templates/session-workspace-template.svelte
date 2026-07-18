@@ -267,6 +267,16 @@
 			session.processingActivation === null
 	);
 	const sessionKey = $derived(`${session.campaignId}:${session.sessionId}`);
+	const deletionReadinessRefreshKey = $derived(
+		[
+			sessionKey,
+			publicationRefreshVersion,
+			session.processingStatus?.status ?? 'no-processing-status',
+			session.processingStatus?.updatedAt ?? 'no-processing-update',
+			session.processingActivation?.status ?? 'no-processing-activation',
+			session.processingActivation?.updatedAt ?? 'no-activation-update'
+		].join(':')
+	);
 	const publicationContextKey = $derived(
 		`${sessionKey}:${publicationRefreshVersion}:${materials.campaignLog?.materialType === 'draft_campaign_log' ? 'draft' : 'no-draft'}:${materials.publishedRecord?.materialType === 'published_session_record' ? materials.publishedRecord.publishedRecord.recordId : 'no-official'}`
 	);
@@ -333,6 +343,33 @@
 		} catch {
 			// A private browsing policy may disable session storage; mode selection still works in memory.
 		}
+	});
+
+	$effect(() => {
+		const activation = session.processingActivation;
+		if (
+			!browser ||
+			onSessionRefresh === undefined ||
+			activation?.status !== 'user_allowance_unavailable' ||
+			activation.retryAvailable ||
+			activation.nextAudioRenewalAt === null
+		) {
+			return;
+		}
+
+		const renewalAt = Date.parse(activation.nextAudioRenewalAt);
+		if (!Number.isFinite(renewalAt)) {
+			return;
+		}
+
+		const maximumBrowserTimeoutMilliseconds = 2_147_000_000;
+		const delay = Math.min(
+			Math.max(renewalAt - Date.now(), 0) + 50,
+			maximumBrowserTimeoutMilliseconds
+		);
+		const timer = window.setTimeout(() => void onSessionRefresh(), delay);
+
+		return () => window.clearTimeout(timer);
 	});
 
 	$effect(() => {
@@ -1020,7 +1057,7 @@
 			sessionTitle={session.title}
 			{readUnpublishedSessionDeletionReadiness}
 			{deleteUnpublishedSessionDraft}
-			refreshKey={`${sessionKey}:${publicationRefreshVersion}`}
+			refreshKey={deletionReadinessRefreshKey}
 			onDeleted={handleUnpublishedSessionDeleted}
 		/>
 	{/snippet}

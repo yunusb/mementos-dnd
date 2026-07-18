@@ -88,7 +88,9 @@ test.describe('Campaign record workspace and session navigation', () => {
 			page.getByRole('heading', { name: 'Official session record', exact: true })
 		).toBeVisible();
 		await expect(
-			page.locator('[aria-labelledby="material-official"]').getByText('Latest official account.')
+			page
+				.getByRole('region', { name: 'Official session record', exact: true })
+				.getByText('Latest official account.')
 		).toBeVisible();
 
 		await openSessionMode(page, 'History');
@@ -98,8 +100,10 @@ test.describe('Campaign record workspace and session navigation', () => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
 
-		await expectSessionMode(page, 'Chronicle');
-		await expect(page.locator('[aria-labelledby="material-official"]')).toBeVisible();
+		await openSessionMode(page, 'Chronicle');
+		await expect(
+			page.getByRole('region', { name: 'Official session record', exact: true })
+		).toBeVisible();
 		await expect(page.locator('[aria-labelledby="draft-transcript-heading"]')).not.toBeVisible();
 		await expect(
 			page.locator('[aria-labelledby="session-version-history-heading"]')
@@ -115,7 +119,9 @@ test.describe('Campaign record workspace and session navigation', () => {
 			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 		);
 		expect(hasNoHorizontalOverflow).toBe(true);
-		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
+		await expect(
+			page.getByRole('region', { name: 'Official session record', exact: true })
+		).not.toBeVisible();
 	});
 
 	test('a non-member direct session link shows a denial state without private material content', async ({
@@ -273,12 +279,12 @@ test.describe('Processing status', () => {
 		const sessionListItem = page
 			.locator('li')
 			.filter({ has: page.getByRole('link', { name: 'The Lantern Below' }) });
-		await expect(sessionListItem.getByText('Ready for Review')).toBeVisible();
+		await expect(sessionListItem.getByText('Ready for review')).toBeVisible();
 		await sessionListItem.getByRole('link', { name: 'The Lantern Below', exact: true }).click();
 
 		await openSessionMode(page, 'Overview');
 		const statusRegion = page.getByRole('region', { name: 'Processing status' });
-		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(statusRegion.getByText('Ready for review', { exact: true })).toBeVisible();
 		await expect(statusRegion.getByText('Draft transcript and draft campaign log')).toBeVisible();
 
 		await openSessionMode(page, 'Evidence');
@@ -333,7 +339,7 @@ test.describe('Processing status', () => {
 		const sessionOneListItem = page
 			.locator('li')
 			.filter({ has: page.getByRole('link', { name: /The Broken Bridge/ }) });
-		await expect(sessionOneListItem.getByText('Ready for Review')).toBeVisible();
+		await expect(sessionOneListItem.getByText('Ready for review')).toBeVisible();
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
@@ -341,7 +347,7 @@ test.describe('Processing status', () => {
 		await openSessionMode(page, 'Overview');
 		const statusRegion = page.getByRole('region', { name: 'Processing status' });
 		await expect(statusRegion).toBeVisible();
-		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(statusRegion.getByText('Ready for review', { exact: true })).toBeVisible();
 		await expect(statusRegion.getByText('Draft transcript and draft campaign log')).toBeVisible();
 
 		const statusBox = await statusRegion.boundingBox();
@@ -381,14 +387,14 @@ test.describe('Processing retry', () => {
 		await expect(statusRegion.getByText('Failed', { exact: true })).toBeVisible();
 		await expect(
 			statusRegion.getByText(
-				'Transcription failed. Retry will use the retained raw audio. No re-upload is needed.'
+				'Transcript failed. Retry will use the retained raw audio. No re-upload is needed.'
 			)
 		).toBeVisible();
 		await expect(statusRegion.getByRole('button', { name: 'Retry transcription' })).toBeVisible();
 
 		await statusRegion.getByRole('button', { name: 'Retry transcription' }).click();
 
-		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(statusRegion.getByText('Ready for review', { exact: true })).toBeVisible();
 		await expect(
 			statusRegion.getByText('Retry finished. Draft materials are ready for review.')
 		).toBeVisible();
@@ -415,7 +421,7 @@ test.describe('Processing retry', () => {
 		await expect(statusRegion.getByText('Failed', { exact: true })).toBeVisible();
 		await expect(
 			statusRegion.getByText(
-				'Campaign Log Generation failed. Retry will use the existing draft transcript. Transcription will not rerun.'
+				'Campaign log failed. Retry will use the existing draft transcript. Transcription will not rerun.'
 			)
 		).toBeVisible();
 		await expect(
@@ -442,7 +448,7 @@ test.describe('Processing retry', () => {
 
 		await statusRegion.getByRole('button', { name: 'Retry campaign-log generation' }).click();
 
-		await expect(statusRegion.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect(statusRegion.getByText('Ready for review', { exact: true })).toBeVisible();
 		await expect(
 			statusRegion.getByText('Retry finished. Draft materials are ready for review.')
 		).toBeVisible();
@@ -603,7 +609,9 @@ test.describe('Speaker label mapping', () => {
 		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
 		await expect(transcriptSection.getByText('Speaker 1')).toBeVisible();
 		await expect(page.locator('[aria-labelledby="draft-campaign-log-heading"]')).not.toBeVisible();
-		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
+		await expect(
+			page.getByRole('region', { name: 'Official session record', exact: true })
+		).not.toBeVisible();
 
 		await transcriptSection.getByRole('button', { name: 'Map speaker labels' }).click();
 		await expect(transcriptSection.getByText('Mapping speaker labels')).toBeVisible();
@@ -647,7 +655,9 @@ test.describe('Speaker label mapping', () => {
 			await expect(
 				page.locator('[aria-labelledby="draft-campaign-log-heading"]')
 			).not.toBeVisible();
-			await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
+			await expect(
+				page.getByRole('region', { name: 'Official session record', exact: true })
+			).not.toBeVisible();
 
 			await page.goto(`${appUrl}/campaigns/campaign-m001`);
 			await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
@@ -679,7 +689,9 @@ test.describe('Campaign-log section review', () => {
 		const transcriptSection = page.locator('[aria-labelledby="draft-transcript-heading"]');
 		await expect(campaignLogSection).toBeVisible();
 		await expect(transcriptSection).not.toBeVisible();
-		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
+		await expect(
+			page.getByRole('region', { name: 'Official session record', exact: true })
+		).not.toBeVisible();
 		await expect(campaignLogSection.getByText('Draft, not official')).toBeVisible();
 		await expect(campaignLogSection.getByText('Latest saved draft', { exact: true })).toBeVisible();
 		await expect(campaignLogSection.getByText('Reviewing latest saved draft.')).toBeVisible();
@@ -733,7 +745,9 @@ test.describe('Campaign-log section review', () => {
 		await expect(
 			campaignLogSection.getByText('Follow the rune clue before nightfall.')
 		).toBeVisible();
-		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
+		await expect(
+			page.getByRole('region', { name: 'Official session record', exact: true })
+		).not.toBeVisible();
 
 		await sectionOverview.getByRole('link', { name: 'Recap' }).click();
 		await campaignLogSection.getByRole('button', { name: 'Edit chronicle' }).click();
@@ -743,7 +757,9 @@ test.describe('Campaign-log section review', () => {
 		await expect(
 			campaignLogSection.getByRole('button', { name: 'Save draft revision' })
 		).toBeDisabled();
-		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
+		await expect(
+			page.getByRole('region', { name: 'Official session record', exact: true })
+		).not.toBeVisible();
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(editableSessionUrl);
@@ -809,7 +825,9 @@ test.describe('Campaign-log draft revision editor', () => {
 			campaignLogSection.getByRole('button', { name: 'Save draft revision' })
 		).toBeDisabled();
 
-		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
+		await expect(
+			page.getByRole('region', { name: 'Official session record', exact: true })
+		).not.toBeVisible();
 		const savedDraftText = 'Saved browser draft revision for the table.';
 		const unsavedDraftText = 'Unsaved browser draft revision.';
 		await campaignLogSection.getByRole('textbox', { name: 'Recap' }).fill(unsavedDraftText);
@@ -834,7 +852,9 @@ test.describe('Campaign-log draft revision editor', () => {
 			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
 				savedDraftText
 			);
-			await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
+			await expect(
+				page.getByRole('region', { name: 'Official session record', exact: true })
+			).not.toBeVisible();
 			await expect(
 				campaignLogSection.getByRole('button', { name: /publish|approve|compare|restore/i })
 			).toHaveCount(0);
@@ -879,7 +899,9 @@ test.describe('Stale campaign-log draft save prevention', () => {
 		const newerSavedText = 'Newer protected browser draft from another member.';
 		await expect(campaignLogSection.getByText('Latest saved draft', { exact: true })).toBeVisible();
 		await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toBeVisible();
-		await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
+		await expect(
+			page.getByRole('region', { name: 'Official session record', exact: true })
+		).not.toBeVisible();
 		await campaignLogSection.getByRole('textbox', { name: 'Recap' }).fill(localStaleText);
 
 		const otherContext = await browser.newContext();
@@ -922,7 +944,9 @@ test.describe('Stale campaign-log draft save prevention', () => {
 					name: /publish|approve|compare|restore|merge/i
 				})
 			).toHaveCount(0);
-			await expect(page.locator('[aria-labelledby="material-official"]')).not.toBeVisible();
+			await expect(
+				page.getByRole('region', { name: 'Official session record', exact: true })
+			).not.toBeVisible();
 
 			await campaignLogSection.getByRole('button', { name: 'Load latest saved draft' }).click();
 			await expect(campaignLogSection.getByRole('textbox', { name: 'Recap' })).toHaveValue(
@@ -1016,9 +1040,9 @@ test.describe('Publication workflow', () => {
 				publicationPanel.getByText('The table will see this as the latest official session record.')
 			).toBeVisible();
 			await expect(
-				publicationPanel.getByText(
-					'Supporting transcript evidence will be preserved with this official version.'
-				)
+				publicationPanel
+					.getByRole('alert')
+					.getByText('Transcript evidence will be preserved with this official version.')
 			).toBeVisible();
 
 			await publicationPanel.getByRole('button', { name: /Publish version \d+/ }).click();
@@ -1026,7 +1050,10 @@ test.describe('Publication workflow', () => {
 			await expect(
 				publicationPanel.getByRole('heading', { name: /Official version \d+ published\./ })
 			).toBeVisible();
-			const officialRecordSection = publisherPage.locator('[aria-labelledby="material-official"]');
+			const officialRecordSection = publisherPage.getByRole('region', {
+				name: 'Official session record',
+				exact: true
+			});
 			await expect(officialRecordSection.getByText(/Official v\d+/, { exact: true })).toBeVisible();
 			await expect(officialRecordSection.getByText(savedPublicationText)).toBeVisible();
 			await expect(officialRecordSection.getByText(aliceUnsavedText)).not.toBeVisible();
@@ -1153,7 +1180,10 @@ test.describe('Correction draft workflow', () => {
 		await page.setViewportSize({ width: 390, height: 844 });
 
 		await openSessionMode(page, 'Chronicle');
-		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
+		const officialRecordSection = page.getByRole('region', {
+			name: 'Official session record',
+			exact: true
+		});
 		await expect(officialRecordSection).toBeVisible();
 		const officialRecordBefore = await officialRecordSection.innerText();
 		const correctionDraft = await openOrStartCorrectionDraft(page);
@@ -1192,7 +1222,10 @@ test.describe('Corrected publication workflow', () => {
 		await page.setViewportSize({ width: 390, height: 844 });
 
 		await openSessionMode(page, 'Chronicle');
-		const officialRecordSection = page.locator('[aria-labelledby="material-official"]');
+		const officialRecordSection = page.getByRole('region', {
+			name: 'Official session record',
+			exact: true
+		});
 		await expect(officialRecordSection).toBeVisible();
 		const previousOfficialBody = await officialRecordSection
 			.locator('[data-official-chronicle-section-index="01"] p')

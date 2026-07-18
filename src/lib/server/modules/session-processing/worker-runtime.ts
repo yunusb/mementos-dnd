@@ -38,18 +38,21 @@ export function createLocalContainerQueueWorker(input: {
 	const audioChunkRepository = new DrizzleAudioChunkRepository(input.db);
 	const campaignLogAttemptRepository = new DrizzleCampaignLogGenerationAttemptRepository(input.db);
 	const diagnostics: FakeLocalSessionProcessingDiagnosticRecord[] = [];
+	const clock = { now: () => new Date().toISOString() };
 	const transcriptionDelegate = createSessionProcessingTranscriptionProviderForRuntimeTarget({
 		config: input.config,
 		env: input.env,
 		audioChunkRepository,
-		diagnosticRecords: diagnostics
+		diagnosticRecords: diagnostics,
+		now: clock.now
 	});
 	const campaignLogDelegate = createSessionProcessingCampaignLogProviderForRuntimeTarget({
 		config: input.config,
 		env: input.env,
 		diagnosticRecords: diagnostics,
 		transcriptReader: new DrizzleCampaignRecordTranscriptReaderForMistralSmall(input.db),
-		campaignLogAttemptRepository
+		campaignLogAttemptRepository,
+		now: clock.now
 	});
 	const sessionProcessing = createSessionProcessingServiceApi({
 		statuses,
@@ -62,7 +65,6 @@ export function createLocalContainerQueueWorker(input: {
 			draftCampaignLogs: materials
 		})
 	});
-	const clock = { now: () => new Date().toISOString() };
 	const allowancePolicy = processingAllowancePolicy({
 		rollingWindowSeconds: readRequiredInt(
 			input.env,

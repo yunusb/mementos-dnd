@@ -231,6 +231,14 @@ class SeededActiveProcessingStatusReader implements SessionProcessingStatusReade
 			}
 		],
 		[
+			'campaign-m001:session-processing-locale',
+			{
+				jobId: 'processing-job-session-processing-locale',
+				status: 'transcribing' as const,
+				updatedAt: '2026-06-09T10:10:00.000Z'
+			}
+		],
+		[
 			'campaign-m001:session-retry-unavailable',
 			{
 				jobId: 'processing-job-session-retry-unavailable',
@@ -307,6 +315,10 @@ export function createFakeUs002CampaignRecordServiceApi(
 			{
 				sessionId: 'session-processing-campaign-log-delete',
 				title: 'Bells Beneath Dunmire'
+			},
+			{
+				sessionId: 'session-processing-locale',
+				title: 'The Untranslated Vigil'
 			}
 		],
 		processingStatuses: seededMaterialProcessingStatuses

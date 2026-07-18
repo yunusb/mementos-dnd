@@ -31,8 +31,8 @@
 | US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned  | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
 | US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Complete | US024-T002                                                 | Application/integration tests with fake adapters        |
 | US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Complete | US024-T002, US024-T003                                     | Worker/provider contract and idempotency integration    |
-| US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Planned  | US024-T003, US024-T004, US028-T003                         | Component, accessibility, and style-contract tests      |
-| US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Planned  | US024-T005                                                 | Terminal browser flow and desktop/mobile evidence       |
+| US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Complete | US024-T003, US024-T004, US028-T003                         | Component, accessibility, and style-contract tests      |
+| US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Complete | US024-T005                                                 | Terminal browser flow and desktop/mobile evidence       |
 | US025-T001 | Model Operator Grants and provider-independent authority           | `tdd`                                | Planned  | ADR-021                                                    | Core authorization/audit red-green-refactor             |
 | US025-T002 | Persist Operator Grants and provide explicit bootstrap             | Database implementation focus        | Planned  | US025-T001                                                 | Postgres/auth integration and command smoke             |
 | US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Planned  | US024-T002, US025-T002                                     | Application/security/integration tests                  |
@@ -431,7 +431,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US024-T006 — Prove Retained-Audio Renewal And Recovery Journeys
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-024
 - **Acceptance Criteria Covered:** AC1–AC10
 - **Primary Skill / Focus:** `playwright-e2e`
@@ -439,14 +439,14 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 - **Context / Area:** Feature-flow E2E and `docs/work/M002-US-024/evidence/`
 - **Release-readiness Impact:** Proves real path
 - **Evidence Status:** Release-advanced
-- **Primary User Flow:** The member completes upload, loses a capacity race, sees retained recovery, advances the fake clock/availability, retries without re-upload, and reaches active/ready state with durable reservation/job/usage facts.
-- **Story Evidence:** Browser UI and side-effect assertions cover recovery, deletion, paid fake retry, and denied access.
+- **Primary User Flow:** The member completes upload, loses a capacity race, sees retained recovery, waits through a compact real renewal boundary, retries without re-upload, and reaches active/ready state with durable reservation/job/usage facts.
+- **Story Evidence:** Browser UI and side-effect assertions cover recovery, deletion, deterministic-provider retry, and denied access.
 - **Release Evidence:** Isolated local SvelteKit/Postgres/private-storage/queue/worker path using fake providers.
 - **Remaining Release Gap:** Gated paid providers in US027.
 - **Release-risk Review:** Required if one spec starts app, DB, queue/worker, storage, browser, usage records, and privacy assertions; use reusable setup and keep scenario scopes bounded.
 - **Real-path Evidence:** UI terminal states plus persisted audio/reservation/job/usage and multipart absence.
-- **Fake/local-only Remainder:** Provider calls and clock renewal are deterministic.
-- **Substitution Used:** Fake providers and controllable clock.
+- **Fake/local-only Remainder:** Provider calls are deterministic and renewal uses an eight-second isolated policy window.
+- **Substitution Used:** Fake transcription/campaign-log providers and compact isolated policy configuration.
 - **Real-path Owner:** US027-T002/T003.
 - **Product Surface Evidence:** Sanitized light/dark desktop/mobile artifacts under `docs/work/M002-US-024/evidence/`, followed by final story review.
 
@@ -465,6 +465,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Definition of Done:** Recovery reaches promised terminal state and side effects; product-surface review has no Critical/High finding; review/handoff/commit/cleanup completes.
 
 **Risks / Assumptions:** Deterministic concurrency fixtures must still exercise the real transaction boundary, not bypass it with seeded outcomes.
+
+**Validation Evidence:** Passed on 2026-07-18. One isolated browser journey exercises the normal multipart upload/finalization boundary while reliable competing usage arrives during transfer, then proves retained private bytes and hash, absent multipart temporaries, no denial-time queue job, wall-clock renewal, one retained-byte retry, one completed worker job, current provider-attempt usage, ready Chronicle reload, non-member/unauthenticated privacy, and active deletion with exact queue/reservation/reference/cleanup side effects. Four reviewed English/French, light/dark, desktop/mobile artifacts and the [final implementation/product-surface review](../M002-US-024/evidence/US024-T006-final-implementation-and-product-surface-review.md) record no unresolved Critical or High finding. The isolated journey passes in 34.1 seconds; the complete default fake Playwright suite passes 58 tests in 33.9 seconds with two intentional runtime/provider skips. Unit coverage passes 269 tests at 85.46% statements, 75.96% branches, 87.04% functions, and 85.39% lines; integration passes 275 tests with five intentional/environment-gated skips. Both Task-owned component regressions, check, lint, zero style/copy debt, the 733-message catalog contract, boundaries, CDLC validation, application build, and worker build pass. The aggregate component run retains the documented Low shared-Chromium duration caveat. No paid provider ran.
 
 ### US025-T001 — Model Operator Grants And Provider-Independent Authority
 

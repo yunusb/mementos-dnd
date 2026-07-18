@@ -88,6 +88,7 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(sessionUrl);
+		await page.getByRole('tab', { name: 'Chronicle' }).click();
 		await expect(page.getByRole('tab', { name: 'Chronicle' })).toHaveAttribute(
 			'aria-selected',
 			'true'
@@ -169,6 +170,7 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(sessionUrl);
+		await page.getByRole('tab', { name: 'Chronicle' }).click();
 		await expect(
 			page.getByRole('region', { name: 'Official session record', exact: true })
 		).toBeVisible();
@@ -448,7 +450,10 @@ test.describe('Editorial Ledger session workspace product surface', () => {
 			publication.getByRole('heading', { name: /Corrected version \d+ published\./ })
 		).toBeVisible();
 
-		const officialRecord = page.locator('[aria-labelledby="material-official"]');
+		const officialRecord = page.getByRole('region', {
+			name: 'Official session record',
+			exact: true
+		});
 		await expect(officialRecord.getByText(correctedText)).toBeVisible();
 		await expect(officialRecord.locator('[data-official-chronicle-section-index]')).toHaveCount(9);
 		await officialRecord

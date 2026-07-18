@@ -21,6 +21,11 @@ test.describe('Locale changes protect active Chronicle work', () => {
 			await authenticateAs(context, 'person-member');
 			const page = await context.newPage();
 			await page.goto(sessionUrl);
+			await page.getByRole('tab', { name: 'Chronicle' }).click();
+			const officialRecap = await page
+				.locator('[data-official-chronicle-section-index="01"] p')
+				.last()
+				.innerText();
 			await startCorrectionDraft(page);
 
 			const privateSavedEdit = 'Éloïse confie la clé de lune à Maël.';
@@ -92,7 +97,7 @@ test.describe('Locale changes protect active Chronicle work', () => {
 			await expect(
 				page
 					.getByRole('region', { name: 'Official session record', exact: true })
-					.getByText('Latest official account.', { exact: true })
+					.getByText(officialRecap, { exact: true })
 			).toBeVisible();
 			await expectLocaleCookie(context, 'en');
 			await expectNoPrivateRuntimeLeak(page);
@@ -109,7 +114,7 @@ test.describe('Locale changes protect active Chronicle work', () => {
 		try {
 			await authenticateAs(context, 'person-member');
 			const page = await context.newPage();
-			const processingUrl = `${appUrl}/campaigns/campaign-m001/sessions/session-processing-delete`;
+			const processingUrl = `${appUrl}/campaigns/campaign-m001/sessions/session-processing-locale`;
 			await page.goto(processingUrl);
 
 			const processingStatus = page.getByRole('region', { name: 'Processing status' });

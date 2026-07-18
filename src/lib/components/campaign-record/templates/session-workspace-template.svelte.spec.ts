@@ -102,6 +102,22 @@ describe('SessionWorkspaceTemplate modes', () => {
 });
 
 describe('SessionWorkspaceTemplate retry UI', () => {
+	it('refreshes the cached session projection when retained-audio capacity renews', async () => {
+		expect.hasAssertions();
+		const onSessionRefresh = vi.fn();
+
+		await render(SessionWorkspaceTemplate, {
+			session: allowanceWaitingSession({
+				nextAudioRenewalAt: new Date(Date.now() + 50).toISOString()
+			}),
+			retryProcessingStep: vi.fn(),
+			onSessionRefresh,
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await vi.waitFor(() => expect(onSessionRefresh).toHaveBeenCalledOnce(), { timeout: 1_000 });
+	});
+
 	it('keeps renewable allowance recovery in Overview without asking for another upload', async () => {
 		expect.hasAssertions();
 
@@ -579,6 +595,41 @@ describe('SessionWorkspaceTemplate retry UI', () => {
 
 		await expect
 			.element(screen.getByRole('heading', { name: 'Delete unpublished draft' }))
+			.toBeVisible();
+	});
+
+	it('refreshes deletion readiness when durable processing starts', async () => {
+		expect.hasAssertions();
+		const readUnpublishedSessionDeletionReadiness = vi
+			.fn<() => Promise<ReadUnpublishedSessionDeletionReadinessRemoteResult>>()
+			.mockResolvedValueOnce({ ok: true, readiness: deletionReadiness() })
+			.mockResolvedValue({
+				ok: true,
+				readiness: deletionReadiness({
+					activeProcessing: { activeStep: 'transcription' }
+				})
+			});
+		const remotes = {
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes(),
+			...deletionRemotes(),
+			readUnpublishedSessionDeletionReadiness
+		};
+		const screen = await render(SessionWorkspaceTemplate, {
+			session: unpublishedMaterialsSession(),
+			...remotes
+		});
+		await vi.waitFor(() => expect(readUnpublishedSessionDeletionReadiness).toHaveBeenCalledOnce());
+
+		await screen.rerender({ session: processingMaterialsSession(), ...remotes });
+		await vi.waitFor(() =>
+			expect(readUnpublishedSessionDeletionReadiness).toHaveBeenCalledTimes(2)
+		);
+		await screen.getByRole('tab', { name: 'Overview' }).click();
+		await screen.getByText('Session controls', { exact: true }).click();
+
+		await expect
+			.element(screen.getByRole('heading', { name: 'Delete in-progress draft' }))
 			.toBeVisible();
 	});
 
