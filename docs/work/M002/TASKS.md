@@ -585,7 +585,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US025-T004 — Deliver The Processing Safety Operational Ledger
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-025
 - **Acceptance Criteria Covered:** AC1, AC3–AC8
 - **Primary Skill / Focus:** `sveltekit`
@@ -619,6 +619,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Definition of Done:** Every designed state and action is accessible, content-free, and consistent with Editorial Ledger operations; review/handoff/commit/cleanup completes.
 
 **Risks / Assumptions:** Redacted identifiers need sufficient uniqueness without becoming reversible person/campaign identifiers.
+
+**Validation Evidence:** Passed on 2026-07-18. The localized Processing Safety route now composes an Editorial Ledger running head, deployment ceiling summary, flat usage/reservation rows, operator access and audit ledgers, required-reason one-attempt override confirmation, separately confirmed ceiling-policy action, and confirmed grant/revoke actions. Current authority is enforced by Membership and Access at every query/action boundary; access and safety references share stable HMAC redaction, dependency/action failures remain content-safe, and successful self-revocation immediately removes loaded facts from the visual and accessibility trees. Focused component validation passes 11 cases with two evidence captures gated by default and all 13 with evidence enabled. The full unit/coverage suite passes 290 tests at 85.69% statements, 75.94% branches, 87.59% functions, and 85.91% lines; the full integration suite passes 288 tests with seven intentional/environment-gated skips. Check, lint, zero style/copy debt, the 842-message catalog contract, boundaries, app/worker builds, and diff hygiene pass. The [implementation review](../M002-US-025/evidence/US025-T004-implementation-review.md) records no unresolved Critical, High, or Medium finding and preserves final production-stack screenshots/security proof for `US025-T005`. No paid provider ran.
 
 ### US025-T005 — Prove Operator Authority, Privacy, And Product-Surface Behavior
 

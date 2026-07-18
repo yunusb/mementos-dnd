@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { LogIn, UserPlus } from '@lucide/svelte';
 
 	import {
@@ -218,6 +219,14 @@
 		<span class="text-muted-foreground">
 			{sessionEmail === null ? m.auth_signed_in() : m.auth_signed_in_as({ email: sessionEmail })}
 		</span>
+		<Button
+			href={resolve('/operations/processing-safety')}
+			variant="ghost"
+			size="sm"
+			class="ml-auto px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
+		>
+			{m.processing_safety_context()}
+		</Button>
 	</div>
 {:else if status === 'unauthenticated' || status === 'error'}
 	<section

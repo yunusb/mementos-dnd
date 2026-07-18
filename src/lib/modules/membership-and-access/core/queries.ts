@@ -38,9 +38,14 @@ export interface ResolveOperatorAuthorityQuery {
 	action: OperatorAction;
 }
 
+export interface InspectOperatorAccessLedgerQuery {
+	person: AuthenticatedPerson | null;
+}
+
 export type MembershipAndAccessQuery =
 	| AuthorizeCampaignMaterialAccessQuery
 	| AuthorizeCampaignScopedMaterialAccessQuery
 	| FilterVisibleCampaignSessionsQuery
 	| FilterVisibleCampaignsQuery
-	| ResolveOperatorAuthorityQuery;
+	| ResolveOperatorAuthorityQuery
+	| InspectOperatorAccessLedgerQuery;

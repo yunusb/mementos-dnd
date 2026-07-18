@@ -43,6 +43,15 @@ export interface OperatorGrantWriter {
 	saveOperatorGrantChange(change: OperatorGrantChange): Promise<OperatorGrantChangeSaveResult>;
 }
 
+export interface OperatorGrantLedgerSnapshot {
+	grants: readonly OperatorGrant[];
+	auditFacts: readonly OperatorAuthorityAuditFact[];
+}
+
+export interface OperatorGrantLedgerReader {
+	readOperatorGrantLedger(): Promise<OperatorGrantLedgerSnapshot>;
+}
+
 export interface ClockPort {
 	now(): string;
 }
@@ -52,6 +61,7 @@ export interface MembershipAndAccessSpi {
 	campaignMembershipWrites?: CampaignMembershipWriter;
 	operatorGrants?: OperatorGrantReader;
 	operatorGrantChanges?: OperatorGrantWriter;
+	operatorGrantLedger?: OperatorGrantLedgerReader;
 	clock?: ClockPort;
 }
 

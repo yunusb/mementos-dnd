@@ -25,7 +25,7 @@ M001 is complete for its accepted local-only target, including the US-022 Atomic
 
 The user accepted replacing the lifetime three-accepted-upload rule with a rolling processing allowance and adding complete French/English interface localization to M002. The architecture is recorded by [ADR-021](decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md) and [ADR-022](decisions/ADR-022-adopt-paraglide-js-for-french-and-english-interface-localization.md). [M002](product/milestones/M002/M002.md) and US-023 through US-028 are accepted.
 
-Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. `US028-T001` through `US028-T005` are committed. Dirty Chronicle/correction work now requires save, keep, or explicit discard before a reload-based locale change; selected mode, route, theme, saved private content, retained audio, and processing state remain coherent. `US024-T001` through `US024-T006` complete the reviewed allowance lifecycle and terminal member evidence. `US025-T001` through `US025-T003` now establish durable Operator Grant authority plus current-authority-checked redacted safety queries, one-attempt override consumption, and separately audited hard-ceiling policy changes. `US025-T004` is next for the localized operational ledger UI. `US028-T006` correctly waits for the outstanding preflight/operator UI Tasks.
+Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. `US028-T001` through `US028-T005` are committed. Dirty Chronicle/correction work now requires save, keep, or explicit discard before a reload-based locale change; selected mode, route, theme, saved private content, retained audio, and processing state remain coherent. `US024-T001` through `US024-T006` complete the reviewed allowance lifecycle and terminal member evidence. `US025-T001` through `US025-T004` now establish durable Operator Grant authority, current-authority-checked redacted safety queries/actions, and the bilingual Editorial Ledger operator surface with immediate fact removal after self-revocation. `US025-T005` is next for production-stack Better Auth/Postgres authority, campaign-privacy, and final rendered story evidence. `US028-T006` correctly waits for the outstanding preflight/operator browser Tasks.
 
 ## Stable Facts
 
@@ -114,5 +114,5 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 
 ## Next Action
 
-1. Commit the reviewed `US025-T003` safety-operation slice, then start `US025-T004`: deliver the localized, accessible, responsive processing-safety operational ledger.
+1. Commit the reviewed `US025-T004` operational-ledger slice, then execute `US025-T005`: prove operator authority, campaign privacy, durable audit, revocation, and the final story product surface through the isolated production stack.
 2. Do not run a real provider. The first paid-provider work remains `US027-T001` and requires fresh explicit authorization and cumulative cap accounting.

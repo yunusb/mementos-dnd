@@ -2,12 +2,14 @@ import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { describe, expect, it } from 'vitest';
 
 import { authenticatedPerson } from '$lib/modules/membership-and-access/core/domain/entities';
 import { authenticatedPersonId } from '$lib/modules/membership-and-access/core/domain/value-objects';
 import { createMembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/service';
+import { createOperatorAccessRemoteHandlers } from '$lib/modules/membership-and-access/adapters/drivers/remote/operator-access.adapter';
 import { createProcessingSafetyRemoteHandlers } from '$lib/modules/session-processing/adapters/drivers/remote/processing-safety.adapter';
 import {
 	allowancePersonId,
@@ -32,6 +34,7 @@ import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-
 import { DrizzleOperatorGrantRepository } from '$lib/server/modules/membership-and-access/infra/repo-operator-grants-drizzle';
 import { DrizzleProcessingAllowanceRepository } from '$lib/server/modules/session-processing/infra/repo-allowance-drizzle';
 import { createDrizzleProcessingSafetyServiceApi } from '$lib/server/modules/session-processing/processing-safety-wiring';
+import { HmacOperationalReferenceRedactor } from '$lib/server/security/hmac-operational-reference';
 
 const bootstrappedAt = '2026-07-18T15:00:00.000Z';
 const deniedAt = '2026-07-18T15:05:00.000Z';
@@ -277,6 +280,82 @@ describe('US025-T003 processing safety persistence and remote boundary', () => {
 			})
 		]);
 	});
+
+	it('keeps the access ledger redacted and applies durable grant, revoke, and immediate self-revocation', async () => {
+		const { db } = await createMigratedDatabase();
+		await seedBetterAuthUsers(db, ['person-operator', 'person-target', 'person-outsider']);
+		const membership = await bootstrapOperator(db);
+		await expect(
+			membership.grantOperatorAuthority({
+				actor: authenticatedPerson(authenticatedPersonId('person-operator')),
+				personId: authenticatedPersonId('person-target')
+			})
+		).resolves.toMatchObject({ ok: true, outcome: 'granted' });
+		const redactor = new HmacOperationalReferenceRedactor(referenceSecret);
+		const referencePort = {
+			redactPerson: (personId: string) => redactor.redact('person', personId, 'usr')
+		};
+		const outsider = createOperatorAccessRemoteHandlers({
+			getMembershipAndAccess: () => membership,
+			redactor: referencePort,
+			getCaller: () => ({ personId: 'person-outsider' })
+		});
+		await expect(outsider.inspectOperatorAccess()).resolves.toStrictEqual({
+			ok: false,
+			reason: 'operator_authority_required',
+			denialBehavior: 'conceal_operational_facts'
+		});
+
+		const operator = createOperatorAccessRemoteHandlers({
+			getMembershipAndAccess: () => membership,
+			redactor: referencePort,
+			getCaller: () => ({ personId: 'person-operator' })
+		});
+		const firstView = await operator.inspectOperatorAccess();
+		expect(firstView).toMatchObject({
+			ok: true,
+			grants: [
+				expect.objectContaining({ status: 'active' }),
+				expect.objectContaining({ status: 'active' })
+			]
+		});
+		expect(JSON.stringify(firstView)).not.toMatch(/person-operator|person-target|person-outsider/);
+		if (!firstView.ok || !('grants' in firstView)) {
+			throw new Error('Expected a redacted operator access view.');
+		}
+		const targetReference = firstView.grants.find(
+			(grant) => grant.personReference !== firstView.currentActorReference
+		)?.personReference;
+		expect(targetReference).toMatch(/^usr_[A-Za-z0-9_-]{16}$/);
+
+		await expect(
+			operator.changeOperatorAccess({ personReference: targetReference, action: 'revoke' })
+		).resolves.toStrictEqual({ ok: true, outcome: 'revoked' });
+		await expect(
+			operator.changeOperatorAccess({ personReference: targetReference, action: 'grant' })
+		).resolves.toStrictEqual({ ok: true, outcome: 'granted' });
+		const targetRows = await db
+			.select()
+			.from(schema.membershipOperatorAuthorityAudit)
+			.where(eq(schema.membershipOperatorAuthorityAudit.personId, 'person-target'));
+		expect(targetRows.map((row) => row.eventType)).toStrictEqual([
+			'operator_authority_granted',
+			'operator_authority_revoked',
+			'operator_authority_granted'
+		]);
+
+		await expect(
+			operator.changeOperatorAccess({
+				personReference: firstView.currentActorReference,
+				action: 'revoke'
+			})
+		).resolves.toStrictEqual({ ok: true, outcome: 'revoked' });
+		await expect(operator.inspectOperatorAccess()).resolves.toStrictEqual({
+			ok: false,
+			reason: 'operator_authority_required',
+			denialBehavior: 'conceal_operational_facts'
+		});
+	});
 });
 
 const realPostgresUrl = process.env.US025_POSTGRES_TEST_URL;
@@ -403,6 +482,7 @@ async function bootstrapOperator(db: Us001DrizzleDatabase) {
 		campaignMemberships: new DrizzleCampaignMembershipReader(db),
 		operatorGrants: repository,
 		operatorGrantChanges: repository,
+		operatorGrantLedger: repository,
 		clock: { now: () => actedAt }
 	});
 }

@@ -63,7 +63,8 @@ export function createDrizzleMembershipAndAccessServiceApi(
 		campaignMemberships,
 		campaignMembershipWrites: campaignMemberships,
 		operatorGrants,
-		operatorGrantChanges: operatorGrants
+		operatorGrantChanges: operatorGrants,
+		operatorGrantLedger: operatorGrants
 	});
 }
 

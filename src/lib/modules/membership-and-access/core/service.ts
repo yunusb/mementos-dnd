@@ -9,12 +9,15 @@ import type {
 	AuthorizeCampaignScopedMaterialAccessQuery,
 	FilterVisibleCampaignsQuery,
 	FilterVisibleCampaignSessionsQuery,
+	InspectOperatorAccessLedgerQuery,
 	ResolveOperatorAuthorityQuery
 } from './queries';
 import type {
 	AccessDecisionResult,
 	GrantCampaignCreatorMembershipResult,
+	InspectOperatorAccessLedgerResult,
 	OperatorAuthorityChangeResult,
+	OperatorAuthorityRequiredResult,
 	VisibleCampaignsResult,
 	VisibleCampaignSessionsResult
 } from './results';
@@ -50,8 +53,25 @@ export function createMembershipAndAccessServiceApi(
 		grantCampaignCreatorMembership: async (command) => grantCampaignCreatorMembership(spi, command),
 		resolveOperatorAuthority: async (query) => resolveOperatorAuthority(spi, query),
 		grantOperatorAuthority: async (command) => grantOperatorAuthority(spi, command),
-		revokeOperatorAuthority: async (command) => revokeOperatorAuthority(spi, command)
+		revokeOperatorAuthority: async (command) => revokeOperatorAuthority(spi, command),
+		inspectOperatorAccessLedger: async (query) => inspectOperatorAccessLedger(spi, query)
 	};
+}
+
+async function inspectOperatorAccessLedger(
+	spi: MembershipAndAccessSpi,
+	query: InspectOperatorAccessLedgerQuery
+): Promise<InspectOperatorAccessLedgerResult> {
+	const authority = await resolveOperatorAuthority(spi, {
+		person: query.person,
+		action: 'manage_operator_grants'
+	});
+	if (!authority.allowed) return operatorAuthorityRequired();
+	if (spi.operatorGrantLedger === undefined) {
+		return { ok: false, reason: 'operator_access_ledger_unavailable' };
+	}
+	const ledger = await spi.operatorGrantLedger.readOperatorGrantLedger();
+	return { ok: true, grants: ledger.grants, auditFacts: ledger.auditFacts };
 }
 
 async function resolveOperatorAuthority(
@@ -194,7 +214,7 @@ function nextOperatorGrant(input: {
 	});
 }
 
-function operatorAuthorityRequired(): OperatorAuthorityChangeResult {
+function operatorAuthorityRequired(): OperatorAuthorityRequiredResult {
 	return {
 		ok: false,
 		reason: 'operator_authority_required',

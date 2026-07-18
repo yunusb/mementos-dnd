@@ -76,6 +76,15 @@ export type OperatorAuthorityChangeResult =
 	| OperatorSubjectNotFoundResult
 	| OperatorAuthorityChangeUnavailableResult;
 
+export type InspectOperatorAccessLedgerResult =
+	| {
+			ok: true;
+			grants: readonly OperatorGrant[];
+			auditFacts: readonly OperatorAuthorityAuditFact[];
+	  }
+	| OperatorAuthorityRequiredResult
+	| { ok: false; reason: 'operator_access_ledger_unavailable' };
+
 export type GrantCampaignCreatorMembershipResult =
 	| GrantCampaignCreatorMembershipSuccessResult
 	| MembershipAndAccessDeniedResult
@@ -87,4 +96,5 @@ export type MembershipAndAccessResult =
 	| VisibleCampaignSessionsResult
 	| VisibleCampaignsResult
 	| GrantCampaignCreatorMembershipResult
-	| OperatorAuthorityChangeResult;
+	| OperatorAuthorityChangeResult
+	| InspectOperatorAccessLedgerResult;

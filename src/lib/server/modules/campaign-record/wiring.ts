@@ -418,7 +418,8 @@ export function createDrizzleCampaignRecordServiceApi(
 			campaignMemberships: membershipRepository,
 			campaignMembershipWrites: membershipRepository,
 			operatorGrants: operatorGrantRepository,
-			operatorGrantChanges: operatorGrantRepository
+			operatorGrantChanges: operatorGrantRepository,
+			operatorGrantLedger: operatorGrantRepository
 		});
 	const materials = new DrizzleCampaignSessionMaterialRepository(db, {
 		processingStatuses: options.processingStatuses

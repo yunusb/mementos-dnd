@@ -3,11 +3,13 @@ import type {
 	AuthorizeCampaignScopedMaterialAccessQuery,
 	FilterVisibleCampaignsQuery,
 	FilterVisibleCampaignSessionsQuery,
+	InspectOperatorAccessLedgerQuery,
 	ResolveOperatorAuthorityQuery
 } from './queries';
 import type {
 	AccessDecisionResult,
 	GrantCampaignCreatorMembershipResult,
+	InspectOperatorAccessLedgerResult,
 	OperatorAuthorityChangeResult,
 	VisibleCampaignsResult,
 	VisibleCampaignSessionsResult
@@ -44,6 +46,9 @@ export interface MembershipAndAccessServiceApi {
 	revokeOperatorAuthority(
 		command: RevokeOperatorAuthorityCommand
 	): Promise<OperatorAuthorityChangeResult>;
+	inspectOperatorAccessLedger(
+		query: InspectOperatorAccessLedgerQuery
+	): Promise<InspectOperatorAccessLedgerResult>;
 }
 
 export type {

@@ -1,4 +1,4 @@
-import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { asc, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import {
 	activeOperatorGrant,
@@ -12,6 +12,8 @@ import type {
 	OperatorGrantChange,
 	OperatorGrantChangeSaveResult,
 	OperatorGrantLookup,
+	OperatorGrantLedgerReader,
+	OperatorGrantLedgerSnapshot,
 	OperatorGrantReader,
 	OperatorGrantWriter
 } from '$lib/modules/membership-and-access/core/spi';
@@ -51,11 +53,34 @@ export type BootstrapOperatorAuthorityResult =
 				| 'administrative_actor_not_found';
 	  };
 
-export class DrizzleOperatorGrantRepository implements OperatorGrantReader, OperatorGrantWriter {
+export class DrizzleOperatorGrantRepository
+	implements OperatorGrantReader, OperatorGrantWriter, OperatorGrantLedgerReader
+{
 	constructor(private readonly db: Us001DrizzleDatabase) {}
 
 	async findOperatorGrant(query: OperatorGrantLookup): Promise<OperatorGrant | null> {
 		return findGrant(this.db, query.personId);
+	}
+
+	async readOperatorGrantLedger(): Promise<OperatorGrantLedgerSnapshot> {
+		const grants = await this.db
+			.select()
+			.from(membershipOperatorGrants)
+			.orderBy(asc(membershipOperatorGrants.personId));
+		const auditFacts = await this.db
+			.select()
+			.from(membershipOperatorAuthorityAudit)
+			.orderBy(desc(membershipOperatorAuthorityAudit.occurredAt));
+		return {
+			grants: grants.map(operatorGrantRecordToDomain),
+			auditFacts: auditFacts.map((fact) => ({
+				eventType: fact.eventType,
+				personId: authenticatedPersonId(fact.personId),
+				actorPersonId: authenticatedPersonId(fact.actorPersonId),
+				occurredAt: fact.occurredAt,
+				revision: fact.revision
+			}))
+		};
 	}
 
 	async saveOperatorGrantChange(
