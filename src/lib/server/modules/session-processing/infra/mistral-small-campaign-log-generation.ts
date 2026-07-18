@@ -72,6 +72,7 @@ export interface MistralSmallCampaignLogGenerationAdapterOptions {
 	outputTokenCap: number;
 	inputPricePerMillionTokensEur: number;
 	outputPricePerMillionTokensEur: number;
+	cachedInputPriceMultiplier: number;
 	spendCapEur: number;
 	transcriptReader: MistralSmallTranscriptReader;
 	attemptRepository: CampaignLogGenerationAttemptRepository;
@@ -120,7 +121,8 @@ export class MistralSmallCampaignLogProviderResponseError extends Error {
 
 	constructor(
 		readonly providerCorrelationId?: string,
-		readonly validationDetail?: string
+		readonly validationDetail?: string,
+		readonly usage?: CampaignLogGenerationUsage
 	) {
 		super('Real Mistral campaign-log generation provider response was invalid.');
 		this.name = 'MistralSmallCampaignLogProviderResponseError';
@@ -168,6 +170,11 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 		const transcript = await this.options.transcriptReader.readTranscriptForCampaignLog(request);
 		const batches = splitTranscriptIntoBatches(transcript, this.transcriptBatchCharacterCap);
 		this.assertCostCaps({ request, transcript, batches });
+		const allocateUsageCost = createCumulativeTokenCostAllocator({
+			inputPricePerMillionTokensEur: this.options.inputPricePerMillionTokensEur,
+			outputPricePerMillionTokensEur: this.options.outputPricePerMillionTokensEur,
+			cachedInputPriceMultiplier: this.options.cachedInputPriceMultiplier
+		});
 		let nextAttemptNumber = 1;
 		const takeAttemptNumber = () => nextAttemptNumber++;
 
@@ -178,7 +185,8 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 					kind: 'transcript',
 					transcript
 				},
-				nextAttemptNumber: takeAttemptNumber
+				nextAttemptNumber: takeAttemptNumber,
+				allocateUsageCost
 			});
 		}
 
@@ -190,7 +198,8 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 					batch,
 					batchIndex,
 					totalBatches: batches.length,
-					nextAttemptNumber: takeAttemptNumber
+					nextAttemptNumber: takeAttemptNumber,
+					allocateUsageCost
 				})
 			);
 			await this.waitBetweenRequests();
@@ -204,7 +213,8 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 				evidenceNotes: evidencePayloads.flatMap((payload) => [...payload.notes]),
 				evidenceUncertainties: evidencePayloads.flatMap((payload) => [...payload.uncertainties])
 			}),
-			nextAttemptNumber: takeAttemptNumber
+			nextAttemptNumber: takeAttemptNumber,
+			allocateUsageCost
 		});
 	}
 
@@ -299,12 +309,16 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 		batchIndex: number;
 		totalBatches: number;
 		nextAttemptNumber: () => number;
+		allocateUsageCost(
+			usage: CampaignLogGenerationUsage | undefined
+		): CampaignLogGenerationUsage | undefined;
 	}): Promise<ProviderCampaignLogEvidencePayload> {
 		return this.runStructuredProviderRequest({
 			request: input.request,
 			purpose: `campaign-log-evidence-${input.batchIndex + 1}`,
 			outputTokenCap: this.evidenceOutputTokenCap,
 			nextAttemptNumber: input.nextAttemptNumber,
+			allocateUsageCost: input.allocateUsageCost,
 			createRequestBody: (repairInstruction) =>
 				this.createEvidenceRequestBody({
 					...input,
@@ -324,12 +338,16 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 		request: CampaignLogGenerationProviderRequest;
 		source: CampaignLogFinalSource;
 		nextAttemptNumber: () => number;
+		allocateUsageCost(
+			usage: CampaignLogGenerationUsage | undefined
+		): CampaignLogGenerationUsage | undefined;
 	}): Promise<DraftCampaignLogOutcome> {
 		const payload = await this.runStructuredProviderRequest({
 			request: input.request,
 			purpose: 'campaign-log-generation',
 			outputTokenCap: this.options.outputTokenCap,
 			nextAttemptNumber: input.nextAttemptNumber,
+			allocateUsageCost: input.allocateUsageCost,
 			createRequestBody: (repairInstruction) =>
 				this.createCampaignLogRequestBody({
 					...input,
@@ -354,11 +372,16 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 		return outcome;
 	}
 
-	private async runStructuredProviderRequest<T extends { usage?: ProviderUsagePayload }>(input: {
+	private async runStructuredProviderRequest<
+		T extends { usage?: ProviderUsagePayload; providerCorrelationId?: string }
+	>(input: {
 		request: CampaignLogGenerationProviderRequest;
 		purpose: string;
 		outputTokenCap: number;
 		nextAttemptNumber: () => number;
+		allocateUsageCost(
+			usage: CampaignLogGenerationUsage | undefined
+		): CampaignLogGenerationUsage | undefined;
 		createRequestBody: (repairInstruction?: string) => unknown;
 		parseProviderResponse: (response: Response, providerCorrelationId?: string) => Promise<T>;
 		validatePayload?: (payload: T, providerCorrelationId?: string) => void;
@@ -373,6 +396,7 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 			const requestBody = input.createRequestBody(repairInstruction);
 			const startedAt = this.now();
 			const providerAttemptId = providerAttemptIdFor(input.request, input.purpose, attemptNumber);
+			let observedUsage: CampaignLogGenerationUsage | undefined;
 			try {
 				const { response, providerCorrelationId } = await this.submitStructuredRequest({
 					request: input.request,
@@ -381,7 +405,10 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 					body: requestBody
 				});
 				const payload = await input.parseProviderResponse(response, providerCorrelationId);
-				input.validatePayload?.(payload, providerCorrelationId);
+				const effectiveProviderCorrelationId =
+					payload.providerCorrelationId ?? providerCorrelationId;
+				observedUsage = input.allocateUsageCost(usageFromPayload(payload.usage));
+				input.validatePayload?.(payload, effectiveProviderCorrelationId);
 				await this.options.attemptRepository.recordCampaignLogGenerationAttempt({
 					jobId: input.request.jobId,
 					campaignId: input.request.campaignId,
@@ -391,25 +418,15 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 					status: 'completed',
 					providerName: PROVIDER_NAME,
 					providerModel: this.options.model,
-					providerCorrelationId,
-					usage: usageFromPayload(payload.usage, {
-						estimatedInputTokens: estimateRequestInputTokens(requestBody),
-						estimatedOutputTokens: input.outputTokenCap,
-						inputPricePerMillionTokensEur: this.options.inputPricePerMillionTokensEur,
-						outputPricePerMillionTokensEur: this.options.outputPricePerMillionTokensEur
-					}),
+					providerCorrelationId: effectiveProviderCorrelationId,
+					...(observedUsage === undefined ? {} : { usage: observedUsage }),
 					startedAt,
 					finishedAt: this.now()
 				});
 				return payload;
 			} catch (error) {
 				const failure = failureFromError(error);
-				const fallbackUsage = usageFromPayload(undefined, {
-					estimatedInputTokens: estimateRequestInputTokens(requestBody),
-					estimatedOutputTokens: input.outputTokenCap,
-					inputPricePerMillionTokensEur: this.options.inputPricePerMillionTokensEur,
-					outputPricePerMillionTokensEur: this.options.outputPricePerMillionTokensEur
-				});
+				const recordedUsage = observedUsage ?? input.allocateUsageCost(failure.usage);
 				await this.options.attemptRepository.recordCampaignLogGenerationAttempt({
 					jobId: input.request.jobId,
 					campaignId: input.request.campaignId,
@@ -422,7 +439,7 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 					providerCorrelationId: failure.providerCorrelationId,
 					failureClass: failure.failureClass,
 					failureReason: failure.failureReason,
-					...(failure.providerCorrelationId === undefined ? {} : { usage: fallbackUsage }),
+					...(recordedUsage === undefined ? {} : { usage: recordedUsage }),
 					startedAt,
 					finishedAt: this.now()
 				});
@@ -462,7 +479,7 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 			},
 			body: JSON.stringify(input.body)
 		});
-		const providerCorrelationId = correlationIdFromHeaders(response.headers) ?? clientRequestId;
+		const providerCorrelationId = correlationIdFromHeaders(response.headers);
 		if (!response.ok) {
 			throw new MistralSmallCampaignLogProviderRequestError(
 				'Real Mistral campaign-log generation provider request failed.',
@@ -576,51 +593,60 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 	private async parseCampaignLogProviderResponse(
 		response: Response,
 		providerCorrelationId?: string
-	): Promise<ProviderCampaignLogPayload & { usage?: ProviderUsagePayload }> {
-		const { contentPayload, usage } = await this.parseStructuredProviderContent(
-			response,
-			providerCorrelationId
-		);
+	): Promise<
+		ProviderCampaignLogPayload & { usage?: ProviderUsagePayload; providerCorrelationId?: string }
+	> {
+		const parsed = await this.parseStructuredProviderContent(response, providerCorrelationId);
 
-		if (!isProviderCampaignLogPayload(contentPayload)) {
+		if (!isProviderCampaignLogPayload(parsed.contentPayload)) {
 			throw new MistralSmallCampaignLogProviderResponseError(
-				providerCorrelationId,
-				'provider_campaign_log_payload_shape'
+				parsed.providerCorrelationId,
+				'provider_campaign_log_payload_shape',
+				this.mapProviderUsage(parsed.usage)
 			);
 		}
 
 		return {
-			...contentPayload,
-			usage
+			...parsed.contentPayload,
+			usage: parsed.usage,
+			providerCorrelationId: parsed.providerCorrelationId
 		};
 	}
 
 	private async parseEvidenceProviderResponse(
 		response: Response,
 		providerCorrelationId?: string
-	): Promise<ProviderCampaignLogEvidencePayload & { usage?: ProviderUsagePayload }> {
-		const { contentPayload, usage } = await this.parseStructuredProviderContent(
-			response,
-			providerCorrelationId
-		);
+	): Promise<
+		ProviderCampaignLogEvidencePayload & {
+			usage?: ProviderUsagePayload;
+			providerCorrelationId?: string;
+		}
+	> {
+		const parsed = await this.parseStructuredProviderContent(response, providerCorrelationId);
 
-		if (!isProviderCampaignLogEvidencePayload(contentPayload)) {
+		if (!isProviderCampaignLogEvidencePayload(parsed.contentPayload)) {
 			throw new MistralSmallCampaignLogProviderResponseError(
-				providerCorrelationId,
-				'provider_campaign_log_evidence_payload_shape'
+				parsed.providerCorrelationId,
+				'provider_campaign_log_evidence_payload_shape',
+				this.mapProviderUsage(parsed.usage)
 			);
 		}
 
 		return {
-			...contentPayload,
-			usage
+			...parsed.contentPayload,
+			usage: parsed.usage,
+			providerCorrelationId: parsed.providerCorrelationId
 		};
 	}
 
 	private async parseStructuredProviderContent(
 		response: Response,
 		providerCorrelationId?: string
-	): Promise<{ contentPayload: unknown; usage?: ProviderUsagePayload }> {
+	): Promise<{
+		contentPayload: unknown;
+		usage?: ProviderUsagePayload;
+		providerCorrelationId?: string;
+	}> {
 		let body: unknown;
 		try {
 			body = await response.json();
@@ -631,30 +657,48 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 			);
 		}
 
+		const effectiveProviderCorrelationId =
+			providerCorrelationId ?? providerCorrelationIdFromChatResponse(body);
+		const providerUsage =
+			isRecord(body) && isProviderUsagePayload(body.usage) ? body.usage : undefined;
+		const observedUsage = this.mapProviderUsage(providerUsage);
 		if (!isProviderChatResponse(body)) {
 			throw new MistralSmallCampaignLogProviderResponseError(
-				providerCorrelationId,
-				'provider_chat_response_shape'
+				effectiveProviderCorrelationId,
+				'provider_chat_response_shape',
+				observedUsage
 			);
 		}
 		const content = body.choices[0]?.message.content;
 
 		let contentPayload: unknown;
 		if (typeof content === 'string') {
-			contentPayload = parseStructuredContent(content, providerCorrelationId);
+			contentPayload = parseStructuredContent(
+				content,
+				effectiveProviderCorrelationId,
+				observedUsage
+			);
 		} else if (isRecord(content)) {
 			contentPayload = content;
 		} else {
 			throw new MistralSmallCampaignLogProviderResponseError(
-				providerCorrelationId,
-				`provider_message_content_${typeof content}`
+				effectiveProviderCorrelationId,
+				`provider_message_content_${typeof content}`,
+				observedUsage
 			);
 		}
 
 		return {
 			contentPayload,
-			usage: isProviderUsagePayload(body.usage) ? body.usage : undefined
+			usage: providerUsage,
+			providerCorrelationId: effectiveProviderCorrelationId
 		};
+	}
+
+	private mapProviderUsage(
+		usage: ProviderUsagePayload | undefined
+	): CampaignLogGenerationUsage | undefined {
+		return usageFromPayload(usage);
 	}
 
 	private toDraftCampaignLogOutcome(
@@ -711,7 +755,11 @@ function campaignLogEvidenceSystemPrompt(schema: unknown): string {
 	].join('\n\n');
 }
 
-function parseStructuredContent(content: string, providerCorrelationId?: string): unknown {
+function parseStructuredContent(
+	content: string,
+	providerCorrelationId?: string,
+	usage?: CampaignLogGenerationUsage
+): unknown {
 	try {
 		return JSON.parse(content);
 	} catch {
@@ -727,7 +775,8 @@ function parseStructuredContent(content: string, providerCorrelationId?: string)
 
 	throw new MistralSmallCampaignLogProviderResponseError(
 		providerCorrelationId,
-		'provider_message_content_json_parse_failed'
+		'provider_message_content_json_parse_failed',
+		usage
 	);
 }
 
@@ -777,14 +826,16 @@ function extractFirstJsonObject(content: string): string | null {
 }
 
 interface ProviderChatResponse {
+	id?: unknown;
 	choices: readonly { message: { content?: unknown } }[];
 	usage?: unknown;
 }
 
 interface ProviderUsagePayload {
-	prompt_tokens?: number;
-	completion_tokens?: number;
-	total_tokens?: number;
+	prompt_tokens?: unknown;
+	completion_tokens?: unknown;
+	total_tokens?: unknown;
+	prompt_tokens_details?: unknown;
 }
 
 interface ProviderCampaignLogPayload {
@@ -1204,53 +1255,107 @@ function toTranscriptPromptSegment(segment: MistralSmallTranscriptSegment) {
 }
 
 function usageFromPayload(
-	usage: ProviderUsagePayload | undefined,
-	fallback: {
-		estimatedInputTokens: number;
-		estimatedOutputTokens: number;
-		inputPricePerMillionTokensEur: number;
-		outputPricePerMillionTokensEur: number;
+	usage: ProviderUsagePayload | undefined
+): CampaignLogGenerationUsage | undefined {
+	const inputTokens = isNonNegativeInteger(usage?.prompt_tokens) ? usage.prompt_tokens : undefined;
+	const promptTokenDetails = isRecord(usage?.prompt_tokens_details)
+		? usage.prompt_tokens_details
+		: undefined;
+	const cachedInputTokens = isNonNegativeInteger(promptTokenDetails?.cached_tokens)
+		? promptTokenDetails.cached_tokens
+		: undefined;
+	const outputTokens = isNonNegativeInteger(usage?.completion_tokens)
+		? usage.completion_tokens
+		: undefined;
+	const totalTokens = isNonNegativeInteger(usage?.total_tokens) ? usage.total_tokens : undefined;
+	if (
+		inputTokens === undefined &&
+		cachedInputTokens === undefined &&
+		outputTokens === undefined &&
+		totalTokens === undefined
+	) {
+		return undefined;
 	}
-): CampaignLogGenerationUsage {
-	const inputTokens =
-		typeof usage?.prompt_tokens === 'number' && Number.isFinite(usage.prompt_tokens)
-			? usage.prompt_tokens
-			: fallback.estimatedInputTokens;
-	const outputTokens =
-		typeof usage?.completion_tokens === 'number' && Number.isFinite(usage.completion_tokens)
-			? usage.completion_tokens
-			: fallback.estimatedOutputTokens;
 
 	return {
-		inputTokens,
-		outputTokens,
-		estimatedCostMinorUnits: estimateCostMinorUnits({
-			inputTokens,
-			outputTokens,
-			inputPricePerMillionTokensEur: fallback.inputPricePerMillionTokensEur,
-			outputPricePerMillionTokensEur: fallback.outputPricePerMillionTokensEur
-		}),
-		currency: 'EUR'
+		...(inputTokens === undefined ? {} : { inputTokens }),
+		...(cachedInputTokens === undefined ? {} : { cachedInputTokens }),
+		...(outputTokens === undefined ? {} : { outputTokens }),
+		...(totalTokens === undefined ? {} : { totalTokens })
 	};
+}
+
+function createCumulativeTokenCostAllocator(input: {
+	inputPricePerMillionTokensEur: number;
+	outputPricePerMillionTokensEur: number;
+	cachedInputPriceMultiplier: number;
+}) {
+	let cumulativeUncachedInputTokens = 0;
+	let cumulativeCachedInputTokens = 0;
+	let cumulativeOutputTokens = 0;
+	let allocatedCostMinorUnits = 0;
+
+	return (
+		usage: CampaignLogGenerationUsage | undefined
+	): CampaignLogGenerationUsage | undefined => {
+		if (
+			usage?.inputTokens === undefined ||
+			usage.outputTokens === undefined ||
+			(usage.cachedInputTokens !== undefined && usage.cachedInputTokens > usage.inputTokens)
+		) {
+			return usage;
+		}
+		const cachedInputTokens = usage.cachedInputTokens ?? 0;
+		cumulativeUncachedInputTokens += usage.inputTokens - cachedInputTokens;
+		cumulativeCachedInputTokens += cachedInputTokens;
+		cumulativeOutputTokens += usage.outputTokens;
+		const cumulativeCostMinorUnits = estimateCostMinorUnits({
+			inputTokens: cumulativeUncachedInputTokens,
+			cachedInputTokens: cumulativeCachedInputTokens,
+			outputTokens: cumulativeOutputTokens,
+			inputPricePerMillionTokensEur: input.inputPricePerMillionTokensEur,
+			outputPricePerMillionTokensEur: input.outputPricePerMillionTokensEur,
+			cachedInputPriceMultiplier: input.cachedInputPriceMultiplier
+		});
+		const estimatedCostMinorUnits = cumulativeCostMinorUnits - allocatedCostMinorUnits;
+		allocatedCostMinorUnits = cumulativeCostMinorUnits;
+		return {
+			...usage,
+			estimatedCostMinorUnits,
+			currency: 'EUR'
+		};
+	};
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+	return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
 function estimateCostMinorUnits(input: {
 	inputTokens: number;
+	cachedInputTokens?: number;
 	outputTokens: number;
 	inputPricePerMillionTokensEur: number;
 	outputPricePerMillionTokensEur: number;
+	cachedInputPriceMultiplier?: number;
 }): number {
 	return Math.ceil(estimateCostEur(input) * 100);
 }
 
 function estimateCostEur(input: {
 	inputTokens: number;
+	cachedInputTokens?: number;
 	outputTokens: number;
 	inputPricePerMillionTokensEur: number;
 	outputPricePerMillionTokensEur: number;
+	cachedInputPriceMultiplier?: number;
 }): number {
+	const cachedInputTokens = input.cachedInputTokens ?? 0;
 	return (
 		(input.inputTokens / 1_000_000) * input.inputPricePerMillionTokensEur +
+		(cachedInputTokens / 1_000_000) *
+			input.inputPricePerMillionTokensEur *
+			(input.cachedInputPriceMultiplier ?? 1) +
 		(input.outputTokens / 1_000_000) * input.outputPricePerMillionTokensEur
 	);
 }
@@ -1259,6 +1364,7 @@ function failureFromError(error: unknown): {
 	failureClass: string;
 	failureReason: string;
 	providerCorrelationId?: string;
+	usage?: CampaignLogGenerationUsage;
 } {
 	if (error instanceof MistralSmallCampaignLogProviderResponseError) {
 		return {
@@ -1267,7 +1373,8 @@ function failureFromError(error: unknown): {
 				error.validationDetail === undefined
 					? 'Provider response did not validate against campaign_log.v1.'
 					: `Provider response did not validate against campaign_log.v1: ${error.validationDetail}.`,
-			providerCorrelationId: error.providerCorrelationId
+			providerCorrelationId: error.providerCorrelationId,
+			usage: error.usage
 		};
 	}
 
@@ -1286,15 +1393,23 @@ function failureFromError(error: unknown): {
 }
 
 function isProviderChatResponse(input: unknown): input is ProviderChatResponse {
-	return isRecord(input) && Array.isArray(input.choices);
+	if (!isRecord(input) || !Array.isArray(input.choices)) {
+		return false;
+	}
+	const firstChoice = input.choices[0];
+	return isRecord(firstChoice) && isRecord(firstChoice.message);
 }
 
 function isProviderUsagePayload(input: unknown): input is ProviderUsagePayload {
-	return (
-		isRecord(input) &&
-		(input.prompt_tokens === undefined || typeof input.prompt_tokens === 'number') &&
-		(input.completion_tokens === undefined || typeof input.completion_tokens === 'number')
-	);
+	return isRecord(input);
+}
+
+function providerCorrelationIdFromChatResponse(input: unknown): string | undefined {
+	if (!isRecord(input) || typeof input.id !== 'string') {
+		return undefined;
+	}
+	const normalized = input.id.trim();
+	return normalized.length === 0 ? undefined : normalized;
 }
 
 function isProviderCampaignLogPayload(input: unknown): input is ProviderCampaignLogPayload {

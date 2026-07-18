@@ -101,6 +101,7 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 				usage: {
 					inputTokens: 800,
 					outputTokens: 300,
+					totalTokens: 1100,
 					estimatedCostMinorUnits: 1,
 					currency: 'EUR'
 				}
@@ -111,6 +112,162 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 		expect(operationalMetadata).not.toContain('La compagnie traverse');
 		expect(operationalMetadata).not.toContain('Le groupe entre dans la forêt');
 		expect(operationalMetadata).not.toContain('test-api-key');
+	});
+
+	it('preserves partial provider usage and body correlation without inventing missing values', async () => {
+		const repository = new InMemoryCampaignLogAttemptRepository();
+		const adapter = createAdapter({
+			repository,
+			fetch: async () =>
+				jsonResponse(providerCampaignLogPayload(), {
+					usage: { prompt_tokens: 37, total_tokens: 61 }
+				})
+		});
+
+		await adapter.generateCampaignLog(providerRequest());
+
+		expect(repository.attempts).toStrictEqual([
+			expect.objectContaining({
+				status: 'completed',
+				providerCorrelationId: 'chatcmpl-test',
+				usage: {
+					inputTokens: 37,
+					totalTokens: 61
+				}
+			})
+		]);
+	});
+
+	it('preserves every valid usage field when a sibling provider field is malformed', async () => {
+		const repository = new InMemoryCampaignLogAttemptRepository();
+		const adapter = createAdapter({
+			repository,
+			fetch: async () =>
+				new Response(
+					JSON.stringify({
+						id: 'chatcmpl-partial-malformed-usage',
+						choices: [{ message: { content: JSON.stringify(providerCampaignLogPayload()) } }],
+						usage: {
+							prompt_tokens: 37,
+							completion_tokens: 'not-a-provider-number',
+							total_tokens: 61
+						}
+					}),
+					{ status: 200 }
+				)
+		});
+
+		await adapter.generateCampaignLog(providerRequest());
+
+		expect(repository.attempts[0]).toEqual(
+			expect.objectContaining({
+				providerCorrelationId: 'chatcmpl-partial-malformed-usage',
+				usage: {
+					inputTokens: 37,
+					totalTokens: 61
+				}
+			})
+		);
+	});
+
+	it('preserves paid usage and correlation when the provider choices shape is malformed', async () => {
+		const repository = new InMemoryCampaignLogAttemptRepository();
+		const adapter = createAdapter({
+			repository,
+			maxRepairAttempts: 0,
+			fetch: async () =>
+				new Response(
+					JSON.stringify({
+						id: 'chatcmpl-malformed-choices',
+						choices: [{}],
+						usage: { prompt_tokens: 300, completion_tokens: 50, total_tokens: 350 }
+					}),
+					{ status: 200 }
+				)
+		});
+
+		await expect(adapter.generateCampaignLog(providerRequest())).rejects.toBeInstanceOf(
+			MistralSmallCampaignLogProviderResponseError
+		);
+		expect(repository.attempts[0]).toEqual(
+			expect.objectContaining({
+				status: 'failed',
+				providerCorrelationId: 'chatcmpl-malformed-choices',
+				usage: {
+					inputTokens: 300,
+					outputTokens: 50,
+					totalTokens: 350,
+					estimatedCostMinorUnits: 1,
+					currency: 'EUR'
+				}
+			})
+		);
+	});
+
+	it('maps provider-reported cached input tokens into the configured cost estimate', async () => {
+		const repository = new InMemoryCampaignLogAttemptRepository();
+		const adapter = createAdapter({
+			repository,
+			fetch: async () =>
+				jsonResponse(providerCampaignLogPayload(), {
+					usage: {
+						prompt_tokens: 100_000,
+						completion_tokens: 10_000,
+						total_tokens: 110_000,
+						prompt_tokens_details: { cached_tokens: 90_000 }
+					}
+				})
+		});
+
+		await adapter.generateCampaignLog(providerRequest());
+
+		expect(repository.attempts[0]?.usage).toStrictEqual({
+			inputTokens: 100_000,
+			cachedInputTokens: 90_000,
+			outputTokens: 10_000,
+			totalTokens: 110_000,
+			estimatedCostMinorUnits: 1,
+			currency: 'EUR'
+		});
+	});
+
+	it('retains reported token usage for an invalid paid structured response', async () => {
+		const repository = new InMemoryCampaignLogAttemptRepository();
+		const adapter = createAdapter({
+			repository,
+			maxRepairAttempts: 0,
+			fetch: async () =>
+				jsonResponse(
+					{
+						...providerCampaignLogPayload(),
+						sections: {
+							...providerCampaignLogPayload().sections,
+							recap: { description: '   ' }
+						}
+					},
+					{
+						usage: { prompt_tokens: 600, completion_tokens: 100, total_tokens: 700 },
+						headers: { 'x-request-id': 'mistral-summary-invalid-paid' }
+					}
+				)
+		});
+
+		await expect(adapter.generateCampaignLog(providerRequest())).rejects.toBeInstanceOf(
+			MistralSmallCampaignLogProviderResponseError
+		);
+		expect(repository.attempts).toStrictEqual([
+			expect.objectContaining({
+				status: 'failed',
+				providerCorrelationId: 'mistral-summary-invalid-paid',
+				usage: {
+					inputTokens: 600,
+					outputTokens: 100,
+					totalTokens: 700,
+					estimatedCostMinorUnits: 1,
+					currency: 'EUR'
+				}
+			})
+		]);
 	});
 
 	it('repairs one invalid structured response before returning a valid campaign log', async () => {
@@ -183,6 +340,7 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 
 	it('stages long transcripts through compact evidence requests before final campaign-log generation', async () => {
 		const capturedBodies: unknown[] = [];
+		const repository = new InMemoryCampaignLogAttemptRepository();
 		const fetch: MistralSmallCampaignLogFetch = async (_url, init) => {
 			const body = JSON.parse(String(init.body));
 			capturedBodies.push(body);
@@ -205,6 +363,7 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 			);
 		};
 		const adapter = createAdapter({
+			repository,
 			fetch,
 			transcriptBatchCharacterCap: 700,
 			transcriptReader: {
@@ -236,6 +395,12 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 		expect(JSON.stringify(finalBody)).not.toContain('LONG_TRANSCRIPT_MARKER');
 		const evidenceSchema = structuredOutputSchema(capturedBodies[0]);
 		expect(evidenceSchema.properties.notes.maxItems).toBe(12);
+		expect(
+			repository.attempts.reduce(
+				(sum, attempt) => sum + (attempt.usage?.estimatedCostMinorUnits ?? 0),
+				0
+			)
+		).toBe(1);
 	});
 
 	it('bounds final campaign-log output and prunes staged evidence before final reduction', async () => {
@@ -566,6 +731,7 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 				providerCorrelationId: 'mistral-summary-correlation-500'
 			})
 		]);
+		expect(repository.attempts[0]).not.toHaveProperty('usage');
 		expect(JSON.stringify(repository.attempts)).not.toContain('provider body');
 	});
 
@@ -623,7 +789,11 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 		const adapter = createAdapter({
 			repository,
 			maxRepairAttempts: 0,
-			fetch: async () => jsonResponseWithContent('not-json-provider-content')
+			fetch: async () =>
+				jsonResponseWithContent('not-json-provider-content', {
+					usage: { prompt_tokens: 300, completion_tokens: 50, total_tokens: 350 },
+					headers: { 'x-request-id': 'mistral-summary-parser-failure' }
+				})
 		});
 
 		await expect(adapter.generateCampaignLog(providerRequest())).rejects.toBeInstanceOf(
@@ -633,7 +803,15 @@ describe('US020 Mistral Small campaign-log generation adapter', () => {
 			expect.objectContaining({
 				status: 'failed',
 				failureClass: 'invalid_structured_output',
-				failureReason: expect.stringContaining('provider_message_content_json_parse_failed')
+				failureReason: expect.stringContaining('provider_message_content_json_parse_failed'),
+				providerCorrelationId: 'mistral-summary-parser-failure',
+				usage: {
+					inputTokens: 300,
+					outputTokens: 50,
+					totalTokens: 350,
+					estimatedCostMinorUnits: 1,
+					currency: 'EUR'
+				}
 			})
 		]);
 		expect(JSON.stringify(repository.attempts)).not.toContain('not-json-provider-content');
@@ -656,6 +834,7 @@ function createAdapter(options: {
 		model: 'mistral-small-2603',
 		outputTokenCap: 12000,
 		inputPricePerMillionTokensEur: 0.15,
+		cachedInputPriceMultiplier: 0.1,
 		outputPricePerMillionTokensEur: 0.6,
 		spendCapEur: options.spendCapEur ?? 2,
 		attemptRepository: options.repository ?? new InMemoryCampaignLogAttemptRepository(),
@@ -818,7 +997,12 @@ function evidencePayloadWithManyNotes(batchIndex: number) {
 function jsonResponse(
 	payload: unknown,
 	options: {
-		usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
+		usage?: {
+			prompt_tokens?: number;
+			completion_tokens?: number;
+			total_tokens?: number;
+			prompt_tokens_details?: { cached_tokens?: number };
+		};
 		headers?: Record<string, string>;
 	} = {}
 ): Response {
@@ -838,7 +1022,12 @@ function jsonResponse(
 function jsonResponseWithContent(
 	content: unknown,
 	options: {
-		usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
+		usage?: {
+			prompt_tokens?: number;
+			completion_tokens?: number;
+			total_tokens?: number;
+			prompt_tokens_details?: { cached_tokens?: number };
+		};
 		headers?: Record<string, string>;
 	} = {}
 ): Response {

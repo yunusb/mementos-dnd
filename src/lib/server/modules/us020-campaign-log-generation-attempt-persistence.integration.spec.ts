@@ -49,7 +49,9 @@ describe('US-020 campaign-log generation attempt persistence', () => {
 			providerCorrelationId: 'provider-correlation-summary-001',
 			usage: {
 				inputTokens: 1234,
+				cachedInputTokens: 512,
 				outputTokens: 456,
+				totalTokens: 1690,
 				estimatedCostMinorUnits: 1,
 				currency: 'EUR'
 			},
@@ -83,7 +85,9 @@ describe('US-020 campaign-log generation attempt persistence', () => {
 			providerCorrelationId: 'provider-correlation-summary-001',
 			usage: {
 				inputTokens: 1234,
+				cachedInputTokens: 512,
 				outputTokens: 456,
+				totalTokens: 1690,
 				estimatedCostMinorUnits: 1,
 				currency: 'EUR'
 			},
@@ -103,7 +107,9 @@ describe('US-020 campaign-log generation attempt persistence', () => {
 				providerCorrelationId: 'provider-correlation-summary-001',
 				usage: {
 					inputTokens: 1234,
+					cachedInputTokens: 512,
 					outputTokens: 456,
+					totalTokens: 1690,
 					estimatedCostMinorUnits: 1,
 					currency: 'EUR'
 				}
@@ -146,7 +152,8 @@ async function createMigratedDatabase() {
 		'../db/migrations/0015_us020_processing_queue.sql',
 		'../db/migrations/0016_us020_audio_chunks.sql',
 		'../db/migrations/0017_us020_audio_chunk_provider_metadata.sql',
-		'../db/migrations/0018_us020_campaign_log_generation_attempts.sql'
+		'../db/migrations/0018_us020_campaign_log_generation_attempts.sql',
+		'../db/migrations/0028_us027_provider_usage_metadata.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

@@ -44,7 +44,9 @@ export interface CampaignLogGenerationProviderPort {
 
 export interface CampaignLogGenerationUsage {
 	inputTokens?: number;
+	cachedInputTokens?: number;
 	outputTokens?: number;
+	totalTokens?: number;
 	estimatedCostMinorUnits?: number;
 	currency?: string;
 }

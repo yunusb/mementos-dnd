@@ -80,6 +80,7 @@ export interface AudioChunkUsage {
 	audioDurationSeconds?: number;
 	inputTokens?: number;
 	outputTokens?: number;
+	totalTokens?: number;
 	estimatedCostMinorUnits?: number;
 	currency?: string;
 }
@@ -88,6 +89,7 @@ export interface AudioChunkUsageSummary {
 	audioDurationSeconds: number;
 	inputTokens: number;
 	outputTokens: number;
+	totalTokens: number;
 	estimatedCostMinorUnits: number;
 	currency?: string;
 }
@@ -454,6 +456,7 @@ export function aggregateAudioChunkUsage(
 				),
 				inputTokens: summary.inputTokens + (usage.inputTokens ?? 0),
 				outputTokens: summary.outputTokens + (usage.outputTokens ?? 0),
+				totalTokens: summary.totalTokens + (usage.totalTokens ?? 0),
 				estimatedCostMinorUnits:
 					summary.estimatedCostMinorUnits + (usage.estimatedCostMinorUnits ?? 0),
 				...(currency === undefined ? {} : { currency })
@@ -463,6 +466,7 @@ export function aggregateAudioChunkUsage(
 			audioDurationSeconds: 0,
 			inputTokens: 0,
 			outputTokens: 0,
+			totalTokens: 0,
 			estimatedCostMinorUnits: 0
 		}
 	);

@@ -65,6 +65,7 @@ describe('US-020 audio chunk metadata persistence', () => {
 				audioDurationSeconds: 4,
 				inputTokens: 10,
 				outputTokens: 12,
+				totalTokens: 22,
 				estimatedCostMinorUnits: 3,
 				currency: 'EUR'
 			}
@@ -105,6 +106,7 @@ describe('US-020 audio chunk metadata persistence', () => {
 					audioDurationSeconds: 4,
 					inputTokens: 10,
 					outputTokens: 12,
+					totalTokens: 22,
 					estimatedCostMinorUnits: 3,
 					currency: 'EUR'
 				}
@@ -172,7 +174,9 @@ async function createMigratedDatabase() {
 		'../db/migrations/0014_us019_abandoned_processing_columns.sql',
 		'../db/migrations/0015_us020_processing_queue.sql',
 		'../db/migrations/0016_us020_audio_chunks.sql',
-		'../db/migrations/0017_us020_audio_chunk_provider_metadata.sql'
+		'../db/migrations/0017_us020_audio_chunk_provider_metadata.sql',
+		'../db/migrations/0018_us020_campaign_log_generation_attempts.sql',
+		'../db/migrations/0028_us027_provider_usage_metadata.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

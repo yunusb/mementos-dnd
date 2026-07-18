@@ -382,7 +382,8 @@ async function createMigratedDatabase(): Promise<{ db: Us001DrizzleDatabase }> {
 		'0023_us025_operator_grants.sql',
 		'0024_us025_processing_safety.sql',
 		'0025_us023_upload_request_throttle.sql',
-		'0026_us026_reliable_usage_backfill.sql'
+		'0026_us026_reliable_usage_backfill.sql',
+		'0028_us027_provider_usage_metadata.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

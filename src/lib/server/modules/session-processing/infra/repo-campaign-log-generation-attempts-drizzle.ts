@@ -100,7 +100,9 @@ function recordToDomain(
 function usageToColumns(usage: CampaignLogGenerationUsage | undefined) {
 	return {
 		inputTokens: usage?.inputTokens ?? null,
+		cachedInputTokens: usage?.cachedInputTokens ?? null,
 		outputTokens: usage?.outputTokens ?? null,
+		totalTokens: usage?.totalTokens ?? null,
 		estimatedCostMinorUnits: usage?.estimatedCostMinorUnits ?? null,
 		costCurrency: usage?.currency ?? null
 	};
@@ -108,13 +110,17 @@ function usageToColumns(usage: CampaignLogGenerationUsage | undefined) {
 
 function usageRecordFields(record: {
 	inputTokens: number | null;
+	cachedInputTokens: number | null;
 	outputTokens: number | null;
+	totalTokens: number | null;
 	estimatedCostMinorUnits: number | null;
 	costCurrency: string | null;
 }): { usage?: CampaignLogGenerationUsage } {
 	if (
 		record.inputTokens === null &&
+		record.cachedInputTokens === null &&
 		record.outputTokens === null &&
+		record.totalTokens === null &&
 		record.estimatedCostMinorUnits === null &&
 		record.costCurrency === null
 	) {
@@ -124,7 +130,9 @@ function usageRecordFields(record: {
 	return {
 		usage: {
 			...(record.inputTokens === null ? {} : { inputTokens: record.inputTokens }),
+			...(record.cachedInputTokens === null ? {} : { cachedInputTokens: record.cachedInputTokens }),
 			...(record.outputTokens === null ? {} : { outputTokens: record.outputTokens }),
+			...(record.totalTokens === null ? {} : { totalTokens: record.totalTokens }),
 			...(record.estimatedCostMinorUnits === null
 				? {}
 				: { estimatedCostMinorUnits: record.estimatedCostMinorUnits }),

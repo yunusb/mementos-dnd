@@ -95,7 +95,10 @@ export class MistralVoxtralProviderResponseError extends Error {
 	readonly failureReason = 'Invalid Mistral Voxtral transcription response.';
 	readonly providerCorrelationId?: string;
 
-	constructor(providerCorrelationId?: string) {
+	constructor(
+		providerCorrelationId?: string,
+		readonly usage?: AudioChunkUsage
+	) {
 		super('Invalid Mistral Voxtral transcription response.');
 		this.name = 'MistralVoxtralProviderResponseError';
 		this.providerCorrelationId = providerCorrelationId;
@@ -117,7 +120,7 @@ export class MistralVoxtralProviderRequestError extends Error {
 interface ProviderTranscriptionChunkResult {
 	segments: readonly DraftTranscriptSegment[];
 	language: string;
-	usage: AudioChunkUsage;
+	usage?: AudioChunkUsage;
 	providerCorrelationId?: string;
 }
 
@@ -129,6 +132,7 @@ interface ProviderUsagePayload {
 }
 
 interface ProviderResponsePayload {
+	id?: string;
 	model?: string;
 	text?: string;
 	language?: string;
@@ -156,7 +160,7 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 	async startTranscription(
 		request: TranscriptionProviderRequest
 	): Promise<Awaited<ReturnType<TranscriptionProviderPort['startTranscription']>>> {
-		this.assertCostCaps(request.rawAudio);
+		this.assertAudioCaps(request.rawAudio);
 		const policy = resolveAudioChunkPolicy({
 			providerCapability: this.providerCapability,
 			configuration: this.options.chunkPolicyConfiguration
@@ -169,6 +173,7 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 			totalDurationSeconds: request.rawAudio.durationSeconds!,
 			policy
 		});
+		this.assertSpendCap(plan);
 
 		const inputPath = await this.options.resolveLocalAudioPath(request.rawAudio);
 		const { artifacts, pathByChunkId } = await this.prepareArtifacts(request, plan, inputPath);
@@ -180,6 +185,9 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 
 		const outcomes: AudioChunkOutcome[] = [];
 		let language = normalizeLanguage(request.vocabularyContext.primaryLanguage);
+		const allocateUsageCost = createCumulativeAudioCostAllocator(
+			this.options.pricePerAudioMinuteEur
+		);
 		try {
 			for (const chunk of plan.chunks) {
 				const chunkPath = pathByChunkId.get(chunk.chunkId) ?? inputPath;
@@ -190,7 +198,8 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 					fileName: plan.requiresChunking
 						? path.basename(chunkPath)
 						: chunkFileName(request.rawAudio, chunkPath),
-					attemptNumber: 1
+					attemptNumber: 1,
+					allocateUsageCost
 				});
 				language = result.language;
 				outcomes.push({
@@ -198,7 +207,7 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 					attemptNumber: 1,
 					status: 'completed',
 					segments: result.segments,
-					usage: result.usage,
+					...(result.usage === undefined ? {} : { usage: result.usage }),
 					providerCorrelationId: result.providerCorrelationId
 				});
 			}
@@ -231,7 +240,7 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 		return result.transcript;
 	}
 
-	private assertCostCaps(rawAudio: ProcessingRawAudioReference): void {
+	private assertAudioCaps(rawAudio: ProcessingRawAudioReference): void {
 		if (rawAudio.durationSeconds === undefined) {
 			throw new MistralVoxtralCostCapError(
 				'audio_duration_required',
@@ -246,8 +255,14 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 				'Real Voxtral transcription audio minute cap would be exceeded.'
 			);
 		}
+	}
 
-		const estimatedSpend = audioMinutes * this.options.pricePerAudioMinuteEur;
+	private assertSpendCap(plan: AudioChunkPlan): void {
+		const billedAudioSeconds = plan.chunks.reduce(
+			(total, chunk) => total + chunk.durationSeconds,
+			0
+		);
+		const estimatedSpend = (billedAudioSeconds / 60) * this.options.pricePerAudioMinuteEur;
 		if (estimatedSpend > this.options.spendCapEur) {
 			throw new MistralVoxtralCostCapError(
 				'spend_cap_exceeded',
@@ -305,6 +320,7 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 		chunkPath: string;
 		fileName: string;
 		attemptNumber: number;
+		allocateUsageCost(usage: AudioChunkUsage | undefined): AudioChunkUsage | undefined;
 	}): Promise<ProviderTranscriptionChunkResult> {
 		const startedAt = this.now();
 		try {
@@ -314,6 +330,7 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 				fallbackLanguage: input.request.vocabularyContext.primaryLanguage,
 				providerCorrelationId
 			});
+			const usage = input.allocateUsageCost(result.usage);
 			await this.options.audioChunkRepository.recordAudioChunkAttempt({
 				jobId: input.request.jobId,
 				chunkId: input.chunk.chunkId,
@@ -322,14 +339,15 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 				status: 'completed',
 				providerName: PROVIDER_NAME,
 				providerModel: this.options.model,
-				providerCorrelationId,
-				usage: result.usage,
+				providerCorrelationId: result.providerCorrelationId,
+				...(usage === undefined ? {} : { usage }),
 				startedAt,
 				finishedAt: this.now()
 			});
-			return result;
+			return { ...result, ...(usage === undefined ? {} : { usage }) };
 		} catch (error) {
 			const failure = failureFromError(error);
+			const usage = input.allocateUsageCost(failure.usage);
 			await this.options.audioChunkRepository.recordAudioChunkAttempt({
 				jobId: input.request.jobId,
 				chunkId: input.chunk.chunkId,
@@ -341,15 +359,7 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 				providerCorrelationId: failure.providerCorrelationId,
 				failureClass: failure.failureClass,
 				failureReason: failure.failureReason,
-				...(failure.providerCorrelationId === undefined
-					? {}
-					: {
-							usage: usageFromProviderPayload({
-								usage: undefined,
-								fallbackAudioDurationSeconds: input.chunk.durationSeconds,
-								pricePerAudioMinuteEur: this.options.pricePerAudioMinuteEur
-							})
-						}),
+				...(usage === undefined ? {} : { usage }),
 				startedAt,
 				finishedAt: this.now()
 			});
@@ -377,7 +387,7 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 			},
 			body: await this.createFormData(input)
 		});
-		const providerCorrelationId = correlationIdFromHeaders(response.headers) ?? clientRequestId;
+		const providerCorrelationId = correlationIdFromHeaders(response.headers);
 		if (!response.ok) {
 			throw new MistralVoxtralProviderRequestError(
 				'Real Voxtral transcription provider request failed.',
@@ -433,38 +443,59 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 			throw new MistralVoxtralProviderResponseError(input.providerCorrelationId);
 		}
 
+		const effectiveProviderCorrelationId =
+			input.providerCorrelationId ?? providerCorrelationIdFromPayload(payload);
+		const usage = isProviderResponsePayload(payload)
+			? usageFromProviderPayload({
+					usage: payload.usage
+				})
+			: undefined;
 		if (!isProviderResponsePayload(payload) || !Array.isArray(payload.segments)) {
-			throw new MistralVoxtralProviderResponseError(input.providerCorrelationId);
+			throw new MistralVoxtralProviderResponseError(effectiveProviderCorrelationId, usage);
 		}
 
-		const segments = payload.segments.map((segment) =>
-			normalizeProviderSegment(segment, input.providerCorrelationId)
-		);
+		let segments: DraftTranscriptSegment[];
+		try {
+			segments = payload.segments.map((segment) =>
+				normalizeProviderSegment(segment, effectiveProviderCorrelationId)
+			);
+		} catch (error) {
+			if (error instanceof MistralVoxtralProviderResponseError) {
+				throw new MistralVoxtralProviderResponseError(effectiveProviderCorrelationId, usage);
+			}
+			throw error;
+		}
 		const language = normalizeLanguage(payload.language ?? input.fallbackLanguage);
 
 		return {
 			segments,
 			language,
-			usage: usageFromProviderPayload({
-				usage: payload.usage,
-				fallbackAudioDurationSeconds: input.chunk.durationSeconds,
-				pricePerAudioMinuteEur: this.options.pricePerAudioMinuteEur
-			}),
-			providerCorrelationId: input.providerCorrelationId
+			...(usage === undefined ? {} : { usage }),
+			providerCorrelationId: effectiveProviderCorrelationId
 		};
 	}
+}
+
+function providerCorrelationIdFromPayload(payload: unknown): string | undefined {
+	if (!isProviderResponsePayload(payload) || typeof payload.id !== 'string') {
+		return undefined;
+	}
+	const normalized = payload.id.trim();
+	return normalized.length === 0 ? undefined : normalized;
 }
 
 function failureFromError(error: unknown): {
 	failureClass: string;
 	failureReason: string;
 	providerCorrelationId?: string;
+	usage?: AudioChunkUsage;
 } {
 	if (error instanceof MistralVoxtralProviderResponseError) {
 		return {
 			failureClass: error.failureClass,
 			failureReason: error.failureReason,
-			providerCorrelationId: error.providerCorrelationId
+			providerCorrelationId: error.providerCorrelationId,
+			usage: error.usage
 		};
 	}
 	if (error instanceof MistralVoxtralProviderRequestError) {
@@ -529,34 +560,65 @@ function speakerLabelFromProvider(speakerId: string): DraftTranscriptSegment['sp
 
 function usageFromProviderPayload(input: {
 	usage: ProviderUsagePayload | undefined;
-	fallbackAudioDurationSeconds: number;
-	pricePerAudioMinuteEur: number;
-}): AudioChunkUsage {
-	const audioDurationSeconds =
-		typeof input.usage?.prompt_audio_seconds === 'number' &&
-		Number.isFinite(input.usage.prompt_audio_seconds)
-			? roundSeconds(input.usage.prompt_audio_seconds)
-			: input.fallbackAudioDurationSeconds;
-	const inputTokens =
-		typeof input.usage?.prompt_tokens === 'number' && Number.isFinite(input.usage.prompt_tokens)
-			? input.usage.prompt_tokens
-			: undefined;
-	const outputTokens =
-		typeof input.usage?.completion_tokens === 'number' &&
-		Number.isFinite(input.usage.completion_tokens)
-			? input.usage.completion_tokens
-			: undefined;
+}): AudioChunkUsage | undefined {
+	const audioDurationSeconds = isNonNegativeFiniteNumber(input.usage?.prompt_audio_seconds)
+		? roundSeconds(input.usage.prompt_audio_seconds)
+		: undefined;
+	const inputTokens = isNonNegativeInteger(input.usage?.prompt_tokens)
+		? input.usage.prompt_tokens
+		: undefined;
+	const outputTokens = isNonNegativeInteger(input.usage?.completion_tokens)
+		? input.usage.completion_tokens
+		: undefined;
+	const totalTokens = isNonNegativeInteger(input.usage?.total_tokens)
+		? input.usage.total_tokens
+		: undefined;
+	if (
+		audioDurationSeconds === undefined &&
+		inputTokens === undefined &&
+		outputTokens === undefined &&
+		totalTokens === undefined
+	) {
+		return undefined;
+	}
 
 	return {
-		audioDurationSeconds,
+		...(audioDurationSeconds === undefined ? {} : { audioDurationSeconds }),
 		...(inputTokens === undefined ? {} : { inputTokens }),
 		...(outputTokens === undefined ? {} : { outputTokens }),
-		estimatedCostMinorUnits: estimateCostMinorUnits(
-			audioDurationSeconds,
-			input.pricePerAudioMinuteEur
-		),
-		currency: 'EUR'
+		...(totalTokens === undefined ? {} : { totalTokens })
 	};
+}
+
+function createCumulativeAudioCostAllocator(pricePerAudioMinuteEur: number) {
+	let cumulativeAudioDurationSeconds = 0;
+	let allocatedCostMinorUnits = 0;
+
+	return (usage: AudioChunkUsage | undefined): AudioChunkUsage | undefined => {
+		if (usage?.audioDurationSeconds === undefined) {
+			return usage;
+		}
+		cumulativeAudioDurationSeconds += usage.audioDurationSeconds;
+		const cumulativeCostMinorUnits = estimateCostMinorUnits(
+			cumulativeAudioDurationSeconds,
+			pricePerAudioMinuteEur
+		);
+		const estimatedCostMinorUnits = cumulativeCostMinorUnits - allocatedCostMinorUnits;
+		allocatedCostMinorUnits = cumulativeCostMinorUnits;
+		return {
+			...usage,
+			estimatedCostMinorUnits,
+			currency: 'EUR'
+		};
+	};
+}
+
+function isNonNegativeFiniteNumber(value: unknown): value is number {
+	return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+	return Number.isInteger(value) && typeof value === 'number' && value >= 0;
 }
 
 function estimateCostMinorUnits(

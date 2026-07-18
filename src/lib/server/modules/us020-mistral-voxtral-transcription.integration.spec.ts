@@ -135,6 +135,7 @@ describe('US020 Mistral Voxtral transcription adapter', () => {
 						audioDurationSeconds: 3.25,
 						inputTokens: 11,
 						outputTokens: 13,
+						totalTokens: 24,
 						estimatedCostMinorUnits: 1,
 						currency: 'EUR'
 					}
@@ -233,7 +234,10 @@ describe('US020 Mistral Voxtral transcription adapter', () => {
 					providerName: 'mistral_voxtral',
 					providerModel: 'voxtral-mini-2602',
 					providerCorrelationId: 'mistral-request-chunk-001',
-					usage: expect.objectContaining({ audioDurationSeconds: 4 })
+					usage: expect.objectContaining({
+						audioDurationSeconds: 4,
+						estimatedCostMinorUnits: 1
+					})
 				}),
 				expect.objectContaining({
 					chunkId: 'processing-job-001-chunk-0002',
@@ -241,9 +245,18 @@ describe('US020 Mistral Voxtral transcription adapter', () => {
 					providerName: 'mistral_voxtral',
 					providerModel: 'voxtral-mini-2602',
 					providerCorrelationId: 'mistral-request-chunk-002',
-					usage: expect.objectContaining({ audioDurationSeconds: 3 })
+					usage: expect.objectContaining({
+						audioDurationSeconds: 3,
+						estimatedCostMinorUnits: 0
+					})
 				})
 			]);
+			expect(
+				repository.attempts.reduce(
+					(sum, attempt) => sum + (attempt.usage?.estimatedCostMinorUnits ?? 0),
+					0
+				)
+			).toBe(1);
 			expect(chunker.cleanupCalledWith).toStrictEqual([
 				'processing-job-001-chunk-0001',
 				'processing-job-001-chunk-0002'
@@ -252,6 +265,107 @@ describe('US020 Mistral Voxtral transcription adapter', () => {
 				{ name: 'processing-job-001-chunk-0001.wav', type: 'audio/wav' },
 				{ name: 'processing-job-001-chunk-0002.wav', type: 'audio/wav' }
 			]);
+		} finally {
+			await rm(workspace, { recursive: true, force: true });
+		}
+	});
+
+	it('preserves partial provider usage without inventing missing values or correlation', async () => {
+		const workspace = await mkdtemp(path.join(tmpdir(), 'mementos-us027-voxtral-partial-'));
+		try {
+			const rawAudioPath = path.join(workspace, 'private-session-audio.wav');
+			await writeFile(rawAudioPath, Buffer.from('safe mocked audio bytes'));
+			const repository = new InMemoryAudioChunkRepository();
+			const adapter = createAdapter({
+				audioChunkRepository: repository,
+				resolveLocalAudioPath: () => rawAudioPath,
+				fetch: async () =>
+					jsonResponse({
+						model: 'voxtral-mini-2602',
+						language: 'fr',
+						segments: [{ text: 'Segment prive', start: 0, end: 2 }],
+						usage: { prompt_tokens: 7, total_tokens: 19 }
+					})
+			});
+
+			await adapter.startTranscription(baseRequest());
+
+			expect(repository.attempts).toStrictEqual([
+				expect.objectContaining({
+					status: 'completed',
+					providerCorrelationId: undefined,
+					usage: {
+						inputTokens: 7,
+						totalTokens: 19
+					}
+				})
+			]);
+		} finally {
+			await rm(workspace, { recursive: true, force: true });
+		}
+	});
+
+	it('retains reported usage for an invalid paid response and does not estimate absent usage', async () => {
+		const workspace = await mkdtemp(path.join(tmpdir(), 'mementos-us027-voxtral-failure-'));
+		try {
+			const rawAudioPath = path.join(workspace, 'private-session-audio.wav');
+			await writeFile(rawAudioPath, Buffer.from('safe mocked audio bytes'));
+			const reportedRepository = new InMemoryAudioChunkRepository();
+			const reportedAdapter = createAdapter({
+				audioChunkRepository: reportedRepository,
+				resolveLocalAudioPath: () => rawAudioPath,
+				fetch: async () =>
+					jsonResponse(
+						{
+							model: 'voxtral-mini-2602',
+							segments: [{ text: 42, start: 'bad', end: null }],
+							usage: {
+								prompt_audio_seconds: 3,
+								prompt_tokens: 5,
+								completion_tokens: 8,
+								total_tokens: 13
+							}
+						},
+						{ 'x-request-id': 'mistral-request-invalid-paid' }
+					)
+			});
+
+			await expect(reportedAdapter.startTranscription(baseRequest())).rejects.toBeInstanceOf(
+				MistralVoxtralProviderResponseError
+			);
+			expect(reportedRepository.attempts).toStrictEqual([
+				expect.objectContaining({
+					status: 'failed',
+					providerCorrelationId: 'mistral-request-invalid-paid',
+					usage: {
+						audioDurationSeconds: 3,
+						inputTokens: 5,
+						outputTokens: 8,
+						totalTokens: 13,
+						estimatedCostMinorUnits: 1,
+						currency: 'EUR'
+					}
+				})
+			]);
+
+			const absentRepository = new InMemoryAudioChunkRepository();
+			const absentAdapter = createAdapter({
+				audioChunkRepository: absentRepository,
+				resolveLocalAudioPath: () => rawAudioPath,
+				fetch: async () =>
+					jsonResponse(
+						{
+							model: 'voxtral-mini-2602',
+							segments: [{ text: 42, start: 'bad', end: null }]
+						},
+						{ 'x-request-id': 'mistral-request-invalid-no-usage' }
+					)
+			});
+
+			await expect(absentAdapter.startTranscription(baseRequest())).rejects.toBeInstanceOf(
+				MistralVoxtralProviderResponseError
+			);
+			expect(absentRepository.attempts[0]).not.toHaveProperty('usage');
 		} finally {
 			await rm(workspace, { recursive: true, force: true });
 		}
@@ -283,6 +397,22 @@ describe('US020 Mistral Voxtral transcription adapter', () => {
 			adapter.startTranscription({
 				...baseRequest(),
 				rawAudio: { ...baseRequest().rawAudio, durationSeconds: 21 }
+			})
+		).rejects.toMatchObject({
+			name: 'MistralVoxtralCostCapError',
+			code: 'spend_cap_exceeded'
+		} satisfies Partial<MistralVoxtralCostCapError>);
+		const overlapAwareAdapter = createAdapter({
+			fetch,
+			audioChunkRepository: repository,
+			audioMinuteCap: 2,
+			spendCapEur: 0.0101,
+			pricePerAudioMinuteEur: 0.01
+		});
+		await expect(
+			overlapAwareAdapter.startTranscription({
+				...baseRequest(),
+				rawAudio: { ...baseRequest().rawAudio, durationSeconds: 60 }
 			})
 		).rejects.toMatchObject({
 			name: 'MistralVoxtralCostCapError',

@@ -237,6 +237,7 @@ function usageToColumns(usage: AudioChunkUsage | undefined) {
 				: secondsToMillis(usage.audioDurationSeconds),
 		inputTokens: usage?.inputTokens ?? null,
 		outputTokens: usage?.outputTokens ?? null,
+		totalTokens: usage?.totalTokens ?? null,
 		estimatedCostMinorUnits: usage?.estimatedCostMinorUnits ?? null,
 		costCurrency: usage?.currency ?? null
 	};
@@ -246,6 +247,7 @@ function usageRecordFields(record: {
 	audioDurationMillis: number | null;
 	inputTokens: number | null;
 	outputTokens: number | null;
+	totalTokens: number | null;
 	estimatedCostMinorUnits: number | null;
 	costCurrency: string | null;
 }): { usage?: AudioChunkUsage } {
@@ -253,6 +255,7 @@ function usageRecordFields(record: {
 		record.audioDurationMillis === null &&
 		record.inputTokens === null &&
 		record.outputTokens === null &&
+		record.totalTokens === null &&
 		record.estimatedCostMinorUnits === null &&
 		record.costCurrency === null
 	) {
@@ -266,6 +269,7 @@ function usageRecordFields(record: {
 				: { audioDurationSeconds: millisToSeconds(record.audioDurationMillis) }),
 			...(record.inputTokens === null ? {} : { inputTokens: record.inputTokens }),
 			...(record.outputTokens === null ? {} : { outputTokens: record.outputTokens }),
+			...(record.totalTokens === null ? {} : { totalTokens: record.totalTokens }),
 			...(record.estimatedCostMinorUnits === null
 				? {}
 				: { estimatedCostMinorUnits: record.estimatedCostMinorUnits }),

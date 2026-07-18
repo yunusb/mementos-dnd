@@ -40,6 +40,7 @@ export interface RuntimeTargetConfig {
 				model: 'mistral-small-2603';
 				outputTokenCap: number;
 				inputPricePerMillionTokensEur: number;
+				cachedInputPriceMultiplier: number;
 				outputPricePerMillionTokensEur: number;
 				spendCapEur: number;
 				apiKeyPresent: true;
@@ -98,6 +99,7 @@ const MAX_US020_SPEND_EUR = 12;
 const MAX_US020_SUMMARY_OUTPUT_TOKENS = 12000;
 const MAX_US020_TRANSCRIPTION_PRICE_PER_AUDIO_MINUTE_EUR = 1;
 const MAX_US020_SUMMARY_PRICE_PER_MILLION_TOKENS_EUR = 100;
+const MAX_US020_SUMMARY_CACHED_INPUT_PRICE_MULTIPLIER = 1;
 
 type RealGateVariable =
 	| 'ENABLE_REAL_BETTER_AUTH'
@@ -420,6 +422,12 @@ function buildSummaryConfig(
 		MAX_US020_SUMMARY_PRICE_PER_MILLION_TOKENS_EUR,
 		errors
 	);
+	const cachedInputPriceMultiplier = requirePositiveNumber(
+		env,
+		'MISTRAL_SUMMARY_CACHED_INPUT_PRICE_MULTIPLIER',
+		MAX_US020_SUMMARY_CACHED_INPUT_PRICE_MULTIPLIER,
+		errors
+	);
 	const outputPricePerMillionTokensEur = requirePositiveNumber(
 		env,
 		'MISTRAL_SUMMARY_OUTPUT_PRICE_PER_MILLION_TOKENS_EUR',
@@ -438,6 +446,7 @@ function buildSummaryConfig(
 		model: SUMMARY_MODEL,
 		outputTokenCap,
 		inputPricePerMillionTokensEur,
+		cachedInputPriceMultiplier,
 		outputPricePerMillionTokensEur,
 		spendCapEur,
 		apiKeyPresent: true

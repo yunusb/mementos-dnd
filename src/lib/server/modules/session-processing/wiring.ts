@@ -313,6 +313,7 @@ export function createSessionProcessingCampaignLogProviderForRuntimeTarget(
 		model: options.config.summary.model,
 		outputTokenCap: options.config.summary.outputTokenCap,
 		inputPricePerMillionTokensEur: options.config.summary.inputPricePerMillionTokensEur,
+		cachedInputPriceMultiplier: options.config.summary.cachedInputPriceMultiplier,
 		outputPricePerMillionTokensEur: options.config.summary.outputPricePerMillionTokensEur,
 		spendCapEur: options.config.summary.spendCapEur,
 		transcriptReader,

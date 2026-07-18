@@ -412,6 +412,7 @@ describe('Session Processing chunk progress and cost metadata', () => {
 			audioDurationSeconds: 240,
 			inputTokens: 15,
 			outputTokens: 27,
+			totalTokens: 0,
 			estimatedCostMinorUnits: 41,
 			currency: 'EUR'
 		});

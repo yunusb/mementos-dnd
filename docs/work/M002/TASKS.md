@@ -39,7 +39,7 @@
 | US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Complete | US025-T003, US028-T003                                     | Remote integration and component tests                  |
 | US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Complete | US025-T004                                                 | Better Auth browser/security and rendered evidence      |
 | US026-T001 | Migrate reliable usage and remove lifetime-quota enforcement       | Database implementation focus        | Complete | US023-T002, US024-T003, US025-T002                         | Forward/rollback/backfill integration                   |
-| US026-T002 | Reconcile and clean terminal multipart artifacts                   | Backend storage implementation focus | Planned  | US024-T003                                                 | Private-storage cleanup integration                     |
+| US026-T002 | Reconcile and clean terminal multipart artifacts                   | Backend storage implementation focus | Complete | US024-T003                                                 | Private-storage cleanup integration                     |
 | US026-T003 | Prove idempotent local migration and cleanup                       | Validation and operations focus      | Complete | US026-T001, US026-T002                                     | Existing-DB/local-storage rehearsal                     |
 | US027-T001 | Prove real-provider usage mapping at adapter boundaries            | Backend provider integration focus   | Planned  | US024-T004, US026-T001                                     | Gated Voxtral/Mistral adapter integration               |
 | US027-T002 | Prove isolated worker-pipeline allowance accounting                | Backend runtime integration focus    | Planned  | US026-T003, US027-T001                                     | Gated app/worker/Postgres/storage pipeline              |
@@ -786,7 +786,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US027-T001 — Prove Real-Provider Usage Mapping At Adapter Boundaries
 
-- **Implementation Status:** Complete
+- **Implementation Status:** Planned
 - **Linked User Story:** US-027
 - **Acceptance Criteria Covered:** AC1–AC4, AC7
 - **Primary Skill / Focus:** Backend provider integration focus
@@ -817,6 +817,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** Default-gate skip test, focused fake contract tests, authorized gated provider specs, cap/attempt accounting, privacy scan, typecheck, lint.
 
 **Definition of Done:** Both provider families produce reconcilable metadata through the accepted adapters; costs stay within cap; isolated artifacts are removed; review/handoff/commit completes.
+
+**Implementation Readiness Evidence:** Deterministic preparation passed on 2026-07-18. Provider fields are mapped independently without fallback estimates; valid usage/correlation survives redacted paid-response failures; client request IDs are not provider correlation; audio overlap and request-local cumulative rounding are included; cached prompt pricing is explicit runtime configuration; migration `0028` persists total/cached token metadata. Full unit coverage passes 325 tests; full integration passes 311 tests with ten intentional skips; check, lint, zero style/copy debt, the 867-message catalog, migrations, boundaries, app/worker builds, CDLC, diff hygiene, the [readiness contract](../M002-US-027/evidence/US027-T001-deterministic-readiness.md), and the [conditional implementation review](../M002-US-027/evidence/US027-T001-implementation-review.md) pass. The default paid gate skips and no private fixture/provider ran. The Task remains Planned until freshly authorized, cumulatively capped calls to both provider families pass and metadata-only evidence/cleanup are reviewed.
 
 **Risks / Assumptions:** Provider usage fields may be partial; mapping must preserve source quality rather than invent values.
 

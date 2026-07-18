@@ -50,6 +50,7 @@ describeRealProvider('US020 gated Mistral Small real-provider benchmark', () => 
 			model: parsed.config.summary.model,
 			outputTokenCap: parsed.config.summary.outputTokenCap,
 			inputPricePerMillionTokensEur: parsed.config.summary.inputPricePerMillionTokensEur,
+			cachedInputPriceMultiplier: parsed.config.summary.cachedInputPriceMultiplier,
 			outputPricePerMillionTokensEur: parsed.config.summary.outputPricePerMillionTokensEur,
 			spendCapEur: parsed.config.summary.spendCapEur,
 			attemptRepository: repository,
