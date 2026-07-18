@@ -54,6 +54,14 @@ export function resolveUs027WorkerPipelineGate(env) {
 	};
 }
 
+/** @param {string} composeProject */
+export function us027ComposeCleanupContract(composeProject) {
+	return {
+		downArguments: ['down', '--volumes', '--remove-orphans', '--rmi', 'local'],
+		imageNames: [`${composeProject}-app:latest`, `${composeProject}-worker:latest`]
+	};
+}
+
 /**
  * @param {RuntimeEnvironment} env
  * @param {string} name

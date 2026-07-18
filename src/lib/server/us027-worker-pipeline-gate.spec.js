@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveUs027WorkerPipelineGate } from '../../../scripts/us027-worker-pipeline-gate.mjs';
+import {
+	resolveUs027WorkerPipelineGate,
+	us027ComposeCleanupContract
+} from '../../../scripts/us027-worker-pipeline-gate.mjs';
 
 describe('US027-T002 paid worker-pipeline gate', () => {
 	it('skips unless both execution switches are affirmative', () => {
@@ -32,6 +35,13 @@ describe('US027-T002 paid worker-pipeline gate', () => {
 			plannedEnvelopeEur: 0.02,
 			fixtureDurationSeconds: 120,
 			fixturePath: 'private-fixture.m4a'
+		});
+	});
+
+	it('removes and verifies project-scoped images with the isolated runtime resources', () => {
+		expect(us027ComposeCleanupContract('mementos-us027-t002-123')).toStrictEqual({
+			downArguments: ['down', '--volumes', '--remove-orphans', '--rmi', 'local'],
+			imageNames: ['mementos-us027-t002-123-app:latest', 'mementos-us027-t002-123-worker:latest']
 		});
 	});
 });

@@ -4,7 +4,10 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-import { resolveUs027WorkerPipelineGate } from './us027-worker-pipeline-gate.mjs';
+import {
+	resolveUs027WorkerPipelineGate,
+	us027ComposeCleanupContract
+} from './us027-worker-pipeline-gate.mjs';
 
 const root = process.cwd();
 const env = { ...loadDotEnv(path.join(root, '.env')), ...process.env };
@@ -30,6 +33,7 @@ async function runAuthorizedPipeline(gate) {
 	const fixtureContainerPath = '/tmp/us027-worker-pipeline-fixture.m4a';
 	const composeProject =
 		env.US027_WORKER_PIPELINE_COMPOSE_PROJECT ?? `mementos-us027-t002-${process.pid}`;
+	const cleanup = us027ComposeCleanupContract(composeProject);
 
 	env.MEMENTOS_APP_PORT = appPort;
 	env.MEMENTOS_POSTGRES_PORT = postgresPort;
@@ -154,13 +158,11 @@ async function runAuthorizedPipeline(gate) {
 				composeProject,
 				'-f',
 				'compose.local.yml',
-				'down',
-				'--volumes',
-				'--remove-orphans'
+				...cleanup.downArguments
 			],
 			{ allowFailure: true }
 		);
-		assertComposeCleanup(composeProject);
+		assertComposeCleanup(composeProject, cleanup.imageNames);
 	}
 }
 
@@ -187,7 +189,7 @@ function assertPrivateFixture(filePath, declaredDurationSeconds) {
 	return actualDurationSeconds;
 }
 
-function assertComposeCleanup(composeProject) {
+function assertComposeCleanup(composeProject, imageNames) {
 	const checks = [
 		['container', ['ps', '-aq', '--filter', `label=com.docker.compose.project=${composeProject}`]],
 		[
@@ -206,6 +208,15 @@ function assertComposeCleanup(composeProject) {
 		});
 		if (result.status !== 0 || result.stdout.trim() !== '') {
 			throw new Error(`US027 isolated Compose ${kind} cleanup did not complete.`);
+		}
+	}
+	for (const imageName of imageNames) {
+		const result = spawnSync('docker', ['image', 'ls', '-q', imageName], {
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'pipe']
+		});
+		if (result.status !== 0 || result.stdout.trim() !== '') {
+			throw new Error('US027 isolated Compose image cleanup did not complete.');
 		}
 	}
 }

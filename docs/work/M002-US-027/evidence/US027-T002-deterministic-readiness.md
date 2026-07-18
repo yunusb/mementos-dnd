@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implementation-ready; paid execution not yet authorized.** The isolated app/worker/PostgreSQL/private-storage harness, exact-once allowance activation, terminal evidence assertions, default-off gate, container build, ffmpeg check, and deterministic fake-provider regression pass. `US027-T002` remains **Planned** until a separately authorized, cumulatively capped execution reaches the same terminal state with both real providers and cleanup passes.
+**Historical implementation-readiness checkpoint; subsequently closed by the [paid worker-pipeline evidence](US027-T002-real-worker-pipeline-evidence.md).** At this checkpoint, the isolated app/worker/PostgreSQL/private-storage harness, exact-once allowance activation, terminal evidence assertions, default-off gate, container build, ffmpeg check, and deterministic fake-provider regression passed while `US027-T002` remained Planned pending the real-provider run.
 
 No T002 provider call or private fixture inspection ran during this preparation.
 
@@ -39,7 +39,7 @@ The host and container independently verify fixture duration. The container uses
 - The Compose project includes the process ID, so containers, network, PostgreSQL data, and private storage are isolated from the running developer project.
 - The app gets an ephemeral Better Auth secret; the provider key is forwarded by environment name and is never placed in evidence.
 - Evidence contains counts, states, durations, tokens, cost, correlation presence/status, and cleanup state only. It excludes fixture path, storage key, credential, transcript, generated campaign-log content, and provider bodies.
-- `finally` always runs `compose down --volumes --remove-orphans`; labeled containers, volumes, and networks must be absent afterward.
+- `finally` runs `compose down --volumes --remove-orphans --rmi local`; labeled containers, volumes, networks, and project-scoped images must be absent afterward.
 
 ## Source-Faithful Accounting Assertions
 
