@@ -1,4 +1,10 @@
 {
 	"app_name": "Mementos DnD",
-	"locale_probe": "English"
+	"locale_probe": "English",
+	"error_access_denied": "You do not have access to this workspace.",
+	"error_dependency_unavailable": "This service is temporarily unavailable.",
+	"error_validation_required": "Check the required information.",
+	"error_stale_conflict": "This version changed. Refresh before trying again.",
+	"error_rate_limited": "Too many attempts. Try again later.",
+	"error_unknown": "An unexpected error occurred."
 }

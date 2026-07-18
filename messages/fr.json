@@ -1,4 +1,10 @@
 {
 	"app_name": "Mementos DnD",
-	"locale_probe": "français"
+	"locale_probe": "français",
+	"error_access_denied": "Vous n’avez pas accès à cet espace.",
+	"error_dependency_unavailable": "Ce service est temporairement indisponible.",
+	"error_validation_required": "Vérifiez les informations requises.",
+	"error_stale_conflict": "Cette version a changé. Actualisez avant de réessayer.",
+	"error_rate_limited": "Trop de tentatives. Réessayez plus tard.",
+	"error_unknown": "Une erreur inattendue est survenue."
 }

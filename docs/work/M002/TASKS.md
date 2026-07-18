@@ -45,7 +45,7 @@
 | US027-T002 | Prove isolated worker-pipeline allowance accounting                | Backend runtime integration focus    | Planned  | US026-T003, US027-T001                                     | Gated app/worker/Postgres/storage pipeline              |
 | US027-T003 | Prove the gated real-provider primary flow and final M002 evidence | `playwright-e2e`                     | Planned  | US023-T003, US024-T006, US025-T005, US027-T002, US028-T006 | Browser terminal flow, privacy, review, cleanup         |
 | US028-T001 | Establish the Paraglide SvelteKit request-local runtime            | `sveltekit`                          | Complete | ADR-022                                                    | Build, middleware, SSR isolation integration            |
-| US028-T002 | Establish complete catalogs, formatting, and copy guardrails       | `svelte-5`                           | Planned  | US028-T001                                                 | Catalog compile, message contract, source guard         |
+| US028-T002 | Establish complete catalogs, formatting, and copy guardrails       | `svelte-5`                           | Complete | US028-T001                                                 | Catalog compile, message contract, source guard         |
 | US028-T003 | Deliver the shared language control and localized app foundation   | `shadcn-svelte`                      | Planned  | US028-T002                                                 | Component, SSR, accessibility, persistence              |
 | US028-T004 | Localize existing campaign and session workspace surfaces          | `svelte-5`                           | Planned  | US028-T003                                                 | Component/route matrix and rendered fixtures            |
 | US028-T005 | Protect active editors and private content during locale changes   | `svelte-5`                           | Planned  | US028-T004                                                 | Editor interaction, formatting, unchanged-content tests |
@@ -152,7 +152,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US024-T002 — Persist The Allowance Ledger And Atomic Reservation Boundary
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-024
 - **Acceptance Criteria Covered:** AC1, AC2, AC5–AC8
 - **Primary Skill / Focus:** Database implementation focus
@@ -947,6 +947,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** Red/green formatter and error-mapping tests in both locales, guard regression fixtures, catalog compile/typecheck, missing-message/raw-key negative tests, privacy scan, lint, boundaries, and build.
 
 **Definition of Done:** The localization quality gate catches an intentionally missing/incompatible message and prohibited hardcoded app copy, formatting preserves underlying values, and review/handoff/commit/cleanup completes.
+
+**Validation Evidence:** Passed on 2026-07-18. Red/green TDD: missing formatter/error modules failed before implementation; missing copy-guard and catalog-contract modules failed before implementation; a zero-decimal JPY test exposed and then closed a minor-unit scaling assumption. Eleven locale-formatting/error tests and six catalog/copy guard tests pass. `npm run check`, `npm run lint`, `npm run build`, `npm run check:i18n`, and `npm run check:ui-copy` pass. The guard records 737 existing migration-owned messages and rejects any per-file increase; `npm run check:ui-copy:zero` remains the mandatory T004/T006 completion gate. Implementation review passed with no Critical, High, or Medium finding.
 
 **Risks / Assumptions:** A source guard can over-report test copy or technical strings; exemptions must be narrow, path/role-based, documented, and reviewable rather than a broad ignore list.
 
