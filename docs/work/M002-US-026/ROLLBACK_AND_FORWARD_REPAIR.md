@@ -2,13 +2,19 @@
 
 ## Safe rollout order
 
-1. Stop new worker claims and take a verified PostgreSQL backup.
-2. Apply migration `0026_us026_reliable_usage_backfill.sql` while the previous application version may still be running.
-3. Verify `campaign_record_accepted_upload_history` contains the former accepted-upload rows and `campaign_record_accepted_uploads` contains zero rows.
-4. Deploy the US-026 application and worker build.
-5. Run `npm run allowance:backfill` in bounded batches until `remainingSources` is zero. Review `ambiguitySummary`; do not convert ambiguous records manually by estimating from upload count, file size, or recording duration.
+1. Measure database-dump size, aggregate private-storage file count/bytes, and host/container-runtime free space. Reserve enough headroom for the dump, storage snapshot, image layers, and recovery operations; stop if the destination is critically low.
+2. Stop new worker claims and take a PostgreSQL custom-format backup. Verify it with `pg_restore --list` before proceeding.
+3. Snapshot private storage without exposing paths or filenames. Record only aggregate retained/multipart counts and bytes, and keep a private retained-object fingerprint for before/after comparison.
+4. Apply forward migrations through `0027_us026_terminal_multipart_cleanup.sql` while the application and worker remain stopped.
+5. Verify `campaign_record_accepted_upload_history` contains the former accepted-upload rows and `campaign_record_accepted_uploads` contains zero rows.
+6. Run `npm run allowance:backfill` in bounded batches until `remainingSources` is zero. Review `ambiguitySummary`; do not convert ambiguous records manually by estimating from upload count, file size, or recording duration.
+7. Run `npm run multipart:cleanup` in its default dry-run mode. Review aggregate eligibility, confirm cleanup markers and storage are unchanged, then set `MULTIPART_CLEANUP_EXECUTE=true` for the bounded execution.
+8. Repeat migrations, backfill, and cleanup. They must apply/process/remove zero additional work. Confirm the retained-object fingerprint, file count, and byte count are unchanged.
+9. Deploy the US-026 application and worker build. Verify the app returns a non-error HTTP response, the worker entrypoint is non-empty, the worker remains running, and provider gates retain their intended values.
 
 The migration retains a write-compatible legacy table. A previous application version can insert into that table, but a trigger forwards the row to accepted-upload history and suppresses the legacy row. Its removed lifetime counter therefore continues to observe zero.
+
+Any filesystem I/O error, failed backup verification, unexpected cleanup count, retained fingerprint mismatch, empty runtime artifact, or failed long-running process is a stop condition. Do not continue to migration or cleanup until the recovery point and runtime are healthy.
 
 ## Application rollback
 

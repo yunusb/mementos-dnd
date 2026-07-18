@@ -40,7 +40,7 @@
 | US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Complete | US025-T004                                                 | Better Auth browser/security and rendered evidence      |
 | US026-T001 | Migrate reliable usage and remove lifetime-quota enforcement       | Database implementation focus        | Complete | US023-T002, US024-T003, US025-T002                         | Forward/rollback/backfill integration                   |
 | US026-T002 | Reconcile and clean terminal multipart artifacts                   | Backend storage implementation focus | Planned  | US024-T003                                                 | Private-storage cleanup integration                     |
-| US026-T003 | Prove idempotent local migration and cleanup                       | Validation and operations focus      | Planned  | US026-T001, US026-T002                                     | Existing-DB/local-storage rehearsal                     |
+| US026-T003 | Prove idempotent local migration and cleanup                       | Validation and operations focus      | Complete | US026-T001, US026-T002                                     | Existing-DB/local-storage rehearsal                     |
 | US027-T001 | Prove real-provider usage mapping at adapter boundaries            | Backend provider integration focus   | Planned  | US024-T004, US026-T001                                     | Gated Voxtral/Mistral adapter integration               |
 | US027-T002 | Prove isolated worker-pipeline allowance accounting                | Backend runtime integration focus    | Planned  | US026-T003, US027-T001                                     | Gated app/worker/Postgres/storage pipeline              |
 | US027-T003 | Prove the gated real-provider primary flow and final M002 evidence | `playwright-e2e`                     | Planned  | US023-T003, US024-T006, US025-T005, US027-T002, US028-T006 | Browser terminal flow, privacy, review, cleanup         |
@@ -747,7 +747,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US026-T003 — Prove Idempotent Local Migration And Cleanup
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-026
 - **Acceptance Criteria Covered:** AC1–AC7
 - **Primary Skill / Focus:** Validation and operations focus
@@ -780,7 +780,9 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 **Definition of Done:** Reliable backfill and terminal cleanup are idempotent; diagnosed orphan is removed; accepted audio/history remains; required review/handoff/commit/runtime cleanup completes.
 
-**Risks / Assumptions:** A backup/forward-repair point must exist before touching the developer's current database/storage.
+**Validation Evidence:** Passed on 2026-07-18. An isolated PostgreSQL 17/private-storage clone rehearsal and the existing local stack each applied migrations `0020`–`0027` once and zero on replay. Backfill recorded two reliable sources exactly once, preserved eight `missing_cost` ambiguities without guessing, and processed zero on replay. Dry-run changed nothing; execute removed exactly one diagnosed terminal multipart artifact; replay removed zero. The compatibility lifetime-count table remains empty, three accepted-history records remain, and two retained files remain at 611,003,747 bytes with a matching combined fingerprint. A verified PostgreSQL dump and storage snapshot preceded live mutation; a transaction-scoped previous-binary insert proved forward compatibility and rollback. Full validation passes 325 unit/coverage tests, 304 integration tests with nine intentional skips, 187 component tests with four evidence gates, and the 58-pass/four-gate fake Playwright suite. App HTTP, PostgreSQL health, non-empty worker artifact/liveness, disabled provider flags, privacy checks, and replay pass. The focused read-only localization regression passes five journeys while preserving all eleven screenshot hashes. The [operational evidence](../M002-US-026/evidence/US026-T003-local-migration-and-cleanup-evidence.md), [release-risk review](../M002-US-026/evidence/US026-T003-release-risk-review.md), and [disk-pressure retrospective](../M002-US-026/evidence/US026-T003-disk-pressure-retrospective.md) record the result without private content. No paid provider ran.
+
+**Risks / Assumptions:** The Docker data volume is capacity-sensitive, so measured headroom and filesystem I/O stop conditions are now mandatory. The accepted local path assumes one cleanup runner for precise aggregates. Ambiguous history remains explicit and must not be estimated from upload count, file size, or duration. Cloud storage and production backup operations remain deferred.
 
 ### US027-T001 — Prove Real-Provider Usage Mapping At Adapter Boundaries
 

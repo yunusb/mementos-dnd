@@ -37,7 +37,8 @@ RUN apt-get update \
 	&& rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/build-worker ./build-worker
 COPY --from=build /app/src/lib/server/db/migrations ./migrations
-RUN chown -R node:node /app/build-worker /app/migrations /var/lib/mementos
+RUN test -s /app/build-worker/worker-entry.js \
+	&& chown -R node:node /app/build-worker /app/migrations /var/lib/mementos
 USER node
 ENTRYPOINT ["tini", "--"]
 CMD ["node", "build-worker/worker-entry.js"]

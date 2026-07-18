@@ -6,6 +6,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 const appUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:56001';
 const sessionUrl = `${appUrl}/campaigns/campaign-m001/sessions/session-001`;
 const evidenceDir = path.join(process.cwd(), 'docs/work/M002-US-028/evidence');
+const writeEvidence = process.env.US028_WRITE_PLAYWRIGHT_EVIDENCE === 'true';
 
 test.describe('French and English campaign session surfaces', () => {
 	test('an invited member changes locale across Chronicle, Evidence, History, and Overview', async ({
@@ -96,6 +97,7 @@ async function captureSurface(page: Page, fileName: string) {
 		() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
 	);
 	expect(hasNoHorizontalOverflow).toBe(true);
+	if (!writeEvidence) return;
 
 	await mkdir(evidenceDir, { recursive: true });
 	await page.screenshot({
