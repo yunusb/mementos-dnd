@@ -49,7 +49,7 @@
 | US028-T003 | Deliver the shared language control and localized app foundation   | `shadcn-svelte`                      | Complete | US028-T002                                                 | Component, SSR, accessibility, persistence              |
 | US028-T004 | Localize existing campaign and session workspace surfaces          | `svelte-5`                           | Complete | US028-T003                                                 | Component/route matrix and rendered fixtures            |
 | US028-T005 | Protect active editors and private content during locale changes   | `svelte-5`                           | Complete | US028-T004                                                 | Editor interaction, formatting, unchanged-content tests |
-| US028-T006 | Prove the complete dual-locale product surface and runtime         | `playwright-e2e`                     | Planned  | US028-T005, US023-T003, US024-T006, US025-T005             | Terminal browser flows, privacy, rendered evidence      |
+| US028-T006 | Prove the complete dual-locale product surface and runtime         | `playwright-e2e`                     | Complete | US028-T005, US023-T003, US024-T006, US025-T005             | Terminal browser flows, privacy, rendered evidence      |
 
 ## Critical Path
 
@@ -786,7 +786,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US027-T001 — Prove Real-Provider Usage Mapping At Adapter Boundaries
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-027
 - **Acceptance Criteria Covered:** AC1–AC4, AC7
 - **Primary Skill / Focus:** Backend provider integration focus
@@ -1165,7 +1165,9 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 **Definition of Done:** All ten US-028 criteria trace to fresh terminal evidence, both catalogs/surfaces pass with no unintended mixed app copy, final review has no unresolved Critical/High finding, deferred scope is explicit, and review/handoff/commit/runtime cleanup complete.
 
-**Risks / Assumptions:** Evidence size can grow quickly; use the story's balanced matrix and component coverage to avoid redundant screenshots without omitting either locale or a critical surface family.
+**Validation Evidence:** Passed on 2026-07-18. A fresh isolated Node/Better Auth/PostgreSQL 17/fake-provider flow passes two terminal tests: French/English/unsupported/absent first-visit SSR, twelve alternating concurrent requests without bleed, explicit cookie/query/theme/reload persistence, normal member campaign/session creation, identical domain projection after locale switch, and French/English non-member/unauthenticated privacy. The fresh Processing Safety Better Auth journey passes override, hard-ceiling, audit, campaign isolation, non-operator denial, self-revocation, and reload denial. Four new T006 artifacts plus eleven US-028 and reused US-023/024/025 artifacts cover the balanced matrix without binary duplication. Full fake Playwright passes 58 tests with six intentional gates across 64 discovered cases; all repository evidence hashes remain unchanged. Component validation passes 187 tests with four evidence gates. The 867-message catalog, zero copy/style debt, typecheck, lint, boundaries, builds, CDLC, and [final runtime/product-surface review](../M002-US-028/evidence/US028-T006-final-runtime-and-product-surface-review.md) pass without an unresolved Critical, High, or Medium finding. Evidence capture is opt-in so normal E2E stays read-only. No paid provider ran.
+
+**Risks / Assumptions:** Three unchanged Svelte teardown warnings remain a Low aggregate-component caveat. Native file-input text follows browser locale, while all app-owned upload copy follows interface locale. Cross-device preference, translated content, more locales, RTL, and public localized URLs remain deferred.
 
 ## Deferred Work
 

@@ -12,6 +12,7 @@ const runtimeMode = process.env.E2E_RUNTIME_MODE;
 const authMode = process.env.E2E_AUTH_MODE;
 const runId = process.env.US025_E2E_RUN_ID ?? `${Date.now()}`;
 const evidenceDirectory = path.join(process.cwd(), 'docs/work/M002-US-025/evidence');
+const writeEvidence = process.env.US025_WRITE_PLAYWRIGHT_EVIDENCE === 'true';
 
 const privateCampaign = {
 	id: `campaign-us025-private-${runId}`,
@@ -428,6 +429,7 @@ async function seedOperationalFacts(database: pg.Client, personId: string): Prom
 
 async function captureSurface(page: Page, fileName: string, fullPage = true): Promise<void> {
 	await expectNoHorizontalOverflow(page);
+	if (!writeEvidence) return;
 	await mkdir(evidenceDirectory, { recursive: true });
 	await page.screenshot({ fullPage, path: path.join(evidenceDirectory, fileName) });
 }
