@@ -131,6 +131,7 @@ export function createDrizzleProcessingAllowanceRuntime(
 		ledger,
 		service: createProcessingAllowanceServiceApi({
 			ledger,
+			activationReader: ledger,
 			retainedAudioLifecycle: ledger,
 			clock: options.clock,
 			policy: options.policy

@@ -8,6 +8,8 @@ import { FakeCampaignSessionMaterialRepository } from '$lib/server/modules/campa
 import { MembershipAndAccessCampaignRecordAccessPort } from '$lib/server/modules/campaign-record/infra/membership-access-port';
 import type {
 	SessionProcessingStatusLookup,
+	SessionProcessingActivationReader,
+	SessionProcessingActivationSnapshot,
 	SessionProcessingStatusReader,
 	SessionProcessingStatusSnapshot
 } from '$lib/modules/campaign-record/core/spi';
@@ -214,9 +216,61 @@ describe('Campaign Record remote driver adapter', () => {
 				sessionId: 'session-start-flow',
 				title: 'Session zero',
 				materials: [],
-				processingStatus: null
+				processingStatus: null,
+				processingActivation: null
 			}
 		});
+	});
+
+	it('maps allowance recovery and unknown outcomes without operational details', async () => {
+		const activation: SessionProcessingActivationSnapshot = {
+			campaignId: campaignId('campaign-m001'),
+			sessionId: campaignSessionId('session-001'),
+			status: 'user_allowance_unavailable',
+			remainingAudioSeconds: 300,
+			nextAudioRenewalAt: '2026-07-19T12:00:00.000Z',
+			retryAvailable: false,
+			updatedAt: '2026-07-18T12:00:00.000Z'
+		};
+		const processingActivations: SessionProcessingActivationReader = {
+			getRetainedAudioProcessingActivation: async () => activation
+		};
+		const processingStatuses: SessionProcessingStatusReader = {
+			getLatestProcessingStatus: async () => ({
+				campaignId: activation.campaignId,
+				sessionId: activation.sessionId,
+				status: 'failed',
+				failedStep: 'transcription',
+				failureClass: 'provider_outcome_unknown',
+				updatedAt: activation.updatedAt
+			})
+		};
+		const handlers = createCampaignRecordRemoteHandlers({
+			campaignRecord: createFakeUs001CampaignRecordServiceApi({
+				processingActivations,
+				processingStatuses
+			}),
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		const result = await handlers.openCampaignSession({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+
+		expect(result).toMatchObject({
+			ok: true,
+			session: {
+				processingActivation: {
+					status: 'user_allowance_unavailable',
+					remainingAudioSeconds: 300,
+					nextAudioRenewalAt: '2026-07-19T12:00:00.000Z',
+					retryAvailable: false
+				},
+				processingStatus: { status: 'failed', attention: 'reconciliation' }
+			}
+		});
+		expect(JSON.stringify(result)).not.toContain('provider_outcome_unknown');
 	});
 
 	it('rejects blank publication source input before extracting the caller', async () => {

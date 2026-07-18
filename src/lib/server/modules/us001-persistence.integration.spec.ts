@@ -276,7 +276,8 @@ describe('US-001 persistence adapters', () => {
 				sessionId: campaignRecordSessionId('session-start-flow'),
 				title: 'Session zero',
 				materials: [],
-				processingStatus: null
+				processingStatus: null,
+				processingActivation: null
 			}
 		});
 	});

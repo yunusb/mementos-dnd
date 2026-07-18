@@ -43,9 +43,13 @@
 		SearchDraftTranscriptRemoteResult,
 		StartSessionCorrectionDraftRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
-	import { retryFailedProcessingStep } from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.remote';
+	import {
+		retryFailedProcessingStep,
+		retryRetainedAudioProcessing
+	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.remote';
 	import type {
 		ProcessingRetryRemoteNotRetryable,
+		RetainedAudioRecoveryRemoteResult,
 		RetryFailedProcessingStepRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
 	import {
@@ -95,6 +99,10 @@
 		sessionId: string;
 		failedStep: ProcessingFailedStep;
 	}) => Promise<RetryFailedProcessingStepRemoteResult>;
+	type RetryRetainedAudio = (input: {
+		campaignId: string;
+		sessionId: string;
+	}) => Promise<RetainedAudioRecoveryRemoteResult>;
 	type SearchTranscript = (input: {
 		campaignId: string;
 		sessionId: string;
@@ -174,6 +182,7 @@
 		session: RemoteCampaignSessionView;
 		campaignTitle?: string;
 		retryProcessingStep?: RetryProcessingStep;
+		retryRetainedAudio?: RetryRetainedAudio;
 		searchTranscript?: SearchTranscript;
 		correctTranscript?: CorrectTranscript;
 		mapSpeakerLabels?: MapSpeakerLabels;
@@ -195,6 +204,7 @@
 		session,
 		campaignTitle,
 		retryProcessingStep = retryFailedProcessingStep,
+		retryRetainedAudio = retryRetainedAudioProcessing,
 		searchTranscript = searchDraftTranscript,
 		correctTranscript = correctDraftTranscriptText,
 		mapSpeakerLabels = mapDraftTranscriptSpeakerLabels,
@@ -217,6 +227,8 @@
 	let retryFeedback: RetryFeedback | null = $state(null);
 	let retryUnavailableStep: ProcessingFailedStep | null = $state(null);
 	let retryUnavailableReason: RetryUnavailableReason | null = $state(null);
+	let allowanceRetryState: RetryUiState = $state('idle');
+	let allowanceRetryFeedback: RetryFeedback | null = $state(null);
 	let currentSessionKey = $state('');
 	let publicationRefreshVersion = $state(0);
 	let correctionRefreshVersion = $state(0);
@@ -249,7 +261,10 @@
 			materials.publishedRecord?.materialType === 'published_session_record'
 	);
 	const shouldPrioritizeCapture = $derived(
-		!hasReviewableMaterials && !unpublishedSessionDeleted && session.processingStatus === null
+		!hasReviewableMaterials &&
+			!unpublishedSessionDeleted &&
+			session.processingStatus === null &&
+			session.processingActivation === null
 	);
 	const sessionKey = $derived(`${session.campaignId}:${session.sessionId}`);
 	const publicationContextKey = $derived(
@@ -291,6 +306,8 @@
 		retryFeedback = null;
 		retryUnavailableStep = null;
 		retryUnavailableReason = null;
+		allowanceRetryState = 'idle';
+		allowanceRetryFeedback = null;
 		publicationRefreshVersion = 0;
 		correctionRefreshVersion = 0;
 		correctedPublicationRefreshVersion = 0;
@@ -450,6 +467,67 @@
 		await onSessionRefresh?.();
 	}
 
+	async function retryRetainedRecording() {
+		if (allowanceRetryState !== 'idle' || !session.processingActivation?.retryAvailable) {
+			return;
+		}
+
+		allowanceRetryState = 'submitting';
+		allowanceRetryFeedback = null;
+
+		try {
+			const result = await retryRetainedAudio({
+				campaignId: session.campaignId,
+				sessionId: session.sessionId
+			});
+
+			if (!result.ok) {
+				allowanceRetryState = 'idle';
+				allowanceRetryFeedback = {
+					tone: 'error',
+					message: retainedAudioRetryFailureMessage(result)
+				};
+				return;
+			}
+
+			switch (result.processing.status) {
+				case 'processing_started':
+					allowanceRetryState = 'active';
+					allowanceRetryFeedback = null;
+					break;
+				case 'user_allowance_unavailable':
+					allowanceRetryState = 'idle';
+					allowanceRetryFeedback = {
+						tone: 'status',
+						message: m.workspace_allowance_still_waiting()
+					};
+					break;
+				case 'deployment_ceiling_reached':
+					allowanceRetryState = 'idle';
+					allowanceRetryFeedback = {
+						tone: 'status',
+						message: m.workspace_shared_capacity_paused()
+					};
+					break;
+				case 'processing_temporarily_unavailable':
+					allowanceRetryState = 'idle';
+					allowanceRetryFeedback = {
+						tone: 'error',
+						message: m.workspace_processing_temporarily_unavailable()
+					};
+					break;
+			}
+
+			await onSessionRefresh?.();
+		} catch {
+			allowanceRetryState = 'idle';
+			allowanceRetryFeedback = {
+				tone: 'error',
+				message: m.workspace_processing_temporarily_unavailable()
+			};
+		}
+	}
+
 	async function handleUploadAccepted() {
 		clearRetryUi();
 		await onSessionRefresh?.();
@@ -461,6 +539,8 @@
 		retryFeedback = null;
 		retryUnavailableStep = null;
 		retryUnavailableReason = null;
+		allowanceRetryState = 'idle';
+		allowanceRetryFeedback = null;
 	}
 
 	async function handleCampaignLogDraftRevisionSaved() {
@@ -585,6 +665,21 @@
 		}
 	}
 
+	function retainedAudioRetryFailureMessage(
+		result: Exclude<RetainedAudioRecoveryRemoteResult, { ok: true }>
+	): string {
+		switch (result.code) {
+			case 'ACCESS_DENIED':
+				return m.workspace_retry_members_only();
+			case 'INVALID_INPUT':
+				return m.workspace_retry_invalid();
+			case 'SESSION_NOT_FOUND':
+				return m.chronicle_session_missing();
+			case 'RETAINED_AUDIO_MISSING':
+				return m.workspace_retry_missing_audio();
+		}
+	}
+
 	function notRetryableMessage(result: ProcessingRetryRemoteNotRetryable): string {
 		switch (result.notRetryableReason) {
 			case 'missing_retained_raw_audio':
@@ -651,6 +746,49 @@
 						? m.workspace_reupload_audio()
 						: m.workspace_reupload_transcript(),
 				tone: 'blocked'
+			};
+		}
+
+		if (session.processingStatus?.attention === 'reconciliation') {
+			return {
+				label: m.workspace_current_record(),
+				value: m.processing_reconciliation(),
+				description: m.processing_reconciliation_next(),
+				tone: 'blocked'
+			};
+		}
+
+		if (session.processingActivation?.status === 'user_allowance_unavailable') {
+			return {
+				label: m.workspace_current_record(),
+				value: session.processingActivation.retryAvailable
+					? m.processing_allowance_ready()
+					: m.processing_allowance_waiting(),
+				description: session.processingActivation.retryAvailable
+					? m.processing_allowance_ready_next()
+					: m.processing_allowance_waiting_next(),
+				tone: session.processingActivation.retryAvailable ? 'processing' : 'draft'
+			};
+		}
+
+		if (session.processingActivation?.status === 'deployment_ceiling_reached') {
+			return {
+				label: m.workspace_current_record(),
+				value: m.processing_deployment_paused(),
+				description: m.processing_deployment_paused_next(),
+				tone: 'draft'
+			};
+		}
+
+		if (
+			session.processingActivation?.status === 'processing_started' &&
+			session.processingStatus === null
+		) {
+			return {
+				label: m.workspace_current_record(),
+				value: m.processing_allowance_started(),
+				description: m.processing_allowance_started_description(),
+				tone: 'processing'
 			};
 		}
 
@@ -780,6 +918,10 @@
 	}
 
 	function defaultSessionMode(value: RemoteCampaignSessionView): SessionMode {
+		if (value.processingActivation !== null) {
+			return 'overview';
+		}
+
 		if (value.processingStatus !== null && value.processingStatus.status !== 'ready_for_review') {
 			return 'overview';
 		}
@@ -823,6 +965,7 @@
 		{#if !shouldPrioritizeCapture}
 			<SessionProcessingStatus
 				status={session.processingStatus}
+				activation={session.processingActivation}
 				idleMode={hasReviewableMaterials ? 'materials_available' : 'awaiting_upload'}
 				onRetry={retryFailedStep}
 				{retryState}
@@ -833,6 +976,9 @@
 				session.processingStatus.failedStep === retryUnavailableStep
 					? retryUnavailableReason
 					: null}
+				onRetryRetainedAudio={retryRetainedRecording}
+				{allowanceRetryState}
+				{allowanceRetryFeedback}
 			/>
 		{/if}
 
@@ -841,7 +987,7 @@
 				{#if materials.rawAudio?.materialType === 'raw_audio'}
 					{@render RawAudioMaterial(materials.rawAudio)}
 				{/if}
-				{#if !shouldPrioritizeCapture}
+				{#if !shouldPrioritizeCapture && session.processingActivation === null}
 					{#if materials.rawAudio?.materialType === 'raw_audio'}
 						<details class="border-y border-campaign-border py-3">
 							<summary

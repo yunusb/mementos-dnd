@@ -53,6 +53,31 @@ describe('SessionList', () => {
 		await expect.element(screen.getByText('No processing yet')).not.toBeInTheDocument();
 	});
 
+	it('uses the same renewable recovery vocabulary in the session ledger', async () => {
+		const screen = await render(SessionList, {
+			campaignId: 'campaign-m001',
+			sessions: [
+				visibleSession({
+					processingActivation: {
+						status: 'user_allowance_unavailable',
+						remainingAudioSeconds: 300,
+						nextAudioRenewalAt: '2026-07-19T08:00:00.000Z',
+						retryAvailable: false,
+						updatedAt: '2026-07-18T08:00:00.000Z'
+					}
+				})
+			]
+		});
+
+		await expect
+			.element(screen.getByText('Waiting for processing', { exact: true }).first())
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('link', { name: 'View progress: Session 1' }))
+			.toBeVisible();
+		expect(document.body.textContent ?? '').not.toMatch(/provider|queue|€|EUR/i);
+	});
+
 	it('lets an empty campaign create a session and report the upload handoff target', async () => {
 		expect.hasAssertions();
 
@@ -148,6 +173,7 @@ function visibleSession(
 		title: 'Session 1',
 		latestPublishedRecord: null,
 		processingStatus: null,
+		processingActivation: null,
 		...overrides
 	};
 }

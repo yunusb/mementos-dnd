@@ -63,7 +63,9 @@
 		sessions.filter(
 			(session) =>
 				session.processingStatus?.status === 'transcribing' ||
-				session.processingStatus?.status === 'generating_campaign_log'
+				session.processingStatus?.status === 'generating_campaign_log' ||
+				(session.processingStatus === null &&
+					session.processingActivation?.status === 'processing_started')
 		).length
 	);
 	const reviewReadyCount = $derived(

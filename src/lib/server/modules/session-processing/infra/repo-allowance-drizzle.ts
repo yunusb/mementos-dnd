@@ -16,6 +16,7 @@ import {
 	type ProcessingAllowanceLedgerSnapshot,
 	type ProcessingAllowancePolicy,
 	type ProcessingActivationRecord,
+	type InspectRetainedAudioProcessingActivationQuery,
 	type ProcessingAllowanceReservation,
 	type ProcessingAllowanceScope,
 	type ProcessingUsageEntry,
@@ -23,6 +24,7 @@ import {
 } from '$lib/modules/session-processing/core/allowance';
 import type {
 	ProcessingAllowanceLedgerPort,
+	ProcessingActivationReaderPort,
 	ProcessingAllowancePolicyRepositoryPort,
 	RetainedAudioProcessingLifecyclePort
 } from '$lib/modules/session-processing/core/allowance.spi';
@@ -54,10 +56,43 @@ const committedReservationStates = ['active', 'outcome_unknown'] as const;
 export class DrizzleProcessingAllowanceRepository
 	implements
 		ProcessingAllowanceLedgerPort,
+		ProcessingActivationReaderPort,
 		ProcessingAllowancePolicyRepositoryPort,
 		RetainedAudioProcessingLifecyclePort
 {
 	constructor(private readonly db: Us001DrizzleDatabase) {}
+
+	async getRetainedAudioProcessingActivation(
+		query: InspectRetainedAudioProcessingActivationQuery
+	): Promise<ProcessingActivationRecord | null> {
+		const [record] = await this.db
+			.select()
+			.from(sessionProcessingActivationStates)
+			.where(
+				and(
+					eq(sessionProcessingActivationStates.campaignId, String(query.campaignId)),
+					eq(sessionProcessingActivationStates.sessionId, String(query.sessionId))
+				)
+			)
+			.limit(1);
+		if (record === undefined) {
+			return null;
+		}
+
+		return {
+			personId: allowancePersonId(record.personId),
+			campaignId: campaignId(record.campaignId),
+			sessionId: campaignSessionId(record.sessionId),
+			jobId: processingJobId(record.jobId),
+			attemptId: processingAttemptId(record.attemptId),
+			idempotencyKey: allowanceIdempotencyKey(record.idempotencyKey),
+			rawAudioReferenceId: record.rawAudioReferenceId,
+			state: record.state,
+			remainingAudioSeconds: processedAudioSeconds(record.remainingAudioSeconds),
+			nextAudioRenewalAt: record.nextAudioRenewalAt,
+			updatedAt: record.updatedAt
+		};
+	}
 
 	async getProcessingAllowancePolicy(currency: string): Promise<ProcessingAllowancePolicy | null> {
 		const normalizedCurrency = currencyCode(currency);

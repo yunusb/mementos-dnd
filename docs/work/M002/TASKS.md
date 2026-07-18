@@ -392,7 +392,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US024-T005 — Deliver Allowance Recovery States In Session Overview
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-024
 - **Acceptance Criteria Covered:** AC1, AC3, AC4, AC9, AC10
 - **Primary Skill / Focus:** `svelte-5`
@@ -426,6 +426,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Definition of Done:** Every designed state has one safe next action and hides operational internals; review/handoff/commit/cleanup completes.
 
 **Risks / Assumptions:** Deployment-ceiling denial has no personal renewal time and needs distinct member copy.
+
+**Validation Evidence:** Passed on 2026-07-18. Framework-free red/green tests add a safe persisted activation inspection API and authorized Campaign Record projection; raw failure classes become member-safe reconciliation attention and do not cross the remote boundary. The processing-status, session-ledger, workspace-retry, and light/dark rendered-fixture matrix passes 38 task-owned component cases in English and French. A real migrated local database/private-filesystem flow proves the persisted denial and renewed eligibility projection before retained-byte retry. The full unit coverage suite passes 269 tests across 30 files at 85.46% statements, 75.96% branches, 87.04% functions, and 85.39% lines; the full integration suite passes 275 tests across 42 files with five intentional/environment-gated skips. Check, lint, zero style/copy debt, the 733-message compatible catalog contract, boundaries, and build pass. Two sanitized task-local renders and the [implementation/product-surface review](../M002-US-024/evidence/US024-T005-implementation-and-surface-review.md) have no unresolved Critical, High, or Medium finding. `US024-T006` retains ownership of terminal browser/side-effect evidence and final screenshots. No paid provider ran.
 
 ### US024-T006 — Prove Retained-Audio Renewal And Recovery Journeys
 

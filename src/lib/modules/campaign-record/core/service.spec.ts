@@ -41,6 +41,8 @@ import type {
 	LatestPublishedSessionRecordLookup,
 	LatestPublishedSessionRecordReader,
 	SessionProcessingStatusLookup,
+	SessionProcessingActivationReader,
+	SessionProcessingActivationSnapshot,
 	SessionProcessingStatusReader,
 	SessionProcessingStatusSnapshot,
 	SessionMaterialReader,
@@ -270,6 +272,14 @@ class FakeSessionProcessingStatusReader implements SessionProcessingStatusReader
 	}
 }
 
+class FakeSessionProcessingActivationReader implements SessionProcessingActivationReader {
+	constructor(private readonly activation: SessionProcessingActivationSnapshot | null) {}
+
+	async getRetainedAudioProcessingActivation(): Promise<SessionProcessingActivationSnapshot | null> {
+		return this.activation;
+	}
+}
+
 class FakeCampaignRecordObservabilityPort implements CampaignRecordObservabilityPort {
 	readonly accessDeniedEvents: CampaignRecordAccessDeniedEvent[] = [];
 
@@ -484,6 +494,76 @@ describe('Campaign Record access-gated query core', () => {
 				processingStatus: expectedView
 			}
 		});
+	});
+
+	it('adds member-safe retained-audio allowance recovery to session detail', async () => {
+		const ids = testIds();
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
+			publishedRecords: new FakeLatestPublishedSessionRecordReader(),
+			processingActivations: new FakeSessionProcessingActivationReader({
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				status: 'user_allowance_unavailable',
+				remainingAudioSeconds: 300,
+				nextAudioRenewalAt: '2026-07-19T12:00:00.000Z',
+				retryAvailable: false,
+				updatedAt: '2026-07-18T12:00:00.000Z'
+			})
+		});
+
+		const result = await service.openCampaignSession({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(result).toMatchObject({
+			ok: true,
+			session: {
+				processingActivation: {
+					status: 'user_allowance_unavailable',
+					remainingAudioSeconds: 300,
+					nextAudioRenewalAt: '2026-07-19T12:00:00.000Z',
+					retryAvailable: false,
+					updatedAt: '2026-07-18T12:00:00.000Z'
+				}
+			}
+		});
+	});
+
+	it('maps an unknown provider result to member-safe reconciliation attention', async () => {
+		const ids = testIds();
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: new FakeSessionMaterialReader([completeSessionMaterials(ids)]),
+			publishedRecords: new FakeLatestPublishedSessionRecordReader(),
+			processingStatuses: new FakeSessionProcessingStatusReader([
+				{
+					...processingStatus('failed', 'transcription'),
+					failureClass: 'provider_outcome_unknown'
+				}
+			])
+		});
+
+		const result = await service.openCampaignSession({
+			person: authenticatedPerson(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId
+		});
+
+		expect(result).toMatchObject({
+			ok: true,
+			session: {
+				processingStatus: {
+					status: 'failed',
+					attention: 'reconciliation'
+				},
+				processingActivation: null
+			}
+		});
+		expect(JSON.stringify(result)).not.toContain('provider_outcome_unknown');
 	});
 
 	it('returns not found when an authorized member opens an unknown session', async () => {
@@ -726,7 +806,8 @@ describe('Campaign Record access-gated query core', () => {
 					status: 'ready_for_review',
 					label: 'Ready for Review',
 					updatedAt: '2026-06-12T15:00:00.000Z'
-				}
+				},
+				processingActivation: null
 			}
 		]);
 		expect(JSON.stringify(result)).not.toContain('The party crossed the old bridge');
@@ -942,7 +1023,8 @@ describe('Campaign Record access-gated query core', () => {
 				sessionId: ids.sessionId,
 				title: 'Session zero',
 				materials: [],
-				processingStatus: null
+				processingStatus: null,
+				processingActivation: null
 			}
 		});
 	});

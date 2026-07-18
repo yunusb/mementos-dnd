@@ -566,6 +566,7 @@ export interface SessionProcessingStatusSnapshot extends SessionProcessingStatus
 	jobId?: string;
 	status: SessionProcessingStatusCode;
 	failedStep?: SessionProcessingFailedStep;
+	failureClass?: string;
 	updatedAt: string;
 }
 
@@ -573,6 +574,26 @@ export interface SessionProcessingStatusReader {
 	getLatestProcessingStatus(
 		lookup: SessionProcessingStatusLookup
 	): Promise<SessionProcessingStatusSnapshot | null>;
+}
+
+export type SessionProcessingActivationStatus =
+	| 'processing_started'
+	| 'user_allowance_unavailable'
+	| 'deployment_ceiling_reached'
+	| 'deleted';
+
+export interface SessionProcessingActivationSnapshot extends SessionProcessingStatusLookup {
+	status: SessionProcessingActivationStatus;
+	remainingAudioSeconds: number;
+	nextAudioRenewalAt: string | null;
+	retryAvailable: boolean;
+	updatedAt: string;
+}
+
+export interface SessionProcessingActivationReader {
+	getRetainedAudioProcessingActivation(
+		lookup: SessionProcessingStatusLookup
+	): Promise<SessionProcessingActivationSnapshot | null>;
 }
 
 export type RetainedRawAudioLookup = SessionProcessingStatusLookup;
@@ -811,6 +832,7 @@ export interface CampaignRecordSpi {
 	sessionMaterials: SessionMaterialReader;
 	publishedRecords: LatestPublishedSessionRecordReader;
 	processingStatuses?: SessionProcessingStatusReader;
+	processingActivations?: SessionProcessingActivationReader;
 	retainedRawAudio?: RetainedRawAudioReader;
 	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
@@ -877,6 +899,10 @@ export const emptyLatestPublishedSessionRecordReader: LatestPublishedSessionReco
 
 export const emptySessionProcessingStatusReader: SessionProcessingStatusReader = {
 	getLatestProcessingStatus: async () => null
+};
+
+export const emptySessionProcessingActivationReader: SessionProcessingActivationReader = {
+	getRetainedAudioProcessingActivation: async () => null
 };
 
 export const emptyRetainedRawAudioReader: RetainedRawAudioReader = {
@@ -1020,6 +1046,7 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	sessionMaterials: emptySessionMaterialReader,
 	publishedRecords: emptyLatestPublishedSessionRecordReader,
 	processingStatuses: emptySessionProcessingStatusReader,
+	processingActivations: emptySessionProcessingActivationReader,
 	retainedRawAudio: emptyRetainedRawAudioReader,
 	draftTranscriptProcessingReferences: emptyDraftTranscriptProcessingReferenceReader,
 	sessionProcessingRetry: unavailableSessionProcessingRetryPort,

@@ -25,6 +25,7 @@ import type {
 	MediaValidationPort,
 	MultipartObjectStoragePort,
 	SessionProcessingStatusReader,
+	SessionProcessingActivationReader,
 	SessionAudioUploadRepository,
 	SessionProcessingStartRequest,
 	SessionProcessingStartPort,
@@ -79,6 +80,7 @@ export interface FakeUs001CampaignRecordServiceOptions {
 	membershipAndAccess?: MembershipAndAccessServiceApi;
 	observability?: CampaignRecordObservabilityPort;
 	processingStatuses?: SessionProcessingStatusReader;
+	processingActivations?: SessionProcessingActivationReader;
 	draftTranscriptSearch?: DraftTranscriptSearchReader;
 	draftTranscriptCorrections?: DraftTranscriptCorrectionRepository;
 	draftTranscriptSpeakerLabels?: DraftTranscriptSpeakerLabelMappingRepository;
@@ -119,6 +121,7 @@ export interface DrizzleCampaignRecordServiceOptions {
 	mediaValidation?: MediaValidationPort;
 	sessionProcessing?: SessionProcessingStartPort;
 	processingStatuses?: SessionProcessingStatusReader;
+	processingActivations?: SessionProcessingActivationReader;
 	retainedRawAudio?: RetainedRawAudioReader;
 	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
 	draftTranscriptSearch?: DraftTranscriptSearchReader;
@@ -194,6 +197,7 @@ export function createFakeUs001CampaignRecordServiceApi(
 		sessionCorrectedPublications: options.sessionCorrectedPublications ?? materials,
 		sessionUnpublishedDraftDeletions: materials,
 		processingStatuses: options.processingStatuses,
+		processingActivations: options.processingActivations,
 		observability: options.observability,
 		ids: {
 			nextCampaignId: options.nextCampaignId ?? createSequentialCampaignId(),
@@ -350,6 +354,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 		sessionCorrectedPublications: options.sessionCorrectedPublications ?? materials,
 		sessionUnpublishedDraftDeletions: materials,
 		processingStatuses,
+		processingActivations: options.processingActivations,
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,
 		uploads,
@@ -422,6 +427,7 @@ export function createDrizzleCampaignRecordServiceApi(
 		sessionCorrectedPublications: options.sessionCorrectedPublications ?? materials,
 		sessionUnpublishedDraftDeletions: materials,
 		processingStatuses: options.processingStatuses,
+		processingActivations: options.processingActivations,
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,
 		uploads,
@@ -601,6 +607,10 @@ function createConfiguredCampaignRecordServiceApi(
 		clock: options.clock ?? { now: () => new Date().toISOString() },
 		policy: allowancePolicy
 	});
+	const processingReader = new SessionProcessingServiceStatusReader(
+		sessionProcessing,
+		allowance.service
+	);
 
 	return createDrizzleCampaignRecordServiceApi(connection.db, {
 		...options,
@@ -627,8 +637,8 @@ function createConfiguredCampaignRecordServiceApi(
 		draftTranscriptProcessingReferences:
 			options.draftTranscriptProcessingReferences ??
 			new DrizzleDraftTranscriptProcessingReferenceReader(connection.db),
-		processingStatuses:
-			options.processingStatuses ?? new SessionProcessingServiceStatusReader(sessionProcessing),
+		processingStatuses: options.processingStatuses ?? processingReader,
+		processingActivations: options.processingActivations ?? processingReader,
 		sessionProcessingAbandonment:
 			options.sessionProcessingAbandonment ??
 			new SessionProcessingServiceAbandonmentPort(sessionProcessing, undefined, allowance.service)

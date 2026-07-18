@@ -33,6 +33,7 @@ import type {
 	CampaignLogDraftRevisionMetadataView,
 	CampaignLogDraftRevisionView,
 	CampaignSessionMaterialView,
+	CampaignSessionProcessingActivationView,
 	CampaignSessionProcessingStatusView,
 	CampaignSessionView,
 	CorrectedPublishedSessionRecordVersionView,
@@ -416,6 +417,7 @@ export interface RemoteCampaignSessionView {
 	title: string;
 	materials: RemoteCampaignSessionMaterial[];
 	processingStatus: RemoteCampaignSessionProcessingStatus | null;
+	processingActivation: RemoteCampaignSessionProcessingActivation | null;
 }
 
 export interface RemoteVisibleCampaignView {
@@ -435,6 +437,15 @@ export interface RemoteVisibleCampaignSessionView {
 	title: string;
 	latestPublishedRecord: RemoteOfficialPublishedSessionRecordSummary | null;
 	processingStatus: RemoteCampaignSessionProcessingStatus | null;
+	processingActivation: RemoteCampaignSessionProcessingActivation | null;
+}
+
+export interface RemoteCampaignSessionProcessingActivation {
+	status: CampaignSessionProcessingActivationView['status'];
+	remainingAudioSeconds: number;
+	nextAudioRenewalAt: string | null;
+	retryAvailable: boolean;
+	updatedAt: string;
 }
 
 export interface RemoteCampaignSessionProcessingStatus {
@@ -442,6 +453,7 @@ export interface RemoteCampaignSessionProcessingStatus {
 	label: string;
 	failedStep?: CampaignSessionProcessingStatusView['failedStep'];
 	failedStepLabel?: string;
+	attention?: CampaignSessionProcessingStatusView['attention'];
 	updatedAt: string;
 }
 
@@ -2137,7 +2149,8 @@ function mapSession(session: CampaignSessionView): RemoteCampaignSessionView {
 		title: session.title,
 		materials: session.materials.map(mapMaterial),
 		processingStatus:
-			session.processingStatus === null ? null : mapProcessingStatus(session.processingStatus)
+			session.processingStatus === null ? null : mapProcessingStatus(session.processingStatus),
+		processingActivation: mapProcessingActivation(session.processingActivation)
 	};
 }
 
@@ -2158,8 +2171,15 @@ function mapVisibleSession(session: VisibleCampaignSessionView): RemoteVisibleCa
 				? null
 				: mapOfficialPublishedRecord(session.latestPublishedRecord),
 		processingStatus:
-			session.processingStatus === null ? null : mapProcessingStatus(session.processingStatus)
+			session.processingStatus === null ? null : mapProcessingStatus(session.processingStatus),
+		processingActivation: mapProcessingActivation(session.processingActivation)
 	};
+}
+
+function mapProcessingActivation(
+	activation: CampaignSessionProcessingActivationView | null
+): RemoteCampaignSessionProcessingActivation | null {
+	return activation === null ? null : { ...activation };
 }
 
 function mapProcessingStatus(
@@ -2170,6 +2190,7 @@ function mapProcessingStatus(
 		label: status.label,
 		failedStep: status.failedStep,
 		failedStepLabel: status.failedStepLabel,
+		attention: status.attention,
 		updatedAt: status.updatedAt
 	};
 }

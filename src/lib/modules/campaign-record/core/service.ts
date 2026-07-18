@@ -152,6 +152,7 @@ import {
 	emptySessionCorrectedPublicationRepository,
 	emptySessionCorrectionDraftRepository,
 	emptySessionUnpublishedDraftDeletionRepository,
+	emptySessionProcessingActivationReader,
 	emptySessionProcessingStatusReader,
 	noopDraftTranscriptMaterialWriter,
 	noopDraftCampaignLogMaterialWriter,
@@ -1135,6 +1136,10 @@ async function openCampaignSession(
 
 		materialViews.push(toMaterialView(material));
 	}
+	const processingContext = await readProcessingContext(spi, {
+		campaignId: sessionMaterials.campaignId,
+		sessionId: sessionMaterials.sessionId
+	});
 
 	return {
 		ok: true,
@@ -1143,10 +1148,7 @@ async function openCampaignSession(
 			sessionId: sessionMaterials.sessionId,
 			title: sessionMaterials.title,
 			materials: materialViews,
-			processingStatus: await readProcessingStatusView(spi, {
-				campaignId: sessionMaterials.campaignId,
-				sessionId: sessionMaterials.sessionId
-			})
+			...processingContext
 		}
 	};
 }
@@ -1167,20 +1169,18 @@ async function listVisibleCampaignSessions(
 	return {
 		sessions: await Promise.all(
 			visible.visibleSessions.map(async (session) => {
-				const latestPublishedRecord = await spi.publishedRecords.getLatestPublishedSessionRecord({
-					campaignId: session.campaignId,
-					sessionId: session.sessionId
-				});
+				const lookup = { campaignId: session.campaignId, sessionId: session.sessionId };
+				const [latestPublishedRecord, processingContext] = await Promise.all([
+					spi.publishedRecords.getLatestPublishedSessionRecord(lookup),
+					readProcessingContext(spi, lookup)
+				]);
 
 				return {
 					campaignId: session.campaignId,
 					sessionId: session.sessionId,
 					title: session.title,
 					latestPublishedRecord: toOfficialPublishedRecordSummary(latestPublishedRecord),
-					processingStatus: await readProcessingStatusView(spi, {
-						campaignId: session.campaignId,
-						sessionId: session.sessionId
-					})
+					...processingContext
 				};
 			})
 		)
@@ -2615,6 +2615,29 @@ async function readProcessingStatusView(
 	return status === null ? null : toProcessingStatusView(status);
 }
 
+async function readProcessingContext(
+	spi: CampaignRecordSpi,
+	lookup: SessionProcessingStatusLookup
+) {
+	const [processingStatus, processingActivation] = await Promise.all([
+		readProcessingStatusView(spi, lookup),
+		(spi.processingActivations ?? emptySessionProcessingActivationReader)
+			.getRetainedAudioProcessingActivation(lookup)
+			.then((activation) =>
+				activation === null
+					? null
+					: {
+							status: activation.status,
+							remainingAudioSeconds: activation.remainingAudioSeconds,
+							nextAudioRenewalAt: activation.nextAudioRenewalAt,
+							retryAvailable: activation.retryAvailable,
+							updatedAt: activation.updatedAt
+						}
+			)
+	]);
+	return { processingStatus, processingActivation };
+}
+
 async function processingVocabularyContext(
 	spi: CampaignRecordSpi,
 	campaignId: CampaignVocabularyHint['campaignId']
@@ -2866,6 +2889,10 @@ function toProcessingStatusView(
 	const base = {
 		status: status.status,
 		label: processingStatusLabel(status.status),
+		...(status.failureClass === 'provider_outcome_unknown' ||
+		status.failureClass === 'processing_accounting_conflict'
+			? { attention: 'reconciliation' as const }
+			: {}),
 		updatedAt: status.updatedAt
 	};
 

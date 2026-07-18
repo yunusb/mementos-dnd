@@ -26,6 +26,46 @@ import {
 const now = '2026-07-18T12:00:00.000Z';
 
 describe('Session Processing retained-audio activation', () => {
+	it('reads a member-safe renewable activation state without internal identities', async () => {
+		const ledger = new RecordingAllowanceLedger(emptySnapshot());
+		const service = createProcessingAllowanceServiceApi({
+			ledger,
+			activationReader: {
+				getRetainedAudioProcessingActivation: async () => ({
+					...activationCommand(),
+					rawAudioReferenceId: 'raw-audio-001',
+					state: 'user_allowance_unavailable' as const,
+					remainingAudioSeconds: processedAudioSeconds(300),
+					nextAudioRenewalAt: '2026-07-19T12:00:00.000Z',
+					updatedAt: now
+				})
+			},
+			clock: { now: () => now },
+			policy: processingAllowancePolicy({
+				rollingWindowSeconds: 30 * 24 * 60 * 60,
+				userAudioLimitSeconds: processedAudioSeconds(3_600),
+				deploymentCostLimitMinorUnits: moneyMinorUnits(10_000),
+				currency: 'EUR'
+			})
+		});
+
+		const result = await service.inspectRetainedAudioProcessingActivation({
+			campaignId: campaignId('campaign-m001'),
+			sessionId: campaignSessionId('session-001')
+		});
+
+		expect(result).toStrictEqual({
+			status: 'user_allowance_unavailable',
+			remainingAudioSeconds: 300,
+			nextAudioRenewalAt: '2026-07-19T12:00:00.000Z',
+			retryAvailable: false,
+			updatedAt: now
+		});
+		expect(JSON.stringify(result)).not.toMatch(
+			/personId|jobId|attemptId|idempotencyKey|rawAudioReferenceId|storageKey/i
+		);
+	});
+
 	it('reserves allowance with durable queue work and a member-safe active state', async () => {
 		const ledger = new RecordingAllowanceLedger(emptySnapshot());
 		const service = activationService(ledger);

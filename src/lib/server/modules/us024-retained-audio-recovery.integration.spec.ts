@@ -80,13 +80,18 @@ describe('US024-T003 retained-audio recovery composition', () => {
 			allowancePolicy: policy,
 			transcriptionReservationCostMinorUnits: 100
 		});
+		const processingReader = new SessionProcessingServiceStatusReader(
+			sessionProcessing,
+			allowance.service
+		);
 		const campaignRecord = createDrizzleCampaignRecordServiceApi(db, {
 			clock,
 			nextUploadAttemptId: () => sessionAudioUploadAttemptId('upload-recovery-001'),
 			createUploadOperationalRecordId: sequentialId('upload-operational'),
 			objectStorage: storage,
 			mediaValidation: new FakeMediaValidationAdapter({ defaultDurationSeconds: 600 }),
-			processingStatuses: new SessionProcessingServiceStatusReader(sessionProcessing),
+			processingStatuses: processingReader,
+			processingActivations: processingReader,
 			sessionProcessing: activation,
 			sessionProcessingAbandonment: new SessionProcessingServiceAbandonmentPort(
 				sessionProcessing,
@@ -154,8 +159,42 @@ describe('US024-T003 retained-audio recovery composition', () => {
 			code: 'ENOENT'
 		});
 		expect(await db.select().from(schema.sessionProcessingQueueJobs)).toHaveLength(0);
+		await expect(
+			campaignRecord.openCampaignSession({
+				person: actor.person,
+				campaignId: campaignId('campaign-m001'),
+				sessionId: campaignSessionId('session-001')
+			})
+		).resolves.toMatchObject({
+			ok: true,
+			session: {
+				processingStatus: null,
+				processingActivation: {
+					status: 'user_allowance_unavailable',
+					remainingAudioSeconds: 300,
+					nextAudioRenewalAt: '2026-08-16T12:00:00.000Z',
+					retryAvailable: false,
+					updatedAt: '2026-07-18T12:00:00.000Z'
+				}
+			}
+		});
 
 		clock.value = '2026-08-16T12:00:00.001Z';
+		await expect(
+			campaignRecord.openCampaignSession({
+				person: actor.person,
+				campaignId: campaignId('campaign-m001'),
+				sessionId: campaignSessionId('session-001')
+			})
+		).resolves.toMatchObject({
+			ok: true,
+			session: {
+				processingActivation: {
+					status: 'user_allowance_unavailable',
+					retryAvailable: true
+				}
+			}
+		});
 		await expect(
 			campaignRecord.retryRetainedAudioProcessing({
 				person: actor.person,

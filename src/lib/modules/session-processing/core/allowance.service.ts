@@ -24,9 +24,12 @@ import {
 	type ReserveProcessingAllowanceCommand,
 	type ReserveProcessingAllowanceResult,
 	type RetainedAudioProcessingWork,
-	type ProcessingActivationRecord
+	type ProcessingActivationRecord,
+	type InspectRetainedAudioProcessingActivationQuery,
+	type RetainedAudioProcessingActivationView
 } from './allowance';
 import type {
+	ProcessingActivationReaderPort,
 	ProcessingAllowanceLedgerPort,
 	RetainedAudioProcessingLifecyclePort
 } from './allowance.spi';
@@ -39,6 +42,9 @@ export interface ProcessingAllowanceServiceApi {
 	activateRetainedAudioProcessing(
 		command: ActivateRetainedAudioProcessingCommand
 	): Promise<ActivateRetainedAudioProcessingResult>;
+	inspectRetainedAudioProcessingActivation(
+		query: InspectRetainedAudioProcessingActivationQuery
+	): Promise<RetainedAudioProcessingActivationView | null>;
 	inspectProcessingAllowance(
 		query: InspectProcessingAllowanceQuery
 	): Promise<ProcessingAllowanceAvailability>;
@@ -58,6 +64,7 @@ export interface ProcessingAllowanceServiceApi {
 
 export interface ProcessingAllowanceServiceDependencies {
 	ledger: ProcessingAllowanceLedgerPort;
+	activationReader?: ProcessingActivationReaderPort;
 	retainedAudioLifecycle?: RetainedAudioProcessingLifecyclePort;
 	clock: ClockPort;
 	policy: ProcessingAllowancePolicy;
@@ -69,11 +76,35 @@ export function createProcessingAllowanceServiceApi(
 	return {
 		abandonRetainedAudioProcessing: async (command) => abandon(dependencies, command),
 		activateRetainedAudioProcessing: async (command) => activate(dependencies, command),
+		inspectRetainedAudioProcessingActivation: async (query) =>
+			inspectActivation(dependencies, query),
 		inspectProcessingAllowance: async (query) => inspect(dependencies, query),
 		reserveProcessingAllowance: async (command) => reserve(dependencies, command),
 		reconcileProcessingAllowance: async (command) => reconcile(dependencies, command),
 		releaseProcessingAllowance: async (command) => release(dependencies, command),
 		markProcessingAllowanceOutcomeUnknown: async (command) => markUnknown(dependencies, command)
+	};
+}
+
+async function inspectActivation(
+	dependencies: ProcessingAllowanceServiceDependencies,
+	query: InspectRetainedAudioProcessingActivationQuery
+): Promise<RetainedAudioProcessingActivationView | null> {
+	const activation =
+		await dependencies.activationReader?.getRetainedAudioProcessingActivation(query);
+	if (activation === undefined || activation === null) {
+		return null;
+	}
+
+	return {
+		status: activation.state,
+		remainingAudioSeconds: Number(activation.remainingAudioSeconds),
+		nextAudioRenewalAt: activation.nextAudioRenewalAt,
+		retryAvailable:
+			activation.state === 'user_allowance_unavailable' &&
+			activation.nextAudioRenewalAt !== null &&
+			activation.nextAudioRenewalAt <= dependencies.clock.now(),
+		updatedAt: activation.updatedAt
 	};
 }
 

@@ -158,6 +158,19 @@ export interface ProcessingActivationRecord {
 	updatedAt: string;
 }
 
+export interface InspectRetainedAudioProcessingActivationQuery {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+}
+
+export interface RetainedAudioProcessingActivationView {
+	status: ProcessingActivationState;
+	remainingAudioSeconds: number;
+	nextAudioRenewalAt: string | null;
+	retryAvailable: boolean;
+	updatedAt: string;
+}
+
 export type ActivateRetainedAudioProcessingResult =
 	| {
 			status: 'processing_started';

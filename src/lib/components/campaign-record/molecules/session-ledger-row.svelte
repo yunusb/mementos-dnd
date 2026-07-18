@@ -32,6 +32,20 @@
 	);
 
 	function describeNextStep(value: RemoteVisibleCampaignSessionView): string {
+		if (value.processingActivation?.status === 'user_allowance_unavailable') {
+			return value.processingActivation.retryAvailable
+				? m.session_next_allowance_ready()
+				: m.session_next_allowance_waiting();
+		}
+
+		if (value.processingActivation?.status === 'deployment_ceiling_reached') {
+			return m.session_next_deployment_paused();
+		}
+
+		if (value.processingActivation?.status === 'processing_started') {
+			return m.session_next_processing_active();
+		}
+
 		if (value.processingStatus?.status === 'ready_for_review') {
 			return m.session_next_review_draft();
 		}
@@ -54,6 +68,17 @@
 	}
 
 	function describeAction(value: RemoteVisibleCampaignSessionView): string {
+		if (
+			value.processingActivation?.status === 'user_allowance_unavailable' &&
+			value.processingActivation.retryAvailable
+		) {
+			return m.session_action_recover();
+		}
+
+		if (value.processingActivation !== null) {
+			return m.session_action_view_progress();
+		}
+
 		if (value.processingStatus?.status === 'ready_for_review') {
 			return m.session_action_review();
 		}
@@ -96,8 +121,12 @@
 	</div>
 
 	<div class="flex min-w-0 flex-col items-start gap-1.5">
-		{#if session.processingStatus !== null}
-			<SessionProcessingStatus status={session.processingStatus} variant="compact" />
+		{#if session.processingStatus !== null || session.processingActivation !== null}
+			<SessionProcessingStatus
+				status={session.processingStatus}
+				activation={session.processingActivation}
+				variant="compact"
+			/>
 		{:else if session.latestPublishedRecord}
 			<CampaignStatusBadge tone="official">
 				<BadgeCheck class="size-3.5" aria-hidden="true" />

@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
 import { requestInterfaceLocaleChange } from '$lib/i18n/locale-switch';
-import type { RetryFailedProcessingStepRemoteResult } from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
+import type {
+	RetainedAudioRecoveryRemoteResult,
+	RetryFailedProcessingStepRemoteResult
+} from '$lib/modules/campaign-record/adapters/drivers/remote/session-processing.adapter';
 import type {
 	CorrectDraftTranscriptTextRemoteResult,
 	DeleteUnpublishedSessionDraftRemoteResult,
@@ -99,6 +102,62 @@ describe('SessionWorkspaceTemplate modes', () => {
 });
 
 describe('SessionWorkspaceTemplate retry UI', () => {
+	it('keeps renewable allowance recovery in Overview without asking for another upload', async () => {
+		expect.hasAssertions();
+
+		const screen = await render(SessionWorkspaceTemplate, {
+			session: allowanceWaitingSession(),
+			retryProcessingStep: vi.fn(),
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await expect
+			.element(screen.getByRole('tab', { name: 'Overview' }))
+			.toHaveAttribute('aria-selected', 'true');
+		const status = screen.getByRole('region', { name: 'Processing status' });
+		await expect.element(status.getByText('Waiting for processing')).toBeVisible();
+		await expect.element(status.getByText('Private recording retained')).toBeVisible();
+		await expect
+			.element(status.getByRole('button', { name: 'Retry when available' }))
+			.toBeDisabled();
+		await expect.element(screen.getByText('Replace recording')).not.toBeInTheDocument();
+		expect(status.element().textContent ?? '').not.toMatch(/provider|queue|€|EUR|re-upload/i);
+	});
+
+	it('resumes renewed processing once from the retained recording and refreshes the session', async () => {
+		expect.hasAssertions();
+		const retryRetainedAudio = vi.fn(
+			async (): Promise<RetainedAudioRecoveryRemoteResult> => ({
+				ok: true,
+				processing: { status: 'processing_started', idempotentReplay: false }
+			})
+		);
+		const onSessionRefresh = vi.fn();
+		const screen = await render(SessionWorkspaceTemplate, {
+			session: allowanceWaitingSession({ retryAvailable: true }),
+			retryProcessingStep: vi.fn(),
+			retryRetainedAudio,
+			onSessionRefresh,
+			...campaignLogDraftRevisionRemotes()
+		});
+
+		await screen.getByRole('button', { name: 'Retry processing' }).click();
+
+		expect(retryRetainedAudio).toHaveBeenCalledOnce();
+		expect(retryRetainedAudio).toHaveBeenCalledWith({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001'
+		});
+		expect(onSessionRefresh).toHaveBeenCalledOnce();
+		await expect.element(screen.getByText('Processing is starting', { exact: true })).toBeVisible();
+		await expect
+			.element(screen.getByText('Processing resumed from the retained recording.'))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('button', { name: 'Retry processing' }))
+			.not.toBeInTheDocument();
+	});
+
 	it('shows no-active-processing copy when stored materials are already available', async () => {
 		expect.hasAssertions();
 
@@ -1819,6 +1878,7 @@ function failedTranscriptionSession(): RemoteCampaignSessionView {
 		campaignId: 'campaign-m001',
 		sessionId: 'session-001',
 		title: 'The old bridge',
+		processingActivation: null,
 		processingStatus: {
 			status: 'failed',
 			label: 'Failed',
@@ -1837,6 +1897,23 @@ function failedTranscriptionSession(): RemoteCampaignSessionView {
 				}
 			}
 		]
+	};
+}
+
+function allowanceWaitingSession(
+	overrides: Partial<NonNullable<RemoteCampaignSessionView['processingActivation']>> = {}
+): RemoteCampaignSessionView {
+	return {
+		...failedTranscriptionSession(),
+		processingStatus: null,
+		processingActivation: {
+			status: 'user_allowance_unavailable',
+			remainingAudioSeconds: 300,
+			nextAudioRenewalAt: '2026-07-19T08:00:00.000Z',
+			retryAvailable: false,
+			updatedAt: '2026-07-18T08:00:00.000Z',
+			...overrides
+		}
 	};
 }
 

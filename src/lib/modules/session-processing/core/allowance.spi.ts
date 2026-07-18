@@ -5,8 +5,16 @@ import type {
 	ProcessingAllowanceLedgerMutation,
 	ProcessingAllowanceLedgerSnapshot,
 	ProcessingAllowancePolicy,
-	ProcessingAllowanceScope
+	ProcessingAllowanceScope,
+	InspectRetainedAudioProcessingActivationQuery,
+	ProcessingActivationRecord
 } from './allowance';
+
+export interface ProcessingActivationReaderPort {
+	getRetainedAudioProcessingActivation(
+		query: InspectRetainedAudioProcessingActivationQuery
+	): Promise<ProcessingActivationRecord | null>;
+}
 
 export interface RetainedAudioProcessingLifecyclePort {
 	abandonRetainedAudioProcessing(

@@ -2,10 +2,106 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
 import type { RemoteCampaignSessionProcessingStatus } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+import { getLocale, overwriteGetLocale } from '$lib/paraglide/runtime.js';
 
 import SessionProcessingStatus from './session-processing-status.svelte';
 
-describe('SessionProcessingStatus', () => {
+describe.sequential('SessionProcessingStatus', () => {
+	it('shows retained renewable capacity without re-upload or operational detail', async () => {
+		const screen = await render(SessionProcessingStatus, {
+			status: null,
+			activation: activation(),
+			onRetryRetainedAudio: vi.fn()
+		});
+
+		await expect.element(screen.getByText('Waiting for processing')).toBeVisible();
+		await expect.element(screen.getByText(/5 min.*available/)).toBeVisible();
+		await expect.element(screen.getByText(/19 Jul 2026|Jul 19, 2026/)).toBeVisible();
+		await expect.element(screen.getByText('Private recording retained')).toBeVisible();
+		const retry = screen.getByRole('button', { name: 'Retry when available' });
+		await expect.element(retry).toBeVisible();
+		await expect.element(retry).toBeDisabled();
+		expect(document.querySelectorAll('ol[aria-label="Processing steps"] > li')).toHaveLength(5);
+		expect(document.body.textContent ?? '').not.toMatch(/provider|queue|€|EUR|re-upload/i);
+	});
+
+	it('retries renewed allowance once from retained audio', async () => {
+		const onRetryRetainedAudio = vi.fn();
+		const screen = await render(SessionProcessingStatus, {
+			status: null,
+			activation: activation({ retryAvailable: true }),
+			onRetryRetainedAudio
+		});
+
+		await expect.element(screen.getByText('Ready to continue processing')).toBeVisible();
+		const retry = screen.getByRole('button', { name: 'Retry processing' });
+		await retry.click();
+		expect(onRetryRetainedAudio).toHaveBeenCalledOnce();
+	});
+
+	it('announces one pending capacity check and prevents duplicate retry', async () => {
+		const onRetryRetainedAudio = vi.fn();
+		const screen = await render(SessionProcessingStatus, {
+			status: null,
+			activation: activation({ retryAvailable: true }),
+			onRetryRetainedAudio,
+			allowanceRetryState: 'submitting'
+		});
+
+		await expect.element(screen.getByText('Checking processing capacity')).toBeVisible();
+		await expect.element(screen.getByText('Checking whether processing can resume.')).toBeVisible();
+		const retry = screen.getByRole('button', { name: 'Checking capacity' });
+		await expect.element(retry).toBeDisabled();
+		await retry.click({ force: true });
+		expect(onRetryRetainedAudio).not.toHaveBeenCalled();
+	});
+
+	it('keeps deployment pause and reconciliation attention member-safe', async () => {
+		const paused = await render(SessionProcessingStatus, {
+			status: null,
+			activation: activation({
+				status: 'deployment_ceiling_reached',
+				nextAudioRenewalAt: null
+			})
+		});
+		await expect.element(paused.getByText('Processing temporarily paused')).toBeVisible();
+		await expect.element(paused.getByText('Private recording retained')).toBeVisible();
+		expect(document.body.textContent ?? '').not.toMatch(/cost|ceiling|money|€|EUR/i);
+
+		paused.unmount();
+		const attention = await render(SessionProcessingStatus, {
+			status: status({
+				status: 'failed',
+				label: 'Internal label',
+				failedStep: 'transcription',
+				attention: 'reconciliation'
+			}),
+			activation: activation({ status: 'processing_started', nextAudioRenewalAt: null })
+		});
+		await expect.element(attention.getByText('Processing outcome being checked')).toBeVisible();
+		await expect
+			.element(attention.getByText(/recording remains private and retained/i))
+			.toBeVisible();
+		expect(document.body.textContent ?? '').not.toMatch(/provider_outcome_unknown|provider|queue/i);
+	});
+
+	it('renders the renewable state and localized timing in French', async () => {
+		const previousLocale = getLocale();
+		overwriteGetLocale(() => 'fr');
+		try {
+			const screen = await render(SessionProcessingStatus, {
+				status: null,
+				activation: activation()
+			});
+			await expect.element(screen.getByText('En attente de traitement')).toBeVisible();
+			await expect.element(screen.getByText(/5 min.*disponibles/)).toBeVisible();
+			await expect.element(screen.getByText(/19 juil\. 2026/)).toBeVisible();
+			await expect.element(screen.getByText('Enregistrement privé conservé')).toBeVisible();
+		} finally {
+			overwriteGetLocale(() => previousLocale);
+		}
+	});
+
 	it('renders no-processing copy without making the session look broken', async () => {
 		expect.hasAssertions();
 
@@ -52,7 +148,7 @@ describe('SessionProcessingStatus', () => {
 		],
 		[
 			status({ status: 'ready_for_review', label: 'Ready for Review' }),
-			'Ready for Review',
+			'Ready for review',
 			'Draft transcript and draft campaign log are available for table review.'
 		],
 		[
@@ -63,7 +159,7 @@ describe('SessionProcessingStatus', () => {
 				failedStepLabel: 'Transcription'
 			}),
 			'Failed',
-			'Transcription failed. Retry will use the retained raw audio. No re-upload is needed.'
+			'Transcript failed. Retry will use the retained raw audio. No re-upload is needed.'
 		],
 		[
 			status({
@@ -73,7 +169,7 @@ describe('SessionProcessingStatus', () => {
 				failedStepLabel: 'Campaign Log Generation'
 			}),
 			'Failed',
-			'Campaign Log Generation failed. Retry will use the existing draft transcript. Transcription will not rerun.'
+			'Campaign log failed. Retry will use the existing draft transcript. Transcription will not rerun.'
 		]
 	])('renders the %s panel state', async (processingStatus, label, description) => {
 		expect.hasAssertions();
@@ -205,7 +301,7 @@ describe('SessionProcessingStatus', () => {
 			variant: 'compact'
 		});
 
-		await expect.element(screen.getByText('Failed: Campaign Log Generation')).toBeVisible();
+		await expect.element(screen.getByText('Failed: Campaign log')).toBeVisible();
 	});
 
 	it('renders a step-specific retry action for failed transcription', async () => {
@@ -225,7 +321,7 @@ describe('SessionProcessingStatus', () => {
 		await expect
 			.element(
 				screen.getByText(
-					'Transcription failed. Retry will use the retained raw audio. No re-upload is needed.'
+					'Transcript failed. Retry will use the retained raw audio. No re-upload is needed.'
 				)
 			)
 			.toBeVisible();
@@ -255,7 +351,7 @@ describe('SessionProcessingStatus', () => {
 		await expect
 			.element(
 				screen.getByText(
-					'Campaign Log Generation failed. Retry will use the existing draft transcript. Transcription will not rerun.'
+					'Campaign log failed. Retry will use the existing draft transcript. Transcription will not rerun.'
 				)
 			)
 			.toBeVisible();
@@ -349,6 +445,29 @@ function status(
 		status: 'transcribing',
 		label: 'Transcribing',
 		updatedAt: '2026-06-12T15:00:00.000Z',
+		...overrides
+	};
+}
+
+function activation(
+	overrides: Partial<{
+		status:
+			| 'processing_started'
+			| 'user_allowance_unavailable'
+			| 'deployment_ceiling_reached'
+			| 'deleted';
+		remainingAudioSeconds: number;
+		nextAudioRenewalAt: string | null;
+		retryAvailable: boolean;
+		updatedAt: string;
+	}> = {}
+) {
+	return {
+		status: 'user_allowance_unavailable' as const,
+		remainingAudioSeconds: 300,
+		nextAudioRenewalAt: '2026-07-19T12:00:00.000Z',
+		retryAvailable: false,
+		updatedAt: '2026-07-18T12:00:00.000Z',
 		...overrides
 	};
 }

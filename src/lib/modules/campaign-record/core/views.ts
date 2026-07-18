@@ -197,6 +197,19 @@ export interface CampaignSessionProcessingStatusView {
 	label: string;
 	failedStep?: CampaignSessionProcessingFailedStep;
 	failedStepLabel?: string;
+	attention?: 'reconciliation';
+	updatedAt: string;
+}
+
+export interface CampaignSessionProcessingActivationView {
+	status:
+		| 'processing_started'
+		| 'user_allowance_unavailable'
+		| 'deployment_ceiling_reached'
+		| 'deleted';
+	remainingAudioSeconds: number;
+	nextAudioRenewalAt: string | null;
+	retryAvailable: boolean;
 	updatedAt: string;
 }
 
@@ -206,6 +219,7 @@ export interface CampaignSessionView {
 	title: string;
 	materials: CampaignSessionMaterialView[];
 	processingStatus: CampaignSessionProcessingStatusView | null;
+	processingActivation: CampaignSessionProcessingActivationView | null;
 }
 
 export interface VisibleCampaignView {
@@ -219,6 +233,7 @@ export interface VisibleCampaignSessionView {
 	title: string;
 	latestPublishedRecord: OfficialPublishedSessionRecordSummaryView | null;
 	processingStatus: CampaignSessionProcessingStatusView | null;
+	processingActivation: CampaignSessionProcessingActivationView | null;
 }
 
 export interface CampaignVocabularyHintView {
