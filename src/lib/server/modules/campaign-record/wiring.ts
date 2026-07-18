@@ -599,9 +599,18 @@ function createConfiguredCampaignRecordServiceApi(
 		objectStorage: MultipartObjectStoragePort;
 	}
 ): CampaignRecordApplicationApi {
+	const mediaValidation =
+		options.mediaValidation ??
+		new FakeMediaValidationAdapter({
+			defaultDurationSeconds: readPositiveInteger(
+				options.env,
+				'CAMPAIGN_RECORD_FAKE_MEDIA_DURATION_SECONDS',
+				7_200
+			)
+		});
 	const queueAdapter = readTrimmed(options.env, 'SESSION_PROCESSING_QUEUE_ADAPTER') ?? 'fake_local';
 	if (queueAdapter !== 'postgres') {
-		return createFakeUs002CampaignRecordServiceApi(options);
+		return createFakeUs002CampaignRecordServiceApi({ ...options, mediaValidation });
 	}
 
 	const databaseUrl = readTrimmed(options.env, 'DATABASE_URL');
@@ -665,7 +674,7 @@ function createConfiguredCampaignRecordServiceApi(
 	return createDrizzleCampaignRecordServiceApi(connection.db, {
 		...options,
 		objectStorage: options.objectStorage,
-		mediaValidation: options.mediaValidation ?? new FakeMediaValidationAdapter(),
+		mediaValidation,
 		sessionProcessing: new SessionProcessingQueueStartPort({
 			queue,
 			sessionProcessing,

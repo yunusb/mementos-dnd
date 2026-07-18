@@ -538,7 +538,7 @@ async function assertDurableTerminalState(
 	expect(retained).toMatchObject({
 		file_name: 'bounded-session-recording.m4a',
 		size_bytes: expected.expectedFixtureBytes,
-		duration_seconds: expected.realProvider ? Math.round(expected.expectedDurationSeconds) : 7_200
+		duration_seconds: Math.round(expected.expectedDurationSeconds)
 	});
 
 	expect(await countSessionRows(database, 'campaign_record_upload_attempts', session)).toBe(1);
