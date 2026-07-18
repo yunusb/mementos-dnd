@@ -34,6 +34,7 @@ import type {
 	SessionAudioUploadRepository,
 	SessionProcessingStartPort,
 	SessionProcessingStartRequest,
+	SessionProcessingActivationResult,
 	UploadAttemptLookup,
 	VisibleCampaignSessionsAuthorization
 } from './spi';
@@ -192,8 +193,16 @@ class FakeCampaignVocabularyHintRepository implements CampaignVocabularyHintRepo
 class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
 	readonly starts: SessionProcessingStartRequest[] = [];
 
-	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
+	constructor(
+		private readonly result: SessionProcessingActivationResult = {
+			status: 'processing_started' as const,
+			idempotentReplay: false
+		}
+	) {}
+
+	async startProcessing(request: SessionProcessingStartRequest) {
 		this.starts.push(request);
+		return this.result;
 	}
 }
 
@@ -202,6 +211,71 @@ const fixedClock: ClockPort = {
 };
 
 describe('Campaign Record upload core', () => {
+	it('retains validated audio and returns a recoverable allowance denial', async () => {
+		const ids = testIds();
+		const uploads = new FakeSessionAudioUploadRepository();
+		const processing = new FakeSessionProcessingStartPort({
+			status: 'user_allowance_unavailable',
+			remainingAudioSeconds: 300,
+			nextAudioRenewalAt: '2026-07-09T12:00:00.000Z'
+		});
+		const service = uploadService({ ids, uploads, processing });
+		const initiated = await mustInitiate(service, ids);
+
+		const completed = await service.completeSessionAudioUpload({
+			actor: standardActor(ids.memberId),
+			campaignId: ids.campaignId,
+			sessionId: ids.sessionId,
+			uploadAttemptId: initiated.upload.uploadAttemptId,
+			completedParts: completeParts(3)
+		});
+
+		expect(completed).toMatchObject({
+			ok: true,
+			upload: { state: 'uploaded' },
+			processing: {
+				status: 'user_allowance_unavailable',
+				remainingAudioSeconds: 300,
+				nextAudioRenewalAt: '2026-07-09T12:00:00.000Z'
+			}
+		});
+		expect(uploads.acceptedUploads).toHaveLength(1);
+		if (!completed.ok) {
+			return;
+		}
+		expect(JSON.stringify(completed.processing)).not.toContain('private/raw-audio');
+	});
+
+	it('keeps accepted audio recoverable when Session Processing is temporarily unavailable', async () => {
+		const ids = testIds();
+		const uploads = new FakeSessionAudioUploadRepository();
+		const service = uploadService({
+			ids,
+			uploads,
+			processing: {
+				startProcessing: async () => {
+					throw new Error('simulated cross-context outage');
+				}
+			}
+		});
+		const initiated = await mustInitiate(service, ids);
+
+		await expect(
+			service.completeSessionAudioUpload({
+				actor: standardActor(ids.memberId),
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				uploadAttemptId: initiated.upload.uploadAttemptId,
+				completedParts: completeParts(3)
+			})
+		).resolves.toMatchObject({
+			ok: true,
+			upload: { state: 'uploaded' },
+			processing: { status: 'processing_temporarily_unavailable' }
+		});
+		expect(uploads.acceptedUploads).toHaveLength(1);
+	});
+
 	it('lets an invited table member initiate and complete an accepted compressed upload', async () => {
 		expect.hasAssertions();
 
@@ -753,7 +827,7 @@ function uploadService(input: {
 	mediaValidation?: FakeMediaValidationPort;
 	acceptedUploads?: FakeAcceptedUploadCounter;
 	hints?: FakeCampaignVocabularyHintRepository;
-	processing?: FakeSessionProcessingStartPort;
+	processing?: SessionProcessingStartPort;
 }) {
 	return createCampaignRecordServiceApi({
 		access: new FakeCampaignRecordUploadAccessPort(),

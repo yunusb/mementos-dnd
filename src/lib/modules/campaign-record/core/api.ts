@@ -10,6 +10,7 @@ import type {
 	MapDraftTranscriptSpeakerLabelsCommand,
 	PublishCorrectedSessionRecordCommand,
 	RemoveCampaignVocabularyHintCommand,
+	RetryRetainedAudioProcessingCommand,
 	RetryFailedProcessingStepCommand,
 	SaveCampaignLogDraftRevisionCommand,
 	StartSessionCorrectionDraftCommand,
@@ -59,6 +60,7 @@ import type {
 	ReadSessionPublicationReadinessResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
+	RetryRetainedAudioProcessingResult,
 	SaveCampaignLogDraftRevisionResult,
 	SearchDraftTranscriptResult,
 	StartSessionCorrectionDraftResult,
@@ -152,6 +154,15 @@ export interface CampaignRecordServiceApi {
 		command: StoreDraftCampaignLogCommand
 	): Promise<StoreDraftCampaignLogResult>;
 }
+
+export interface CampaignRecordRetainedAudioRecoveryApi {
+	retryRetainedAudioProcessing(
+		command: RetryRetainedAudioProcessingCommand
+	): Promise<RetryRetainedAudioProcessingResult>;
+}
+
+export type CampaignRecordApplicationApi = CampaignRecordServiceApi &
+	CampaignRecordRetainedAudioRecoveryApi;
 
 export type {
 	AuthenticatedPerson,

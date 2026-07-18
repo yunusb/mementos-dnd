@@ -59,6 +59,13 @@ export const sessionProcessingAllowanceUsageOutcome = pgEnum(
 	['succeeded', 'failed']
 );
 
+export const sessionProcessingActivationState = pgEnum('session_processing_activation_state', [
+	'processing_started',
+	'user_allowance_unavailable',
+	'deployment_ceiling_reached',
+	'deleted'
+]);
+
 export const sessionProcessingJobs = pgTable(
 	'session_processing_jobs',
 	{
@@ -553,6 +560,36 @@ export const sessionProcessingAllowanceUsage = pgTable(
 	]
 );
 
+export const sessionProcessingActivationStates = pgTable(
+	'session_processing_activation_states',
+	{
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		personId: text('person_id').notNull(),
+		jobId: text('job_id').notNull(),
+		attemptId: text('attempt_id').notNull(),
+		idempotencyKey: text('idempotency_key').notNull(),
+		rawAudioReferenceId: text('raw_audio_reference_id').notNull(),
+		state: sessionProcessingActivationState('state').notNull(),
+		remainingAudioSeconds: integer('remaining_audio_seconds').notNull(),
+		nextAudioRenewalAt: text('next_audio_renewal_at'),
+		updatedAt: text('updated_at').notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.campaignId, table.sessionId] }),
+		uniqueIndex('session_processing_activation_states_idempotency_uidx').on(table.idempotencyKey),
+		index('session_processing_activation_states_by_person_idx').on(
+			table.personId,
+			table.state,
+			table.updatedAt
+		),
+		check(
+			'session_processing_activation_states_remaining_audio_check',
+			sql`${table.remainingAudioSeconds} >= 0`
+		)
+	]
+);
+
 export type SessionProcessingJobRecord = typeof sessionProcessingJobs.$inferSelect;
 export type SessionProcessingJobInsert = typeof sessionProcessingJobs.$inferInsert;
 export type SessionProcessingOperationalRecord =
@@ -591,3 +628,7 @@ export type SessionProcessingAllowanceUsageRecord =
 	typeof sessionProcessingAllowanceUsage.$inferSelect;
 export type SessionProcessingAllowanceUsageInsert =
 	typeof sessionProcessingAllowanceUsage.$inferInsert;
+export type SessionProcessingActivationStateRecord =
+	typeof sessionProcessingActivationStates.$inferSelect;
+export type SessionProcessingActivationStateInsert =
+	typeof sessionProcessingActivationStates.$inferInsert;

@@ -40,7 +40,11 @@ import type {
 	PublishedSessionRecordId,
 	SessionAudioUploadAttemptId
 } from './domain/value-objects';
-import type { CampaignRecordAccessDeniedReason } from './results';
+import type {
+	CampaignRecordAccessDeniedReason,
+	SessionProcessingActivationResult
+} from './results';
+export type { SessionProcessingActivationResult } from './results';
 import type { VocabularyContext } from '../../session-processing/core/api';
 
 export interface CampaignSessionReadAuthorization {
@@ -735,8 +739,19 @@ export interface SessionProcessingStartRequest {
 	vocabularyContext: VocabularyContext;
 }
 
+export interface SessionProcessingRetainedAudioStartRequest extends SessionMaterialsLookup {
+	personId: AuthenticatedPersonId;
+	rawAudio: RetainedRawAudioReference;
+	vocabularyContext: VocabularyContext;
+}
+
 export interface SessionProcessingStartPort {
-	startProcessing(request: SessionProcessingStartRequest): Promise<void>;
+	startProcessing(
+		request: SessionProcessingStartRequest
+	): Promise<SessionProcessingActivationResult>;
+	retryRetainedAudioProcessing?(
+		request: SessionProcessingRetainedAudioStartRequest
+	): Promise<SessionProcessingActivationResult>;
 }
 
 export interface ClockPort {
@@ -978,7 +993,8 @@ export const zeroAcceptedUploadCounter: AcceptedUploadCounter = {
 };
 
 export const noopSessionProcessingStartPort: SessionProcessingStartPort = {
-	startProcessing: async () => {}
+	startProcessing: async () => ({ status: 'processing_temporarily_unavailable' }),
+	retryRetainedAudioProcessing: async () => ({ status: 'processing_temporarily_unavailable' })
 };
 
 export const systemClock: ClockPort = {

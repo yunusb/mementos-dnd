@@ -1,5 +1,7 @@
 import type { ClockPort } from './spi';
 import {
+	type AbandonRetainedAudioProcessingCommand,
+	type AbandonRetainedAudioProcessingResult,
 	currencyCode,
 	inspectAllowance,
 	instant,
@@ -8,6 +10,8 @@ import {
 	reservationMatchesCommand,
 	usageMatchesCommand,
 	type InspectProcessingAllowanceQuery,
+	type ActivateRetainedAudioProcessingCommand,
+	type ActivateRetainedAudioProcessingResult,
 	type MarkProcessingAllowanceOutcomeUnknownCommand,
 	type MarkProcessingAllowanceOutcomeUnknownResult,
 	type ProcessingAllowanceAvailability,
@@ -18,12 +22,23 @@ import {
 	type ReleaseProcessingAllowanceCommand,
 	type ReleaseProcessingAllowanceResult,
 	type ReserveProcessingAllowanceCommand,
-	type ReserveProcessingAllowanceResult
+	type ReserveProcessingAllowanceResult,
+	type RetainedAudioProcessingWork,
+	type ProcessingActivationRecord
 } from './allowance';
-import type { ProcessingAllowanceLedgerPort } from './allowance.spi';
+import type {
+	ProcessingAllowanceLedgerPort,
+	RetainedAudioProcessingLifecyclePort
+} from './allowance.spi';
 import { InvalidSessionProcessingValueError } from './errors';
 
 export interface ProcessingAllowanceServiceApi {
+	abandonRetainedAudioProcessing(
+		command: AbandonRetainedAudioProcessingCommand
+	): Promise<AbandonRetainedAudioProcessingResult>;
+	activateRetainedAudioProcessing(
+		command: ActivateRetainedAudioProcessingCommand
+	): Promise<ActivateRetainedAudioProcessingResult>;
 	inspectProcessingAllowance(
 		query: InspectProcessingAllowanceQuery
 	): Promise<ProcessingAllowanceAvailability>;
@@ -43,6 +58,7 @@ export interface ProcessingAllowanceServiceApi {
 
 export interface ProcessingAllowanceServiceDependencies {
 	ledger: ProcessingAllowanceLedgerPort;
+	retainedAudioLifecycle?: RetainedAudioProcessingLifecyclePort;
 	clock: ClockPort;
 	policy: ProcessingAllowancePolicy;
 }
@@ -51,12 +67,117 @@ export function createProcessingAllowanceServiceApi(
 	dependencies: ProcessingAllowanceServiceDependencies
 ): ProcessingAllowanceServiceApi {
 	return {
+		abandonRetainedAudioProcessing: async (command) => abandon(dependencies, command),
+		activateRetainedAudioProcessing: async (command) => activate(dependencies, command),
 		inspectProcessingAllowance: async (query) => inspect(dependencies, query),
 		reserveProcessingAllowance: async (command) => reserve(dependencies, command),
 		reconcileProcessingAllowance: async (command) => reconcile(dependencies, command),
 		releaseProcessingAllowance: async (command) => release(dependencies, command),
 		markProcessingAllowanceOutcomeUnknown: async (command) => markUnknown(dependencies, command)
 	};
+}
+
+async function abandon(
+	dependencies: ProcessingAllowanceServiceDependencies,
+	command: AbandonRetainedAudioProcessingCommand
+): Promise<AbandonRetainedAudioProcessingResult> {
+	const normalizedCommand = {
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		jobId: command.jobId,
+		abandonedAt: instant('abandonedAt', command.abandonedAt),
+		abandonedBy: command.abandonedBy.trim()
+	};
+	if (normalizedCommand.abandonedBy.length === 0) {
+		throw new InvalidSessionProcessingValueError('abandonedBy');
+	}
+	if (dependencies.retainedAudioLifecycle === undefined) {
+		return { status: 'lifecycle_unavailable' };
+	}
+	return dependencies.retainedAudioLifecycle.abandonRetainedAudioProcessing(normalizedCommand);
+}
+
+interface ReserveActivationContext {
+	durableWork: RetainedAudioProcessingWork;
+	activationRecord(input: {
+		state: ProcessingActivationRecord['state'];
+		remainingAudioSeconds: ReturnType<typeof processedAudioSeconds>;
+		nextAudioRenewalAt: string | null;
+		updatedAt: string;
+	}): ProcessingActivationRecord;
+}
+
+async function activate(
+	dependencies: ProcessingAllowanceServiceDependencies,
+	command: ActivateRetainedAudioProcessingCommand
+): Promise<ActivateRetainedAudioProcessingResult> {
+	if (command.rawAudio.durationSeconds === undefined) {
+		throw new InvalidSessionProcessingValueError('rawAudio.durationSeconds');
+	}
+	if (!Number.isSafeInteger(command.maxAttempts) || command.maxAttempts <= 0) {
+		throw new InvalidSessionProcessingValueError('maxAttempts');
+	}
+	const queuedAt = instant('queuedAt', command.queuedAt);
+	const rawAudioReferenceId = command.rawAudio.referenceId.trim();
+	if (rawAudioReferenceId.length === 0) {
+		throw new InvalidSessionProcessingValueError('rawAudio.referenceId');
+	}
+	const activationContext: ReserveActivationContext = {
+		durableWork: {
+			kind: 'retained_audio_transcription',
+			rawAudio: structuredClone(command.rawAudio),
+			vocabularyContext: structuredClone(command.vocabularyContext),
+			queuedAt,
+			maxAttempts: command.maxAttempts
+		},
+		activationRecord: (input) => ({
+			personId: command.personId,
+			campaignId: command.campaignId,
+			sessionId: command.sessionId,
+			jobId: command.jobId,
+			attemptId: command.attemptId,
+			idempotencyKey: command.idempotencyKey,
+			rawAudioReferenceId,
+			...input
+		})
+	};
+	const result = await reserve(
+		dependencies,
+		{
+			personId: command.personId,
+			campaignId: command.campaignId,
+			sessionId: command.sessionId,
+			jobId: command.jobId,
+			attemptId: command.attemptId,
+			step: 'transcription',
+			reservationId: command.reservationId,
+			idempotencyKey: command.idempotencyKey,
+			requestedAudioSeconds: processedAudioSeconds(command.rawAudio.durationSeconds),
+			requestedCostMinorUnits: moneyMinorUnits(command.requestedCostMinorUnits),
+			currency: currencyCode(command.currency),
+			override: command.override
+		},
+		activationContext
+	);
+
+	if (result.status === 'reserved') {
+		return {
+			status: 'processing_started',
+			jobId: command.jobId,
+			idempotentReplay: result.idempotentReplay
+		};
+	}
+	if (result.status === 'user_allowance_unavailable') {
+		return {
+			status: result.status,
+			remainingAudioSeconds: result.remainingAudioSeconds,
+			nextAudioRenewalAt: result.nextAudioRenewalAt
+		};
+	}
+	if (result.status === 'deployment_ceiling_reached') {
+		return { status: result.status };
+	}
+	return { status: 'activation_conflict' };
 }
 
 async function inspect(
@@ -79,7 +200,8 @@ async function inspect(
 
 async function reserve(
 	dependencies: ProcessingAllowanceServiceDependencies,
-	command: ReserveProcessingAllowanceCommand
+	command: ReserveProcessingAllowanceCommand,
+	activationContext?: ReserveActivationContext
 ): Promise<ReserveProcessingAllowanceResult> {
 	const normalizedCommand = normalizeReserveCommand(command, dependencies.policy);
 	const now = instant('now', dependencies.clock.now());
@@ -130,7 +252,19 @@ async function reserve(
 				now
 			});
 			if (availability.status !== 'available') {
-				return { kind: 'none', result: availability };
+				if (activationContext === undefined) {
+					return { kind: 'none', result: availability };
+				}
+				return {
+					kind: 'save_activation_outcome',
+					activation: activationContext.activationRecord({
+						state: availability.status,
+						remainingAudioSeconds: availability.remainingAudioSeconds,
+						nextAudioRenewalAt: availability.nextAudioRenewalAt,
+						updatedAt: now
+					}),
+					result: availability
+				};
 			}
 
 			const reservation = {
@@ -145,7 +279,22 @@ async function reserve(
 				availability,
 				idempotentReplay: false
 			};
-			return { kind: 'save_reservation', reservation, result };
+			return {
+				kind: 'save_reservation',
+				reservation,
+				...(activationContext === undefined
+					? {}
+					: {
+							durableWork: activationContext.durableWork,
+							activation: activationContext.activationRecord({
+								state: 'processing_started',
+								remainingAudioSeconds: availability.remainingAudioSeconds,
+								nextAudioRenewalAt: availability.nextAudioRenewalAt,
+								updatedAt: now
+							})
+						}),
+				result
+			};
 		}
 	);
 

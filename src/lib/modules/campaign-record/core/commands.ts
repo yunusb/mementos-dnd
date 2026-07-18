@@ -50,6 +50,12 @@ export interface AbortSessionAudioUploadCommand {
 	uploadAttemptId: SessionAudioUploadAttemptId;
 }
 
+export interface RetryRetainedAudioProcessingCommand {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+}
+
 export interface AddCampaignVocabularyHintCommand {
 	person: AuthenticatedPerson | null;
 	campaignId: CampaignId;
@@ -162,6 +168,7 @@ export type CampaignRecordCommand =
 	| InitiateSessionAudioUploadCommand
 	| CompleteSessionAudioUploadCommand
 	| AbortSessionAudioUploadCommand
+	| RetryRetainedAudioProcessingCommand
 	| AddCampaignVocabularyHintCommand
 	| EditCampaignVocabularyHintCommand
 	| RemoveCampaignVocabularyHintCommand

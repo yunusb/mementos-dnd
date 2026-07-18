@@ -1,4 +1,4 @@
-import type { CampaignRecordServiceApi } from './api';
+import type { CampaignRecordApplicationApi } from './api';
 import type {
 	AuthenticatedPerson,
 	CampaignLogDraftRevision,
@@ -40,6 +40,7 @@ import type {
 	PublishCorrectedSessionRecordCommand,
 	PublishSessionRecordCommand,
 	RemoveCampaignVocabularyHintCommand,
+	RetryRetainedAudioProcessingCommand,
 	RetryFailedProcessingStepCommand,
 	SaveCampaignLogDraftRevisionCommand,
 	StartSessionCorrectionDraftCommand,
@@ -89,11 +90,13 @@ import type {
 	ReadUnpublishedSessionDeletionReadinessResult,
 	ReadSessionAudioUploadStateResult,
 	RetryFailedProcessingStepResult,
+	RetryRetainedAudioProcessingResult,
 	RetryFailedProcessingStepNotRetryableReason,
 	SaveCampaignLogDraftRevisionResult,
 	SearchDraftTranscriptResult,
 	StartSessionCorrectionDraftResult,
 	SessionAudioUploadFailureResult,
+	SessionProcessingActivationResult,
 	StoreDraftCampaignLogResult,
 	StoreDraftTranscriptResult,
 	SupportingTranscriptUnavailableResult
@@ -191,7 +194,7 @@ const defaultProcessingPrimaryLanguage = 'fr';
 
 export function createCampaignRecordServiceApi(
 	spi: CampaignRecordSpi = denyAllCampaignRecordSpi
-): CampaignRecordServiceApi {
+): CampaignRecordApplicationApi {
 	return {
 		createCampaign: async (command) => createCampaign(spi, command),
 		createCampaignSession: async (command) => createCampaignSession(spi, command),
@@ -224,12 +227,67 @@ export function createCampaignRecordServiceApi(
 		editCampaignVocabularyHint: async (command) => editCampaignVocabularyHint(spi, command),
 		removeCampaignVocabularyHint: async (command) => removeCampaignVocabularyHint(spi, command),
 		retryFailedProcessingStep: async (command) => retryFailedProcessingStep(spi, command),
+		retryRetainedAudioProcessing: async (command) => retryRetainedAudioProcessing(spi, command),
 		storeDraftTranscript: async (command) => storeDraftTranscript(spi, command),
 		correctDraftTranscriptText: async (command) => correctDraftTranscriptText(spi, command),
 		mapDraftTranscriptSpeakerLabels: async (command) =>
 			mapDraftTranscriptSpeakerLabels(spi, command),
 		storeDraftCampaignLog: async (command) => storeDraftCampaignLog(spi, command)
 	};
+}
+
+async function retryRetainedAudioProcessing(
+	spi: CampaignRecordSpi,
+	command: RetryRetainedAudioProcessingCommand
+): Promise<RetryRetainedAudioProcessingResult> {
+	const sessionDecision = await spi.access.authorizeSessionRead({
+		person: command.person,
+		campaignId: command.campaignId,
+		sessionId: command.sessionId,
+		action: 'read'
+	});
+
+	if (!sessionDecision.allowed) {
+		await recordSessionAccessDenied(spi, command, sessionDecision);
+		return accessDeniedResult(sessionDecision);
+	}
+
+	const personId = authenticatedPersonIdOrDenied(command.person);
+	if (personId === null) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+
+	const session = await spi.sessionMaterials.getSessionMaterials({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId
+	});
+	if (session === null) {
+		return notFoundResult();
+	}
+
+	const rawAudio = await retainedRawAudioReader(spi).getRetainedRawAudio({
+		campaignId: command.campaignId,
+		sessionId: command.sessionId
+	});
+	if (rawAudio === null) {
+		return { ok: false, reason: 'missing_retained_raw_audio' };
+	}
+
+	const processing = await recoverableProcessingActivation(async () =>
+		spi.sessionProcessing?.retryRetainedAudioProcessing?.({
+			personId,
+			campaignId: command.campaignId,
+			sessionId: command.sessionId,
+			rawAudio,
+			vocabularyContext: await processingVocabularyContext(spi, command.campaignId)
+		})
+	);
+
+	return { ok: true, processing };
 }
 
 async function createCampaign(
@@ -881,6 +939,26 @@ async function deleteUnpublishedSessionDraft(
 			abandonedAt: deletedAt,
 			abandonedBy: actorPersonId
 		});
+	} else if (deletionResult.status === 'already_deleted') {
+		const status = await (
+			spi.processingStatuses ?? emptySessionProcessingStatusReader
+		).getLatestProcessingStatus({
+			campaignId: command.campaignId,
+			sessionId: command.sessionId
+		});
+		if (
+			status?.jobId !== undefined &&
+			(status.status === 'transcribing' || status.status === 'generating_campaign_log')
+		) {
+			await sessionProcessingAbandonment(spi).abandonActiveSessionProcessing({
+				campaignId: command.campaignId,
+				sessionId: command.sessionId,
+				jobId: status.jobId,
+				activeStep: status.status === 'transcribing' ? 'transcription' : 'campaign_log_generation',
+				abandonedAt: deletedAt,
+				abandonedBy: actorPersonId
+			});
+		}
 	}
 
 	return deleteUnpublishedSessionDraftResult(deletionResult);
@@ -1307,15 +1385,30 @@ async function completeSessionAudioUpload(
 	};
 
 	await uploadRepository(spi).markUploadAccepted(upload);
-	await (spi.sessionProcessing ?? noopSessionProcessingStartPort).startProcessing({
-		upload,
-		vocabularyContext: await processingVocabularyContext(spi, upload.campaignId)
-	});
+	const processing = await recoverableProcessingActivation(async () =>
+		(spi.sessionProcessing ?? noopSessionProcessingStartPort).startProcessing({
+			upload,
+			vocabularyContext: await processingVocabularyContext(spi, upload.campaignId)
+		})
+	);
 
 	return {
 		ok: true,
-		upload
+		upload,
+		processing
 	};
+}
+
+async function recoverableProcessingActivation(
+	operation: () => Promise<SessionProcessingActivationResult | undefined>
+): Promise<SessionProcessingActivationResult> {
+	try {
+		return (await operation()) ?? { status: 'processing_temporarily_unavailable' };
+	} catch {
+		// Accepted private audio is already durable in Campaign Record. A cross-context outage must
+		// remain recoverable through retained-audio retry instead of requiring another transfer.
+		return { status: 'processing_temporarily_unavailable' };
+	}
 }
 
 async function abortSessionAudioUpload(

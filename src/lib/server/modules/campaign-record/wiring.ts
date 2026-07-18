@@ -1,6 +1,6 @@
 import type { MembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/api';
 import { createMembershipAndAccessServiceApi } from '$lib/modules/membership-and-access/core/service';
-import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
+import type { CampaignRecordApplicationApi } from '$lib/modules/campaign-record/core/api';
 import { createCampaignRecordServiceApi } from '$lib/modules/campaign-record/core/service';
 import {
 	campaignLogDraftRevisionId,
@@ -44,8 +44,16 @@ import type { RuntimeEnvironment } from '$lib/server/runtime-target-config';
 import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
 import type { Us001DrizzleDatabase } from '$lib/server/db/types';
 import { createPostgresDrizzleConnection } from '$lib/server/db/postgres';
-import { createFakeLocalSessionProcessingRuntime } from '$lib/server/modules/session-processing/wiring';
+import {
+	createDrizzleProcessingAllowanceRuntime,
+	createFakeLocalSessionProcessingRuntime
+} from '$lib/server/modules/session-processing/wiring';
 import { createSessionProcessingServiceApi } from '$lib/modules/session-processing/core/service';
+import {
+	moneyMinorUnits,
+	processedAudioSeconds,
+	processingAllowancePolicy
+} from '$lib/modules/session-processing/core/api';
 
 import { FakeCampaignSessionMaterialRepository } from './infra/fake-session-material-repository';
 import { FakeMediaValidationAdapter } from './infra/media-validation-fake';
@@ -131,18 +139,18 @@ export interface DrizzleCampaignRecordServiceOptions {
 }
 
 export interface FakeUs002CampaignRecordRuntime {
-	campaignRecord: CampaignRecordServiceApi;
+	campaignRecord: CampaignRecordApplicationApi;
 	localObjectStorage: FakeLocalMultipartObjectStorageAdapter;
 	localPartUploader: LocalMultipartPartUploader;
 }
 
 export interface CampaignRecordUploadRuntime {
-	campaignRecord: CampaignRecordServiceApi;
+	campaignRecord: CampaignRecordApplicationApi;
 	localPartUploader: LocalMultipartPartUploader;
 }
 
 export interface CampaignRecordUploadRuntimeOptions extends FakeUs002CampaignRecordServiceOptions {
-	campaignRecord?: CampaignRecordServiceApi;
+	campaignRecord?: CampaignRecordApplicationApi;
 	env?: RuntimeEnvironment;
 }
 
@@ -160,7 +168,7 @@ let defaultCampaignRecordUploadRuntime: CampaignRecordUploadRuntime | null = nul
 
 export function createFakeUs001CampaignRecordServiceApi(
 	options: FakeUs001CampaignRecordServiceOptions = {}
-): CampaignRecordServiceApi {
+): CampaignRecordApplicationApi {
 	const membershipAndAccess =
 		options.membershipAndAccess ?? createFakeUs001MembershipAndAccessServiceApi();
 	const materials = FakeCampaignSessionMaterialRepository.withSeededSession({
@@ -259,14 +267,15 @@ class SeededActiveProcessingStatusReader implements SessionProcessingStatusReade
 export class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
 	readonly starts: SessionProcessingStartRequest[] = [];
 
-	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
+	async startProcessing(request: SessionProcessingStartRequest) {
 		this.starts.push(request);
+		return { status: 'processing_started' as const, idempotentReplay: false };
 	}
 }
 
 export function createFakeUs002CampaignRecordServiceApi(
 	options: FakeUs002CampaignRecordServiceOptions = {}
-): CampaignRecordServiceApi {
+): CampaignRecordApplicationApi {
 	const membershipAndAccess =
 		options.membershipAndAccess ?? createFakeUs001MembershipAndAccessServiceApi();
 	const seededMaterialProcessingStatuses =
@@ -379,7 +388,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 export function createDrizzleCampaignRecordServiceApi(
 	db: Us001DrizzleDatabase,
 	options: DrizzleCampaignRecordServiceOptions = {}
-): CampaignRecordServiceApi {
+): CampaignRecordApplicationApi {
 	const clock = options.clock ?? {
 		now: () => new Date().toISOString()
 	};
@@ -489,7 +498,7 @@ export function getCampaignRecordUploadRuntime(): CampaignRecordUploadRuntime {
 	return defaultCampaignRecordUploadRuntime;
 }
 
-export function getCampaignRecordServiceApi(): CampaignRecordServiceApi {
+export function getCampaignRecordServiceApi(): CampaignRecordApplicationApi {
 	return getCampaignRecordUploadRuntime().campaignRecord;
 }
 
@@ -545,7 +554,7 @@ function createConfiguredCampaignRecordServiceApi(
 		env: RuntimeEnvironment;
 		objectStorage: MultipartObjectStoragePort;
 	}
-): CampaignRecordServiceApi {
+): CampaignRecordApplicationApi {
 	const queueAdapter = readTrimmed(options.env, 'SESSION_PROCESSING_QUEUE_ADAPTER') ?? 'fake_local';
 	if (queueAdapter !== 'postgres') {
 		return createFakeUs002CampaignRecordServiceApi(options);
@@ -556,6 +565,26 @@ function createConfiguredCampaignRecordServiceApi(
 		throw new Error('DATABASE_URL is required when SESSION_PROCESSING_QUEUE_ADAPTER=postgres.');
 	}
 
+	const maxAttempts = readPositiveInteger(options.env, 'SESSION_PROCESSING_QUEUE_MAX_ATTEMPTS', 3);
+	const allowancePolicy = processingAllowancePolicy({
+		rollingWindowSeconds: readRequiredInteger(
+			options.env,
+			'SESSION_PROCESSING_ALLOWANCE_ROLLING_WINDOW_SECONDS',
+			1
+		),
+		userAudioLimitSeconds: processedAudioSeconds(
+			readRequiredInteger(options.env, 'SESSION_PROCESSING_USER_AUDIO_LIMIT_SECONDS', 0)
+		),
+		deploymentCostLimitMinorUnits: moneyMinorUnits(
+			readRequiredInteger(options.env, 'SESSION_PROCESSING_DEPLOYMENT_COST_LIMIT_MINOR_UNITS', 0)
+		),
+		currency: requiredRuntimeValue(options.env, 'SESSION_PROCESSING_ALLOWANCE_CURRENCY')
+	});
+	const transcriptionReservationCostMinorUnits = readRequiredInteger(
+		options.env,
+		'SESSION_PROCESSING_TRANSCRIPTION_RESERVATION_COST_MINOR_UNITS',
+		0
+	);
 	const connection = createPostgresDrizzleConnection(databaseUrl);
 	const statuses = new DrizzleProcessingStatusRepository(connection.db, {
 		now: options.clock?.now
@@ -567,7 +596,11 @@ function createConfiguredCampaignRecordServiceApi(
 		statuses,
 		clock: options.clock
 	});
-	const maxAttempts = readPositiveInteger(options.env, 'SESSION_PROCESSING_QUEUE_MAX_ATTEMPTS', 3);
+	const allowance = createDrizzleProcessingAllowanceRuntime({
+		db: connection.db,
+		clock: options.clock ?? { now: () => new Date().toISOString() },
+		policy: allowancePolicy
+	});
 
 	return createDrizzleCampaignRecordServiceApi(connection.db, {
 		...options,
@@ -577,7 +610,11 @@ function createConfiguredCampaignRecordServiceApi(
 			queue,
 			sessionProcessing,
 			clock: options.clock,
-			maxAttempts
+			maxAttempts,
+			allowance: allowance.service,
+			allowancePolicyRepository: allowance.ledger,
+			allowancePolicy,
+			transcriptionReservationCostMinorUnits
 		}),
 		sessionProcessingRetry:
 			options.sessionProcessingRetry ??
@@ -591,7 +628,10 @@ function createConfiguredCampaignRecordServiceApi(
 			options.draftTranscriptProcessingReferences ??
 			new DrizzleDraftTranscriptProcessingReferenceReader(connection.db),
 		processingStatuses:
-			options.processingStatuses ?? new SessionProcessingServiceStatusReader(sessionProcessing)
+			options.processingStatuses ?? new SessionProcessingServiceStatusReader(sessionProcessing),
+		sessionProcessingAbandonment:
+			options.sessionProcessingAbandonment ??
+			new SessionProcessingServiceAbandonmentPort(sessionProcessing, undefined, allowance.service)
 	});
 }
 
@@ -623,6 +663,23 @@ function readPositiveInteger(env: RuntimeEnvironment, variable: string, fallback
 		throw new Error(`${variable} must be a positive integer.`);
 	}
 
+	return value;
+}
+
+function readRequiredInteger(env: RuntimeEnvironment, variable: string, minimum: number): number {
+	const raw = requiredRuntimeValue(env, variable);
+	const value = Number(raw);
+	if (!Number.isSafeInteger(value) || value < minimum) {
+		throw new Error(`${variable} must be an integer greater than or equal to ${minimum}.`);
+	}
+	return value;
+}
+
+function requiredRuntimeValue(env: RuntimeEnvironment, variable: string): string {
+	const value = readTrimmed(env, variable);
+	if (value === undefined) {
+		throw new Error(`${variable} is required for Postgres-backed processing allowance.`);
+	}
 	return value;
 }
 

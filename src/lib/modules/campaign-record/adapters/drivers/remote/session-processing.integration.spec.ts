@@ -1,18 +1,73 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
+import type {
+	CampaignRecordRetainedAudioRecoveryApi,
+	CampaignRecordServiceApi
+} from '$lib/modules/campaign-record/core/api';
 import type { RetryFailedProcessingStepCommand } from '$lib/modules/campaign-record/core/commands';
 import type { RetryFailedProcessingStepResult } from '$lib/modules/campaign-record/core/results';
 import { getAuthenticatedCallerFromEvent } from '$lib/server/auth/fake-local';
 
-import { createCampaignRecordProcessingRemoteHandlers } from './session-processing.adapter';
-import { retryFailedProcessingStep } from './session-processing.remote';
+import {
+	createCampaignRecordProcessingRemoteHandlers,
+	createCampaignRecordRetainedAudioRecoveryRemoteHandlers
+} from './session-processing.adapter';
+import {
+	retryFailedProcessingStep,
+	retryRetainedAudioProcessing
+} from './session-processing.remote';
 
 describe('Campaign Record processing remote driver adapter', () => {
 	it('exports a SvelteKit command remote function for US-008 retry', () => {
 		expect.hasAssertions();
 
 		expect(remoteTypeOf(retryFailedProcessingStep)).toBe('command');
+	});
+
+	it('exports a SvelteKit command and maps retained-audio allowance recovery safely', async () => {
+		expect(remoteTypeOf(retryRetainedAudioProcessing)).toBe('command');
+		const commands: unknown[] = [];
+		const campaignRecord: CampaignRecordRetainedAudioRecoveryApi = {
+			retryRetainedAudioProcessing: async (command) => {
+				commands.push(command);
+				return {
+					ok: true,
+					processing: {
+						status: 'user_allowance_unavailable',
+						remainingAudioSeconds: 300,
+						nextAudioRenewalAt: '2026-08-16T12:00:00.000Z'
+					}
+				};
+			}
+		};
+		const handlers = createCampaignRecordRetainedAudioRecoveryRemoteHandlers({
+			campaignRecord,
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		await expect(
+			handlers.retryRetainedAudioProcessing({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001'
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			processing: {
+				status: 'user_allowance_unavailable',
+				remainingAudioSeconds: 300,
+				nextAudioRenewalAt: '2026-08-16T12:00:00.000Z'
+			}
+		});
+		expect(commands).toStrictEqual([
+			expect.objectContaining({
+				person: { personId: 'person-member' },
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001'
+			})
+		]);
+		expect(JSON.stringify(await handlers.retryRetainedAudioProcessing({}))).not.toContain(
+			'private/'
+		);
 	});
 
 	it('rejects invalid retry transport input before extracting the caller', async () => {

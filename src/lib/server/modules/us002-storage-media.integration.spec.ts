@@ -317,8 +317,9 @@ class FakeCampaignRecordUploadAccessPort implements CampaignRecordAccessPort {
 class FakeSessionProcessingStartPort implements SessionProcessingStartPort {
 	readonly starts: SessionProcessingStartRequest[] = [];
 
-	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
+	async startProcessing(request: SessionProcessingStartRequest) {
 		this.starts.push(request);
+		return { status: 'processing_started' as const, idempotentReplay: false };
 	}
 }
 

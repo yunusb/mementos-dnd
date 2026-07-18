@@ -355,6 +355,13 @@ export class DrizzleCampaignSessionMaterialRepository
 		if (await this.isDeleted(request)) {
 			return { status: 'already_deleted' };
 		}
+		// Resolve the cross-context Session Processing view before opening the Campaign Record
+		// transaction. Holding a Campaign Record connection while another context reads processing
+		// state can deadlock single-connection local runtimes and creates an unnecessary lock chain.
+		const activeProcessing = await this.activeProcessingReference(request);
+		if (activeProcessing === 'active_without_job_reference') {
+			return { status: 'active_processing' };
+		}
 
 		return this.db.transaction(async (tx) => {
 			const [deleted] = await tx
@@ -397,11 +404,6 @@ export class DrizzleCampaignSessionMaterialRepository
 				.limit(1);
 			if (published !== undefined) {
 				return { status: 'published_record_exists' };
-			}
-
-			const activeProcessing = await this.activeProcessingReference(request);
-			if (activeProcessing === 'active_without_job_reference') {
-				return { status: 'active_processing' };
 			}
 
 			const rawAudioReferences = await tx

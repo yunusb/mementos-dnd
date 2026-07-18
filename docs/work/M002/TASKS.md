@@ -29,7 +29,7 @@
 | US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Planned  | US024-T001                                                 | Core/application and adapter contract tests             |
 | US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Planned  | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
 | US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned  | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
-| US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Planned  | US024-T002                                                 | Application/integration tests with fake adapters        |
+| US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Complete | US024-T002                                                 | Application/integration tests with fake adapters        |
 | US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Planned  | US024-T002, US024-T003                                     | Worker/provider contract and idempotency integration    |
 | US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Planned  | US024-T003, US024-T004, US028-T003                         | Component, accessibility, and style-contract tests      |
 | US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Planned  | US024-T005                                                 | Terminal browser flow and desktop/mobile evidence       |
@@ -314,7 +314,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US024-T003 — Orchestrate Retained-Audio Reservation, Recovery, And Deletion
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-024
 - **Acceptance Criteria Covered:** AC1–AC4, AC8–AC10
 - **Primary Skill / Focus:** `tdd`
@@ -347,6 +347,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Definition of Done:** Accepted audio survives capacity denial and later retry without re-upload; unused reservation and deletion outcomes are idempotent; review/handoff/commit/cleanup completes.
 
 **Risks / Assumptions:** Crash points between object retention and Session Processing call need explicit recoverable state evidence.
+
+**Validation Evidence:** Passed on 2026-07-18. Red/green/refactor evidence covers the missing retained-audio activation and recovery APIs, post-retention Session Processing outage, and replay of abandonment after a durable Campaign Record deletion. The full unit/coverage suite passes 262 tests across 30 files at 85.50% statements, 76.00% branches, 86.80% functions, and 85.42% lines. The full integration suite passes 260 tests across 41 files with four intentional/environment-gated skips; an explicit isolated PostgreSQL 16 run passes 14 ledger/activation tests, including the concurrent last-capacity race. A private-filesystem/Postgres flow proves validated retained bytes survive denial, multipart temporaries are removed, renewal retries without byte transfer, duplicate retries are safe, and queued deletion creates cleanup intent while releasing the reservation exactly once. Check, lint, boundaries, app/worker builds, Compose config, and fail-closed runtime configuration tests pass. No paid provider ran. The [US024-T003 implementation review](../M002-US-024/evidence/US024-T003-implementation-review.md) records no Critical or High implementation finding; one pre-existing Medium component-assertion localization drift remains owned by `US028-T006`. Product-surface evidence is not applicable.
 
 ### US024-T004 — Reconcile Paid Processing Attempts Through The Worker Path
 

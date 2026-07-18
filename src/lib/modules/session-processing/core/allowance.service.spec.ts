@@ -600,6 +600,8 @@ class FakeProcessingAllowanceLedger implements ProcessingAllowanceLedgerPort {
 		switch (mutation.kind) {
 			case 'none':
 				return;
+			case 'save_activation_outcome':
+				return;
 			case 'save_reservation':
 			case 'save_reservation_transition':
 				this.reservations.set(

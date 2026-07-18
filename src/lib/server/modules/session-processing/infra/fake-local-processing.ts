@@ -211,7 +211,7 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 		private readonly controls: FakeLocalSessionProcessingControlOptions = {}
 	) {}
 
-	async startProcessing(request: SessionProcessingStartRequest): Promise<void> {
+	async startProcessing(request: SessionProcessingStartRequest) {
 		const jobId = processingJobId(`processing-job-${String(request.upload.uploadAttemptId)}`);
 		const jobReference: ProcessingJobReference = {
 			jobId,
@@ -230,7 +230,7 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 				failedStep: 'transcription',
 				failureClass: 'fake_local_initial_failure'
 			});
-			return;
+			return { status: 'processing_started' as const, idempotentReplay: false };
 		}
 
 		const transcriptionResult = await this.sessionProcessing.runTranscriptionStep({
@@ -265,7 +265,7 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 				failedStep: 'campaign_log_generation',
 				failureClass: 'fake_local_initial_failure'
 			});
-			return;
+			return { status: 'processing_started' as const, idempotentReplay: false };
 		}
 
 		const campaignLogResult = await this.sessionProcessing.runCampaignLogGenerationStep({
@@ -296,6 +296,7 @@ export class FakeLocalSessionProcessingStartPort implements SessionProcessingSta
 		if (storedCampaignLog) {
 			await this.sessionProcessing.markCampaignLogGenerationSucceeded(jobReference);
 		}
+		return { status: 'processing_started' as const, idempotentReplay: false };
 	}
 
 	private async storeDraftTranscriptOutcome(

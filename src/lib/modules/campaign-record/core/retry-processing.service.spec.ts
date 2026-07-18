@@ -399,6 +399,79 @@ describe('Campaign Record retry failed processing command core', () => {
 	);
 });
 
+describe('Campaign Record retained-audio recovery command core', () => {
+	it('lets a member retry allowance activation from retained audio without another upload', async () => {
+		const ids = testIds();
+		const activationRequests: unknown[] = [];
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: new FakeSessionMaterialReader(sessionWithMaterials()),
+			publishedRecords: { getLatestPublishedSessionRecord: async () => null },
+			retainedRawAudio: new FakeRetainedRawAudioReader(retainedRawAudio()),
+			sessionProcessing: {
+				startProcessing: async () => ({
+					status: 'processing_temporarily_unavailable' as const
+				}),
+				retryRetainedAudioProcessing: async (request: unknown) => {
+					activationRequests.push(request);
+					return { status: 'processing_started' as const, idempotentReplay: false };
+				}
+			}
+		});
+
+		await expect(
+			(
+				service as typeof service & {
+					retryRetainedAudioProcessing(command: unknown): Promise<unknown>;
+				}
+			).retryRetainedAudioProcessing({
+				person: authenticatedPerson(ids.memberId),
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			processing: { status: 'processing_started', idempotentReplay: false }
+		});
+		expect(activationRequests).toStrictEqual([
+			{
+				personId: ids.memberId,
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				rawAudio: retainedRawAudio(),
+				vocabularyContext: { primaryLanguage: 'fr', preferredVocabulary: [] }
+			}
+		]);
+	});
+
+	it('returns a recoverable state when the retry boundary is temporarily unavailable', async () => {
+		const ids = testIds();
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: new FakeSessionMaterialReader(sessionWithMaterials()),
+			publishedRecords: { getLatestPublishedSessionRecord: async () => null },
+			retainedRawAudio: new FakeRetainedRawAudioReader(retainedRawAudio()),
+			sessionProcessing: {
+				startProcessing: async () => ({ status: 'processing_temporarily_unavailable' }),
+				retryRetainedAudioProcessing: async () => {
+					throw new Error('simulated retry outage');
+				}
+			}
+		});
+
+		await expect(
+			service.retryRetainedAudioProcessing({
+				person: authenticatedPerson(ids.memberId),
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			processing: { status: 'processing_temporarily_unavailable' }
+		});
+	});
+});
+
 function testIds() {
 	return {
 		memberId: authenticatedPersonId('person-member'),

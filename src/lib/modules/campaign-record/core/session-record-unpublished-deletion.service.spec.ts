@@ -425,6 +425,52 @@ describe('Campaign Record unpublished session draft deletion core', () => {
 		expect(JSON.stringify(result)).not.toContain('Secret campaign log');
 	});
 
+	it('retries processing abandonment when deletion already committed before the cross-context call', async () => {
+		const ids = testIds();
+		const abandonment = new FakeSessionProcessingAbandonmentPort();
+		const service = createCampaignRecordServiceApi({
+			access: new FakeCampaignRecordAccessPort(),
+			sessionMaterials: {
+				getSessionMaterials: async () => null,
+				listCampaignSessions: async () => []
+			},
+			publishedRecords: { getLatestPublishedSessionRecord: async () => null },
+			sessionUnpublishedDraftDeletions: new FakeSessionUnpublishedDraftDeletionRepository(
+				{ status: 'already_deleted' },
+				{ status: 'already_deleted' }
+			),
+			processingStatuses: {
+				getLatestProcessingStatus: async () => ({
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId,
+					jobId: 'processing-job-active-001',
+					status: 'transcribing',
+					updatedAt: '2026-06-14T20:14:00.000Z'
+				})
+			},
+			sessionProcessingAbandonment: abandonment,
+			clock: new FixedClock('2026-06-14T20:15:00.000Z')
+		});
+
+		await expect(
+			service.deleteUnpublishedSessionDraft({
+				person: authenticatedPerson(ids.memberId),
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId
+			})
+		).resolves.toStrictEqual({ ok: false, reason: 'session_already_deleted' });
+		expect(abandonment.requests).toStrictEqual([
+			{
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				jobId: 'processing-job-active-001',
+				activeStep: 'transcription',
+				abandonedAt: '2026-06-14T20:15:00.000Z',
+				abandonedBy: ids.memberId
+			}
+		]);
+	});
+
 	it('conceals deletion readiness from non-members before loading private material', async () => {
 		expect.hasAssertions();
 

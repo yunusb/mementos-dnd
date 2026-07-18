@@ -1,6 +1,11 @@
-import type { CampaignRecordServiceApi } from '$lib/modules/campaign-record/core/api';
+import type {
+	CampaignRecordRetainedAudioRecoveryApi,
+	CampaignRecordServiceApi
+} from '$lib/modules/campaign-record/core/api';
 import type {
 	CampaignRecordAccessDeniedResult,
+	RetryRetainedAudioProcessingResult,
+	SessionProcessingActivationResult,
 	RetryFailedProcessingStepNotRetryableReason,
 	RetryFailedProcessingStepResult
 } from '$lib/modules/campaign-record/core/results';
@@ -59,6 +64,17 @@ export interface CampaignRecordProcessingRemoteHandlers {
 	retryFailedProcessingStep(input: unknown): Promise<RetryFailedProcessingStepRemoteResult>;
 }
 
+export type RetainedAudioRecoveryRemoteResult =
+	| { ok: true; processing: SessionProcessingActivationResult }
+	| ProcessingRetryRemoteAccessDenied
+	| ProcessingRetryRemoteInvalidInput
+	| ProcessingRetryRemoteSessionNotFound
+	| { ok: false; code: 'RETAINED_AUDIO_MISSING' };
+
+export interface CampaignRecordRetainedAudioRecoveryRemoteHandlers {
+	retryRetainedAudioProcessing(input: unknown): Promise<RetainedAudioRecoveryRemoteResult>;
+}
+
 export interface CampaignRecordProcessingRemoteHandlerDependencies {
 	campaignRecord: CampaignRecordServiceApi;
 	getCaller(): Promise<AuthenticatedProcessingCaller | null> | AuthenticatedProcessingCaller | null;
@@ -88,6 +104,30 @@ export function createCampaignRecordProcessingRemoteHandlers(
 			}
 
 			return mapRetryFailedProcessingStepResult(result);
+		}
+	};
+}
+
+export function createCampaignRecordRetainedAudioRecoveryRemoteHandlers(dependencies: {
+	campaignRecord: CampaignRecordRetainedAudioRecoveryApi;
+	getCaller(): Promise<AuthenticatedProcessingCaller | null> | AuthenticatedProcessingCaller | null;
+}): CampaignRecordRetainedAudioRecoveryRemoteHandlers {
+	return {
+		retryRetainedAudioProcessing: async (input) => {
+			const parsed = parseSessionInput(input);
+			if (parsed === null) {
+				return invalidInput();
+			}
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await tryMapInvalidInput(() =>
+				dependencies.campaignRecord.retryRetainedAudioProcessing({
+					person,
+					campaignId: campaignId(parsed.campaignId),
+					sessionId: campaignSessionId(parsed.sessionId)
+				})
+			);
+			return result === null ? invalidInput() : mapRetainedAudioRecoveryResult(result);
 		}
 	};
 }
@@ -130,6 +170,17 @@ function parseRetryInput(input: unknown): {
 		sessionId: sessionIdValue,
 		failedStep: failedStepValue
 	};
+}
+
+function parseSessionInput(input: unknown): { campaignId: string; sessionId: string } | null {
+	if (!isPlainRecord(input)) {
+		return null;
+	}
+	const campaignIdValue = nonEmptyString(input.campaignId);
+	const sessionIdValue = nonEmptyString(input.sessionId);
+	return campaignIdValue === null || sessionIdValue === null
+		? null
+		: { campaignId: campaignIdValue, sessionId: sessionIdValue };
 }
 
 function callerToPerson(caller: AuthenticatedProcessingCaller | null) {
@@ -175,6 +226,21 @@ function mapRetryFailedProcessingStepResult(
 		case 'invalid_input':
 			return invalidInput();
 	}
+}
+
+function mapRetainedAudioRecoveryResult(
+	result: RetryRetainedAudioProcessingResult
+): RetainedAudioRecoveryRemoteResult {
+	if (result.ok) {
+		return { ok: true, processing: result.processing };
+	}
+	if (result.reason === 'access_denied') {
+		return accessDenied(result);
+	}
+	if (result.reason === 'not_found') {
+		return { ok: false, code: 'SESSION_NOT_FOUND' };
+	}
+	return { ok: false, code: 'RETAINED_AUDIO_MISSING' };
 }
 
 function accessDenied(result: CampaignRecordAccessDeniedResult): ProcessingRetryRemoteAccessDenied {

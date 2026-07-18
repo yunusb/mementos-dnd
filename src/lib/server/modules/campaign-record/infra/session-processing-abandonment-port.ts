@@ -1,4 +1,5 @@
 import type { SessionProcessingServiceApi } from '$lib/modules/session-processing/core/api';
+import type { ProcessingAllowanceServiceApi } from '$lib/modules/session-processing/core/api';
 import {
 	campaignId as processingCampaignId,
 	campaignSessionId as processingCampaignSessionId,
@@ -28,7 +29,8 @@ interface SessionProcessingAbandonmentDiagnosticSink {
 export class SessionProcessingServiceAbandonmentPort implements SessionProcessingAbandonmentPort {
 	constructor(
 		private readonly sessionProcessing: SessionProcessingServiceApi,
-		private readonly diagnostics?: SessionProcessingAbandonmentDiagnosticSink
+		private readonly diagnostics?: SessionProcessingAbandonmentDiagnosticSink,
+		private readonly processingAllowance?: ProcessingAllowanceServiceApi
 	) {}
 
 	async abandonActiveSessionProcessing(
@@ -46,12 +48,23 @@ export class SessionProcessingServiceAbandonmentPort implements SessionProcessin
 			cancellationResult: 'not_supported'
 		});
 
-		await this.sessionProcessing.abandonProcessingJob({
+		const command = {
 			jobId: processingJobId(request.jobId),
 			campaignId: processingCampaignId(String(request.campaignId)),
 			sessionId: processingCampaignSessionId(String(request.sessionId)),
 			activeStep: request.activeStep,
+			abandonedAt: request.abandonedAt,
 			abandonedBy: String(request.abandonedBy)
-		});
+		};
+		const allowanceResult = await this.processingAllowance?.abandonRetainedAudioProcessing(command);
+		if (
+			allowanceResult !== undefined &&
+			allowanceResult.status !== 'activation_not_found' &&
+			allowanceResult.status !== 'lifecycle_unavailable'
+		) {
+			return;
+		}
+
+		await this.sessionProcessing.abandonProcessingJob(command);
 	}
 }

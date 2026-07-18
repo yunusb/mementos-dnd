@@ -3,6 +3,16 @@ import type {
 	SessionAudioUploadRejectionReason,
 	SessionAudioUploadState
 } from './domain/entities';
+
+export type SessionProcessingActivationResult =
+	| { status: 'processing_started'; idempotentReplay: boolean }
+	| {
+			status: 'user_allowance_unavailable';
+			remainingAudioSeconds: number;
+			nextAudioRenewalAt: string | null;
+	  }
+	| { status: 'deployment_ceiling_reached' }
+	| { status: 'processing_temporarily_unavailable' };
 import type { CampaignVocabularyHintId } from './domain/value-objects';
 import type {
 	CampaignVocabularyHintView,
@@ -117,6 +127,7 @@ export type InitiateSessionAudioUploadResult =
 export interface CompleteSessionAudioUploadSuccessResult {
 	ok: true;
 	upload: SessionAudioUploadState;
+	processing: SessionProcessingActivationResult;
 }
 
 export type CompleteSessionAudioUploadResult =
@@ -124,8 +135,13 @@ export type CompleteSessionAudioUploadResult =
 	| SessionAudioUploadFailureResult
 	| CampaignRecordAccessDeniedResult;
 
+export interface AbortSessionAudioUploadSuccessResult {
+	ok: true;
+	upload: SessionAudioUploadState;
+}
+
 export type AbortSessionAudioUploadResult =
-	| CompleteSessionAudioUploadSuccessResult
+	| AbortSessionAudioUploadSuccessResult
 	| SessionAudioUploadFailureResult
 	| CampaignRecordAccessDeniedResult;
 
@@ -136,6 +152,22 @@ export interface ReadSessionAudioUploadStateSuccessResult {
 
 export type ReadSessionAudioUploadStateResult =
 	| ReadSessionAudioUploadStateSuccessResult
+	| CampaignRecordAccessDeniedResult
+	| CampaignRecordNotFoundResult;
+
+export interface RetryRetainedAudioProcessingSuccessResult {
+	ok: true;
+	processing: SessionProcessingActivationResult;
+}
+
+export interface RetryRetainedAudioProcessingUnavailableResult {
+	ok: false;
+	reason: 'missing_retained_raw_audio';
+}
+
+export type RetryRetainedAudioProcessingResult =
+	| RetryRetainedAudioProcessingSuccessResult
+	| RetryRetainedAudioProcessingUnavailableResult
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 

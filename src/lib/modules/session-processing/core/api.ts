@@ -30,6 +30,10 @@ export {
 	processingUsageId
 } from './allowance';
 export type {
+	AbandonRetainedAudioProcessingCommand,
+	AbandonRetainedAudioProcessingResult,
+	ActivateRetainedAudioProcessingCommand,
+	ActivateRetainedAudioProcessingResult,
 	AllowanceIdempotencyKey,
 	AllowancePersonId,
 	InspectProcessingAllowanceQuery,
@@ -38,6 +42,8 @@ export type {
 	MoneyMinorUnits,
 	ProcessedAudioSeconds,
 	ProcessingAllowanceAvailability,
+	ProcessingActivationRecord,
+	ProcessingActivationState,
 	ProcessingAllowanceOverride,
 	ProcessingAllowancePolicy,
 	ProcessingAllowanceReservation,

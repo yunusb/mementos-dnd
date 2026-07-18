@@ -5,6 +5,7 @@ import type {
 	ProcessingJobId
 } from './domain/value-objects';
 import type { ProcessingStep } from './domain/entities';
+import type { ProcessingRawAudioReference, VocabularyContext } from './domain/entities';
 import { InvalidSessionProcessingValueError } from './errors';
 
 type StringBrand<TName extends string> = string & { readonly __brand: TName };
@@ -111,6 +112,80 @@ export interface ReserveProcessingAllowanceCommand {
 	currency: string;
 	override?: ProcessingAllowanceOverride;
 }
+
+export interface ActivateRetainedAudioProcessingCommand {
+	personId: AllowancePersonId;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	jobId: ProcessingJobId;
+	attemptId: ProcessingAttemptId;
+	reservationId: ProcessingAllowanceReservationId;
+	idempotencyKey: AllowanceIdempotencyKey;
+	rawAudio: ProcessingRawAudioReference;
+	vocabularyContext: VocabularyContext;
+	requestedCostMinorUnits: MoneyMinorUnits;
+	currency: string;
+	queuedAt: string;
+	maxAttempts: number;
+	override?: ProcessingAllowanceOverride;
+}
+
+export interface RetainedAudioProcessingWork {
+	kind: 'retained_audio_transcription';
+	rawAudio: ProcessingRawAudioReference;
+	vocabularyContext: VocabularyContext;
+	queuedAt: string;
+	maxAttempts: number;
+}
+
+export type ProcessingActivationState =
+	| 'processing_started'
+	| 'user_allowance_unavailable'
+	| 'deployment_ceiling_reached'
+	| 'deleted';
+
+export interface ProcessingActivationRecord {
+	personId: AllowancePersonId;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	jobId: ProcessingJobId;
+	attemptId: ProcessingAttemptId;
+	idempotencyKey: AllowanceIdempotencyKey;
+	rawAudioReferenceId: string;
+	state: ProcessingActivationState;
+	remainingAudioSeconds: ProcessedAudioSeconds;
+	nextAudioRenewalAt: string | null;
+	updatedAt: string;
+}
+
+export type ActivateRetainedAudioProcessingResult =
+	| {
+			status: 'processing_started';
+			jobId: ProcessingJobId;
+			idempotentReplay: boolean;
+	  }
+	| {
+			status: 'user_allowance_unavailable';
+			remainingAudioSeconds: ProcessedAudioSeconds;
+			nextAudioRenewalAt: string | null;
+	  }
+	| { status: 'deployment_ceiling_reached' }
+	| { status: 'activation_conflict' };
+
+export interface AbandonRetainedAudioProcessingCommand {
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	jobId: ProcessingJobId;
+	abandonedAt: string;
+	abandonedBy: string;
+}
+
+export type AbandonRetainedAudioProcessingResult =
+	| { status: 'released'; idempotentReplay: boolean }
+	| { status: 'nothing_to_release'; idempotentReplay: boolean }
+	| { status: 'provider_dispatch_started' }
+	| { status: 'activation_not_found' }
+	| { status: 'lifecycle_unavailable' };
 
 export interface ProcessingAllowanceReservation extends ReserveProcessingAllowanceCommand {
 	status: ProcessingAllowanceReservationStatus;
@@ -249,7 +324,14 @@ export type ProcessingAllowanceLedgerMutation =
 	| {
 			kind: 'save_reservation';
 			reservation: ProcessingAllowanceReservation;
+			durableWork?: RetainedAudioProcessingWork;
+			activation?: ProcessingActivationRecord;
 			result: ProcessingAllowanceReservedResult;
+	  }
+	| {
+			kind: 'save_activation_outcome';
+			activation: ProcessingActivationRecord;
+			result: ProcessingAllowanceUnavailable;
 	  }
 	| {
 			kind: 'save_reservation_transition';

@@ -1,10 +1,18 @@
 import type {
+	AbandonRetainedAudioProcessingCommand,
+	AbandonRetainedAudioProcessingResult,
 	ProcessingAllowanceCommandResult,
 	ProcessingAllowanceLedgerMutation,
 	ProcessingAllowanceLedgerSnapshot,
 	ProcessingAllowancePolicy,
 	ProcessingAllowanceScope
 } from './allowance';
+
+export interface RetainedAudioProcessingLifecyclePort {
+	abandonRetainedAudioProcessing(
+		command: AbandonRetainedAudioProcessingCommand
+	): Promise<Exclude<AbandonRetainedAudioProcessingResult, { status: 'lifecycle_unavailable' }>>;
+}
 
 export interface ProcessingAllowanceLedgerPort {
 	inspectProcessingAllowance(

@@ -1,6 +1,8 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import {
+	type AbandonRetainedAudioProcessingCommand,
+	type AbandonRetainedAudioProcessingResult,
 	allowanceIdempotencyKey,
 	allowancePersonId,
 	currencyCode,
@@ -13,13 +15,16 @@ import {
 	type ProcessingAllowanceLedgerMutation,
 	type ProcessingAllowanceLedgerSnapshot,
 	type ProcessingAllowancePolicy,
+	type ProcessingActivationRecord,
 	type ProcessingAllowanceReservation,
 	type ProcessingAllowanceScope,
-	type ProcessingUsageEntry
+	type ProcessingUsageEntry,
+	type RetainedAudioProcessingWork
 } from '$lib/modules/session-processing/core/allowance';
 import type {
 	ProcessingAllowanceLedgerPort,
-	ProcessingAllowancePolicyRepositoryPort
+	ProcessingAllowancePolicyRepositoryPort,
+	RetainedAudioProcessingLifecyclePort
 } from '$lib/modules/session-processing/core/allowance.spi';
 import {
 	campaignId,
@@ -37,6 +42,9 @@ import {
 	sessionProcessingAllowanceReservations,
 	sessionProcessingAllowanceUsage,
 	sessionProcessingAllowanceUserScopes,
+	sessionProcessingActivationStates,
+	sessionProcessingJobs,
+	sessionProcessingQueueJobs,
 	type SessionProcessingAllowanceReservationRecord,
 	type SessionProcessingAllowanceUsageRecord
 } from './schema';
@@ -44,7 +52,10 @@ import {
 const committedReservationStates = ['active', 'outcome_unknown'] as const;
 
 export class DrizzleProcessingAllowanceRepository
-	implements ProcessingAllowanceLedgerPort, ProcessingAllowancePolicyRepositoryPort
+	implements
+		ProcessingAllowanceLedgerPort,
+		ProcessingAllowancePolicyRepositoryPort,
+		RetainedAudioProcessingLifecyclePort
 {
 	constructor(private readonly db: Us001DrizzleDatabase) {}
 
@@ -141,6 +152,149 @@ export class DrizzleProcessingAllowanceRepository
 			return mutation.result;
 		});
 	}
+
+	async abandonRetainedAudioProcessing(
+		command: AbandonRetainedAudioProcessingCommand
+	): Promise<Exclude<AbandonRetainedAudioProcessingResult, { status: 'lifecycle_unavailable' }>> {
+		return this.db.transaction(async (transaction) => {
+			const database = transaction as unknown as Us001DrizzleDatabase;
+			await database.execute(sql`
+				SELECT campaign_id
+				FROM ${sessionProcessingActivationStates}
+				WHERE ${sessionProcessingActivationStates.campaignId} = ${command.campaignId}
+					AND ${sessionProcessingActivationStates.sessionId} = ${command.sessionId}
+				FOR UPDATE
+			`);
+			const [activation] = await database
+				.select()
+				.from(sessionProcessingActivationStates)
+				.where(
+					and(
+						eq(sessionProcessingActivationStates.campaignId, command.campaignId),
+						eq(sessionProcessingActivationStates.sessionId, command.sessionId)
+					)
+				)
+				.limit(1);
+			if (activation === undefined || activation.jobId !== command.jobId) {
+				return { status: 'activation_not_found' } as const;
+			}
+
+			await database.execute(sql`
+				SELECT job_id
+				FROM ${sessionProcessingQueueJobs}
+				WHERE ${sessionProcessingQueueJobs.jobId} = ${command.jobId}
+				FOR UPDATE
+			`);
+			const [queueJob] = await database
+				.select({ state: sessionProcessingQueueJobs.state })
+				.from(sessionProcessingQueueJobs)
+				.where(eq(sessionProcessingQueueJobs.jobId, command.jobId))
+				.limit(1);
+
+			if (queueJob !== undefined && queueJob.state !== 'queued' && queueJob.state !== 'abandoned') {
+				await markActivationAndStatusDeleted(database, command);
+				return { status: 'provider_dispatch_started' } as const;
+			}
+
+			const [reservation] = await database
+				.select()
+				.from(sessionProcessingAllowanceReservations)
+				.where(eq(sessionProcessingAllowanceReservations.idempotencyKey, activation.idempotencyKey))
+				.limit(1);
+			if (reservation?.status === 'outcome_unknown' || reservation?.status === 'reconciled') {
+				await markActivationAndStatusDeleted(database, command);
+				return { status: 'provider_dispatch_started' } as const;
+			}
+
+			if (queueJob?.state === 'queued') {
+				await database
+					.update(sessionProcessingQueueJobs)
+					.set({
+						state: 'abandoned',
+						leaseOwner: null,
+						leaseExpiresAt: null,
+						updatedAt: command.abandonedAt
+					})
+					.where(
+						and(
+							eq(sessionProcessingQueueJobs.jobId, command.jobId),
+							eq(sessionProcessingQueueJobs.state, 'queued')
+						)
+					);
+			}
+
+			let reservationReleased = false;
+			if (reservation?.status === 'active') {
+				await database
+					.update(sessionProcessingAllowanceReservations)
+					.set({
+						status: 'released',
+						releaseReason: 'abandoned_before_provider_dispatch',
+						releasedAt: command.abandonedAt,
+						updatedAt: command.abandonedAt
+					})
+					.where(
+						and(
+							eq(sessionProcessingAllowanceReservations.id, reservation.id),
+							eq(sessionProcessingAllowanceReservations.status, 'active')
+						)
+					);
+				await database
+					.update(sessionProcessingAllowanceAttempts)
+					.set({ state: 'released', updatedAt: command.abandonedAt })
+					.where(eq(sessionProcessingAllowanceAttempts.reservationId, reservation.id));
+				reservationReleased = true;
+			}
+
+			await markActivationAndStatusDeleted(database, command);
+			if (reservationReleased || reservation?.status === 'released') {
+				return {
+					status: 'released',
+					idempotentReplay: !reservationReleased
+				} as const;
+			}
+			return {
+				status: 'nothing_to_release',
+				idempotentReplay: activation.state === 'deleted'
+			} as const;
+		});
+	}
+}
+
+async function markActivationAndStatusDeleted(
+	database: Us001DrizzleDatabase,
+	command: AbandonRetainedAudioProcessingCommand
+): Promise<void> {
+	await database
+		.update(sessionProcessingActivationStates)
+		.set({ state: 'deleted', nextAudioRenewalAt: null, updatedAt: command.abandonedAt })
+		.where(
+			and(
+				eq(sessionProcessingActivationStates.campaignId, command.campaignId),
+				eq(sessionProcessingActivationStates.sessionId, command.sessionId),
+				eq(sessionProcessingActivationStates.jobId, command.jobId)
+			)
+		);
+	await database
+		.update(sessionProcessingJobs)
+		.set({
+			status: 'abandoned',
+			currentStep: null,
+			failedStep: null,
+			failureClass: null,
+			failureReason: null,
+			abandonedStep: 'transcription',
+			abandonedAt: command.abandonedAt,
+			abandonedBy: command.abandonedBy,
+			updatedAt: command.abandonedAt
+		})
+		.where(
+			and(
+				eq(sessionProcessingJobs.id, command.jobId),
+				eq(sessionProcessingJobs.campaignId, command.campaignId),
+				eq(sessionProcessingJobs.sessionId, command.sessionId)
+			)
+		);
 }
 
 async function loadSnapshot(
@@ -244,6 +398,15 @@ async function applyMutation(
 				createdAt: mutation.reservation.createdAt,
 				updatedAt: mutation.reservation.updatedAt
 			});
+			if (mutation.durableWork !== undefined) {
+				await persistDurableRetainedAudioWork(database, mutation.reservation, mutation.durableWork);
+			}
+			if (mutation.activation !== undefined) {
+				await persistActivation(database, mutation.activation);
+			}
+			return;
+		case 'save_activation_outcome':
+			await persistActivation(database, mutation.activation);
 			return;
 		case 'save_reservation_transition':
 			await persistReservationTransition(database, mutation.reservation);
@@ -268,6 +431,88 @@ async function applyMutation(
 				createdAt: mutation.reservation.updatedAt
 			});
 	}
+}
+
+async function persistDurableRetainedAudioWork(
+	database: Us001DrizzleDatabase,
+	reservation: ProcessingAllowanceReservation,
+	work: RetainedAudioProcessingWork
+): Promise<void> {
+	if (work.kind !== 'retained_audio_transcription') {
+		return;
+	}
+	await database.insert(sessionProcessingJobs).values({
+		id: reservation.jobId,
+		campaignId: reservation.campaignId,
+		sessionId: reservation.sessionId,
+		status: 'transcribing',
+		currentStep: 'transcription',
+		failedStep: null,
+		failureClass: null,
+		failureReason: null,
+		abandonedStep: null,
+		abandonedAt: null,
+		abandonedBy: null,
+		createdAt: work.queuedAt,
+		updatedAt: work.queuedAt
+	});
+	await database.insert(sessionProcessingQueueJobs).values({
+		jobId: reservation.jobId,
+		campaignId: reservation.campaignId,
+		sessionId: reservation.sessionId,
+		state: 'queued',
+		rawAudioJson: JSON.stringify(work.rawAudio),
+		vocabularyContextJson: JSON.stringify(work.vocabularyContext),
+		transcriptJson: null,
+		attemptCount: 0,
+		maxAttempts: work.maxAttempts,
+		availableAt: work.queuedAt,
+		leaseOwner: null,
+		leaseExpiresAt: null,
+		lastFailureClass: null,
+		lastFailureReason: null,
+		createdAt: work.queuedAt,
+		updatedAt: work.queuedAt,
+		completedAt: null
+	});
+}
+
+async function persistActivation(
+	database: Us001DrizzleDatabase,
+	activation: ProcessingActivationRecord
+): Promise<void> {
+	await database
+		.insert(sessionProcessingActivationStates)
+		.values({
+			campaignId: activation.campaignId,
+			sessionId: activation.sessionId,
+			personId: activation.personId,
+			jobId: activation.jobId,
+			attemptId: activation.attemptId,
+			idempotencyKey: activation.idempotencyKey,
+			rawAudioReferenceId: activation.rawAudioReferenceId,
+			state: activation.state,
+			remainingAudioSeconds: activation.remainingAudioSeconds,
+			nextAudioRenewalAt: activation.nextAudioRenewalAt,
+			updatedAt: activation.updatedAt
+		})
+		.onConflictDoUpdate({
+			target: [
+				sessionProcessingActivationStates.campaignId,
+				sessionProcessingActivationStates.sessionId
+			],
+			set: {
+				personId: activation.personId,
+				jobId: activation.jobId,
+				attemptId: activation.attemptId,
+				idempotencyKey: activation.idempotencyKey,
+				rawAudioReferenceId: activation.rawAudioReferenceId,
+				state: activation.state,
+				remainingAudioSeconds: activation.remainingAudioSeconds,
+				nextAudioRenewalAt: activation.nextAudioRenewalAt,
+				updatedAt: activation.updatedAt
+			}
+		});
 }
 
 async function persistReservationTransition(
