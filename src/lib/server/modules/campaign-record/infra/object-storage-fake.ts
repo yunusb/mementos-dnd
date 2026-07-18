@@ -7,6 +7,7 @@ import type {
 	MultipartUploadPartInstruction,
 	UploadAttemptLookup
 } from '$lib/modules/campaign-record/core/spi';
+import type { MultipartArtifactCleanupPort } from '$lib/modules/campaign-record/core/multipart-cleanup';
 import type {
 	CampaignId,
 	CampaignSessionId,
@@ -40,29 +41,18 @@ export interface LocalMultipartPartUploadInput {
 	etag?: string;
 }
 
-export interface LocalMultipartCleanupSignal {
-	uploadAttemptId: SessionAudioUploadAttemptId;
-	campaignId: CampaignId;
-	sessionId: CampaignSessionId;
-	storageKey: string;
-	reason: 'expired_multipart_upload';
-	recordedAt: string;
-}
-
 export interface FakeLocalMultipartObjectStorageAdapterOptions {
 	now?: () => string;
 	uploadTtlSeconds?: number;
 }
 
-export class FakeLocalMultipartObjectStorageAdapter implements MultipartObjectStoragePort {
-	readonly cleanupSignals: LocalMultipartCleanupSignal[] = [];
-
+export class FakeLocalMultipartObjectStorageAdapter
+	implements MultipartObjectStoragePort, MultipartArtifactCleanupPort
+{
 	private readonly uploads = new Map<string, LocalMultipartUploadState>();
-	private readonly now: () => string;
 	private readonly uploadTtlSeconds: number;
 
 	constructor(options: FakeLocalMultipartObjectStorageAdapterOptions = {}) {
-		this.now = options.now ?? (() => new Date().toISOString());
 		this.uploadTtlSeconds = options.uploadTtlSeconds ?? 15 * 60;
 	}
 
@@ -168,29 +158,42 @@ export class FakeLocalMultipartObjectStorageAdapter implements MultipartObjectSt
 		}
 	}
 
-	cleanupExpiredMultipartUploads(cutoff: string = this.now()): LocalMultipartCleanupSignal[] {
-		const newSignals: LocalMultipartCleanupSignal[] = [];
-
-		for (const upload of this.uploads.values()) {
-			if (upload.status !== 'pending' || Date.parse(upload.expiresAt) > Date.parse(cutoff)) {
-				continue;
-			}
-
-			upload.status = 'abandoned';
-
-			const signal = {
-				uploadAttemptId: upload.uploadAttemptId,
+	async scanExpiredMultipartArtifacts(
+		input: Parameters<MultipartArtifactCleanupPort['scanExpiredMultipartArtifacts']>[0]
+	): ReturnType<MultipartArtifactCleanupPort['scanExpiredMultipartArtifacts']> {
+		const uploads = [...this.uploads.entries()]
+			.sort(([left], [right]) => left.localeCompare(right))
+			.filter(([key]) => input.afterCursor === null || key.localeCompare(input.afterCursor) > 0);
+		const scanned = uploads.slice(0, input.maxEntries);
+		const artifacts = scanned
+			.map(([, upload]) => upload)
+			.filter(
+				(upload) =>
+					upload.status === 'pending' && Date.parse(upload.expiresAt) <= Date.parse(input.cutoff)
+			)
+			.map((upload) => ({
 				campaignId: upload.campaignId,
 				sessionId: upload.sessionId,
-				storageKey: upload.storageKey,
-				reason: 'expired_multipart_upload' as const,
-				recordedAt: cutoff
-			};
-			this.cleanupSignals.push(signal);
-			newSignals.push(signal);
-		}
+				uploadAttemptId: upload.uploadAttemptId
+			}));
+		const hasMore = uploads.length > scanned.length;
+		return {
+			artifacts,
+			scannedEntries: scanned.length,
+			nextCursor: hasMore ? (scanned.at(-1)?.[0] ?? input.afterCursor) : null,
+			hasMore
+		};
+	}
 
-		return newSignals;
+	async cleanupMultipartArtifacts(
+		artifact: Parameters<MultipartArtifactCleanupPort['cleanupMultipartArtifacts']>[0]
+	): ReturnType<MultipartArtifactCleanupPort['cleanupMultipartArtifacts']> {
+		const upload = this.uploads.get(String(artifact.uploadAttemptId));
+		if (upload === undefined || upload.status === 'completed' || upload.status === 'abandoned') {
+			return { outcome: 'already_absent' };
+		}
+		upload.status = 'abandoned';
+		return { outcome: 'removed' };
 	}
 
 	private requireUpload(uploadAttemptId: SessionAudioUploadAttemptId): LocalMultipartUploadState {

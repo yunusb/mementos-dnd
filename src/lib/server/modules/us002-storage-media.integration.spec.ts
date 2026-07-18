@@ -124,7 +124,7 @@ describe('US-002 storage and media adapters', () => {
 		).resolves.toStrictEqual({ ok: false, reason: 'incomplete_multipart_upload' });
 	});
 
-	it('records cleanup signals for abandoned local multipart uploads', async () => {
+	it('scans and removes expired multipart artifacts without exposing storage keys', async () => {
 		expect.hasAssertions();
 
 		let now = '2026-06-07T12:00:00.000Z';
@@ -135,22 +135,39 @@ describe('US-002 storage and media adapters', () => {
 		});
 		await storage.initiateMultipartUpload(uploadInitiation(ids));
 
-		expect(storage.cleanupExpiredMultipartUploads()).toStrictEqual([]);
+		await expect(
+			storage.scanExpiredMultipartArtifacts({
+				cutoff: now,
+				maxEntries: 10,
+				afterCursor: null
+			})
+		).resolves.toMatchObject({ artifacts: [], scannedEntries: 1, hasMore: false });
 
 		now = '2026-06-07T12:16:00.000Z';
 
-		expect(storage.cleanupExpiredMultipartUploads()).toStrictEqual([
-			{
-				uploadAttemptId: ids.uploadAttemptId,
-				campaignId: ids.campaignId,
-				sessionId: ids.sessionId,
-				storageKey:
-					'private/raw-audio/campaign-m001/session-001/upload-attempt-001/session-001.webm',
-				reason: 'expired_multipart_upload',
-				recordedAt: '2026-06-07T12:16:00.000Z'
-			}
-		]);
-		expect(storage.cleanupSignals).toHaveLength(1);
+		const scan = await storage.scanExpiredMultipartArtifacts({
+			cutoff: now,
+			maxEntries: 10,
+			afterCursor: null
+		});
+		expect(scan).toMatchObject({
+			artifacts: [
+				{
+					uploadAttemptId: ids.uploadAttemptId,
+					campaignId: ids.campaignId,
+					sessionId: ids.sessionId
+				}
+			],
+			scannedEntries: 1,
+			hasMore: false
+		});
+		expect(JSON.stringify(scan)).not.toContain('private/raw-audio');
+		await expect(storage.cleanupMultipartArtifacts(scan.artifacts[0]!)).resolves.toStrictEqual({
+			outcome: 'removed'
+		});
+		await expect(storage.cleanupMultipartArtifacts(scan.artifacts[0]!)).resolves.toStrictEqual({
+			outcome: 'already_absent'
+		});
 	});
 
 	it('validates fake media metadata and maps failures to core upload rejection reasons', async () => {

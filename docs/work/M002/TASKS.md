@@ -708,7 +708,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US026-T002 — Reconcile And Clean Terminal Multipart Artifacts
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-026
 - **Acceptance Criteria Covered:** AC3, AC5, AC7
 - **Primary Skill / Focus:** Backend storage implementation focus
@@ -741,7 +741,9 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 **Definition of Done:** Only terminal multipart artifacts are removed; cleanup is bounded/idempotent/audited; review/handoff/commit/cleanup completes before real existing-data execution.
 
-**Risks / Assumptions:** The diagnosed artifact is not deleted until the implementation and dry-run evidence are reviewed.
+**Validation Evidence:** Passed on 2026-07-18. Eight core cases and three storage/database integration cases prove terminal/expiry classification, strict bounds, side-effect-free dry-run, same-source de-duplication, durable cursor progress, retry after failure, missing-artifact idempotency, and replay. The local private-storage adapter removes only canonical `.multipart/<upload-attempt-id>` directories; an accepted retained object outside that namespace remains byte-for-byte and hash-identical. Cleanup markers and the command output contain aggregate/source-safe metadata only. Full unit coverage passes 325 tests at 86.46% statements, 76.99% branches, 88.57% functions, and 86.61% lines; full integration passes 304 tests with nine intentional skips. Check, lint, zero style/copy debt, the 867-message catalog contract, boundaries, app/worker builds, migration checks, privacy scans, and the [implementation review](../M002-US-026/evidence/US026-T002-implementation-review.md) pass without an unresolved Critical, High, or Medium finding. No paid provider or private content inspection ran.
+
+**Risks / Assumptions:** Concurrent operator runs are deletion-safe and marker-idempotent but can produce racing per-run aggregate counts; the accepted local path assumes one cleanup runner. The diagnosed artifact is not deleted until `US026-T003` records the reviewed dry-run and backup/forward-repair point.
 
 ### US026-T003 — Prove Idempotent Local Migration And Cleanup
 

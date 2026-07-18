@@ -3,6 +3,7 @@ import { mkdir, open, readdir, readFile, rm, stat, writeFile } from 'node:fs/pro
 import path from 'node:path';
 
 import type { SessionAudioFileCandidate } from '$lib/modules/campaign-record/core/domain/entities';
+import type { MultipartArtifactCleanupPort } from '$lib/modules/campaign-record/core/multipart-cleanup';
 import type {
 	CompletedMultipartUpload,
 	CompletedUploadPart,
@@ -48,15 +49,6 @@ export interface PrivateLocalMultipartPartUploadInput {
 	etag?: string;
 }
 
-export interface PrivateLocalMultipartCleanupSignal {
-	uploadAttemptId: SessionAudioUploadAttemptId;
-	campaignId: CampaignId;
-	sessionId: CampaignSessionId;
-	storageKey: string;
-	reason: 'expired_multipart_upload';
-	recordedAt: string;
-}
-
 export interface PrivateLocalMultipartObjectStorageAdapterOptions {
 	rootDirectory: string;
 	now?: () => string;
@@ -67,11 +59,10 @@ export interface PrivateLocalMultipartObjectStorageAdapterOptions {
 	}) => string;
 }
 
-export class PrivateLocalMultipartObjectStorageAdapter implements MultipartObjectStoragePort {
-	readonly cleanupSignals: PrivateLocalMultipartCleanupSignal[] = [];
-
+export class PrivateLocalMultipartObjectStorageAdapter
+	implements MultipartObjectStoragePort, MultipartArtifactCleanupPort
+{
 	private readonly rootDirectory: string;
-	private readonly now: () => string;
 	private readonly uploadTtlSeconds: number;
 	private readonly createUploadToken: (input: {
 		uploadAttemptId: SessionAudioUploadAttemptId;
@@ -84,7 +75,6 @@ export class PrivateLocalMultipartObjectStorageAdapter implements MultipartObjec
 		}
 
 		this.rootDirectory = path.resolve(options.rootDirectory);
-		this.now = options.now ?? (() => new Date().toISOString());
 		this.uploadTtlSeconds = options.uploadTtlSeconds ?? 15 * 60;
 		this.createUploadToken =
 			options.createUploadToken ??
@@ -226,40 +216,59 @@ export class PrivateLocalMultipartObjectStorageAdapter implements MultipartObjec
 		await rm(this.uploadDirectory(lookup.uploadAttemptId), { recursive: true, force: true });
 	}
 
-	async cleanupExpiredMultipartUploads(
-		cutoff: string = this.now()
-	): Promise<PrivateLocalMultipartCleanupSignal[]> {
-		const pendingDirectory = this.pendingDirectory();
-		const entries = await readdir(pendingDirectory, { withFileTypes: true }).catch(() => []);
-		const signals: PrivateLocalMultipartCleanupSignal[] = [];
-
-		for (const entry of entries) {
-			if (!entry.isDirectory()) {
-				continue;
+	async scanExpiredMultipartArtifacts(
+		input: Parameters<MultipartArtifactCleanupPort['scanExpiredMultipartArtifacts']>[0]
+	): ReturnType<MultipartArtifactCleanupPort['scanExpiredMultipartArtifacts']> {
+		validateCleanupScan(input);
+		const entries = (
+			await readdir(this.pendingDirectory(), { withFileTypes: true }).catch(() => [])
+		)
+			.filter((entry) => entry.isDirectory())
+			.sort((left, right) => left.name.localeCompare(right.name));
+		const remaining =
+			input.afterCursor === null
+				? entries
+				: entries.filter((entry) => entry.name.localeCompare(input.afterCursor as string) > 0);
+		const scanned = remaining.slice(0, input.maxEntries);
+		const artifacts = [];
+		for (const entry of scanned) {
+			const state = await this.readStateFile(
+				path.join(this.pendingDirectory(), entry.name, 'state.json')
+			);
+			if (
+				state !== null &&
+				state.status === 'pending' &&
+				Date.parse(state.expiresAt) <= Date.parse(input.cutoff)
+			) {
+				artifacts.push({
+					campaignId: state.campaignId,
+					sessionId: state.sessionId,
+					uploadAttemptId: state.uploadAttemptId
+				});
 			}
-
-			const state = await this.readStateFile(path.join(pendingDirectory, entry.name, 'state.json'));
-			if (state === null || state.status !== 'pending') {
-				continue;
-			}
-			if (Date.parse(state.expiresAt) > Date.parse(cutoff)) {
-				continue;
-			}
-
-			const signal = {
-				uploadAttemptId: state.uploadAttemptId,
-				campaignId: state.campaignId,
-				sessionId: state.sessionId,
-				storageKey: state.storageKey,
-				reason: 'expired_multipart_upload' as const,
-				recordedAt: cutoff
-			};
-			await rm(this.uploadDirectory(state.uploadAttemptId), { recursive: true, force: true });
-			this.cleanupSignals.push(signal);
-			signals.push(signal);
 		}
+		const hasMore = remaining.length > scanned.length;
+		return {
+			artifacts,
+			scannedEntries: scanned.length,
+			nextCursor: hasMore ? (scanned.at(-1)?.name ?? input.afterCursor) : null,
+			hasMore
+		};
+	}
 
-		return signals;
+	async cleanupMultipartArtifacts(
+		artifact: Parameters<MultipartArtifactCleanupPort['cleanupMultipartArtifacts']>[0]
+	): ReturnType<MultipartArtifactCleanupPort['cleanupMultipartArtifacts']> {
+		const uploadDirectory = this.uploadDirectory(artifact.uploadAttemptId);
+		const exists = await stat(uploadDirectory)
+			.then(() => true)
+			.catch((error: unknown) => {
+				if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return false;
+				throw error;
+			});
+		if (!exists) return { outcome: 'already_absent' };
+		await rm(uploadDirectory, { recursive: true, force: true });
+		return { outcome: 'removed' };
 	}
 
 	private async readPendingState(
@@ -327,6 +336,19 @@ export class PrivateLocalMultipartObjectStorageAdapter implements MultipartObjec
 			throw new Error('Private local storage key resolved outside the storage root.');
 		}
 		return resolved;
+	}
+}
+
+function validateCleanupScan(input: {
+	cutoff: string;
+	maxEntries: number;
+	afterCursor: string | null;
+}): void {
+	if (!Number.isFinite(Date.parse(input.cutoff))) {
+		throw new Error('Private multipart cleanup cutoff must be a valid instant.');
+	}
+	if (!Number.isSafeInteger(input.maxEntries) || input.maxEntries < 1 || input.maxEntries > 1_000) {
+		throw new Error('Private multipart cleanup maxEntries must be an integer from 1 to 1000.');
 	}
 }
 

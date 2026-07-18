@@ -1113,6 +1113,85 @@ export const campaignRecordAcceptedUploadHistory = pgTable(
 	]
 );
 
+export const campaignRecordMultipartCleanupRecords = pgTable(
+	'campaign_record_multipart_cleanup_records',
+	{
+		uploadAttemptId: text('upload_attempt_id').primaryKey(),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		source: text('source').$type<'terminal' | 'expired'>().notNull(),
+		reason: text('reason')
+			.$type<
+				| 'terminal_rejected'
+				| 'terminal_aborted'
+				| 'terminal_failed_validation'
+				| 'expired_multipart_upload'
+			>()
+			.notNull(),
+		uploadState: campaignRecordUploadAttemptState('upload_state'),
+		outcome: text('outcome').$type<'removed' | 'already_absent'>().notNull(),
+		cleanedAt: text('cleaned_at').notNull(),
+		createdAt: text('created_at')
+			.notNull()
+			.default(sql`CURRENT_TIMESTAMP`)
+	},
+	(table) => [
+		index('campaign_record_multipart_cleanup_by_campaign_session_idx').on(
+			table.campaignId,
+			table.sessionId,
+			table.cleanedAt
+		),
+		check(
+			'campaign_record_multipart_cleanup_source_check',
+			sql`${table.source} IN ('terminal', 'expired')`
+		),
+		check(
+			'campaign_record_multipart_cleanup_reason_check',
+			sql`${table.reason} IN (
+				'terminal_rejected',
+				'terminal_aborted',
+				'terminal_failed_validation',
+				'expired_multipart_upload'
+			)`
+		),
+		check(
+			'campaign_record_multipart_cleanup_source_reason_check',
+			sql`(
+				${table.source} = 'terminal'
+				AND ${table.reason} IN (
+					'terminal_rejected',
+					'terminal_aborted',
+					'terminal_failed_validation'
+				)
+				AND ${table.uploadState} IN ('rejected', 'aborted', 'failed_validation')
+			) OR (
+				${table.source} = 'expired'
+				AND ${table.reason} = 'expired_multipart_upload'
+				AND ${table.uploadState} IS NULL
+			)`
+		),
+		check(
+			'campaign_record_multipart_cleanup_outcome_check',
+			sql`${table.outcome} IN ('removed', 'already_absent')`
+		)
+	]
+);
+
+export const campaignRecordMultipartCleanupControl = pgTable(
+	'campaign_record_multipart_cleanup_control',
+	{
+		controlId: text('control_id').primaryKey(),
+		storageScanCursor: text('storage_scan_cursor'),
+		updatedAt: text('updated_at').notNull()
+	},
+	(table) => [
+		check(
+			'campaign_record_multipart_cleanup_control_singleton_check',
+			sql`${table.controlId} = 'global'`
+		)
+	]
+);
+
 export const campaignRecordUnpublishedSessionDeletions = pgTable(
 	'campaign_record_unpublished_session_deletions',
 	{

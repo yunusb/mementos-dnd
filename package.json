@@ -10,6 +10,7 @@
 		"stack:down": "node scripts/stack.mjs down",
 		"operator:grant": "tsx src/lib/server/modules/membership-and-access/operator-grant-admin-entry.ts",
 		"allowance:backfill": "tsx src/lib/server/modules/session-processing/reliable-usage-backfill-entry.ts",
+		"multipart:cleanup": "tsx src/lib/server/modules/campaign-record/multipart-cleanup-entry.ts",
 		"dev:fake": "node scripts/stack.mjs dev --provider=fake",
 		"dev:mistral": "node scripts/stack.mjs dev --provider=mistral",
 		"compose:fake": "node scripts/stack.mjs compose --provider=fake",
