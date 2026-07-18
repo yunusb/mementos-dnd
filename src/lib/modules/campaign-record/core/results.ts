@@ -121,7 +121,45 @@ export interface InitiateSessionAudioUploadSuccessResult {
 
 export type InitiateSessionAudioUploadResult =
 	| InitiateSessionAudioUploadSuccessResult
+	| ProcessingAllowanceInsufficientResult
+	| ProcessingAvailabilityUnavailableResult
+	| UploadRequestThrottledResult
 	| SessionAudioUploadFailureResult
+	| CampaignRecordAccessDeniedResult;
+
+export interface SessionAudioUploadAvailabilityView {
+	state: 'appears_available' | 'known_insufficient' | 'indeterminate';
+	estimatedAudioSeconds: number | null;
+	remainingAudioSeconds: number;
+	nextAudioRenewalAt: string | null;
+}
+
+export interface InspectSessionAudioUploadAvailabilitySuccessResult {
+	ok: true;
+	availability: SessionAudioUploadAvailabilityView;
+}
+
+export interface ProcessingAllowanceInsufficientResult {
+	ok: false;
+	reason: 'processing_allowance_insufficient';
+	remainingAudioSeconds: number;
+	nextAudioRenewalAt: string | null;
+}
+
+export interface ProcessingAvailabilityUnavailableResult {
+	ok: false;
+	reason: 'processing_availability_unavailable';
+}
+
+export interface UploadRequestThrottledResult {
+	ok: false;
+	reason: 'request_throttled';
+	retryAt: string;
+}
+
+export type InspectSessionAudioUploadAvailabilityResult =
+	| InspectSessionAudioUploadAvailabilitySuccessResult
+	| ProcessingAvailabilityUnavailableResult
 	| CampaignRecordAccessDeniedResult;
 
 export interface CompleteSessionAudioUploadSuccessResult {
@@ -168,6 +206,7 @@ export interface RetryRetainedAudioProcessingUnavailableResult {
 export type RetryRetainedAudioProcessingResult =
 	| RetryRetainedAudioProcessingSuccessResult
 	| RetryRetainedAudioProcessingUnavailableResult
+	| UploadRequestThrottledResult
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
@@ -277,6 +316,7 @@ export type RetryFailedProcessingStepResult =
 	| RetryFailedProcessingStepSuccessResult
 	| RetryFailedProcessingStepNotRetryableResult
 	| RetryFailedProcessingStepInvalidInputResult
+	| UploadRequestThrottledResult
 	| CampaignRecordAccessDeniedResult
 	| CampaignRecordNotFoundResult;
 
@@ -572,6 +612,7 @@ export type CampaignRecordResult =
 	| CompleteSessionAudioUploadResult
 	| AbortSessionAudioUploadResult
 	| ReadSessionAudioUploadStateResult
+	| InspectSessionAudioUploadAvailabilityResult
 	| SearchDraftTranscriptResult
 	| ListCampaignVocabularyHintsResult
 	| AddCampaignVocabularyHintResult

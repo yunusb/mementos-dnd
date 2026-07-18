@@ -75,6 +75,31 @@ export const campaignRecordSessions = pgTable(
 	]
 );
 
+export const campaignRecordUploadRequestThrottleWindows = pgTable(
+	'campaign_record_upload_request_throttle_windows',
+	{
+		personId: text('person_id').notNull(),
+		action: text('action')
+			.$type<'upload_initiation' | 'retained_audio_retry' | 'failed_step_retry'>()
+			.notNull(),
+		windowStartedAt: text('window_started_at').notNull(),
+		requestCount: integer('request_count').notNull().default(0),
+		updatedAt: text('updated_at').notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.personId, table.action] }),
+		check(
+			'campaign_record_upload_request_throttle_action_check',
+			sql`${table.action} IN ('upload_initiation', 'retained_audio_retry', 'failed_step_retry')`
+		),
+		check('campaign_record_upload_request_throttle_count_check', sql`${table.requestCount} >= 0`),
+		check(
+			'campaign_record_upload_request_throttle_person_not_blank',
+			sql`length(btrim(${table.personId})) > 0`
+		)
+	]
+);
+
 export const campaignRecordSessionMaterials = pgTable(
 	'campaign_record_session_materials',
 	{

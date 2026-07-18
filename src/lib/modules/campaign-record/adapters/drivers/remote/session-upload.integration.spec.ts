@@ -195,6 +195,77 @@ describe('Campaign Record upload remote driver adapter', () => {
 		});
 	});
 
+	it('maps advisory allowance denial and request throttling before multipart state is created', async () => {
+		const ids = testIds();
+		const uploads = new FakeSessionAudioUploadRepository();
+		const knownInsufficient = createHandlers({
+			uploads,
+			serviceOptions: {
+				processingAvailability: {
+					inspectProcessingAvailability: async () => ({
+						status: 'user_allowance_unavailable',
+						remainingAudioSeconds: 300,
+						nextAudioRenewalAt: '2026-07-19T12:00:00.000Z'
+					})
+				}
+			},
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		await expect(
+			knownInsufficient.initiateSessionAudioUpload({
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				file: acceptedRemoteFile(),
+				estimatedAudioSeconds: 600
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'PROCESSING_ALLOWANCE_INSUFFICIENT',
+			remainingAudioSeconds: 300,
+			nextAudioRenewalAt: '2026-07-19T12:00:00.000Z'
+		});
+		expect(
+			await uploads.getUploadAttempt({
+				campaignId: campaignId(ids.campaignId),
+				sessionId: campaignSessionId(ids.sessionId),
+				uploadAttemptId: sessionAudioUploadAttemptId(ids.uploadAttemptId)
+			})
+		).toBeNull();
+
+		const throttled = createHandlers({
+			uploads,
+			serviceOptions: {
+				requestThrottle: {
+					consumeRequest: async () => ({
+						allowed: false,
+						retryAt: '2026-07-18T12:00:30.000Z'
+					})
+				}
+			},
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+		await expect(
+			throttled.initiateSessionAudioUpload({
+				campaignId: ids.campaignId,
+				sessionId: ids.sessionId,
+				file: acceptedRemoteFile(),
+				estimatedAudioSeconds: 600
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'REQUEST_THROTTLED',
+			retryAt: '2026-07-18T12:00:30.000Z'
+		});
+		expect(
+			await uploads.getUploadAttempt({
+				campaignId: campaignId(ids.campaignId),
+				sessionId: campaignSessionId(ids.sessionId),
+				uploadAttemptId: sessionAudioUploadAttemptId(ids.uploadAttemptId)
+			})
+		).toBeNull();
+	});
+
 	it.each([
 		[
 			'unsupported format',

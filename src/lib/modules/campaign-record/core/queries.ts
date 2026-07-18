@@ -33,6 +33,13 @@ export interface ReadSessionAudioUploadStateQuery {
 	uploadAttemptId: SessionAudioUploadAttemptId;
 }
 
+export interface InspectSessionAudioUploadAvailabilityQuery {
+	person: AuthenticatedPerson | null;
+	campaignId: CampaignId;
+	sessionId: CampaignSessionId;
+	estimatedAudioSeconds: number | null;
+}
+
 export interface SearchDraftTranscriptQuery {
 	person: AuthenticatedPerson | null;
 	campaignId: CampaignId;
@@ -87,6 +94,7 @@ export type CampaignRecordQuery =
 	| ListVisibleCampaignSessionsQuery
 	| ReadLatestPublishedSessionRecordQuery
 	| ReadSessionAudioUploadStateQuery
+	| InspectSessionAudioUploadAvailabilityQuery
 	| SearchDraftTranscriptQuery
 	| ReadLatestCampaignLogDraftRevisionQuery
 	| ReadSessionPublicationReadinessQuery

@@ -70,6 +70,31 @@ describe('Campaign Record processing remote driver adapter', () => {
 		);
 	});
 
+	it('maps retained-audio request throttling with only retry timing', async () => {
+		const campaignRecord: CampaignRecordRetainedAudioRecoveryApi = {
+			retryRetainedAudioProcessing: async () => ({
+				ok: false,
+				reason: 'request_throttled',
+				retryAt: '2026-07-18T12:00:30.000Z'
+			})
+		};
+		const handlers = createCampaignRecordRetainedAudioRecoveryRemoteHandlers({
+			campaignRecord,
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		await expect(
+			handlers.retryRetainedAudioProcessing({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001'
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'REQUEST_THROTTLED',
+			retryAt: '2026-07-18T12:00:30.000Z'
+		});
+	});
+
 	it('rejects invalid retry transport input before extracting the caller', async () => {
 		expect.hasAssertions();
 
@@ -228,6 +253,19 @@ describe('Campaign Record processing remote driver adapter', () => {
 			'invalid core input',
 			{ ok: false, reason: 'invalid_input' } satisfies RetryFailedProcessingStepResult,
 			{ ok: false, code: 'INVALID_INPUT' }
+		],
+		[
+			'request throttled',
+			{
+				ok: false,
+				reason: 'request_throttled',
+				retryAt: '2026-07-18T12:00:30.000Z'
+			} satisfies RetryFailedProcessingStepResult,
+			{
+				ok: false,
+				code: 'REQUEST_THROTTLED',
+				retryAt: '2026-07-18T12:00:30.000Z'
+			}
 		]
 	])('maps %s retry outcome to a UI-safe code', async (_label, coreResult, remoteResult) => {
 		expect.hasAssertions();
@@ -342,6 +380,7 @@ function unimplementedCorrectedPublicationMethods(
 	| 'readSessionRecordVersionHistory'
 	| 'readUnpublishedSessionDeletionReadiness'
 	| 'deleteUnpublishedSessionDraft'
+	| 'inspectSessionAudioUploadAvailability'
 > {
 	return {
 		createCampaign: async () => {
@@ -366,6 +405,9 @@ function unimplementedCorrectedPublicationMethods(
 			throw new Error(`Not implemented for ${scope}`);
 		},
 		deleteUnpublishedSessionDraft: async () => {
+			throw new Error(`Not implemented for ${scope}`);
+		},
+		inspectSessionAudioUploadAvailability: async () => {
 			throw new Error(`Not implemented for ${scope}`);
 		}
 	};

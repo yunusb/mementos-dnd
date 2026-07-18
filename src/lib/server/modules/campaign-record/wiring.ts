@@ -39,7 +39,9 @@ import type {
 	SessionCorrectedPublicationRepository,
 	SessionProcessingRetryPort,
 	SessionProcessingAbandonmentPort,
-	AcceptedUploadCounter
+	AcceptedUploadCounter,
+	ProcessingAvailabilityPort,
+	UploadRequestThrottlePort
 } from '$lib/modules/campaign-record/core/spi';
 import type { RuntimeEnvironment } from '$lib/server/runtime-target-config';
 import { createFakeUs001MembershipAndAccessServiceApi } from '$lib/server/modules/membership-and-access/wiring';
@@ -76,6 +78,8 @@ import { DrizzleProcessingStatusRepository } from '$lib/server/modules/session-p
 import { SessionProcessingQueueRetryPort } from '$lib/server/modules/session-processing/infra/session-processing-queue-retry-port';
 import { SessionProcessingQueueStartPort } from '$lib/server/modules/session-processing/infra/session-processing-queue-start-port';
 import { MembershipAndAccessCampaignCreatorMembershipPort } from './infra/campaign-creator-membership-port';
+import { SessionProcessingServiceAvailabilityPort } from './infra/session-processing-availability-port';
+import { DrizzleUploadRequestThrottle } from './infra/upload-request-throttle-drizzle';
 
 export interface FakeUs001CampaignRecordServiceOptions {
 	membershipAndAccess?: MembershipAndAccessServiceApi;
@@ -105,6 +109,8 @@ export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001Campaign
 	draftTranscriptProcessingReferences?: DraftTranscriptProcessingReferenceReader;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
 	sessionProcessingAbandonment?: SessionProcessingAbandonmentPort;
+	processingAvailability?: ProcessingAvailabilityPort;
+	requestThrottle?: UploadRequestThrottlePort;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
@@ -132,6 +138,8 @@ export interface DrizzleCampaignRecordServiceOptions {
 	sessionCorrectedPublications?: SessionCorrectedPublicationRepository;
 	sessionProcessingRetry?: SessionProcessingRetryPort;
 	sessionProcessingAbandonment?: SessionProcessingAbandonmentPort;
+	processingAvailability?: ProcessingAvailabilityPort;
+	requestThrottle?: UploadRequestThrottlePort;
 	clock?: ClockPort;
 	nextUploadAttemptId?: () => SessionAudioUploadAttemptId;
 	nextVocabularyHintId?: () => CampaignVocabularyHintId;
@@ -380,6 +388,8 @@ export function createFakeUs002CampaignRecordServiceApi(
 		sessionProcessingRetry: options.sessionProcessingRetry ?? defaultSessionProcessing?.retryPort,
 		sessionProcessingAbandonment:
 			options.sessionProcessingAbandonment ?? defaultSessionProcessingAbandonment,
+		processingAvailability: options.processingAvailability,
+		requestThrottle: options.requestThrottle,
 		vocabularyHints,
 		objectStorage:
 			options.objectStorage ??
@@ -453,6 +463,8 @@ export function createDrizzleCampaignRecordServiceApi(
 		draftTranscriptProcessingReferences: options.draftTranscriptProcessingReferences,
 		sessionProcessingRetry: options.sessionProcessingRetry,
 		sessionProcessingAbandonment: options.sessionProcessingAbandonment,
+		processingAvailability: options.processingAvailability,
+		requestThrottle: options.requestThrottle,
 		vocabularyHints: new DrizzleCampaignVocabularyHintRepository(db),
 		objectStorage: options.objectStorage,
 		mediaValidation: options.mediaValidation,
@@ -608,6 +620,18 @@ function createConfiguredCampaignRecordServiceApi(
 		'SESSION_PROCESSING_TRANSCRIPTION_RESERVATION_COST_MINOR_UNITS',
 		0
 	);
+	const uploadRequestThrottlePolicy = {
+		maxRequests: readPositiveInteger(
+			options.env,
+			'CAMPAIGN_RECORD_UPLOAD_REQUEST_THROTTLE_MAX_REQUESTS',
+			6
+		),
+		windowSeconds: readPositiveInteger(
+			options.env,
+			'CAMPAIGN_RECORD_UPLOAD_REQUEST_THROTTLE_WINDOW_SECONDS',
+			60
+		)
+	};
 	const connection = createPostgresDrizzleConnection(databaseUrl);
 	const statuses = new DrizzleProcessingStatusRepository(connection.db, {
 		now: options.clock?.now
@@ -658,7 +682,13 @@ function createConfiguredCampaignRecordServiceApi(
 		processingActivations: options.processingActivations ?? processingReader,
 		sessionProcessingAbandonment:
 			options.sessionProcessingAbandonment ??
-			new SessionProcessingServiceAbandonmentPort(sessionProcessing, undefined, allowance.service)
+			new SessionProcessingServiceAbandonmentPort(sessionProcessing, undefined, allowance.service),
+		processingAvailability:
+			options.processingAvailability ??
+			new SessionProcessingServiceAvailabilityPort(allowance.service, allowancePolicy.currency),
+		requestThrottle:
+			options.requestThrottle ??
+			new DrizzleUploadRequestThrottle(connection.db, uploadRequestThrottlePolicy)
 	});
 }
 

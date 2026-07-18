@@ -775,6 +775,42 @@ export interface SessionProcessingStartPort {
 	): Promise<SessionProcessingActivationResult>;
 }
 
+export interface ProcessingAvailabilityRequest {
+	personId: AuthenticatedPersonId;
+	estimatedAudioSeconds: number | null;
+}
+
+export type ProcessingAvailabilityInspection =
+	| {
+			status: 'available' | 'user_allowance_unavailable';
+			remainingAudioSeconds: number;
+			nextAudioRenewalAt: string | null;
+	  }
+	| { status: 'processing_temporarily_unavailable' };
+
+export interface ProcessingAvailabilityPort {
+	inspectProcessingAvailability(
+		request: ProcessingAvailabilityRequest
+	): Promise<ProcessingAvailabilityInspection>;
+}
+
+export type UploadRequestAction =
+	| 'upload_initiation'
+	| 'retained_audio_retry'
+	| 'failed_step_retry';
+
+export interface UploadRequestThrottleCommand {
+	personId: AuthenticatedPersonId;
+	action: UploadRequestAction;
+	requestedAt: string;
+}
+
+export type UploadRequestThrottleDecision = { allowed: true } | { allowed: false; retryAt: string };
+
+export interface UploadRequestThrottlePort {
+	consumeRequest(command: UploadRequestThrottleCommand): Promise<UploadRequestThrottleDecision>;
+}
+
 export interface ClockPort {
 	now(): string;
 }
@@ -855,6 +891,8 @@ export interface CampaignRecordSpi {
 	mediaValidation?: MediaValidationPort;
 	acceptedUploads?: AcceptedUploadCounter;
 	sessionProcessing?: SessionProcessingStartPort;
+	processingAvailability?: ProcessingAvailabilityPort;
+	requestThrottle?: UploadRequestThrottlePort;
 	clock?: ClockPort;
 	ids?: CampaignRecordIdPort;
 }
@@ -1023,6 +1061,14 @@ export const noopSessionProcessingStartPort: SessionProcessingStartPort = {
 	retryRetainedAudioProcessing: async () => ({ status: 'processing_temporarily_unavailable' })
 };
 
+export const unavailableProcessingAvailabilityPort: ProcessingAvailabilityPort = {
+	inspectProcessingAvailability: async () => ({ status: 'processing_temporarily_unavailable' })
+};
+
+export const allowAllUploadRequestThrottlePort: UploadRequestThrottlePort = {
+	consumeRequest: async () => ({ allowed: true })
+};
+
 export const systemClock: ClockPort = {
 	now: () => new Date().toISOString()
 };
@@ -1069,6 +1115,8 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	mediaValidation: unavailableMediaValidationPort,
 	acceptedUploads: zeroAcceptedUploadCounter,
 	sessionProcessing: noopSessionProcessingStartPort,
+	processingAvailability: unavailableProcessingAvailabilityPort,
+	requestThrottle: allowAllUploadRequestThrottlePort,
 	clock: systemClock,
 	ids: deterministicCampaignRecordIdPort
 };

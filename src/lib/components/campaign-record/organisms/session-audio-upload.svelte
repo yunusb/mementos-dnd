@@ -313,6 +313,10 @@
 				return m.upload_was_canceled();
 			case 'UPLOAD_NOT_PENDING':
 				return m.upload_not_pending();
+			case 'PROCESSING_ALLOWANCE_INSUFFICIENT':
+			case 'PROCESSING_AVAILABILITY_UNAVAILABLE':
+			case 'REQUEST_THROTTLED':
+				return m.upload_failed();
 		}
 	}
 

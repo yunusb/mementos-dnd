@@ -4,8 +4,11 @@ import type {
 	CampaignRecordAccessDeniedResult,
 	CompleteSessionAudioUploadResult,
 	InitiateSessionAudioUploadResult,
+	ProcessingAllowanceInsufficientResult,
+	ProcessingAvailabilityUnavailableResult,
 	ReadSessionAudioUploadStateResult,
-	SessionAudioUploadFailureResult
+	SessionAudioUploadFailureResult,
+	UploadRequestThrottledResult
 } from '$lib/modules/campaign-record/core/results';
 import type {
 	RetainedRawAudioReference,
@@ -39,7 +42,10 @@ export type UploadRemoteFailureCode =
 	| 'UPLOAD_LIMIT_EXCEEDED'
 	| 'UPLOAD_NOT_FOUND'
 	| 'UPLOAD_ABORTED'
-	| 'UPLOAD_NOT_PENDING';
+	| 'UPLOAD_NOT_PENDING'
+	| 'PROCESSING_ALLOWANCE_INSUFFICIENT'
+	| 'PROCESSING_AVAILABILITY_UNAVAILABLE'
+	| 'REQUEST_THROTTLED';
 
 export interface UploadRemoteAccessDenied {
 	ok: false;
@@ -53,7 +59,30 @@ export interface UploadRemoteFailure {
 	code: Exclude<UploadRemoteFailureCode, 'ACCESS_DENIED'>;
 }
 
-export type UploadRemoteFailureResult = UploadRemoteAccessDenied | UploadRemoteFailure;
+export interface UploadRemoteAllowanceInsufficient {
+	ok: false;
+	code: 'PROCESSING_ALLOWANCE_INSUFFICIENT';
+	remainingAudioSeconds: number;
+	nextAudioRenewalAt: string | null;
+}
+
+export interface UploadRemoteAvailabilityUnavailable {
+	ok: false;
+	code: 'PROCESSING_AVAILABILITY_UNAVAILABLE';
+}
+
+export interface UploadRemoteRequestThrottled {
+	ok: false;
+	code: 'REQUEST_THROTTLED';
+	retryAt: string;
+}
+
+export type UploadRemoteFailureResult =
+	| UploadRemoteAccessDenied
+	| UploadRemoteFailure
+	| UploadRemoteAllowanceInsufficient
+	| UploadRemoteAvailabilityUnavailable
+	| UploadRemoteRequestThrottled;
 
 export interface RemoteSessionAudioFile {
 	fileName: string;
@@ -198,7 +227,8 @@ export function createCampaignRecordUploadRemoteHandlers(
 					actor,
 					campaignId: campaignId(parsed.campaignId),
 					sessionId: campaignSessionId(parsed.sessionId),
-					file: parsed.file
+					file: parsed.file,
+					estimatedAudioSeconds: parsed.estimatedAudioSeconds
 				})
 			);
 			if (result === null) {
@@ -384,10 +414,29 @@ function mapReadStateResult(
 }
 
 function mapFailure(
-	result: CampaignRecordAccessDeniedResult | SessionAudioUploadFailureResult
+	result:
+		| CampaignRecordAccessDeniedResult
+		| SessionAudioUploadFailureResult
+		| ProcessingAllowanceInsufficientResult
+		| ProcessingAvailabilityUnavailableResult
+		| UploadRequestThrottledResult
 ): UploadRemoteFailureResult {
 	if (result.reason === 'access_denied') {
 		return accessDenied(result);
+	}
+	if (result.reason === 'processing_allowance_insufficient') {
+		return {
+			ok: false,
+			code: 'PROCESSING_ALLOWANCE_INSUFFICIENT',
+			remainingAudioSeconds: result.remainingAudioSeconds,
+			nextAudioRenewalAt: result.nextAudioRenewalAt
+		};
+	}
+	if (result.reason === 'processing_availability_unavailable') {
+		return { ok: false, code: 'PROCESSING_AVAILABILITY_UNAVAILABLE' };
+	}
+	if (result.reason === 'request_throttled') {
+		return { ok: false, code: 'REQUEST_THROTTLED', retryAt: result.retryAt };
 	}
 
 	return {
@@ -512,6 +561,7 @@ function parseInitiateInput(input: unknown): {
 	campaignId: string;
 	sessionId: string;
 	file: SessionAudioFileCandidate;
+	estimatedAudioSeconds: number | null;
 } | null {
 	if (!isPlainRecord(input)) {
 		return null;
@@ -524,7 +574,10 @@ function parseInitiateInput(input: unknown): {
 		return null;
 	}
 
-	return { ...session, file };
+	const estimatedAudioSeconds = optionalNonNegativeSafeInteger(input.estimatedAudioSeconds);
+	if (estimatedAudioSeconds === undefined) return null;
+
+	return { ...session, file, estimatedAudioSeconds };
 }
 
 function parseCompleteInput(input: unknown): {
@@ -682,6 +735,11 @@ function nonEmptyString(input: unknown): string | null {
 
 function nonNegativeSafeInteger(input: unknown): number | null {
 	return typeof input === 'number' && Number.isSafeInteger(input) && input >= 0 ? input : null;
+}
+
+function optionalNonNegativeSafeInteger(input: unknown): number | null | undefined {
+	if (input === undefined || input === null) return null;
+	return typeof input === 'number' && Number.isSafeInteger(input) && input >= 0 ? input : undefined;
 }
 
 function positiveSafeInteger(input: unknown): number | null {

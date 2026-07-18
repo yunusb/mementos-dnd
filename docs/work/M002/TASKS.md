@@ -26,7 +26,7 @@
 | ---------- | ------------------------------------------------------------------ | ------------------------------------ | -------- | ---------------------------------------------------------- | ------------------------------------------------------- |
 | US024-T001 | Model rolling allowance, reservation, and reconciliation           | `tdd`                                | Complete | ADR-021                                                    | Core red-green-refactor and coverage                    |
 | US024-T002 | Persist the allowance ledger and atomic reservation boundary       | Database implementation focus        | Complete | US024-T001                                                 | Postgres migration/concurrency integration              |
-| US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Planned  | US024-T001                                                 | Core/application and adapter contract tests             |
+| US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Complete | US024-T001                                                 | Core/application and adapter contract tests             |
 | US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Planned  | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
 | US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned  | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
 | US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Complete | US024-T002                                                 | Application/integration tests with fake adapters        |
@@ -35,8 +35,8 @@
 | US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Complete | US024-T005                                                 | Terminal browser flow and desktop/mobile evidence       |
 | US025-T001 | Model Operator Grants and provider-independent authority           | `tdd`                                | Complete | ADR-021                                                    | Core authorization/audit red-green-refactor             |
 | US025-T002 | Persist Operator Grants and provide explicit bootstrap             | Database implementation focus        | Complete | US025-T001                                                 | Postgres/auth integration and command smoke             |
-| US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Planned  | US024-T002, US025-T002                                     | Application/security/integration tests                  |
-| US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Planned  | US025-T003, US028-T003                                     | Remote integration and component tests                  |
+| US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Complete | US024-T002, US025-T002                                     | Application/security/integration tests                  |
+| US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Complete | US025-T003, US028-T003                                     | Remote integration and component tests                  |
 | US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Complete | US025-T004                                                 | Better Auth browser/security and rendered evidence      |
 | US026-T001 | Migrate reliable usage and remove lifetime-quota enforcement       | Database implementation focus        | Planned  | US023-T002, US024-T003, US025-T002                         | Forward/rollback/backfill integration                   |
 | US026-T002 | Reconcile and clean terminal multipart artifacts                   | Backend storage implementation focus | Planned  | US024-T003                                                 | Private-storage cleanup integration                     |
@@ -232,6 +232,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** Red-green-refactor application tests, Postgres throttle expiry/concurrency integration, cross-campaign privacy cases, accepted-upload regression, boundaries, typecheck, lint, and coverage.
 
 **Definition of Done:** Known denial/throttle decisions are safe and distinguishable before bytes; no quota counter remains in the preflight contract; review/handoff/commit/cleanup completes.
+
+**Validation Evidence:** Passed on 2026-07-18. Eight focused application cases prove authorized caller-only availability, cross-campaign composition, indeterminate duration, concealed non-member denial, no-transfer known insufficiency, throttle-before-allowance, content-safe outage mapping, distinct retry actions, and invalid-estimate rejection. The availability adapter passes two caller-only/cross-campaign cases. The additive `0025` migration and three default PGlite cases prove a content-free person/action throttle, exact expiry, and atomic per-action concurrency; the explicitly gated PostgreSQL 17 case passes across two independent pools with exactly one winner. Typed upload/retry remote mappings and runtime defaults/fail-closed configuration pass. Full unit coverage passes 304 tests at 85.89% statements, 76.20% branches, 87.75% functions, and 86.10% lines; full integration passes 294 tests with eight intentional skips. Check, lint, zero style/copy debt, 842-message i18n catalogs, migrations, boundaries, app/worker builds, CDLC, and diff hygiene pass. The [US023-T001 implementation review](../M002-US-023/evidence/US023-T001-implementation-review.md) records no unresolved Critical, High, or Medium issue. No UI evidence or provider path ran.
 
 **Risks / Assumptions:** Postgres throttle behavior is for the accepted local/Hetzner posture, not a high-scale throughput claim.
 
@@ -624,7 +626,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US025-T005 — Prove Operator Authority, Privacy, And Product-Surface Behavior
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-025
 - **Acceptance Criteria Covered:** AC1–AC8
 - **Primary Skill / Focus:** `playwright-e2e`

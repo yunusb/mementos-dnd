@@ -22,6 +22,7 @@ export const sessionProcessingContextName = 'session-processing' as const;
 export {
 	allowanceIdempotencyKey,
 	allowancePersonId,
+	currencyCode,
 	moneyMinorUnits,
 	processedAudioSeconds,
 	processingAllowanceIdempotencyKey,

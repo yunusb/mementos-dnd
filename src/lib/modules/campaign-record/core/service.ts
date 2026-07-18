@@ -26,6 +26,7 @@ import type {
 	UploadedSessionAudioUpload
 } from './domain/entities';
 import { campaignMaterial, draftCampaignLogMaterial } from './domain/entities';
+import { InvalidCampaignRecordValueError } from './domain/errors';
 import type {
 	AbortSessionAudioUploadCommand,
 	AddCampaignVocabularyHintCommand,
@@ -51,6 +52,7 @@ import type {
 	ListCampaignVocabularyHintsQuery,
 	ListVisibleCampaignsQuery,
 	ListVisibleCampaignSessionsQuery,
+	InspectSessionAudioUploadAvailabilityQuery,
 	OpenCampaignSessionQuery,
 	ReadLatestCampaignLogDraftRevisionQuery,
 	ReadLatestPublishedSessionRecordQuery,
@@ -73,6 +75,7 @@ import type {
 	DeleteUnpublishedSessionDraftResult,
 	EditCampaignVocabularyHintResult,
 	InitiateSessionAudioUploadResult,
+	InspectSessionAudioUploadAvailabilityResult,
 	ListCampaignVocabularyHintsResult,
 	ListVisibleCampaignsResult,
 	ListVisibleCampaignSessionsResult,
@@ -137,6 +140,7 @@ import type {
 	SessionProcessingStatusSnapshot
 } from './spi';
 import {
+	allowAllUploadRequestThrottlePort,
 	denyAllCampaignRecordSpi,
 	deterministicCampaignRecordIdPort,
 	emptyCampaignStartRepository,
@@ -164,6 +168,7 @@ import {
 	systemClock,
 	unavailableSessionProcessingRetryPort,
 	unavailableMediaValidationPort,
+	unavailableProcessingAvailabilityPort,
 	unavailableMultipartObjectStoragePort,
 	zeroAcceptedUploadCounter
 } from './spi';
@@ -216,6 +221,8 @@ export function createCampaignRecordServiceApi(
 			readUnpublishedSessionDeletionReadiness(spi, query),
 		deleteUnpublishedSessionDraft: async (command) => deleteUnpublishedSessionDraft(spi, command),
 		initiateSessionAudioUpload: async (command) => initiateSessionAudioUpload(spi, command),
+		inspectSessionAudioUploadAvailability: async (query) =>
+			inspectSessionAudioUploadAvailability(spi, query),
 		completeSessionAudioUpload: async (command) => completeSessionAudioUpload(spi, command),
 		abortSessionAudioUpload: async (command) => abortSessionAudioUpload(spi, command),
 		readSessionAudioUploadState: async (query) => readSessionAudioUploadState(spi, query),
@@ -260,6 +267,11 @@ async function retryRetainedAudioProcessing(
 			reason: 'unauthenticated',
 			denialBehavior: 'conceal_resource'
 		});
+	}
+
+	const throttle = await consumeUploadRequest(spi, personId, 'retained_audio_retry');
+	if (!throttle.allowed) {
+		return { ok: false, reason: 'request_throttled', retryAt: throttle.retryAt };
 	}
 
 	const session = await spi.sessionMaterials.getSessionMaterials({
@@ -985,6 +997,19 @@ async function retryFailedProcessingStep(
 		return accessDeniedResult(sessionDecision);
 	}
 
+	const personId = authenticatedPersonIdOrDenied(command.person);
+	if (personId === null) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+	const throttle = await consumeUploadRequest(spi, personId, 'failed_step_retry');
+	if (!throttle.allowed) {
+		return { ok: false, reason: 'request_throttled', retryAt: throttle.retryAt };
+	}
+
 	const sessionMaterials = await spi.sessionMaterials.getSessionMaterials({
 		campaignId: command.campaignId,
 		sessionId: command.sessionId
@@ -1247,6 +1272,30 @@ async function initiateSessionAudioUpload(
 		return uploadFailure(invalidReason);
 	}
 
+	const estimatedAudioSeconds = normalizeEstimatedAudioSeconds(command.estimatedAudioSeconds);
+	const throttle = await consumeUploadRequest(spi, actorPersonId, 'upload_initiation');
+	if (!throttle.allowed) {
+		return { ok: false, reason: 'request_throttled', retryAt: throttle.retryAt };
+	}
+
+	if (spi.processingAvailability !== undefined) {
+		const availability = await safelyInspectProcessingAvailability(spi, {
+			personId: actorPersonId,
+			estimatedAudioSeconds
+		});
+		if (availability.status === 'processing_temporarily_unavailable') {
+			return { ok: false, reason: 'processing_availability_unavailable' };
+		}
+		if (estimatedAudioSeconds !== null && availability.status === 'user_allowance_unavailable') {
+			return {
+				ok: false,
+				reason: 'processing_allowance_insufficient',
+				remainingAudioSeconds: availability.remainingAudioSeconds,
+				nextAudioRenewalAt: availability.nextAudioRenewalAt
+			};
+		}
+	}
+
 	const clock = spi.clock ?? systemClock;
 	const uploadAttemptId = (
 		spi.ids ?? deterministicCampaignRecordIdPort
@@ -1280,6 +1329,106 @@ async function initiateSessionAudioUpload(
 			expiresAt: uploadInstructions.expiresAt
 		}
 	};
+}
+
+async function inspectSessionAudioUploadAvailability(
+	spi: CampaignRecordSpi,
+	query: InspectSessionAudioUploadAvailabilityQuery
+): Promise<InspectSessionAudioUploadAvailabilityResult> {
+	const decision = await spi.access.authorizeSessionUpload?.({
+		person: query.person,
+		campaignId: query.campaignId,
+		sessionId: query.sessionId,
+		action: 'upload'
+	});
+	if (decision === undefined || !decision.allowed) {
+		const deniedDecision = decision ?? {
+			allowed: false as const,
+			reason: 'unauthenticated' as const,
+			denialBehavior: 'conceal_resource' as const
+		};
+		await recordUploadAccessDenied(
+			spi,
+			{
+				actor: { person: query.person, uploadLimitExempt: false },
+				campaignId: query.campaignId,
+				sessionId: query.sessionId
+			},
+			deniedDecision
+		);
+		return accessDeniedResult(deniedDecision);
+	}
+
+	const personId = authenticatedPersonIdOrDenied(query.person);
+	if (personId === null) {
+		return accessDeniedResult({
+			allowed: false,
+			reason: 'unauthenticated',
+			denialBehavior: 'conceal_resource'
+		});
+	}
+	const estimatedAudioSeconds = normalizeEstimatedAudioSeconds(query.estimatedAudioSeconds);
+	const availability = await safelyInspectProcessingAvailability(spi, {
+		personId,
+		estimatedAudioSeconds
+	});
+	if (availability.status === 'processing_temporarily_unavailable') {
+		return { ok: false, reason: 'processing_availability_unavailable' };
+	}
+
+	return {
+		ok: true,
+		availability: {
+			state:
+				estimatedAudioSeconds === null
+					? 'indeterminate'
+					: availability.status === 'user_allowance_unavailable'
+						? 'known_insufficient'
+						: 'appears_available',
+			estimatedAudioSeconds,
+			remainingAudioSeconds: availability.remainingAudioSeconds,
+			nextAudioRenewalAt: availability.nextAudioRenewalAt
+		}
+	};
+}
+
+function normalizeEstimatedAudioSeconds(value: number | null | undefined): number | null {
+	if (value === null || value === undefined) return null;
+	if (!Number.isSafeInteger(value) || value < 0) {
+		throw new InvalidCampaignRecordValueError('estimatedAudioSeconds');
+	}
+	return value;
+}
+
+async function safelyInspectProcessingAvailability(
+	spi: CampaignRecordSpi,
+	request: Parameters<
+		NonNullable<CampaignRecordSpi['processingAvailability']>['inspectProcessingAvailability']
+	>[0]
+) {
+	try {
+		return await (
+			spi.processingAvailability ?? unavailableProcessingAvailabilityPort
+		).inspectProcessingAvailability(request);
+	} catch {
+		return { status: 'processing_temporarily_unavailable' as const };
+	}
+}
+
+async function consumeUploadRequest(
+	spi: CampaignRecordSpi,
+	personId: Parameters<
+		NonNullable<CampaignRecordSpi['requestThrottle']>['consumeRequest']
+	>[0]['personId'],
+	action: Parameters<
+		NonNullable<CampaignRecordSpi['requestThrottle']>['consumeRequest']
+	>[0]['action']
+) {
+	return (spi.requestThrottle ?? allowAllUploadRequestThrottlePort).consumeRequest({
+		personId,
+		action,
+		requestedAt: (spi.clock ?? systemClock).now()
+	});
 }
 
 async function completeSessionAudioUpload(
@@ -1762,10 +1911,7 @@ async function recordMaterialAccessDenied(
 
 async function recordUploadAccessDenied(
 	spi: CampaignRecordSpi,
-	command:
-		| InitiateSessionAudioUploadCommand
-		| CompleteSessionAudioUploadCommand
-		| AbortSessionAudioUploadCommand,
+	command: Pick<InitiateSessionAudioUploadCommand, 'actor' | 'campaignId' | 'sessionId'>,
 	decision: CampaignRecordAccessDeniedDecision
 ): Promise<void> {
 	await (

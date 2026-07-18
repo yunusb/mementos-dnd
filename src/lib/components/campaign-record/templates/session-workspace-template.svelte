@@ -699,6 +699,8 @@
 				return m.chronicle_session_missing();
 			case 'NOT_RETRYABLE':
 				return notRetryableMessage(result);
+			case 'REQUEST_THROTTLED':
+				return m.workspace_retry_rejected();
 		}
 	}
 
@@ -714,6 +716,8 @@
 				return m.chronicle_session_missing();
 			case 'RETAINED_AUDIO_MISSING':
 				return m.workspace_retry_missing_audio();
+			case 'REQUEST_THROTTLED':
+				return m.workspace_retry_rejected();
 		}
 	}
 

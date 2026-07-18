@@ -25,7 +25,8 @@ export type ProcessingRetryRemoteFailureCode =
 	| 'ACCESS_DENIED'
 	| 'INVALID_INPUT'
 	| 'SESSION_NOT_FOUND'
-	| 'NOT_RETRYABLE';
+	| 'NOT_RETRYABLE'
+	| 'REQUEST_THROTTLED';
 
 export interface ProcessingRetryRemoteAccessDenied {
 	ok: false;
@@ -50,6 +51,12 @@ export interface ProcessingRetryRemoteNotRetryable {
 	notRetryableReason: RetryFailedProcessingStepNotRetryableReason;
 }
 
+export interface ProcessingRetryRemoteThrottled {
+	ok: false;
+	code: 'REQUEST_THROTTLED';
+	retryAt: string;
+}
+
 export type RetryFailedProcessingStepRemoteResult =
 	| {
 			ok: true;
@@ -58,7 +65,8 @@ export type RetryFailedProcessingStepRemoteResult =
 	| ProcessingRetryRemoteAccessDenied
 	| ProcessingRetryRemoteInvalidInput
 	| ProcessingRetryRemoteSessionNotFound
-	| ProcessingRetryRemoteNotRetryable;
+	| ProcessingRetryRemoteNotRetryable
+	| ProcessingRetryRemoteThrottled;
 
 export interface CampaignRecordProcessingRemoteHandlers {
 	retryFailedProcessingStep(input: unknown): Promise<RetryFailedProcessingStepRemoteResult>;
@@ -69,6 +77,7 @@ export type RetainedAudioRecoveryRemoteResult =
 	| ProcessingRetryRemoteAccessDenied
 	| ProcessingRetryRemoteInvalidInput
 	| ProcessingRetryRemoteSessionNotFound
+	| ProcessingRetryRemoteThrottled
 	| { ok: false; code: 'RETAINED_AUDIO_MISSING' };
 
 export interface CampaignRecordRetainedAudioRecoveryRemoteHandlers {
@@ -225,6 +234,8 @@ function mapRetryFailedProcessingStepResult(
 			};
 		case 'invalid_input':
 			return invalidInput();
+		case 'request_throttled':
+			return { ok: false, code: 'REQUEST_THROTTLED', retryAt: result.retryAt };
 	}
 }
 
@@ -239,6 +250,9 @@ function mapRetainedAudioRecoveryResult(
 	}
 	if (result.reason === 'not_found') {
 		return { ok: false, code: 'SESSION_NOT_FOUND' };
+	}
+	if (result.reason === 'request_throttled') {
+		return { ok: false, code: 'REQUEST_THROTTLED', retryAt: result.retryAt };
 	}
 	return { ok: false, code: 'RETAINED_AUDIO_MISSING' };
 }

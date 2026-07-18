@@ -23,6 +23,7 @@ import type {
 	ListCampaignVocabularyHintsQuery,
 	ListVisibleCampaignsQuery,
 	ListVisibleCampaignSessionsQuery,
+	InspectSessionAudioUploadAvailabilityQuery,
 	OpenCampaignSessionQuery,
 	ReadLatestCampaignLogDraftRevisionQuery,
 	ReadLatestPublishedSessionRecordQuery,
@@ -43,6 +44,7 @@ import type {
 	EditCampaignVocabularyHintResult,
 	DeleteUnpublishedSessionDraftResult,
 	InitiateSessionAudioUploadResult,
+	InspectSessionAudioUploadAvailabilityResult,
 	ListCampaignVocabularyHintsResult,
 	ListVisibleCampaignsResult,
 	ListVisibleCampaignSessionsResult,
@@ -112,6 +114,9 @@ export interface CampaignRecordServiceApi {
 	initiateSessionAudioUpload(
 		command: InitiateSessionAudioUploadCommand
 	): Promise<InitiateSessionAudioUploadResult>;
+	inspectSessionAudioUploadAvailability(
+		query: InspectSessionAudioUploadAvailabilityQuery
+	): Promise<InspectSessionAudioUploadAvailabilityResult>;
 	completeSessionAudioUpload(
 		command: CompleteSessionAudioUploadCommand
 	): Promise<CompleteSessionAudioUploadResult>;

@@ -22,6 +22,7 @@ export interface InitiateSessionAudioUploadCommand {
 	campaignId: CampaignId;
 	sessionId: CampaignSessionId;
 	file: SessionAudioFileCandidate;
+	estimatedAudioSeconds?: number | null;
 }
 
 export interface CreateCampaignCommand {
