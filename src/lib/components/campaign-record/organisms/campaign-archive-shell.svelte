@@ -4,6 +4,8 @@
 
 	import { campaignEditorialTitleVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import ThemeModeToggle from '$lib/components/common/atoms/theme-mode-toggle.svelte';
+	import LanguageControl from '$lib/components/common/molecules/language-control.svelte';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
 		children: Snippet;
@@ -28,19 +30,19 @@
 			<a
 				href={resolve('/')}
 				class="group inline-flex min-w-0 items-center gap-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-				aria-label="Open Mementos DnD campaign archive"
+				aria-label={m.campaign_archive_open_label()}
 			>
 				<span
 					class={campaignEditorialTitleVariants({
 						class: 'truncate text-2xl leading-none text-foreground sm:text-[1.7rem]'
 					})}
 				>
-					Mementos
+					{m.app_short_name()}
 				</span>
 				<span
 					class="hidden border-l border-campaign-border pl-4 text-[0.68rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase sm:inline"
 				>
-					Table records
+					{m.table_records()}
 				</span>
 			</a>
 
@@ -48,8 +50,9 @@
 				<span
 					class="hidden text-[0.68rem] font-semibold tracking-kicker text-muted-foreground uppercase md:inline"
 				>
-					Private table material
+					{m.private_table_material()}
 				</span>
+				<LanguageControl />
 				<ThemeModeToggle />
 			</div>
 		</div>

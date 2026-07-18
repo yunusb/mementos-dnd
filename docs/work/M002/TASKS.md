@@ -46,7 +46,7 @@
 | US027-T003 | Prove the gated real-provider primary flow and final M002 evidence | `playwright-e2e`                     | Planned  | US023-T003, US024-T006, US025-T005, US027-T002, US028-T006 | Browser terminal flow, privacy, review, cleanup         |
 | US028-T001 | Establish the Paraglide SvelteKit request-local runtime            | `sveltekit`                          | Complete | ADR-022                                                    | Build, middleware, SSR isolation integration            |
 | US028-T002 | Establish complete catalogs, formatting, and copy guardrails       | `svelte-5`                           | Complete | US028-T001                                                 | Catalog compile, message contract, source guard         |
-| US028-T003 | Deliver the shared language control and localized app foundation   | `shadcn-svelte`                      | Planned  | US028-T002                                                 | Component, SSR, accessibility, persistence              |
+| US028-T003 | Deliver the shared language control and localized app foundation   | `shadcn-svelte`                      | Complete | US028-T002                                                 | Component, SSR, accessibility, persistence              |
 | US028-T004 | Localize existing campaign and session workspace surfaces          | `svelte-5`                           | Planned  | US028-T003                                                 | Component/route matrix and rendered fixtures            |
 | US028-T005 | Protect active editors and private content during locale changes   | `svelte-5`                           | Planned  | US028-T004                                                 | Editor interaction, formatting, unchanged-content tests |
 | US028-T006 | Prove the complete dual-locale product surface and runtime         | `playwright-e2e`                     | Planned  | US028-T005, US023-T003, US024-T006, US025-T005             | Terminal browser flows, privacy, rendered evidence      |
@@ -954,7 +954,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US028-T003 — Deliver The Shared Language Control And Localized App Foundation
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-028
 - **Acceptance Criteria Covered:** AC1–AC3, AC6–AC9
 - **Primary Skill / Focus:** `shadcn-svelte`
@@ -993,6 +993,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** Failing-then-passing component/route tests, first-visit and cookie persistence integration, same-path/query assertions, focus/keyboard/touch semantics, member/non-member/unauthenticated privacy regression, French/English metadata and copy guard, responsive light/dark render, style contract, typecheck, lint, boundaries, and build.
 
 **Definition of Done:** Safe surfaces switch and persist locale through the real runtime with complete foundation copy, correct metadata, stable context, and unchanged access; review/handoff/commit/cleanup completes.
+
+**Validation Evidence:** Passed on 2026-07-18. Red/green coverage began with missing locale-switch/control modules and then closed rejected-switch focus restoration. Three unit guard tests, three language-control component tests, seven existing auth/archive component regressions, and two isolated Playwright production-stack flows pass. The browser flow preserves `/?view=archive&session=preserved`, theme, authentication context, and the explicit locale cookie across French/English reloads, while the unauthenticated flow reveals no private campaign/runtime material. Four sanitized light/dark desktop/mobile renders are reviewed in [US028-T003 product-surface review](../M002-US-028/evidence/US028-T003-product-surface-review.md). `npm run check`, `npm run lint`, `npm run check:boundaries`, and `npm run build` pass. The review found no unresolved Critical, High, or Medium issue; 694 session/workspace messages remain intentionally owned by T004.
 
 **Risks / Assumptions:** Shared shell variants must reuse one language-control behavior instead of drifting between archive, session, denied, and operator layouts.
 

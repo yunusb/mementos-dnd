@@ -11,6 +11,7 @@
 		createCampaign,
 		listVisibleCampaigns
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
+	import { m } from '$lib/paraglide/messages';
 
 	let authenticated = $state<boolean | null>(null);
 	const campaignsQuery = $derived(listVisibleCampaigns({}));
@@ -40,11 +41,11 @@
 		/>
 
 		{#if campaignsQuery.loading && !campaignsQuery.ready}
-			<RouteLoadingState label="Loading campaign records" />
+			<RouteLoadingState label={m.campaign_loading_records()} />
 		{:else if campaignsQuery.error}
 			<RouteMessageState
-				title="Campaign records unavailable"
-				description="The campaign workspace could not be opened for the current member."
+				title={m.campaign_records_unavailable()}
+				description={m.campaign_workspace_unavailable_description()}
 			/>
 		{:else if campaignsQuery.ready && authenticated === true}
 			<CampaignStart

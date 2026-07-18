@@ -4,6 +4,7 @@
 		campaignKickerVariants
 	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Button } from '$lib/components/ui/button';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
 		title: string;
@@ -31,7 +32,7 @@
 	class={['border-y border-campaign-border py-6 sm:py-7', widthClass]}
 	aria-labelledby="route-message-heading"
 >
-	<p class={campaignKickerVariants()}>Private campaign archive</p>
+	<p class={campaignKickerVariants()}>{m.private_campaign_archive()}</p>
 	<div
 		id="route-message-heading"
 		class={campaignEditorialTitleVariants({ class: 'mt-1 text-2xl sm:text-3xl' })}

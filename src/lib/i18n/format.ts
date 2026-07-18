@@ -59,7 +59,7 @@ export function formatMoneyMinorUnits(
 		style: 'currency',
 		currency
 	});
-	const minorUnitDigits = formatter.resolvedOptions().maximumFractionDigits;
+	const minorUnitDigits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
 	return formatter.format(minorUnits / 10 ** minorUnitDigits);
 }
 

@@ -4,6 +4,7 @@
 		campaignKickerVariants
 	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
 		label: string;
@@ -21,7 +22,7 @@
 	aria-label={label}
 	aria-busy="true"
 >
-	<p class={campaignKickerVariants()}>Private campaign archive</p>
+	<p class={campaignKickerVariants()}>{m.private_campaign_archive()}</p>
 	<h1 class={campaignEditorialTitleVariants({ class: 'mt-1 text-2xl sm:text-3xl' })}>{label}</h1>
 	<div class="mt-5 space-y-3" aria-hidden="true">
 		{#each skeletonRowIndexes as index (index)}

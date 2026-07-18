@@ -13,10 +13,12 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { formatCount } from '$lib/i18n/format';
 	import type {
 		CreateCampaignRemoteResult,
 		RemoteVisibleCampaignView
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
 		campaigns: RemoteVisibleCampaignView[];
@@ -32,11 +34,13 @@
 	let titleInput: HTMLInputElement | null = $state(null);
 
 	const hasCampaigns = $derived(campaigns.length > 0);
-	const heading = $derived(hasCampaigns ? 'Campaign records' : 'Start a campaign record');
+	const heading = $derived(hasCampaigns ? m.campaign_records() : m.campaign_start_record());
 	const archiveSummary = $derived(
 		hasCampaigns
-			? `${campaigns.length} private ${campaigns.length === 1 ? 'campaign' : 'campaigns'}, visible to your invited member account.`
-			: 'Create the private table archive that will hold reviewed, versioned session records.'
+			? campaigns.length === 1
+				? m.campaign_archive_summary_one()
+				: m.campaign_archive_summary_many({ count: formatCount(campaigns.length) })
+			: m.campaign_archive_summary_empty()
 	);
 
 	function campaignHref(campaignId: string) {
@@ -74,12 +78,12 @@
 		event.preventDefault();
 		const normalizedTitle = title.trim();
 		if (normalizedTitle.length === 0) {
-			error = 'Campaign name is required.';
+			error = m.campaign_name_required();
 			return;
 		}
 
 		if (createCampaign === undefined) {
-			error = 'Campaign creation is unavailable.';
+			error = m.campaign_creation_unavailable();
 			return;
 		}
 
@@ -93,9 +97,7 @@
 				return;
 			}
 			error =
-				result.code === 'ACCESS_DENIED'
-					? 'Campaign creation is unavailable for the current member.'
-					: 'Enter a campaign name.';
+				result.code === 'ACCESS_DENIED' ? m.campaign_creation_denied() : m.campaign_name_prompt();
 		} finally {
 			pending = false;
 		}
@@ -105,7 +107,7 @@
 <section aria-labelledby="campaign-start-heading" class="space-y-7">
 	<CampaignContextHeader {heading} headingId="campaign-start-heading" description={archiveSummary}>
 		{#snippet kicker()}
-			<span>Campaign archive</span>
+			<span>{m.campaign_archive()}</span>
 		{/snippet}
 
 		{#snippet action()}
@@ -119,7 +121,7 @@
 						aria-expanded="true"
 					>
 						<X data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>Close form</span>
+						<span>{m.campaign_close_form()}</span>
 					</Button>
 				{:else}
 					<Button
@@ -129,7 +131,7 @@
 						aria-expanded="false"
 					>
 						<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>New campaign</span>
+						<span>{m.campaign_new()}</span>
 					</Button>
 				{/if}
 			{/if}
@@ -143,17 +145,17 @@
 					id="active-campaigns-heading"
 					class={campaignKickerVariants({ class: 'text-foreground' })}
 				>
-					Active tables
+					{m.campaign_active_tables()}
 				</h2>
 				<p class="text-xs text-muted-foreground tabular-nums">
 					{String(campaigns.length).padStart(2, '0')}
-					{campaigns.length === 1 ? 'record' : 'records'}
+					{campaigns.length === 1 ? m.campaign_record_count_one() : m.campaign_record_count_many()}
 				</p>
 			</div>
 
 			<ol
 				class="divide-y divide-border border-y border-border"
-				aria-label="Visible campaign records"
+				aria-label={m.campaign_visible_records_label()}
 			>
 				{#each campaigns as campaign, index (campaign.campaignId)}
 					<CampaignLedgerRow
@@ -181,16 +183,16 @@
 								{campaign.title}
 							</a>
 							<p class="mt-1 text-sm leading-5 text-muted-foreground">
-								Private table record · Invited member access
+								{m.campaign_private_record_access()}
 							</p>
 						</div>
 
 						<a
 							href={campaignHref(campaign.campaignId)}
-							aria-label={`Open record: ${campaign.title}`}
+							aria-label={m.campaign_open_record_label({ title: campaign.title })}
 							class="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:justify-self-end"
 						>
-							<span>Open record</span>
+							<span>{m.campaign_open_record()}</span>
 							<ArrowRight class="size-4" aria-hidden="true" />
 						</a>
 					</CampaignLedgerRow>
@@ -205,22 +207,24 @@
 			<div class="space-y-3">
 				<div>
 					<h2 class={campaignEditorialTitleVariants({ class: 'text-xl' })}>
-						No campaign records yet
+						{m.campaign_empty_heading()}
 					</h2>
 					<p class="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-						Name the campaign now. Its first session can then hold a private recording, a review
-						draft, and a stable official version for the table.
+						{m.campaign_empty_description()}
 					</p>
 				</div>
 				<ol class="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
 					<li>
-						<span class="mr-2 font-medium text-foreground tabular-nums">01</span>Name the table
+						<span class="mr-2 font-medium text-foreground tabular-nums">01</span
+						>{m.campaign_step_name_table()}
 					</li>
 					<li>
-						<span class="mr-2 font-medium text-foreground tabular-nums">02</span>Log a session
+						<span class="mr-2 font-medium text-foreground tabular-nums">02</span
+						>{m.campaign_step_log_session()}
 					</li>
 					<li>
-						<span class="mr-2 font-medium text-foreground tabular-nums">03</span>Review the record
+						<span class="mr-2 font-medium text-foreground tabular-nums">03</span
+						>{m.campaign_step_review_record()}
 					</li>
 				</ol>
 			</div>
@@ -243,16 +247,16 @@
 				id="campaign-creation-heading"
 				class={campaignEditorialTitleVariants({ class: 'text-xl' })}
 			>
-				{hasCampaigns ? 'Add another campaign' : 'Name the campaign'}
+				{hasCampaigns ? m.campaign_add_another() : m.campaign_name_heading()}
 			</h2>
 			<p class="mt-1 text-sm leading-6 text-muted-foreground">
-				Campaign records remain visible only to invited table members.
+				{m.campaign_private_visibility()}
 			</p>
 		</div>
 
 		<form class="max-w-xl space-y-3" onsubmit={submitCampaign}>
 			<div class="space-y-2">
-				<Label for="campaign-title">Campaign name</Label>
+				<Label for="campaign-title">{m.campaign_name_label()}</Label>
 				<Input
 					id="campaign-title"
 					bind:ref={titleInput}
@@ -262,7 +266,7 @@
 					}}
 					aria-invalid={error !== null}
 					aria-describedby={error === null ? undefined : 'campaign-title-error'}
-					placeholder="Ashen Coast"
+					placeholder={m.campaign_name_placeholder()}
 				/>
 			</div>
 			{#if error !== null}
@@ -270,7 +274,7 @@
 			{/if}
 			<Button type="submit" disabled={pending}>
 				<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
-				<span>{pending ? 'Creating campaign' : 'Create campaign'}</span>
+				<span>{pending ? m.campaign_creating() : m.campaign_create()}</span>
 			</Button>
 		</form>
 	</section>

@@ -8,6 +8,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { m } from '$lib/paraglide/messages';
 
 	type AuthMode = 'sign_up' | 'sign_in';
 	type AuthStatus = 'checking' | 'unavailable' | 'authenticated' | 'unauthenticated' | 'error';
@@ -113,15 +114,15 @@
 		const normalizedPassword = password.trim();
 
 		if (isSignUp && normalizedName.length === 0) {
-			error = 'Display name is required.';
+			error = m.auth_display_name_required();
 			return;
 		}
 		if (normalizedEmail.length === 0) {
-			error = 'Email is required.';
+			error = m.auth_email_required();
 			return;
 		}
 		if (normalizedPassword.length < 8) {
-			error = 'Password must be at least 8 characters.';
+			error = m.auth_password_min_length();
 			return;
 		}
 
@@ -136,7 +137,7 @@
 			});
 
 			if (!result.ok) {
-				error = result.message ?? 'Identity request failed.';
+				error = result.message ?? m.auth_request_failed();
 				return;
 			}
 
@@ -190,10 +191,10 @@
 		}
 
 		if (response.status === 401 || response.status === 403) {
-			return { ok: false, message: 'Email or password was not accepted.' };
+			return { ok: false, message: m.auth_credentials_rejected() };
 		}
 
-		return { ok: false, message: 'Identity service is unavailable.' };
+		return { ok: false, message: m.auth_service_unavailable() };
 	}
 </script>
 
@@ -201,7 +202,7 @@
 	<div class="border-y border-campaign-border py-3" role="status" aria-live="polite">
 		<p class="flex items-center gap-3 text-sm text-muted-foreground">
 			<span class="h-px w-6 bg-campaign-state-processing-content" aria-hidden="true"></span>
-			<span>Checking table member identity</span>
+			<span>{m.auth_checking_identity()}</span>
 		</p>
 	</div>
 {:else if status === 'authenticated'}
@@ -212,10 +213,10 @@
 		<span class="flex items-center gap-2 font-medium text-campaign-state-official-content">
 			<span class="size-1.5 rounded-full bg-campaign-state-official-content" aria-hidden="true"
 			></span>
-			Table member
+			{m.auth_table_member()}
 		</span>
 		<span class="text-muted-foreground">
-			{sessionEmail === null ? 'Signed in' : `Signed in as ${sessionEmail}`}
+			{sessionEmail === null ? m.auth_signed_in() : m.auth_signed_in_as({ email: sessionEmail })}
 		</span>
 	</div>
 {:else if status === 'unauthenticated' || status === 'error'}
@@ -225,15 +226,15 @@
 	>
 		<div class="grid gap-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(28rem,1fr)] lg:gap-12">
 			<header class="max-w-lg">
-				<p class={campaignKickerVariants({ class: 'mb-2' })}>Private table access</p>
+				<p class={campaignKickerVariants({ class: 'mb-2' })}>{m.auth_private_access()}</p>
 				<h2
 					id="member-auth-heading"
 					class={campaignEditorialTitleVariants({ class: 'text-2xl sm:text-3xl' })}
 				>
-					Table member identity
+					{m.auth_identity_heading()}
 				</h2>
 				<p class="mt-2 text-sm leading-6 text-muted-foreground">
-					Sign in before creating or opening private campaign records for the table.
+					{m.auth_identity_description()}
 				</p>
 			</header>
 
@@ -241,7 +242,7 @@
 				<div
 					class="flex w-fit border-b border-campaign-border"
 					role="group"
-					aria-label="Identity mode"
+					aria-label={m.auth_identity_mode()}
 				>
 					<Button
 						type="button"
@@ -253,7 +254,7 @@
 							: 'rounded-none border-b-2 border-transparent px-2.5 text-muted-foreground shadow-none hover:bg-transparent'}
 						onclick={() => selectMode('sign_up')}
 					>
-						<span>Create account</span>
+						<span>{m.auth_create_account()}</span>
 					</Button>
 					<Button
 						type="button"
@@ -265,14 +266,14 @@
 							: 'rounded-none border-b-2 border-transparent px-2.5 text-muted-foreground shadow-none hover:bg-transparent'}
 						onclick={() => selectMode('sign_in')}
 					>
-						<span>Sign in</span>
+						<span>{m.auth_sign_in()}</span>
 					</Button>
 				</div>
 
 				<form class="grid max-w-3xl gap-3 sm:grid-cols-2" onsubmit={submitIdentity}>
 					{#if isSignUp}
 						<div class="space-y-2 sm:col-span-2 lg:col-span-1">
-							<Label for="member-name">Display name</Label>
+							<Label for="member-name">{m.auth_display_name()}</Label>
 							<Input
 								id="member-name"
 								value={name}
@@ -284,7 +285,7 @@
 						</div>
 					{/if}
 					<div class="space-y-2 {isSignUp ? '' : 'sm:col-span-2 lg:col-span-1'}">
-						<Label for="member-email">Email</Label>
+						<Label for="member-email">{m.auth_email()}</Label>
 						<Input
 							id="member-email"
 							type="email"
@@ -296,7 +297,7 @@
 						/>
 					</div>
 					<div class="space-y-2 {isSignUp ? 'sm:col-span-2 lg:col-span-1' : ''}">
-						<Label for="member-password">Password</Label>
+						<Label for="member-password">{m.auth_password()}</Label>
 						<Input
 							id="member-password"
 							type="password"
@@ -319,7 +320,13 @@
 							{:else}
 								<LogIn data-icon="inline-start" class="size-4" aria-hidden="true" />
 							{/if}
-							<span>{pending ? 'Submitting' : isSignUp ? 'Create account' : 'Sign in'}</span>
+							<span
+								>{pending
+									? m.auth_submitting()
+									: isSignUp
+										? m.auth_create_account()
+										: m.auth_sign_in()}</span
+							>
 						</Button>
 					</div>
 				</form>
