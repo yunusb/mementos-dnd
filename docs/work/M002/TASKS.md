@@ -27,7 +27,7 @@
 | US024-T001 | Model rolling allowance, reservation, and reconciliation           | `tdd`                                | Complete | ADR-021                                                    | Core red-green-refactor and coverage                    |
 | US024-T002 | Persist the allowance ledger and atomic reservation boundary       | Database implementation focus        | Complete | US024-T001                                                 | Postgres migration/concurrency integration              |
 | US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Complete | US024-T001                                                 | Core/application and adapter contract tests             |
-| US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Planned  | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
+| US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Complete | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
 | US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned  | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
 | US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Complete | US024-T002                                                 | Application/integration tests with fake adapters        |
 | US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Complete | US024-T002, US024-T003                                     | Worker/provider contract and idempotency integration    |
@@ -239,7 +239,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US023-T002 — Deliver Processing Availability In The Capture Surface
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-023
 - **Acceptance Criteria Covered:** AC1, AC2, AC5–AC7
 - **Primary Skill / Focus:** `sveltekit`
@@ -275,6 +275,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** Focused remote integration/component tests in French and English, keyboard/focus/status semantics, long filename/localized timing, unchanged private values, light/dark fixture render, catalog/copy guard, `npm run check`, lint/style contract, boundaries, and build.
 
 **Definition of Done:** All designed states render through typed remote contracts and no known denial exposes upload initiation; review/handoff/commit/cleanup completes.
+
+**Validation Evidence:** Passed on 2026-07-18. Thirteen focused upload-remote cases, one persisted cross-campaign allowance/throttle integration, and eight Task-owned component cases cover the accepted state matrix, advisory preflight refresh, no-start known insufficiency, preserved throttled/dependency selection, localized timing, focus, long filenames, mobile overflow, post-selection access concealment, and accepted-upload replacement. Full unit coverage passes 304 tests at 85.89% statements, 76.20% branches, 87.75% functions, and 86.10% lines; full integration passes 298 tests with eight intentional skips; all 187 default component tests pass with four intentional evidence gates. Check, lint, zero style/copy debt, the 868-message catalog, migrations, boundaries, E2E harness, app/worker builds, CDLC, and diff hygiene pass. The [implementation review](../M002-US-023/evidence/US023-T002-implementation-review.md) records no unresolved Critical, High, or Medium finding. Final full-resolution surface and terminal stored-byte proof remain `US023-T003`; no paid provider ran.
 
 **Risks / Assumptions:** Browser media duration can be absent or inaccurate and must remain labeled approximate.
 

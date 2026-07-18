@@ -4,6 +4,7 @@ import type {
 	CampaignRecordAccessDeniedResult,
 	CompleteSessionAudioUploadResult,
 	InitiateSessionAudioUploadResult,
+	InspectSessionAudioUploadAvailabilityResult,
 	ProcessingAllowanceInsufficientResult,
 	ProcessingAvailabilityUnavailableResult,
 	ReadSessionAudioUploadStateResult,
@@ -56,7 +57,13 @@ export interface UploadRemoteAccessDenied {
 
 export interface UploadRemoteFailure {
 	ok: false;
-	code: Exclude<UploadRemoteFailureCode, 'ACCESS_DENIED'>;
+	code: Exclude<
+		UploadRemoteFailureCode,
+		| 'ACCESS_DENIED'
+		| 'PROCESSING_ALLOWANCE_INSUFFICIENT'
+		| 'PROCESSING_AVAILABILITY_UNAVAILABLE'
+		| 'REQUEST_THROTTLED'
+	>;
 }
 
 export interface UploadRemoteAllowanceInsufficient {
@@ -183,11 +190,28 @@ export type ReadSessionAudioUploadStateRemoteResult =
 	  }
 	| UploadRemoteFailureResult;
 
+export type InspectSessionAudioUploadAvailabilityRemoteResult =
+	| {
+			ok: true;
+			availability: {
+				state: 'appears_available' | 'known_insufficient' | 'indeterminate';
+				estimatedAudioSeconds: number | null;
+				remainingAudioSeconds: number;
+				nextAudioRenewalAt: string | null;
+			};
+	  }
+	| UploadRemoteAccessDenied
+	| UploadRemoteAvailabilityUnavailable
+	| { ok: false; code: 'INVALID_INPUT' };
+
 export type LocalSessionAudioPartUploadRemoteResult =
 	| UploadLocalSessionAudioPartRemoteResult
 	| UploadRemoteFailureResult;
 
 export interface CampaignRecordUploadRemoteHandlers {
+	inspectSessionAudioUploadAvailability(
+		input: unknown
+	): Promise<InspectSessionAudioUploadAvailabilityRemoteResult>;
 	initiateSessionAudioUpload(input: unknown): Promise<InitiateSessionAudioUploadRemoteResult>;
 	uploadLocalSessionAudioPart(input: unknown): Promise<LocalSessionAudioPartUploadRemoteResult>;
 	completeSessionAudioUpload(input: unknown): Promise<SessionAudioUploadMutationRemoteResult>;
@@ -215,6 +239,21 @@ export function createCampaignRecordUploadRemoteHandlers(
 	dependencies: CampaignRecordUploadRemoteHandlerDependencies
 ): CampaignRecordUploadRemoteHandlers {
 	return {
+		inspectSessionAudioUploadAvailability: async (input) => {
+			const parsed = parseAvailabilityInput(input);
+			if (parsed === null) return { ok: false, code: 'INVALID_INPUT' };
+
+			const person = callerToPerson(await dependencies.getCaller());
+			const result = await tryMapInvalidInput(() =>
+				dependencies.campaignRecord.inspectSessionAudioUploadAvailability({
+					person,
+					campaignId: campaignId(parsed.campaignId),
+					sessionId: campaignSessionId(parsed.sessionId),
+					estimatedAudioSeconds: parsed.estimatedAudioSeconds
+				})
+			);
+			return result === null ? { ok: false, code: 'INVALID_INPUT' } : mapAvailabilityResult(result);
+		},
 		initiateSessionAudioUpload: async (input) => {
 			const parsed = parseInitiateInput(input);
 			if (parsed === null) {
@@ -351,6 +390,19 @@ export function createCampaignRecordUploadRemoteHandlers(
 			return mapReadStateResult(result);
 		}
 	};
+}
+
+function mapAvailabilityResult(
+	result: InspectSessionAudioUploadAvailabilityResult
+): InspectSessionAudioUploadAvailabilityRemoteResult {
+	if (result.ok) {
+		return {
+			ok: true,
+			availability: { ...result.availability }
+		};
+	}
+	if (result.reason === 'access_denied') return accessDenied(result);
+	return { ok: false, code: 'PROCESSING_AVAILABILITY_UNAVAILABLE' };
 }
 
 async function tryMapInvalidInput<T>(operation: () => Promise<T>): Promise<T | null> {
@@ -578,6 +630,19 @@ function parseInitiateInput(input: unknown): {
 	if (estimatedAudioSeconds === undefined) return null;
 
 	return { ...session, file, estimatedAudioSeconds };
+}
+
+function parseAvailabilityInput(input: unknown): {
+	campaignId: string;
+	sessionId: string;
+	estimatedAudioSeconds: number | null;
+} | null {
+	if (!isPlainRecord(input)) return null;
+	const session = parseSessionInput(input);
+	const estimatedAudioSeconds = optionalNonNegativeSafeInteger(input.estimatedAudioSeconds);
+	return session === null || estimatedAudioSeconds === undefined
+		? null
+		: { ...session, estimatedAudioSeconds };
 }
 
 function parseCompleteInput(input: unknown): {

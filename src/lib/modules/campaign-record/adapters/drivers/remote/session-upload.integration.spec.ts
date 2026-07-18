@@ -20,6 +20,7 @@ import {
 	abortSessionAudioUpload,
 	completeSessionAudioUpload,
 	initiateSessionAudioUpload,
+	inspectSessionAudioUploadAvailability,
 	readSessionAudioUploadState,
 	uploadLocalSessionAudioPart
 } from './session-upload.remote';
@@ -29,10 +30,119 @@ describe('Campaign Record upload remote driver adapter', () => {
 		expect.hasAssertions();
 
 		expect(remoteTypeOf(initiateSessionAudioUpload)).toBe('command');
+		expect(remoteTypeOf(inspectSessionAudioUploadAvailability)).toBe('query');
 		expect(remoteTypeOf(uploadLocalSessionAudioPart)).toBe('command');
 		expect(remoteTypeOf(completeSessionAudioUpload)).toBe('command');
 		expect(remoteTypeOf(abortSessionAudioUpload)).toBe('command');
 		expect(remoteTypeOf(readSessionAudioUploadState)).toBe('query');
+	});
+
+	it('maps member availability and dependency failure through a caller-only query', async () => {
+		const available = createHandlers({
+			serviceOptions: {
+				processingAvailability: {
+					inspectProcessingAvailability: async () => ({
+						status: 'available',
+						remainingAudioSeconds: 4_200,
+						nextAudioRenewalAt: '2026-07-19T10:30:00.000Z'
+					})
+				}
+			},
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		await expect(
+			available.inspectSessionAudioUploadAvailability({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				estimatedAudioSeconds: 3_600
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			availability: {
+				state: 'appears_available',
+				estimatedAudioSeconds: 3_600,
+				remainingAudioSeconds: 4_200,
+				nextAudioRenewalAt: '2026-07-19T10:30:00.000Z'
+			}
+		});
+
+		const unavailable = createHandlers({
+			serviceOptions: {
+				processingAvailability: {
+					inspectProcessingAvailability: async () => {
+						throw new Error('private dependency detail');
+					}
+				}
+			},
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+		const failure = await unavailable.inspectSessionAudioUploadAvailability({
+			campaignId: 'campaign-m001',
+			sessionId: 'session-001',
+			estimatedAudioSeconds: null
+		});
+		expect(failure).toStrictEqual({
+			ok: false,
+			code: 'PROCESSING_AVAILABILITY_UNAVAILABLE'
+		});
+		expect(JSON.stringify(failure)).not.toContain('private dependency detail');
+	});
+
+	it('keeps the default fake-local upload path available with a deterministic allowance fixture', async () => {
+		const handlers = createHandlers({
+			getCaller: async () => ({ personId: 'person-member' })
+		});
+
+		await expect(
+			handlers.inspectSessionAudioUploadAvailability({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				estimatedAudioSeconds: 7_200
+			})
+		).resolves.toStrictEqual({
+			ok: true,
+			availability: {
+				state: 'appears_available',
+				estimatedAudioSeconds: 7_200,
+				remainingAudioSeconds: 108_000,
+				nextAudioRenewalAt: null
+			}
+		});
+	});
+
+	it('rejects invalid availability input before caller extraction and conceals non-members', async () => {
+		let callerExtractions = 0;
+		const invalid = createHandlers({
+			getCaller: async () => {
+				callerExtractions += 1;
+				return { personId: 'person-member' };
+			}
+		});
+		await expect(
+			invalid.inspectSessionAudioUploadAvailability({
+				campaignId: 'campaign-m001',
+				sessionId: '',
+				estimatedAudioSeconds: 600
+			})
+		).resolves.toStrictEqual({ ok: false, code: 'INVALID_INPUT' });
+		expect(callerExtractions).toBe(0);
+
+		const denied = createHandlers({
+			getCaller: async () => ({ personId: 'person-non-member' })
+		});
+		await expect(
+			denied.inspectSessionAudioUploadAvailability({
+				campaignId: 'campaign-m001',
+				sessionId: 'session-001',
+				estimatedAudioSeconds: 600
+			})
+		).resolves.toStrictEqual({
+			ok: false,
+			code: 'ACCESS_DENIED',
+			accessReason: 'not_campaign_member',
+			denialBehavior: 'conceal_resource'
+		});
 	});
 
 	it('rejects invalid transport input before extracting the caller', async () => {

@@ -16,6 +16,10 @@ export const initiateSessionAudioUpload = command('unchecked', (input: unknown) 
 	defaultHandlers.initiateSessionAudioUpload(input)
 );
 
+export const inspectSessionAudioUploadAvailability = query('unchecked', (input: unknown) =>
+	defaultHandlers.inspectSessionAudioUploadAvailability(input)
+);
+
 export const completeSessionAudioUpload = command('unchecked', (input: unknown) =>
 	defaultHandlers.completeSessionAudioUpload(input)
 );

@@ -5,6 +5,9 @@
 
 	import { campaignKickerVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
+	import SessionAudioAvailability, {
+		type SessionAudioAvailabilityPresentation
+	} from '$lib/components/campaign-record/molecules/session-audio-availability.svelte';
 	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -12,12 +15,16 @@
 	import {
 		completeSessionAudioUpload,
 		initiateSessionAudioUpload,
+		inspectSessionAudioUploadAvailability,
 		readSessionAudioUploadState
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-upload.remote';
 	import type {
 		LocalSessionAudioPartUploadRemoteResult,
+		InitiateSessionAudioUploadRemoteResult,
+		InspectSessionAudioUploadAvailabilityRemoteResult,
 		ReadSessionAudioUploadStateRemoteResult,
 		RemoteMultipartUploadInstructions,
+		RemoteSessionAudioFile,
 		RemoteSessionAudioUpload,
 		UploadRemoteFailureResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-upload.adapter';
@@ -28,17 +35,33 @@
 		sessionId: string;
 		uploadAttemptId: string;
 	}) => Promise<ReadSessionAudioUploadStateRemoteResult>;
+	type InspectAvailability = (input: {
+		campaignId: string;
+		sessionId: string;
+		estimatedAudioSeconds: number | null;
+	}) => Promise<InspectSessionAudioUploadAvailabilityRemoteResult>;
+	type InitiateUpload = (input: {
+		campaignId: string;
+		sessionId: string;
+		file: RemoteSessionAudioFile;
+		estimatedAudioSeconds: number | null;
+	}) => Promise<InitiateSessionAudioUploadRemoteResult>;
+	type EstimateAudioDuration = (file: File) => Promise<number | null>;
 
 	interface Props {
 		campaignId: string;
 		sessionId: string;
 		onUploadAccepted?: () => void | Promise<void>;
 		readUploadState?: ReadUploadState;
+		inspectAvailability?: InspectAvailability;
+		initiateUpload?: InitiateUpload;
+		estimateAudioDuration?: EstimateAudioDuration;
 	}
 
 	type UploadUiState =
 		| 'idle'
 		| 'restoring'
+		| 'preflighting'
 		| 'starting'
 		| 'uploading'
 		| 'accepted'
@@ -49,7 +72,10 @@
 		campaignId,
 		sessionId,
 		onUploadAccepted,
-		readUploadState = readSessionAudioUploadState
+		readUploadState = readSessionAudioUploadState,
+		inspectAvailability = inspectSessionAudioUploadAvailability,
+		initiateUpload = initiateSessionAudioUpload,
+		estimateAudioDuration = estimateBrowserAudioDuration
 	}: Props = $props();
 
 	let selectedFile: File | null = $state(null);
@@ -58,9 +84,28 @@
 	let message: string | null = $state(null);
 	let restoredStorageKey: string | null = $state(null);
 	let fileInput: HTMLInputElement | null = $state(null);
+	let estimatedAudioSeconds: number | null = $state(null);
+	let availability = $state<SessionAudioAvailabilityPresentation>({ kind: 'loading' });
+	let availabilityRequestVersion = 0;
+	let selectionVersion = 0;
+	let initializedAvailabilityKey: string | null = null;
 
 	const uploadStorageKey = $derived(`mementos:session-audio-upload:${campaignId}:${sessionId}`);
 	const isBusy = $derived(isBusyStatus(status));
+	const canStartUpload = $derived(
+		selectedFile !== null &&
+			(availability.kind === 'appears_available' || availability.kind === 'indeterminate') &&
+			!isBusy
+	);
+	const accessDenied = $derived(availability.kind === 'denied');
+
+	$effect(() => {
+		const key = `${campaignId}:${sessionId}`;
+		if (initializedAvailabilityKey === key) return;
+		initializedAvailabilityKey = key;
+		availability = { kind: 'loading' };
+		void refreshAvailability(null);
+	});
 
 	$effect(() => {
 		if (!browser || restoredStorageKey === uploadStorageKey) {
@@ -106,14 +151,28 @@
 		});
 	});
 
-	function selectFile(event: Event) {
+	async function selectFile(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
-		selectedFile = input.files?.item(0) ?? null;
+		const nextFile = input.files?.item(0) ?? null;
+		selectedFile = nextFile;
+		estimatedAudioSeconds = null;
+		const currentSelectionVersion = ++selectionVersion;
 
 		if (status === 'failed') {
 			status = 'idle';
 			message = null;
 		}
+
+		if (nextFile === null) {
+			await refreshAvailability(null);
+			return;
+		}
+
+		availability = { kind: 'loading' };
+		const estimate = normalizeBrowserDuration(await estimateAudioDuration(nextFile));
+		if (currentSelectionVersion !== selectionVersion || selectedFile !== nextFile) return;
+		estimatedAudioSeconds = estimate;
+		await refreshAvailability(estimate);
 	}
 
 	async function prepareReplacement() {
@@ -121,12 +180,20 @@
 		upload = null;
 		status = 'idle';
 		message = null;
+		estimatedAudioSeconds = null;
+		selectionVersion += 1;
+		availability = { kind: 'loading' };
+		void refreshAvailability(null);
 		await tick();
 		fileInput?.focus();
 	}
 
 	async function startUpload(event: SubmitEvent) {
 		event.preventDefault();
+		await beginUpload();
+	}
+
+	async function beginUpload() {
 		const fileToUpload = selectedFile;
 
 		if (fileToUpload === null) {
@@ -134,11 +201,19 @@
 			return;
 		}
 
+		status = 'preflighting';
+		message = m.upload_preflight_rechecking();
+		const preflight = await refreshAvailability(estimatedAudioSeconds);
+		if (!preflightAllowsUpload(preflight)) {
+			status = 'idle';
+			message = null;
+			return;
+		}
 		status = 'starting';
 		message = m.upload_preparing();
 
 		try {
-			const result = await initiateSessionAudioUpload({
+			const result = await initiateUpload({
 				campaignId,
 				sessionId,
 				file: {
@@ -146,10 +221,16 @@
 					contentType: inferContentType(fileToUpload),
 					sizeBytes: fileToUpload.size,
 					partCount: partCountFor(fileToUpload.size)
-				}
+				},
+				estimatedAudioSeconds
 			});
 
 			if (!result.ok) {
+				if (mapInitiationAvailabilityFailure(result)) {
+					status = 'idle';
+					message = null;
+					return;
+				}
 				setFailure(result);
 				return;
 			}
@@ -204,6 +285,8 @@
 
 			upload = completed.upload;
 			selectedFile = null;
+			estimatedAudioSeconds = null;
+			selectionVersion += 1;
 			if (fileInput !== null) {
 				fileInput.value = '';
 			}
@@ -214,6 +297,105 @@
 		} catch {
 			setFailureMessage(m.upload_failed());
 		}
+	}
+
+	async function refreshAvailability(
+		estimate: number | null
+	): Promise<InspectSessionAudioUploadAvailabilityRemoteResult | null> {
+		const requestVersion = ++availabilityRequestVersion;
+		availability = { kind: 'loading' };
+		let result: InspectSessionAudioUploadAvailabilityRemoteResult;
+		try {
+			result = await inspectAvailability({
+				campaignId,
+				sessionId,
+				estimatedAudioSeconds: estimate
+			});
+		} catch {
+			result = { ok: false, code: 'PROCESSING_AVAILABILITY_UNAVAILABLE' };
+		}
+
+		if (requestVersion !== availabilityRequestVersion) return null;
+		availability = availabilityPresentation(result, selectedFile !== null);
+		return result;
+	}
+
+	function availabilityPresentation(
+		result: InspectSessionAudioUploadAvailabilityRemoteResult,
+		hasSelection: boolean
+	): SessionAudioAvailabilityPresentation {
+		if (!result.ok) {
+			return result.code === 'ACCESS_DENIED' ? { kind: 'denied' } : { kind: 'unavailable' };
+		}
+
+		const shared = {
+			remainingAudioSeconds: result.availability.remainingAudioSeconds,
+			nextAudioRenewalAt: result.availability.nextAudioRenewalAt
+		};
+		if (!hasSelection) return { kind: 'available', ...shared };
+		if (
+			result.availability.state === 'appears_available' &&
+			result.availability.estimatedAudioSeconds !== null
+		) {
+			return {
+				kind: 'appears_available',
+				estimatedAudioSeconds: result.availability.estimatedAudioSeconds,
+				...shared
+			};
+		}
+		if (
+			result.availability.state === 'known_insufficient' &&
+			result.availability.estimatedAudioSeconds !== null
+		) {
+			return {
+				kind: 'known_insufficient',
+				estimatedAudioSeconds: result.availability.estimatedAudioSeconds,
+				...shared
+			};
+		}
+		return { kind: 'indeterminate', ...shared };
+	}
+
+	function preflightAllowsUpload(
+		result: InspectSessionAudioUploadAvailabilityRemoteResult | null
+	): boolean {
+		return result?.ok === true && result.availability.state !== 'known_insufficient';
+	}
+
+	function mapInitiationAvailabilityFailure(failure: UploadRemoteFailureResult): boolean {
+		switch (failure.code) {
+			case 'PROCESSING_ALLOWANCE_INSUFFICIENT':
+				if (estimatedAudioSeconds === null) {
+					availability = { kind: 'unavailable' };
+					return true;
+				}
+				availability = {
+					kind: 'known_insufficient',
+					estimatedAudioSeconds,
+					remainingAudioSeconds: failure.remainingAudioSeconds,
+					nextAudioRenewalAt: failure.nextAudioRenewalAt
+				};
+				return true;
+			case 'PROCESSING_AVAILABILITY_UNAVAILABLE':
+				availability = { kind: 'unavailable' };
+				return true;
+			case 'REQUEST_THROTTLED':
+				availability = { kind: 'throttled', retryAt: failure.retryAt };
+				return true;
+			case 'ACCESS_DENIED':
+				availability = { kind: 'denied' };
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	async function retryAvailability() {
+		if (availability.kind === 'throttled' && selectedFile !== null) {
+			await beginUpload();
+			return;
+		}
+		await refreshAvailability(estimatedAudioSeconds);
 	}
 
 	function setFailure(failure: UploadRemoteFailureResult) {
@@ -321,7 +503,12 @@
 	}
 
 	function isBusyStatus(value: UploadUiState): boolean {
-		return value === 'starting' || value === 'uploading' || value === 'restoring';
+		return (
+			value === 'preflighting' ||
+			value === 'starting' ||
+			value === 'uploading' ||
+			value === 'restoring'
+		);
 	}
 
 	function formatBytes(sizeBytes: number): string {
@@ -334,6 +521,36 @@
 		}
 
 		return `${sizeBytes} B`;
+	}
+
+	function normalizeBrowserDuration(value: number | null): number | null {
+		if (value === null || !Number.isFinite(value) || value <= 0) return null;
+		const rounded = Math.ceil(value);
+		return Number.isSafeInteger(rounded) ? rounded : null;
+	}
+
+	async function estimateBrowserAudioDuration(file: File): Promise<number | null> {
+		if (!browser) return null;
+		const objectUrl = URL.createObjectURL(file);
+		const audio = document.createElement('audio');
+		audio.preload = 'metadata';
+
+		return new Promise((resolve) => {
+			let settled = false;
+			const finish = (value: number | null) => {
+				if (settled) return;
+				settled = true;
+				window.clearTimeout(timeout);
+				audio.removeAttribute('src');
+				audio.load();
+				URL.revokeObjectURL(objectUrl);
+				resolve(value);
+			};
+			const timeout = window.setTimeout(() => finish(null), 5_000);
+			audio.onloadedmetadata = () => finish(audio.duration);
+			audio.onerror = () => finish(null);
+			audio.src = objectUrl;
+		});
 	}
 </script>
 
@@ -378,6 +595,25 @@
 				</p>
 			</div>
 
+			{#if selectedFile !== null && status !== 'accepted' && !accessDenied}
+				<div class="min-w-0 border-y border-border py-2.5">
+					<p class="text-xs font-semibold tracking-wide text-campaign-accent uppercase">
+						{m.upload_selected_recording()}
+					</p>
+					<p class="mt-1 text-sm break-words text-muted-foreground">
+						{selectedFile.name} · {formatBytes(selectedFile.size)}
+					</p>
+				</div>
+			{/if}
+
+			{#if status !== 'accepted' && status !== 'uploading' && status !== 'restoring'}
+				<SessionAudioAvailability
+					{availability}
+					hasSelection={selectedFile !== null}
+					onRetry={retryAvailability}
+				/>
+			{/if}
+
 			{#if status === 'starting' || status === 'uploading' || status === 'restoring'}
 				<div class="border-l-2 border-campaign-state-processing-content pl-3" role="status">
 					<p class="text-sm font-semibold text-campaign-state-processing-content">
@@ -387,7 +623,7 @@
 						{message ?? m.upload_preparing_default()}
 					</p>
 				</div>
-			{:else if status === 'accepted' && upload?.state === 'uploaded'}
+			{:else if status === 'accepted' && upload?.state === 'uploaded' && !accessDenied}
 				<div
 					class="grid grid-cols-[auto_minmax(0,1fr)] gap-3 border-y border-border py-3"
 					role="status"
@@ -424,12 +660,12 @@
 				</p>
 			{/if}
 
-			{#if status === 'accepted' && upload?.state === 'uploaded'}
+			{#if status === 'accepted' && upload?.state === 'uploaded' && !accessDenied}
 				<Button type="button" variant="outline" onclick={prepareReplacement}>
 					<FileAudio data-icon="inline-start" class="size-4" aria-hidden="true" />
 					<span>{m.upload_choose_replacement()}</span>
 				</Button>
-			{:else}
+			{:else if !accessDenied}
 				<form class="space-y-3" onsubmit={startUpload}>
 					<div class="space-y-2">
 						<Label for="session-audio-file">{m.upload_file_label()}</Label>
@@ -440,7 +676,7 @@
 								type="file"
 								accept=".mp3,.m4a,.mp4,.webm,.ogg,audio/mpeg,audio/mp4,audio/webm,audio/ogg"
 								disabled={isBusy}
-								aria-describedby="session-audio-file-help"
+								aria-describedby="session-audio-file-help session-audio-availability"
 								onchange={selectFile}
 							/>
 							<p id="session-audio-file-help" class="text-xs leading-5 text-muted-foreground">
@@ -449,25 +685,12 @@
 						</div>
 					</div>
 
-					{#if selectedFile !== null}
-						<div
-							class="flex flex-wrap items-center justify-between gap-2 border-y border-border py-2.5"
-						>
-							<div class="min-w-0">
-								<p class="text-xs font-semibold tracking-wide text-campaign-accent uppercase">
-									{m.upload_ready()}
-								</p>
-								<p class="truncate text-sm text-muted-foreground">
-									{selectedFile.name} · {formatBytes(selectedFile.size)}
-								</p>
-							</div>
-						</div>
+					{#if canStartUpload}
+						<Button type="submit">
+							<UploadCloud data-icon="inline-start" class="size-4" aria-hidden="true" />
+							<span>{m.upload_start()}</span>
+						</Button>
 					{/if}
-
-					<Button type="submit" disabled={selectedFile === null || isBusy}>
-						<UploadCloud data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>{m.upload_start()}</span>
-					</Button>
 				</form>
 			{/if}
 		</div>

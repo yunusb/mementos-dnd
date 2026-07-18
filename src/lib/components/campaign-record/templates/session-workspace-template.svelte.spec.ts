@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
 import { requestInterfaceLocaleChange } from '$lib/i18n/locale-switch';
@@ -29,6 +30,17 @@ import type {
 } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
 
 import SessionWorkspaceTemplate from './session-workspace-template.svelte';
+
+beforeEach(async () => {
+	localStorage.clear();
+	sessionStorage.clear();
+	await page.viewport(1280, 900);
+});
+
+afterEach(() => {
+	localStorage.clear();
+	sessionStorage.clear();
+});
 
 describe('SessionWorkspaceTemplate modes', () => {
 	it('defaults a review-ready session to Chronicle and renders one mode at a time', async () => {

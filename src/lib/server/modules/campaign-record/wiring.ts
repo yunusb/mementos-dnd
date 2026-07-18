@@ -294,6 +294,19 @@ export class FakeSessionProcessingStartPort implements SessionProcessingStartPor
 	}
 }
 
+const fakeLocalProcessingAllowanceSeconds = 30 * 60 * 60;
+const fakeLocalProcessingAvailability: ProcessingAvailabilityPort = {
+	inspectProcessingAvailability: async ({ estimatedAudioSeconds }) => ({
+		status:
+			estimatedAudioSeconds !== null &&
+			estimatedAudioSeconds > fakeLocalProcessingAllowanceSeconds
+				? 'user_allowance_unavailable'
+				: 'available',
+		remainingAudioSeconds: fakeLocalProcessingAllowanceSeconds,
+		nextAudioRenewalAt: null
+	})
+};
+
 export function createFakeUs002CampaignRecordServiceApi(
 	options: FakeUs002CampaignRecordServiceOptions = {}
 ): CampaignRecordApplicationApi {
@@ -388,7 +401,7 @@ export function createFakeUs002CampaignRecordServiceApi(
 		sessionProcessingRetry: options.sessionProcessingRetry ?? defaultSessionProcessing?.retryPort,
 		sessionProcessingAbandonment:
 			options.sessionProcessingAbandonment ?? defaultSessionProcessingAbandonment,
-		processingAvailability: options.processingAvailability,
+		processingAvailability: options.processingAvailability ?? fakeLocalProcessingAvailability,
 		requestThrottle: options.requestThrottle,
 		vocabularyHints,
 		objectStorage:

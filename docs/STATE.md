@@ -1,7 +1,7 @@
 ---
 stage: Handoff
 depth: D4
-recommended_next_skill: svelte-5
+recommended_next_skill: playwright-e2e
 discovery_ready: true
 design_ready: true
 milestone_ready: true
@@ -25,7 +25,7 @@ M001 is complete for its accepted local-only target, including the US-022 Atomic
 
 The user accepted replacing the lifetime three-accepted-upload rule with a rolling processing allowance and adding complete French/English interface localization to M002. The architecture is recorded by [ADR-021](decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md) and [ADR-022](decisions/ADR-022-adopt-paraglide-js-for-french-and-english-interface-localization.md). [M002](product/milestones/M002/M002.md) and US-023 through US-028 are accepted.
 
-Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. `US028-T001` through `US028-T005` are committed. Dirty Chronicle/correction work now requires save, keep, or explicit discard before a reload-based locale change; selected mode, route, theme, saved private content, retained audio, and processing state remain coherent. `US024-T001` through `US024-T006` complete the reviewed allowance lifecycle and terminal member evidence. `US025-T001` through `US025-T005` complete durable Operator Grant authority, current-authority-checked redacted safety operations, the bilingual Editorial Ledger operator surface, Better Auth/Postgres browser security, campaign isolation, and final reviewed product evidence. `US023-T001` completes the reviewed advisory preflight and separate PostgreSQL edge throttle; `US023-T002` is next for the capture surface, while `US028-T006` waits for the preflight browser Task.
+Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. `US028-T001` through `US028-T005` are committed. Dirty Chronicle/correction work now requires save, keep, or explicit discard before a reload-based locale change; selected mode, route, theme, saved private content, retained audio, and processing state remain coherent. `US024-T001` through `US024-T006` complete the reviewed allowance lifecycle and terminal member evidence. `US025-T001` through `US025-T005` complete durable Operator Grant authority, current-authority-checked redacted safety operations, the bilingual Editorial Ledger operator surface, Better Auth/Postgres browser security, campaign isolation, and final reviewed product evidence. `US023-T001` and `US023-T002` complete the reviewed advisory preflight, separate PostgreSQL edge throttle, typed remote query, and bilingual capture-state matrix; `US023-T003` is next for terminal browser/byte proof, while `US028-T006` waits for that evidence.
 
 ## Stable Facts
 
@@ -55,7 +55,7 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - `US025-T003` adds Session Processing-owned redacted safety queries, stable secret-keyed person/job/attempt references, one-attempt authorization consumed by the normal member retry, and a separate revisioned ceiling command. Deployment/policy locking rechecks live headroom, current durable policy governs running allowance services, actor/reason/audit persist, and revocation denies the next action without campaign authority.
 - `US025-T004` composes those safe operations into a French/English Processing Safety Editorial Ledger with flat usage, access, and audit ledgers; focused override, ceiling, and authority confirmations; semantic loading/denied/unavailable states; and immediate accessibility-tree removal after self-revocation.
 - `US025-T005` proves the operator flow through an isolated production Node build with real Better Auth and PostgreSQL. Administrative bootstrap remains masked, browser commands persist attributed override/ceiling/audit facts, operator authority never creates campaign membership, non-operators remain denied, and self-revocation removes loaded facts before reload denial.
-- `US023-T001` composes authorized Campaign Record upload eligibility with caller-only cross-campaign Session Processing availability. Known insufficiency and dependency failure stop before multipart state; separate PostgreSQL person/action throttles cover initiation and retries without allowance usage or accepted-upload input.
+- `US023-T001`/`T002` compose authorized caller-only cross-campaign availability with the upload boundary and a bilingual Editorial Ledger capture row. Known insufficiency, dependency failure, and throttling stop before transfer; durations remain advisory, post-selection access denial conceals private file facts, and accepted-upload count is absent from eligibility.
 - Default local/CI validation remains fake and no-cost. Real-provider validation remains explicitly gated, authorized, cumulatively capped, metadata-only, and isolated.
 
 ## Recent Changes
@@ -87,7 +87,7 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - `US025-T003` passes six focused core cases, four default integration cases, and all five explicitly gated isolated PostgreSQL 17 cases. Full coverage passes 288 tests at 85.63% statements, 75.87% branches, 87.35% functions, and 85.85% lines; full integration passes 287 tests with seven intentional/environment-gated skips. Check, lint, zero style/copy debt, the 733-message catalog, boundaries, app/worker builds, CDLC, and the [implementation review](work/M002-US-025/evidence/US025-T003-implementation-review.md) pass without a Critical, High, or Medium finding.
 - `US025-T004` passes 290 full unit coverage tests at 85.69% statements, 75.94% branches, 87.59% functions, and 85.91% lines; 288 integration tests with seven intentional/environment-gated skips; and 11 task-owned component cases with two evidence captures gated by default. Typecheck, lint, zero style/copy debt, the 842-message catalog, boundaries, app/worker builds, five fixture renders, and the [implementation review](work/M002-US-025/evidence/US025-T004-implementation-review.md) pass without a Critical, High, or Medium finding.
 - `US025-T005` passes one 17.2-second isolated production-build Better Auth/PostgreSQL journey and the full default fake E2E command across 61 discovered cases with explicit real-runtime/provider cases gated. The component focus regression, 290-test coverage suite, 288-test integration suite, check, lint, zero style/copy debt, 842-message catalogs, boundaries, app/worker builds, five desktop/mobile light/dark English/French artifacts, and the [final review](work/M002-US-025/evidence/US025-T005-final-implementation-and-product-surface-review.md) pass without a Critical, High, or Medium finding.
-- `US023-T001` passes 304 unit coverage tests at 85.89% statements, 76.20% branches, 87.75% functions, and 86.10% lines; 294 integration tests with eight intentional skips; and the gated two-pool PostgreSQL 17 throttle race. Check, lint, zero style/copy debt, 842-message catalogs, migrations, boundaries, app/worker builds, CDLC, and the [implementation review](work/M002-US-023/evidence/US023-T001-implementation-review.md) pass without a Critical, High, or Medium finding. No UI or provider path ran.
+- `US023-T001`/`T002` pass 304 unit coverage tests at 85.89% statements, 76.20% branches, 87.75% functions, and 86.10% lines; 298 integration tests with eight intentional skips; 187 component tests with four evidence gates; and the gated two-pool PostgreSQL 17 throttle race. Check, lint, zero style/copy debt, 868-message catalogs, migrations, boundaries, E2E harness, app/worker builds, CDLC, and both [T001](work/M002-US-023/evidence/US023-T001-implementation-review.md) and [T002](work/M002-US-023/evidence/US023-T002-implementation-review.md) reviews pass without a Critical, High, or Medium finding. No terminal browser or provider path ran.
 - Latest accepted M001 evidence remains linked above; do not reinterpret it as M002 evidence.
 
 ## Open Questions / Risks
@@ -102,8 +102,8 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 
 ## Release-Readiness Gaps
 
-- The running product still enforces the lifetime accepted-upload quota at upload completion. The advisory core exists, but its capture UI and browser no-transfer evidence remain incomplete; M002 blocks any claim that rolling allowance has replaced the quota.
-- The Paraglide runtime, localization guardrails, language control, existing M001 campaign/session localization, dirty-editor safety, allowance member states, and operator surface are implemented. Advisory preflight localization and final dual-locale evidence in `US028-T006` still block any claim that the complete French/English interface is available.
+- The running product still enforces the lifetime accepted-upload quota at upload completion. The advisory core and capture UI exist, but terminal browser no-transfer evidence remains incomplete; M002 blocks any claim that rolling allowance has replaced the quota.
+- The Paraglide runtime, localization guardrails, language control, existing M001 campaign/session localization, dirty-editor safety, bilingual advisory preflight, allowance member states, and operator surface are implemented. Final dual-locale evidence in `US028-T006` still blocks any claim that the complete French/English interface is available.
 - The allowance core, Postgres ledger, advisory preflight/throttle core, retained-audio/queue composition, deterministic worker/provider reconciliation, terminal US-024 member evidence, and complete US-025 operator/browser evidence exist, but preflight UI/browser evidence and legacy-quota removal/backfill remain incomplete.
 - Fake provider outcomes remain the substitution at the paid-provider boundary; US-026 owns migration/cleanup behavior, while US-027 owns the freshly authorized gated real-provider path.
 - Full-recording quality remains unproven. The accepted provider gate proves bounded local processing only.
@@ -114,6 +114,6 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 
 ## Next Action
 
-1. Commit the reviewed `US023-T001` advisory-preflight/throttle slice, then execute `US023-T002` against the accepted capture-state design.
-2. Continue through `US023-T003` before the dependent migration work and final dual-locale evidence.
+1. Commit the reviewed `US023-T002` remote/capture slice, then execute `US023-T003` terminal browser, database, storage, and full-resolution surface evidence.
+2. Continue into the dependent `US026` migration/cleanup work and `US028-T006` final dual-locale evidence after the preflight browser Task.
 3. Do not run a real provider. The first paid-provider work remains `US027-T001` and requires fresh explicit authorization and cumulative cap accounting.
