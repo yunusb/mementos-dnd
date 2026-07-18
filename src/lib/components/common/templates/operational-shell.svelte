@@ -25,9 +25,9 @@
 				>
 					{m.app_short_name()}
 				</a>
-				<span class="text-muted-foreground" aria-hidden="true">·</span>
+				<span class="hidden text-muted-foreground sm:inline" aria-hidden="true">·</span>
 				<span
-					class="truncate text-xs font-semibold tracking-kicker text-muted-foreground uppercase"
+					class="hidden truncate text-xs font-semibold tracking-kicker text-muted-foreground uppercase sm:inline"
 				>
 					{m.processing_safety_context()}
 				</span>

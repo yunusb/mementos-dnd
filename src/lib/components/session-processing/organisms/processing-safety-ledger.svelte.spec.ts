@@ -119,7 +119,12 @@ describe.sequential('ProcessingSafetyLedger', () => {
 		await screen.getByRole('button', { name: 'Review', exact: true }).click();
 		await screen.getByLabelText('Reason').fill('Must remain within deployment safety.');
 		await screen.getByRole('button', { name: 'Confirm one-attempt override' }).click();
-		await expect.element(screen.getByText(/deployment ceiling still blocks/i)).toBeVisible();
+		const denialStatus = screen.getByText(/deployment ceiling still blocks/i);
+		await expect.element(denialStatus).toBeVisible();
+		await expect.element(denialStatus).toHaveFocus();
+		await expect
+			.element(screen.getByRole('alertdialog', { name: 'Authorize one attempt?' }))
+			.not.toBeInTheDocument();
 		expect(changeCeiling).not.toHaveBeenCalled();
 
 		await screen.getByRole('button', { name: 'Change ceiling' }).click();

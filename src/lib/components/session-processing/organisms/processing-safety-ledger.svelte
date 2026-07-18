@@ -51,6 +51,7 @@
 	let authorityEnded = $state(false);
 	let statusMessage = $state<string | null>(null);
 	let ledgerHeading: HTMLElement | null = $state(null);
+	let statusMessageElement: HTMLParagraphElement | null = $state(null);
 
 	function exceptionCount() {
 		return (
@@ -105,6 +106,13 @@
 		statusMessage = null;
 	}
 
+	function showTerminalStatus(message: string) {
+		statusMessage = message;
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => statusMessageElement?.focus());
+		});
+	}
+
 	async function confirmOverride(reason: string) {
 		if (selectedOverride === null) return;
 		pendingAction = true;
@@ -115,14 +123,15 @@
 				reason
 			});
 			if (result.ok && 'outcome' in result) {
-				statusMessage =
+				overrideOpen = false;
+				showTerminalStatus(
 					result.outcome === 'already_authorized'
 						? m.processing_safety_override_already()
-						: m.processing_safety_override_success();
-				overrideOpen = false;
+						: m.processing_safety_override_success()
+				);
 			} else if (!result.ok && result.reason === 'deployment_ceiling_reached') {
-				statusMessage = m.processing_safety_override_ceiling_denied();
 				overrideOpen = false;
+				showTerminalStatus(m.processing_safety_override_ceiling_denied());
 			} else if (!result.ok && result.reason === 'operator_authority_required') {
 				authorityEnded = true;
 			} else {
@@ -145,11 +154,11 @@
 				reason
 			});
 			if (result.ok && 'outcome' in result) {
-				statusMessage = m.processing_safety_ceiling_changed();
 				ceilingOpen = false;
+				showTerminalStatus(m.processing_safety_ceiling_changed());
 			} else if (!result.ok && result.reason === 'policy_conflict') {
-				statusMessage = m.processing_safety_ceiling_conflict();
 				ceilingOpen = false;
+				showTerminalStatus(m.processing_safety_ceiling_conflict());
 			} else if (!result.ok && result.reason === 'operator_authority_required') {
 				authorityEnded = true;
 			} else {
@@ -173,7 +182,7 @@
 					authorityEnded = true;
 					return;
 				}
-				statusMessage = m.processing_safety_access_changed();
+				showTerminalStatus(m.processing_safety_access_changed());
 			} else if (!result.ok && result.reason === 'operator_authority_required') {
 				authorityEnded = true;
 			} else {
@@ -298,7 +307,13 @@
 		/>
 
 		{#if statusMessage !== null}
-			<p class="border-y border-campaign-border py-3 text-sm" role="status" aria-live="polite">
+			<p
+				bind:this={statusMessageElement}
+				tabindex="-1"
+				class="border-y border-campaign-border py-3 text-sm outline-none"
+				role="status"
+				aria-live="polite"
+			>
 				{statusMessage}
 			</p>
 		{/if}
@@ -308,9 +323,15 @@
 				variant="line"
 				class="w-full justify-start overflow-x-auto border-b border-campaign-border"
 			>
-				<Tabs.Trigger value="usage">{m.processing_safety_usage_tab()}</Tabs.Trigger>
-				<Tabs.Trigger value="access">{m.processing_safety_access_tab()}</Tabs.Trigger>
-				<Tabs.Trigger value="audit">{m.processing_safety_audit_tab()}</Tabs.Trigger>
+				<Tabs.Trigger value="usage" class="px-1 text-xs sm:px-1.5 sm:text-sm"
+					>{m.processing_safety_usage_tab()}</Tabs.Trigger
+				>
+				<Tabs.Trigger value="access" class="px-1 text-xs sm:px-1.5 sm:text-sm"
+					>{m.processing_safety_access_tab()}</Tabs.Trigger
+				>
+				<Tabs.Trigger value="audit" class="px-1 text-xs sm:px-1.5 sm:text-sm"
+					>{m.processing_safety_audit_tab()}</Tabs.Trigger
+				>
 			</Tabs.List>
 
 			<Tabs.Content value="usage" class="pt-6" tabindex={0}>

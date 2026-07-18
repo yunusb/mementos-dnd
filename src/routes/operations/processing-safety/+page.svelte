@@ -22,7 +22,9 @@
 		attemptReference: string;
 		reason: string;
 	}) {
-		return authorizeOneAttemptOverride(input).updates(safetyQuery);
+		const result = await authorizeOneAttemptOverride(input);
+		await safetyQuery.refresh();
+		return result;
 	}
 
 	async function changeCeiling(input: {
@@ -31,11 +33,23 @@
 		deploymentCostLimitMinorUnits: number;
 		reason: string;
 	}) {
-		return changeDeploymentCeiling(input).updates(safetyQuery);
+		const result = await changeDeploymentCeiling(input);
+		await safetyQuery.refresh();
+		return result;
 	}
 
 	async function changeAccess(input: { personReference: string; action: 'grant' | 'revoke' }) {
-		return changeOperatorAccess(input).updates(accessQuery, safetyQuery);
+		const currentAccess = accessQuery.ready ? accessQuery.current : null;
+		const selfRevocation =
+			input.action === 'revoke' &&
+			currentAccess?.ok === true &&
+			'currentActorReference' in currentAccess &&
+			currentAccess.currentActorReference === input.personReference;
+		const result = await changeOperatorAccess(input);
+		if (!selfRevocation) {
+			await Promise.all([accessQuery.refresh(), safetyQuery.refresh()]);
+		}
+		return result;
 	}
 </script>
 

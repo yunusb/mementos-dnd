@@ -37,7 +37,7 @@
 | US025-T002 | Persist Operator Grants and provide explicit bootstrap             | Database implementation focus        | Complete | US025-T001                                                 | Postgres/auth integration and command smoke             |
 | US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Planned  | US024-T002, US025-T002                                     | Application/security/integration tests                  |
 | US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Planned  | US025-T003, US028-T003                                     | Remote integration and component tests                  |
-| US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Planned  | US025-T004                                                 | Better Auth browser/security and rendered evidence      |
+| US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Complete | US025-T004                                                 | Better Auth browser/security and rendered evidence      |
 | US026-T001 | Migrate reliable usage and remove lifetime-quota enforcement       | Database implementation focus        | Planned  | US023-T002, US024-T003, US025-T002                         | Forward/rollback/backfill integration                   |
 | US026-T002 | Reconcile and clean terminal multipart artifacts                   | Backend storage implementation focus | Planned  | US024-T003                                                 | Private-storage cleanup integration                     |
 | US026-T003 | Prove idempotent local migration and cleanup                       | Validation and operations focus      | Planned  | US026-T001, US026-T002                                     | Existing-DB/local-storage rehearsal                     |
@@ -197,7 +197,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US023-T001 — Compose Advisory Preflight And Distinct Request Throttling
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-023
 - **Acceptance Criteria Covered:** AC2–AC6
 - **Primary Skill / Focus:** `tdd`
@@ -656,6 +656,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** Isolated Better Auth Playwright flows, DB audit assertions, campaign material privacy assertions, both themes/desktop/mobile, accessibility/no-overflow/privacy scans, full fake E2E regression, CDLC/style checks.
 
 **Definition of Done:** Authority/audit/denial side effects pass; product-surface review has no Critical/High finding; required release-risk review, handoff, commit, and cleanup complete.
+
+**Validation Evidence:** Passed on 2026-07-18. One isolated production-build Playwright journey uses real Better Auth sessions and PostgreSQL persistence to prove masked administrative bootstrap, redacted near-ceiling inspection, required one-attempt reason, durable authorized override, separate ceiling revision, hard-ceiling non-bypass, attributed UI/database audit facts, no operator campaign membership, listing/direct-link concealment, non-operator denial, confirmed self-revocation, immediate accessibility-tree fact removal, and denial on reload. The journey passes in 17.2 seconds with fake AI adapters and removes its container, volume, network, and private-storage runtime. It exposed and closed a stale remote-query projection defect plus an off-viewport terminal-focus defect. The full default fake E2E command exits successfully across 61 discovered cases with explicit real-runtime/provider cases gated. Focused component validation passes 11 cases with two evidence captures skipped; full coverage passes 290 tests at 85.69% statements, 75.94% branches, 87.59% functions, and 85.91% lines; full integration passes 288 tests with seven intentional/environment-gated skips. Typecheck, lint, zero style/copy debt, the 842-message catalog contract, boundaries, and app/worker builds pass. Five sanitized desktop/mobile, light/dark, English/French artifacts and the [final implementation/product-surface review](../M002-US-025/evidence/US025-T005-final-implementation-and-product-surface-review.md) close US-025 without a Critical, High, or Medium finding. No paid provider ran.
 
 **Risks / Assumptions:** The test bootstrap command must remain non-public and masked.
 
