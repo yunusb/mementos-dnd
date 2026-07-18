@@ -16,6 +16,8 @@ import type {
 	ProcessingJobId
 } from './domain/value-objects';
 
+export type { ProcessingAllowanceLedgerPort } from './allowance.spi';
+
 export type ProcessingAttemptKind = 'initial' | 'retry';
 
 export interface TranscriptionProviderRequest extends RunTranscriptionStepCommand {

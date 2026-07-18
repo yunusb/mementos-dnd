@@ -19,6 +19,46 @@ import type {
 
 export const sessionProcessingContextName = 'session-processing' as const;
 
+export {
+	allowanceIdempotencyKey,
+	allowancePersonId,
+	moneyMinorUnits,
+	processedAudioSeconds,
+	processingAllowanceIdempotencyKey,
+	processingAllowancePolicy,
+	processingAllowanceReservationId,
+	processingUsageId
+} from './allowance';
+export type {
+	AllowanceIdempotencyKey,
+	AllowancePersonId,
+	InspectProcessingAllowanceQuery,
+	MarkProcessingAllowanceOutcomeUnknownCommand,
+	MarkProcessingAllowanceOutcomeUnknownResult,
+	MoneyMinorUnits,
+	ProcessedAudioSeconds,
+	ProcessingAllowanceAvailability,
+	ProcessingAllowanceOverride,
+	ProcessingAllowancePolicy,
+	ProcessingAllowanceReservation,
+	ProcessingAllowanceReservationId,
+	ProcessingAllowanceUnavailable,
+	ProcessingUsageId,
+	ProcessingUsageEntry,
+	RedactedProcessingAllowanceView,
+	ReconcileProcessingAllowanceCommand,
+	ReconcileProcessingAllowanceResult,
+	ReleaseProcessingAllowanceCommand,
+	ReleaseProcessingAllowanceResult,
+	ReserveProcessingAllowanceCommand,
+	ReserveProcessingAllowanceResult
+} from './allowance';
+export {
+	createProcessingAllowanceServiceApi,
+	type ProcessingAllowanceServiceApi,
+	type ProcessingAllowanceServiceDependencies
+} from './allowance.service';
+
 export interface SessionProcessingServiceApi {
 	startProcessingJob(command: StartProcessingJobCommand): Promise<ProcessingStatusChangeResult>;
 	abandonProcessingJob(command: AbandonProcessingJobCommand): Promise<ProcessingStatusChangeResult>;

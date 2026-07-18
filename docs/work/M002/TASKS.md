@@ -24,7 +24,7 @@
 
 | ID         | Task                                                               | Primary Skill / Focus                | Status   | Depends On                                                 | Main Validation                                         |
 | ---------- | ------------------------------------------------------------------ | ------------------------------------ | -------- | ---------------------------------------------------------- | ------------------------------------------------------- |
-| US024-T001 | Model rolling allowance, reservation, and reconciliation           | `tdd`                                | Planned  | ADR-021                                                    | Core red-green-refactor and coverage                    |
+| US024-T001 | Model rolling allowance, reservation, and reconciliation           | `tdd`                                | Complete | ADR-021                                                    | Core red-green-refactor and coverage                    |
 | US024-T002 | Persist the allowance ledger and atomic reservation boundary       | Database implementation focus        | Planned  | US024-T001                                                 | Postgres migration/concurrency integration              |
 | US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Planned  | US024-T001                                                 | Core/application and adapter contract tests             |
 | US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Planned  | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
@@ -111,7 +111,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US024-T001 — Model Rolling Allowance, Reservation, And Reconciliation
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-024
 - **Acceptance Criteria Covered:** AC1, AC2, AC4–AC10
 - **Primary Skill / Focus:** `tdd`
@@ -147,6 +147,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** Focused red-green-refactor unit tests, boundary timestamp/property cases, duplicate command/attempt cases, `npm run test:coverage`, `npm run check:boundaries`, typecheck, and lint.
 
 **Definition of Done:** All named invariants are executable through core APIs; coverage thresholds pass; review records real-path gaps; handoff/commit/cleanup completes before US024-T002.
+
+**Validation Evidence:** Passed on 2026-07-18. Red/green/refactor evidence covers the missing allowance core, mismatched-person unknown transition, and non-audio reservation carrying audio units. Nineteen focused tests prove integer values, operational policy input, exact rolling boundary/renewal, cross-campaign user scope, active/unknown/released reservations, deployment-wide cost, one-attempt override scope, concurrent reservation serialization, duplicate/conflicting commands, paid failed attempts/retries, non-audio cost, idempotent release, unknown-outcome retention, derived attempt keys, and redacted inspection. The full framework-free suite passes 246 tests across 28 files; coverage passes at 86.31% statements, 76.60% branches, 87.13% functions, and 86.24% lines. `npm run check`, `npm run lint`, `npm run check:boundaries`, and `npm run build` pass. The [US024-T001 implementation review](../M002-US-024/evidence/US024-T001-implementation-review.md) found no unresolved Critical, High, or Medium issue and records the transactional Postgres/runtime gap owned by T002. No provider or UI path ran.
 
 **Risks / Assumptions:** Reservation sizing tolerance is configuration; its exact value is not hardcoded into the domain model.
 

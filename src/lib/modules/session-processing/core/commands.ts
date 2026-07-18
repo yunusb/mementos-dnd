@@ -6,6 +6,19 @@ import type {
 	TranscriptProcessingReference,
 	VocabularyContext
 } from './domain/entities';
+import type {
+	MarkProcessingAllowanceOutcomeUnknownCommand,
+	ReconcileProcessingAllowanceCommand,
+	ReleaseProcessingAllowanceCommand,
+	ReserveProcessingAllowanceCommand
+} from './allowance';
+
+export type {
+	MarkProcessingAllowanceOutcomeUnknownCommand,
+	ReconcileProcessingAllowanceCommand,
+	ReleaseProcessingAllowanceCommand,
+	ReserveProcessingAllowanceCommand
+} from './allowance';
 
 export type StartProcessingJobCommand = ProcessingJobReference;
 
@@ -56,4 +69,8 @@ export type SessionProcessingCommand =
 	| RecordProcessingStepFailureCommand
 	| RunTranscriptionStepCommand
 	| RunCampaignLogGenerationStepCommand
-	| RetryProcessingStepCommand;
+	| RetryProcessingStepCommand
+	| ReserveProcessingAllowanceCommand
+	| ReconcileProcessingAllowanceCommand
+	| ReleaseProcessingAllowanceCommand
+	| MarkProcessingAllowanceOutcomeUnknownCommand;

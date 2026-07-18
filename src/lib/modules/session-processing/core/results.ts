@@ -4,6 +4,21 @@ import type {
 	ProcessingJobStatus,
 	ProcessingStep
 } from './domain/entities';
+import type {
+	MarkProcessingAllowanceOutcomeUnknownResult,
+	ProcessingAllowanceAvailability,
+	ReconcileProcessingAllowanceResult,
+	ReleaseProcessingAllowanceResult,
+	ReserveProcessingAllowanceResult
+} from './allowance';
+
+export type {
+	MarkProcessingAllowanceOutcomeUnknownResult,
+	ProcessingAllowanceAvailability,
+	ReconcileProcessingAllowanceResult,
+	ReleaseProcessingAllowanceResult,
+	ReserveProcessingAllowanceResult
+} from './allowance';
 
 export interface SessionProcessingStepSuccessResult {
 	ok: true;
@@ -55,4 +70,9 @@ export type InspectProcessingStatusResult = InspectProcessingStatusSuccessResult
 export type SessionProcessingResult =
 	| SessionProcessingStepResult
 	| ProcessingStatusChangeResult
-	| InspectProcessingStatusResult;
+	| InspectProcessingStatusResult
+	| ProcessingAllowanceAvailability
+	| ReserveProcessingAllowanceResult
+	| ReconcileProcessingAllowanceResult
+	| ReleaseProcessingAllowanceResult
+	| MarkProcessingAllowanceOutcomeUnknownResult;
