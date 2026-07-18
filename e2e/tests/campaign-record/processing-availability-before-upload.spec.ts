@@ -76,7 +76,9 @@ test.describe('Processing availability before private recording upload', () => {
 
 			await allowed.page.getByRole('button', { name: 'Start upload' }).click();
 			await expect
-				.poll(() => countSessionRows(database, 'campaign_record_accepted_uploads', allowed.session))
+				.poll(() =>
+					countSessionRows(database, 'campaign_record_accepted_upload_history', allowed.session)
+				)
 				.toBe(1);
 			await expect
 				.poll(() => allowed.page.locator('body').innerText())
@@ -449,7 +451,7 @@ async function seedAcceptedUploadHistory(
 ): Promise<void> {
 	const now = new Date().toISOString();
 	await database.query(
-		`insert into campaign_record_accepted_uploads (
+		`insert into campaign_record_accepted_upload_history (
 			upload_attempt_id, person_id, campaign_id, session_id, raw_audio_reference_id,
 			accepted_at, created_at
 		 )
@@ -502,7 +504,9 @@ async function expectNoTransfer(
 	input: { filesBefore: readonly string[] }
 ): Promise<void> {
 	expect(await countSessionRows(database, 'campaign_record_upload_attempts', session)).toBe(0);
-	expect(await countSessionRows(database, 'campaign_record_accepted_uploads', session)).toBe(0);
+	expect(await countSessionRows(database, 'campaign_record_accepted_upload_history', session)).toBe(
+		0
+	);
 	expect(
 		await countSessionRows(database, 'campaign_record_retained_raw_audio_references', session)
 	).toBe(0);
@@ -515,7 +519,7 @@ async function countSessionRows(
 	session: Pick<CreatedSession, 'campaignId' | 'sessionId'>
 ): Promise<number> {
 	const allowedTables = new Set([
-		'campaign_record_accepted_uploads',
+		'campaign_record_accepted_upload_history',
 		'campaign_record_retained_raw_audio_references',
 		'campaign_record_upload_attempts'
 	]);
@@ -530,7 +534,7 @@ async function countSessionRows(
 async function countPersonAcceptedUploads(database: pg.Client, personId: string): Promise<number> {
 	const result = await database.query<{ count: string }>(
 		`select count(*)::text as count
-		 from campaign_record_accepted_uploads
+		 from campaign_record_accepted_upload_history
 		 where person_id = $1`,
 		[personId]
 	);

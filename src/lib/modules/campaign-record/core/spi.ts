@@ -669,7 +669,6 @@ export interface UploadAttemptLookup {
 export interface SessionAudioUploadRepository {
 	createPendingUpload(state: SessionAudioUploadState): Promise<void>;
 	getUploadAttempt(lookup: UploadAttemptLookup): Promise<SessionAudioUploadState | null>;
-	markUploadRejected(state: SessionAudioUploadState): Promise<void>;
 	markUploadFailedValidation(state: SessionAudioUploadState): Promise<void>;
 	markUploadAborted(state: SessionAudioUploadState): Promise<void>;
 	markUploadAccepted(state: SessionAudioUploadState): Promise<void>;
@@ -744,15 +743,6 @@ export interface MediaValidationPort {
 		retainedObject: Omit<RetainedRawAudioReference, 'durationSeconds'>;
 		expectedFile: SessionAudioFileCandidate;
 	}): Promise<MediaValidationResult>;
-}
-
-export interface AcceptedUploadCountLookup {
-	personId: AuthenticatedPersonId;
-	campaignId: CampaignId;
-}
-
-export interface AcceptedUploadCounter {
-	countAcceptedUploads(lookup: AcceptedUploadCountLookup): Promise<number>;
 }
 
 export interface SessionProcessingStartRequest {
@@ -889,7 +879,6 @@ export interface CampaignRecordSpi {
 	uploads?: SessionAudioUploadRepository;
 	objectStorage?: MultipartObjectStoragePort;
 	mediaValidation?: MediaValidationPort;
-	acceptedUploads?: AcceptedUploadCounter;
 	sessionProcessing?: SessionProcessingStartPort;
 	processingAvailability?: ProcessingAvailabilityPort;
 	requestThrottle?: UploadRequestThrottlePort;
@@ -1032,7 +1021,6 @@ export const noopCampaignRecordUploadObservabilityPort: CampaignRecordUploadObse
 export const emptySessionAudioUploadRepository: SessionAudioUploadRepository = {
 	createPendingUpload: async () => {},
 	getUploadAttempt: async () => null,
-	markUploadRejected: async () => {},
 	markUploadFailedValidation: async () => {},
 	markUploadAborted: async () => {},
 	markUploadAccepted: async () => {}
@@ -1050,10 +1038,6 @@ export const unavailableMultipartObjectStoragePort: MultipartObjectStoragePort =
 
 export const unavailableMediaValidationPort: MediaValidationPort = {
 	validateRetainedAudio: async () => ({ ok: false, reason: 'unsupported_format' })
-};
-
-export const zeroAcceptedUploadCounter: AcceptedUploadCounter = {
-	countAcceptedUploads: async () => 0
 };
 
 export const noopSessionProcessingStartPort: SessionProcessingStartPort = {
@@ -1113,7 +1097,6 @@ export const denyAllCampaignRecordSpi: CampaignRecordSpi = {
 	uploads: emptySessionAudioUploadRepository,
 	objectStorage: unavailableMultipartObjectStoragePort,
 	mediaValidation: unavailableMediaValidationPort,
-	acceptedUploads: zeroAcceptedUploadCounter,
 	sessionProcessing: noopSessionProcessingStartPort,
 	processingAvailability: unavailableProcessingAvailabilityPort,
 	requestThrottle: allowAllUploadRequestThrottlePort,

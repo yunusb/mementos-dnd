@@ -9,6 +9,7 @@
 		"stack:compose": "node scripts/stack.mjs compose",
 		"stack:down": "node scripts/stack.mjs down",
 		"operator:grant": "tsx src/lib/server/modules/membership-and-access/operator-grant-admin-entry.ts",
+		"allowance:backfill": "tsx src/lib/server/modules/session-processing/reliable-usage-backfill-entry.ts",
 		"dev:fake": "node scripts/stack.mjs dev --provider=fake",
 		"dev:mistral": "node scripts/stack.mjs dev --provider=mistral",
 		"compose:fake": "node scripts/stack.mjs compose --provider=fake",

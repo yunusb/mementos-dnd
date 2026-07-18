@@ -277,10 +277,6 @@ class InMemorySessionAudioUploadRepository {
 		return this.uploadStates.get(String(lookup.uploadAttemptId)) ?? null;
 	}
 
-	async markUploadRejected(state: SessionAudioUploadState): Promise<void> {
-		this.uploadStates.set(String(state.uploadAttemptId), state);
-	}
-
 	async markUploadFailedValidation(state: SessionAudioUploadState): Promise<void> {
 		this.uploadStates.set(String(state.uploadAttemptId), state);
 	}
@@ -336,7 +332,6 @@ function createUploadService(input: {
 		uploads: input.uploads,
 		objectStorage: input.storage,
 		mediaValidation: new FakeMediaValidationAdapter({ defaultDurationSeconds: 7200 }),
-		acceptedUploads: { countAcceptedUploads: async () => 0 },
 		sessionProcessing: input.processing,
 		clock: { now: () => '2026-06-07T12:00:00.000Z' },
 		ids: {
@@ -391,8 +386,7 @@ function standardActor(
 	personId: ReturnType<typeof authenticatedPersonId>
 ): CampaignRecordUploadActor {
 	return {
-		person: authenticatedPerson(personId),
-		uploadLimitExempt: false
+		person: authenticatedPerson(personId)
 	};
 }
 

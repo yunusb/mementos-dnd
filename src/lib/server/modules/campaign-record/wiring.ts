@@ -39,7 +39,6 @@ import type {
 	SessionCorrectedPublicationRepository,
 	SessionProcessingRetryPort,
 	SessionProcessingAbandonmentPort,
-	AcceptedUploadCounter,
 	ProcessingAvailabilityPort,
 	UploadRequestThrottlePort
 } from '$lib/modules/campaign-record/core/spi';
@@ -100,7 +99,7 @@ export interface FakeUs001CampaignRecordServiceOptions {
 
 export interface FakeUs002CampaignRecordServiceOptions extends FakeUs001CampaignRecordServiceOptions {
 	uploadObservability?: CampaignRecordUploadObservabilityPort;
-	uploads?: SessionAudioUploadRepository & AcceptedUploadCounter;
+	uploads?: SessionAudioUploadRepository;
 	vocabularyHints?: CampaignVocabularyHintRepository;
 	objectStorage?: MultipartObjectStoragePort;
 	mediaValidation?: MediaValidationPort;
@@ -391,7 +390,6 @@ export function createFakeUs002CampaignRecordServiceApi(
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,
 		uploads,
-		acceptedUploads: uploads,
 		retainedRawAudio:
 			options.retainedRawAudio ??
 			(uploads instanceof FakeSessionAudioUploadRepository ? uploads : undefined),
@@ -470,7 +468,6 @@ export function createDrizzleCampaignRecordServiceApi(
 		observability: options.observability,
 		uploadObservability: options.uploadObservability,
 		uploads,
-		acceptedUploads: uploads,
 		retainedRawAudio: options.retainedRawAudio ?? uploads,
 		draftTranscriptProcessingReferences: options.draftTranscriptProcessingReferences,
 		sessionProcessingRetry: options.sessionProcessingRetry,
@@ -769,5 +766,5 @@ function createSequentialPublishedSessionRecordId(): () => PublishedSessionRecor
 	let nextId = 1;
 
 	return () =>
-		publishedSessionRecordId(`published-session-record-${String(nextId++).padStart(3, '0')}`);
+		publishedSessionRecordId(`published-session-record-local-${String(nextId++).padStart(3, '0')}`);
 }

@@ -487,8 +487,6 @@
 				return m.upload_duration_too_long();
 			case 'INCOMPLETE_MULTIPART_UPLOAD':
 				return m.upload_failed();
-			case 'UPLOAD_LIMIT_EXCEEDED':
-				return m.upload_limit_reached();
 			case 'UPLOAD_NOT_FOUND':
 				return m.upload_not_found();
 			case 'UPLOAD_ABORTED':

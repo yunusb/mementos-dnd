@@ -1,7 +1,5 @@
 import type { SessionAudioUploadState } from '$lib/modules/campaign-record/core/domain/entities';
 import type {
-	AcceptedUploadCountLookup,
-	AcceptedUploadCounter,
 	RetainedRawAudioLookup,
 	RetainedRawAudioReader,
 	SessionAudioUploadRepository,
@@ -9,10 +7,9 @@ import type {
 } from '$lib/modules/campaign-record/core/spi';
 
 export class FakeSessionAudioUploadRepository
-	implements SessionAudioUploadRepository, AcceptedUploadCounter, RetainedRawAudioReader
+	implements SessionAudioUploadRepository, RetainedRawAudioReader
 {
 	private readonly uploadStates = new Map<string, SessionAudioUploadState>();
-	private readonly acceptedUploadKeys = new Set<string>();
 
 	async createPendingUpload(state: SessionAudioUploadState): Promise<void> {
 		this.uploadStates.set(String(state.uploadAttemptId), state);
@@ -32,10 +29,6 @@ export class FakeSessionAudioUploadRepository
 		return cloneUploadState(state);
 	}
 
-	async markUploadRejected(state: SessionAudioUploadState): Promise<void> {
-		this.uploadStates.set(String(state.uploadAttemptId), state);
-	}
-
 	async markUploadFailedValidation(state: SessionAudioUploadState): Promise<void> {
 		this.uploadStates.set(String(state.uploadAttemptId), state);
 	}
@@ -46,25 +39,6 @@ export class FakeSessionAudioUploadRepository
 
 	async markUploadAccepted(state: SessionAudioUploadState): Promise<void> {
 		this.uploadStates.set(String(state.uploadAttemptId), state);
-
-		if (state.state === 'uploaded') {
-			this.acceptedUploadKeys.add(
-				acceptedUploadKey(state.uploadedBy, state.campaignId, state.uploadAttemptId)
-			);
-		}
-	}
-
-	async countAcceptedUploads(lookup: AcceptedUploadCountLookup): Promise<number> {
-		const prefix = acceptedUploadPrefix(lookup.personId, lookup.campaignId);
-		let count = 0;
-
-		for (const key of this.acceptedUploadKeys) {
-			if (key.startsWith(prefix)) {
-				count += 1;
-			}
-		}
-
-		return count;
 	}
 
 	async getRetainedRawAudio(lookup: RetainedRawAudioLookup) {
@@ -82,14 +56,6 @@ export class FakeSessionAudioUploadRepository
 
 		return retainedRawAudio === null ? null : { ...retainedRawAudio.rawAudio };
 	}
-}
-
-function acceptedUploadPrefix(personId: string, campaignId: string): string {
-	return `${personId}:${campaignId}:`;
-}
-
-function acceptedUploadKey(personId: string, campaignId: string, uploadAttemptId: string): string {
-	return `${acceptedUploadPrefix(personId, campaignId)}${uploadAttemptId}`;
 }
 
 function cloneUploadState(state: SessionAudioUploadState): SessionAudioUploadState {

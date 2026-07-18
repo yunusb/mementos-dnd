@@ -329,7 +329,8 @@ async function createMigratedDatabase() {
 		'../db/migrations/0011_us017_corrected_publications.sql',
 		'../db/migrations/0012_us018_unpublished_session_deletions.sql',
 		'../db/migrations/0013_us019_abandoned_processing_state.sql',
-		'../db/migrations/0014_us019_abandoned_processing_columns.sql'
+		'../db/migrations/0014_us019_abandoned_processing_columns.sql',
+		'../db/migrations/0026_us026_reliable_usage_backfill.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {
@@ -364,8 +365,7 @@ function standardActor(personId: string) {
 	return {
 		person: authenticatedPerson(authenticatedPersonId(personId)),
 		isAdmin: false,
-		billingControlsEnabled: false,
-		uploadLimitExempt: false
+		billingControlsEnabled: false
 	};
 }
 

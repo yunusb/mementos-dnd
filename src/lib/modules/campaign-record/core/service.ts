@@ -169,8 +169,7 @@ import {
 	unavailableSessionProcessingRetryPort,
 	unavailableMediaValidationPort,
 	unavailableProcessingAvailabilityPort,
-	unavailableMultipartObjectStoragePort,
-	zeroAcceptedUploadCounter
+	unavailableMultipartObjectStoragePort
 } from './spi';
 import type {
 	CampaignLogDraftRevisionMetadataView,
@@ -195,7 +194,6 @@ import type {
 
 const maxAudioFileSizeBytes = 1_073_741_824;
 const maxAudioDurationSeconds = 21_600;
-const maxAcceptedUploadsPerUserPerCampaign = 3;
 const defaultProcessingPrimaryLanguage = 'fr';
 
 export function createCampaignRecordServiceApi(
@@ -1350,7 +1348,7 @@ async function inspectSessionAudioUploadAvailability(
 		await recordUploadAccessDenied(
 			spi,
 			{
-				actor: { person: query.person, uploadLimitExempt: false },
+				actor: { person: query.person },
 				campaignId: query.campaignId,
 				sessionId: query.sessionId
 			},
@@ -1458,17 +1456,6 @@ async function completeSessionAudioUpload(
 
 	if (existing.state !== 'pending_multipart_upload') {
 		return uploadFailure('upload_not_pending');
-	}
-
-	const guardrailFailure = await checkAcceptedUploadGuardrail(
-		spi,
-		command.actor,
-		command.campaignId
-	);
-	if (guardrailFailure !== null) {
-		const rejected = rejectUpload(existing, guardrailFailure, spi.clock ?? systemClock);
-		await uploadRepository(spi).markUploadRejected(rejected);
-		return uploadFailure(guardrailFailure);
 	}
 
 	const completed = await objectStorage(spi).completeMultipartUpload({
@@ -2885,45 +2872,6 @@ function isAcceptedAudioFormat(file: SessionAudioFileCandidate): boolean {
 	}
 
 	return false;
-}
-
-async function checkAcceptedUploadGuardrail(
-	spi: CampaignRecordSpi,
-	actor: CampaignRecordUploadActor,
-	campaignId: InitiateSessionAudioUploadCommand['campaignId']
-): Promise<'upload_limit_exceeded' | null> {
-	if (actor.uploadLimitExempt) {
-		return null;
-	}
-
-	if (actor.person === null) {
-		return null;
-	}
-
-	const acceptedCount = await (
-		spi.acceptedUploads ?? zeroAcceptedUploadCounter
-	).countAcceptedUploads({
-		personId: actor.person.personId,
-		campaignId
-	});
-
-	return acceptedCount >= maxAcceptedUploadsPerUserPerCampaign ? 'upload_limit_exceeded' : null;
-}
-
-function rejectUpload(
-	upload: PendingMultipartSessionAudioUpload,
-	rejectionReason: SessionAudioUploadRejectionReason,
-	clock: ClockPort
-): SessionAudioUploadState {
-	return {
-		state: 'rejected',
-		campaignId: upload.campaignId,
-		sessionId: upload.sessionId,
-		uploadAttemptId: upload.uploadAttemptId,
-		file: upload.file,
-		rejectionReason,
-		rejectedAt: clock.now()
-	};
 }
 
 function failUploadValidation(

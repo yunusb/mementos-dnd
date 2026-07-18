@@ -190,7 +190,6 @@
 	"upload_unsupported_format": "Format audio non pris en charge. Utilisez MP3, M4A, WebM ou Ogg.",
 	"upload_file_too_large": "Le fichier audio dépasse 1 Go.",
 	"upload_duration_too_long": "L’audio dure plus de 6 heures.",
-	"upload_limit_reached": "La limite de téléversement de cette campagne est atteinte.",
 	"upload_not_found": "Ce téléversement n’est plus disponible. Choisissez le fichier et recommencez.",
 	"upload_was_canceled": "Le téléversement a été annulé.",
 	"upload_not_pending": "Ce téléversement ne peut plus continuer. Choisissez le fichier et recommencez.",

@@ -186,7 +186,9 @@ test.describe('Retained recording processing recovery', () => {
 			expect((await stat(retainedPath)).size).toBe(retainedBeforeStat.size);
 			expect(await sha256(retainedPath)).toBe(retainedBeforeHash);
 			expect(await countRows(database, 'campaign_record_upload_attempts', memberSession)).toBe(1);
-			expect(await countRows(database, 'campaign_record_accepted_uploads', memberSession)).toBe(1);
+			expect(
+				await countRows(database, 'campaign_record_accepted_upload_history', memberSession)
+			).toBe(1);
 
 			await expect
 				.poll(
@@ -528,7 +530,7 @@ async function countRows(
 	session: Pick<CreatedSession, 'campaignId' | 'sessionId'>
 ): Promise<number> {
 	const allowedTables = new Set([
-		'campaign_record_accepted_uploads',
+		'campaign_record_accepted_upload_history',
 		'campaign_record_raw_audio_cleanup_intents',
 		'campaign_record_retained_raw_audio_references',
 		'campaign_record_upload_attempts',

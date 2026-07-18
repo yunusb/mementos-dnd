@@ -190,7 +190,6 @@
 	"upload_unsupported_format": "Unsupported audio format. Use MP3, M4A, WebM, or Ogg.",
 	"upload_file_too_large": "Audio file is larger than 1 GB.",
 	"upload_duration_too_long": "Audio is longer than 6 hours.",
-	"upload_limit_reached": "Upload limit reached for this campaign.",
 	"upload_not_found": "That recording upload is no longer available. Choose the file and start again.",
 	"upload_was_canceled": "Upload was canceled.",
 	"upload_not_pending": "That recording upload can no longer continue. Choose the file and start again.",

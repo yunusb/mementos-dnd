@@ -30,7 +30,6 @@ import type { CompletedUploadPart } from '$lib/modules/campaign-record/core/spi'
 
 export interface AuthenticatedUploadCaller {
 	personId: string;
-	uploadLimitExempt?: boolean;
 }
 
 export type UploadRemoteFailureCode =
@@ -40,7 +39,6 @@ export type UploadRemoteFailureCode =
 	| 'FILE_TOO_LARGE'
 	| 'DURATION_TOO_LONG'
 	| 'INCOMPLETE_MULTIPART_UPLOAD'
-	| 'UPLOAD_LIMIT_EXCEEDED'
 	| 'UPLOAD_NOT_FOUND'
 	| 'UPLOAD_ABORTED'
 	| 'UPLOAD_NOT_PENDING'
@@ -122,7 +120,6 @@ export type RemoteSessionAudioUpload =
 			sessionId: string;
 			uploadAttemptId: string;
 			file: RemoteSessionAudioFile;
-			rejectionReason: SessionAudioUploadRejectionReason;
 			rejectedAt: string;
 	  }
 	| {
@@ -507,8 +504,6 @@ function uploadFailureCode(reason: SessionAudioUploadRejectionReason): UploadRem
 			return 'DURATION_TOO_LONG';
 		case 'incomplete_multipart_upload':
 			return 'INCOMPLETE_MULTIPART_UPLOAD';
-		case 'upload_limit_exceeded':
-			return 'UPLOAD_LIMIT_EXCEEDED';
 		case 'upload_attempt_not_found':
 			return 'UPLOAD_NOT_FOUND';
 		case 'upload_aborted':
@@ -553,7 +548,6 @@ function mapUpload(upload: SessionAudioUploadState): RemoteSessionAudioUpload {
 			return {
 				...base,
 				state: upload.state,
-				rejectionReason: upload.rejectionReason,
 				rejectedAt: upload.rejectedAt
 			};
 		case 'aborted':
@@ -588,8 +582,7 @@ function mapRawAudio(rawAudio: RetainedRawAudioReference): RemoteRetainedRawAudi
 
 function callerToUploadActor(caller: AuthenticatedUploadCaller | null) {
 	return {
-		person: callerToPerson(caller),
-		uploadLimitExempt: caller?.uploadLimitExempt ?? false
+		person: callerToPerson(caller)
 	};
 }
 

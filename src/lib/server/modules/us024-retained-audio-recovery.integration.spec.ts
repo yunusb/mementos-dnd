@@ -102,8 +102,7 @@ describe('US024-T003 retained-audio recovery composition', () => {
 		const actor = {
 			person: authenticatedPerson(authenticatedPersonId('person-member')),
 			isAdmin: false,
-			billingControlsEnabled: false,
-			uploadLimitExempt: false
+			billingControlsEnabled: false
 		};
 		const initiated = await campaignRecord.initiateSessionAudioUpload({
 			actor,
@@ -340,7 +339,8 @@ async function createMigratedDatabase() {
 		'0020_us024_processing_allowance.sql',
 		'0021_us024_retained_audio_activation.sql',
 		'0022_us024_worker_attempt_accounting.sql',
-		'0024_us025_processing_safety.sql'
+		'0024_us025_processing_safety.sql',
+		'0026_us026_reliable_usage_backfill.sql'
 	];
 	for (const migrationFile of migrationFiles) {
 		await client.exec(

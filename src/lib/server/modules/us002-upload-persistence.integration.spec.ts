@@ -56,13 +56,14 @@ describe('US-002 upload persistence adapters', () => {
 			expect.arrayContaining([
 				'campaign_record_upload_attempts',
 				'campaign_record_retained_raw_audio_references',
+				'campaign_record_accepted_upload_history',
 				'campaign_record_accepted_uploads',
 				'campaign_record_upload_operational_records'
 			])
 		);
 	});
 
-	it('persists the upload lifecycle and accepted-upload count through core contracts', async () => {
+	it('persists the upload lifecycle and accepted-upload history through core contracts', async () => {
 		expect.hasAssertions();
 
 		const { db } = await createMigratedDatabase();
@@ -125,12 +126,8 @@ describe('US-002 upload persistence adapters', () => {
 		});
 		expect(processing.starts).toHaveLength(1);
 
-		await expect(
-			repository.countAcceptedUploads({
-				personId: ids.memberId,
-				campaignId: ids.campaignId
-			})
-		).resolves.toBe(1);
+		const acceptedHistory = await db.select().from(schema.campaignRecordAcceptedUploadHistory);
+		expect(acceptedHistory).toHaveLength(1);
 
 		const records = await db.select().from(schema.campaignRecordUploadOperationalRecords);
 		expect(records).toEqual([
@@ -188,7 +185,7 @@ describe('US-002 upload persistence adapters', () => {
 		expect(JSON.stringify(records)).not.toContain('raw audio bytes');
 	});
 
-	it('uses persisted accepted-upload count to deny a fourth non-admin upload without counting rejected attempts', async () => {
+	it('accepts a fourth upload and keeps accepted history out of eligibility', async () => {
 		expect.hasAssertions();
 
 		const { db } = await createMigratedDatabase();
@@ -210,7 +207,7 @@ describe('US-002 upload persistence adapters', () => {
 			return;
 		}
 
-		const denied = await service.completeSessionAudioUpload({
+		const completed = await service.completeSessionAudioUpload({
 			actor: standardActor(ids.memberId),
 			campaignId: ids.campaignId,
 			sessionId: ids.sessionId,
@@ -218,74 +215,30 @@ describe('US-002 upload persistence adapters', () => {
 			completedParts: completeParts(3)
 		});
 
-		expect(denied).toStrictEqual({
-			ok: false,
-			reason: 'upload_limit_exceeded'
-		});
-		expect(storage.completions).toStrictEqual([]);
-		await expect(
-			repository.countAcceptedUploads({
-				personId: ids.memberId,
-				campaignId: ids.campaignId
-			})
-		).resolves.toBe(3);
-
-		const records = await db.select().from(schema.campaignRecordUploadOperationalRecords);
-		const guardrailRecord = records.at(-1);
-		expect(guardrailRecord).toMatchObject({
-			eventType: 'upload_guardrail_denied',
-			personId: 'person-member',
-			campaignId: 'campaign-m001',
-			sessionId: 'session-001',
-			uploadAttemptId: 'upload-attempt-001',
-			uploadState: 'rejected',
-			fileName: 'session-001.webm',
-			contentType: 'audio/webm',
-			sizeBytes: 50_000_000,
-			durationSeconds: null,
-			failureClass: 'guardrail_denied',
-			failureReason: 'upload_limit_exceeded'
-		});
-		expect(JSON.stringify(guardrailRecord)).not.toContain('private/raw-audio');
-		expect(JSON.stringify(guardrailRecord)).not.toContain('downloadUrl');
+		expect(completed).toMatchObject({ ok: true, upload: { state: 'uploaded' } });
+		expect(storage.completions).toHaveLength(1);
+		expect(await db.select().from(schema.campaignRecordAcceptedUploadHistory)).toHaveLength(4);
 	});
 
-	it('lets an admin or billing-exempt actor bypass persisted guardrail count', async () => {
-		expect.hasAssertions();
+	it('keeps the rollback compatibility table empty while forwarding legacy writes to history', async () => {
+		const { client, db } = await createMigratedDatabase();
+		await client.query(`
+			insert into campaign_record_accepted_uploads (
+				upload_attempt_id, person_id, campaign_id, session_id,
+				raw_audio_reference_id, accepted_at
+			) values (
+				'legacy-attempt', 'person-member', 'campaign-m001', 'session-legacy',
+				'raw-audio-legacy', '2026-06-07T12:00:00.000Z'
+			)
+		`);
 
-		const { db } = await createMigratedDatabase();
-		const ids = testIds();
-		const repository = new DrizzleSessionAudioUploadRepository(db, deterministicOptions());
-		await seedAcceptedUploadCount(repository, ids, 3);
-		const service = createUploadService({ ids, repository });
-
-		const initiated = await service.initiateSessionAudioUpload({
-			actor: exemptActor(ids.memberId),
-			campaignId: ids.campaignId,
-			sessionId: ids.sessionId,
-			file: acceptedFile()
-		});
-
-		expect(initiated.ok).toBe(true);
-		if (!initiated.ok) {
-			return;
-		}
-
-		const completed = await service.completeSessionAudioUpload({
-			actor: exemptActor(ids.memberId),
-			campaignId: ids.campaignId,
-			sessionId: ids.sessionId,
-			uploadAttemptId: initiated.upload.uploadAttemptId,
-			completedParts: completeParts(3)
-		});
-
-		expect(completed).toMatchObject({ ok: true, upload: { state: 'uploaded' } });
-		await expect(
-			repository.countAcceptedUploads({
-				personId: ids.memberId,
-				campaignId: ids.campaignId
-			})
-		).resolves.toBe(4);
+		const legacyCount = await client.query<{ count: string }>(
+			'select count(*)::text as count from campaign_record_accepted_uploads'
+		);
+		expect(legacyCount.rows[0]?.count).toBe('0');
+		expect(await db.select().from(schema.campaignRecordAcceptedUploadHistory)).toEqual([
+			expect.objectContaining({ uploadAttemptId: 'legacy-attempt', personId: 'person-member' })
+		]);
 	});
 
 	it('records failed validation and abort operational records without private content', async () => {
@@ -371,7 +324,8 @@ async function createMigratedDatabase() {
 		'../db/migrations/0011_us017_corrected_publications.sql',
 		'../db/migrations/0012_us018_unpublished_session_deletions.sql',
 		'../db/migrations/0013_us019_abandoned_processing_state.sql',
-		'../db/migrations/0014_us019_abandoned_processing_columns.sql'
+		'../db/migrations/0014_us019_abandoned_processing_columns.sql',
+		'../db/migrations/0026_us026_reliable_usage_backfill.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {
@@ -398,7 +352,6 @@ function createUploadService(input: {
 		sessionMaterials: emptySessionMaterialReader,
 		publishedRecords: emptyLatestPublishedSessionRecordReader,
 		uploads: input.repository,
-		acceptedUploads: input.repository,
 		objectStorage: input.storage ?? new FakeMultipartObjectStoragePort(),
 		mediaValidation: input.mediaValidation ?? new FakeMediaValidationPort(),
 		sessionProcessing: input.processing ?? new FakeSessionProcessingStartPort(),
@@ -538,17 +491,7 @@ function standardActor(
 	personId: ReturnType<typeof authenticatedPersonId>
 ): CampaignRecordUploadActor {
 	return {
-		person: authenticatedPerson(personId),
-		uploadLimitExempt: false
-	};
-}
-
-function exemptActor(
-	personId: ReturnType<typeof authenticatedPersonId>
-): CampaignRecordUploadActor {
-	return {
-		person: authenticatedPerson(personId),
-		uploadLimitExempt: true
+		person: authenticatedPerson(personId)
 	};
 }
 

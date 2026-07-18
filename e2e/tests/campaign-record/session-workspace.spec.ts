@@ -217,34 +217,30 @@ test.describe('Session audio upload', () => {
 		await expectNoPrivateUploadLeak(page);
 	});
 
-	test('the fourth accepted upload shows the guardrail failure without completing storage', async ({
+	test('the fourth accepted upload succeeds because accepted history is not an eligibility input', async ({
 		context,
 		page
 	}) => {
-		await authenticateAs(context, 'person-guardrail');
+		await authenticateAs(context, 'person-fourth-upload');
 
-		await page.goto(`${appUrl}/campaigns/campaign-m001/sessions/session-001`);
+		await page.goto(appUrl);
+		await page.getByLabel('Campaign name').fill('Fourth Upload Table');
+		await page.getByRole('button', { name: 'Create campaign' }).click();
+		await page.getByLabel('Session title').fill('Accepted history session');
+		await page.getByRole('button', { name: 'Create session' }).click();
 
 		await completeFakeUpload(page, 'guardrail-1.webm');
 		await completeFakeUpload(page, 'guardrail-2.webm');
 		await completeFakeUpload(page, 'guardrail-3.webm');
 
-		await openUploadControls(page);
-		await page.getByRole('button', { name: 'Choose replacement recording' }).click();
-		await page.getByLabel('Session audio file').setInputFiles({
-			name: 'guardrail-4.webm',
-			mimeType: 'audio/webm',
-			buffer: Buffer.alloc(1024)
-		});
-		await page.getByRole('button', { name: 'Start upload' }).click();
-
-		await expect(page.getByRole('alert')).toContainText('Upload limit reached');
+		await completeFakeUpload(page, 'guardrail-4.webm');
+		await expect(page.getByText('Upload accepted')).toBeVisible();
 		await expectNoPrivateUploadLeak(page);
 
 		await page.reload();
 		await openSessionMode(page, 'Overview');
-		await expect(page.getByText('session-001.webm')).toBeVisible();
-		await expect(page.getByText('guardrail-4.webm')).not.toBeVisible();
+		await openUploadControls(page);
+		await expect(page.getByText('guardrail-4.webm')).toBeVisible();
 	});
 
 	test('a non-member cannot use the upload path', async ({ context, page }) => {
@@ -1134,13 +1130,23 @@ test.describe('Correction draft workflow', () => {
 			});
 			await expect(publishedHeading).toBeVisible();
 			publishedVersion = (await publishedHeading.innerText()).match(/version (\d+)/)?.[1];
+			await expect(publisherCorrectionDraft).not.toBeVisible();
 		} finally {
 			await otherContext.close();
 		}
 		expect(publishedVersion).toBeDefined();
 		expect(publishedVersion).not.toBe(originalVersion);
 
-		await correctionPanel.getByRole('button', { name: /Start correction draft from v\d+/ }).click();
+		await expect(
+			correctionPanel.getByRole('heading', {
+				name: `Start correction draft from official v${originalVersion}?`
+			})
+		).toBeVisible();
+		const confirmOriginalSource = correctionPanel.getByRole('button', {
+			name: `Start correction draft from v${originalVersion}`
+		});
+		await expect(confirmOriginalSource).toBeVisible();
+		await confirmOriginalSource.click();
 		await expect(correctionPanel.getByText('Latest official version changed.')).toBeVisible();
 		await expect(
 			correctionPanel.getByText(`Refresh before starting from official v${publishedVersion}.`)

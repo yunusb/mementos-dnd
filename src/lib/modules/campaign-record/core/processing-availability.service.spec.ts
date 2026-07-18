@@ -11,7 +11,6 @@ import {
 import { createCampaignRecordServiceApi } from './service';
 import {
 	denyAllCampaignRecordSpi,
-	type AcceptedUploadCounter,
 	type MultipartObjectStoragePort,
 	type ProcessingAvailabilityPort,
 	type SessionAudioUploadRepository,
@@ -111,7 +110,6 @@ describe('Campaign Record processing availability preflight', () => {
 	it('blocks a known-insufficient initiation before creating multipart state or bytes', async () => {
 		const createPendingUpload = vi.fn();
 		const initiateMultipartUpload = vi.fn();
-		const acceptedUploadCount = vi.fn(async () => 99);
 		const service = availabilityService({
 			processingAvailability: availabilityPort({
 				status: 'user_allowance_unavailable',
@@ -120,12 +118,11 @@ describe('Campaign Record processing availability preflight', () => {
 			}),
 			requestThrottle: allowingThrottle(),
 			createPendingUpload,
-			initiateMultipartUpload,
-			acceptedUploadCount
+			initiateMultipartUpload
 		});
 
 		const result = await service.initiateSessionAudioUpload({
-			actor: { person, uploadLimitExempt: false },
+			actor: { person },
 			campaignId: selectedCampaignId,
 			sessionId: selectedSessionId,
 			file: supportedFile(),
@@ -140,7 +137,6 @@ describe('Campaign Record processing availability preflight', () => {
 		});
 		expect(createPendingUpload).not.toHaveBeenCalled();
 		expect(initiateMultipartUpload).not.toHaveBeenCalled();
-		expect(acceptedUploadCount).not.toHaveBeenCalled();
 	});
 
 	it('keeps request throttling distinct from allowance and consumes no allowance inspection', async () => {
@@ -156,7 +152,7 @@ describe('Campaign Record processing availability preflight', () => {
 		});
 
 		const result = await service.initiateSessionAudioUpload({
-			actor: { person, uploadLimitExempt: false },
+			actor: { person },
 			campaignId: selectedCampaignId,
 			sessionId: selectedSessionId,
 			file: supportedFile(),
@@ -259,7 +255,7 @@ describe('Campaign Record processing availability preflight', () => {
 
 		await expect(
 			service.initiateSessionAudioUpload({
-				actor: { person, uploadLimitExempt: false },
+				actor: { person },
 				campaignId: selectedCampaignId,
 				sessionId: selectedSessionId,
 				file: supportedFile(),
@@ -277,7 +273,6 @@ function availabilityService(input: {
 	requestThrottle?: UploadRequestThrottlePort;
 	createPendingUpload?: SessionAudioUploadRepository['createPendingUpload'];
 	initiateMultipartUpload?: MultipartObjectStoragePort['initiateMultipartUpload'];
-	acceptedUploadCount?: AcceptedUploadCounter['countAcceptedUploads'];
 }) {
 	return createCampaignRecordServiceApi({
 		...denyAllCampaignRecordSpi,
@@ -303,9 +298,6 @@ function availabilityService(input: {
 					parts: [],
 					expiresAt: now
 				}))
-		},
-		acceptedUploads: {
-			countAcceptedUploads: input.acceptedUploadCount ?? vi.fn(async () => 0)
 		},
 		clock: { now: () => now },
 		ids: {

@@ -676,6 +676,58 @@ export const sessionProcessingSafetyAudit = pgTable(
 	(table) => [index('session_processing_safety_audit_occurred_at_idx').on(table.occurredAt)]
 );
 
+export const sessionProcessingReliableUsageBackfillControl = pgTable(
+	'session_processing_reliable_usage_backfill_control',
+	{
+		controlId: text('control_id').primaryKey(),
+		updatedAt: text('updated_at').notNull()
+	},
+	(table) => [
+		check(
+			'session_processing_reliable_usage_backfill_control_singleton_check',
+			sql`${table.controlId} = 'global'`
+		)
+	]
+);
+
+export const sessionProcessingReliableUsageBackfillSources = pgTable(
+	'session_processing_reliable_usage_backfill_sources',
+	{
+		sourceAttemptKey: text('source_attempt_key').notNull(),
+		step: sessionProcessingStep('step').notNull(),
+		classification: text('classification').notNull(),
+		ambiguityReason: text('ambiguity_reason'),
+		usageId: text('usage_id'),
+		providerRecordCount: integer('provider_record_count').notNull(),
+		processedAt: text('processed_at').notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.sourceAttemptKey, table.step] }),
+		index('session_processing_reliable_usage_backfill_sources_ambiguity_idx').on(
+			table.classification,
+			table.ambiguityReason
+		),
+		check(
+			'session_processing_reliable_usage_backfill_sources_classification_check',
+			sql`${table.classification} IN ('backfilled', 'already_accounted', 'ambiguous')`
+		),
+		check(
+			'session_processing_reliable_usage_backfill_sources_reason_check',
+			sql`(${table.classification} = 'ambiguous' AND ${table.ambiguityReason} IS NOT NULL)
+				OR (${table.classification} <> 'ambiguous' AND ${table.ambiguityReason} IS NULL)`
+		),
+		check(
+			'session_processing_reliable_usage_backfill_sources_usage_check',
+			sql`(${table.classification} = 'backfilled' AND ${table.usageId} IS NOT NULL)
+				OR ${table.classification} <> 'backfilled'`
+		),
+		check(
+			'session_processing_reliable_usage_backfill_sources_record_count_check',
+			sql`${table.providerRecordCount} >= 0`
+		)
+	]
+);
+
 export type SessionProcessingJobRecord = typeof sessionProcessingJobs.$inferSelect;
 export type SessionProcessingJobInsert = typeof sessionProcessingJobs.$inferInsert;
 export type SessionProcessingOperationalRecord =
@@ -721,3 +773,5 @@ export type SessionProcessingActivationStateInsert =
 export type SessionProcessingOneAttemptOverrideRecord =
 	typeof sessionProcessingOneAttemptOverrides.$inferSelect;
 export type SessionProcessingSafetyAuditRecord = typeof sessionProcessingSafetyAudit.$inferSelect;
+export type SessionProcessingReliableUsageBackfillSourceRecord =
+	typeof sessionProcessingReliableUsageBackfillSources.$inferSelect;

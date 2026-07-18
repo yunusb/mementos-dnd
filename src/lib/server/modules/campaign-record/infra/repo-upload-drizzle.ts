@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 
 import type {
 	RetainedRawAudioReference,
@@ -13,8 +13,6 @@ import {
 	sessionAudioUploadAttemptId
 } from '$lib/modules/campaign-record/core/domain/value-objects';
 import type {
-	AcceptedUploadCountLookup,
-	AcceptedUploadCounter,
 	RetainedRawAudioLookup,
 	RetainedRawAudioReader,
 	SessionAudioUploadRepository,
@@ -23,7 +21,7 @@ import type {
 import type { Us001DrizzleDatabase } from '$lib/server/db/types';
 
 import {
-	campaignRecordAcceptedUploads,
+	campaignRecordAcceptedUploadHistory,
 	campaignRecordRetainedRawAudioReferences,
 	campaignRecordUploadAttempts,
 	campaignRecordUploadOperationalRecords,
@@ -34,8 +32,7 @@ type UploadOperationalEventType =
 	| 'upload_attempt_created'
 	| 'upload_validation_failed'
 	| 'upload_accepted'
-	| 'upload_aborted'
-	| 'upload_guardrail_denied';
+	| 'upload_aborted';
 
 type UploadOperationalFailure = {
 	failureClass: string;
@@ -48,7 +45,7 @@ export interface DrizzleSessionAudioUploadRepositoryOptions {
 }
 
 export class DrizzleSessionAudioUploadRepository
-	implements SessionAudioUploadRepository, AcceptedUploadCounter, RetainedRawAudioReader
+	implements SessionAudioUploadRepository, RetainedRawAudioReader
 {
 	private readonly createOperationalRecordId: () => string;
 	private readonly now: () => string;
@@ -92,40 +89,6 @@ export class DrizzleSessionAudioUploadRepository
 		const record = await this.findUploadAttempt(lookup);
 
 		return record === null ? null : uploadAttemptRecordToDomain(record);
-	}
-
-	async markUploadRejected(state: SessionAudioUploadState): Promise<void> {
-		if (state.state !== 'rejected') {
-			throw new Error('markUploadRejected requires a rejected upload state');
-		}
-
-		const previous = await this.findUploadAttempt(state);
-
-		await this.db
-			.update(campaignRecordUploadAttempts)
-			.set({
-				state: state.state,
-				rejectionReason: state.rejectionReason,
-				rejectedAt: state.rejectedAt,
-				updatedAt: state.rejectedAt
-			})
-			.where(uploadAttemptWhere(state));
-
-		await this.recordOperationalEvent({
-			eventType:
-				state.rejectionReason === 'upload_limit_exceeded'
-					? 'upload_guardrail_denied'
-					: 'upload_validation_failed',
-			state,
-			personId: previous?.initiatedBy ?? null,
-			failure: {
-				failureClass:
-					state.rejectionReason === 'upload_limit_exceeded'
-						? 'guardrail_denied'
-						: 'upload_rejected',
-				failureReason: state.rejectionReason
-			}
-		});
 	}
 
 	async markUploadFailedValidation(state: SessionAudioUploadState): Promise<void> {
@@ -213,7 +176,7 @@ export class DrizzleSessionAudioUploadRepository
 				retainedAt: state.uploadedAt
 			});
 
-			await tx.insert(campaignRecordAcceptedUploads).values({
+			await tx.insert(campaignRecordAcceptedUploadHistory).values({
 				uploadAttemptId: state.uploadAttemptId,
 				personId: state.uploadedBy,
 				campaignId: state.campaignId,
@@ -239,20 +202,6 @@ export class DrizzleSessionAudioUploadRepository
 				createdAt: this.now()
 			});
 		});
-	}
-
-	async countAcceptedUploads(lookup: AcceptedUploadCountLookup): Promise<number> {
-		const [row] = await this.db
-			.select({ value: count() })
-			.from(campaignRecordAcceptedUploads)
-			.where(
-				and(
-					eq(campaignRecordAcceptedUploads.personId, lookup.personId),
-					eq(campaignRecordAcceptedUploads.campaignId, lookup.campaignId)
-				)
-			);
-
-		return Number(row?.value ?? 0);
 	}
 
 	async getRetainedRawAudio(

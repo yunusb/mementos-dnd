@@ -9,7 +9,6 @@ import { FakeLocalMultipartObjectStorageAdapter } from '$lib/server/modules/camp
 import { FakeMediaValidationAdapter } from '$lib/server/modules/campaign-record/infra/media-validation-fake';
 import { FakeSessionAudioUploadRepository } from '$lib/server/modules/campaign-record/infra/fake-session-audio-upload-repository';
 import {
-	authenticatedPersonId,
 	campaignId,
 	campaignSessionId,
 	sessionAudioUploadAttemptId
@@ -454,34 +453,6 @@ describe('Campaign Record upload remote driver adapter', () => {
 			ok: false,
 			code: 'DURATION_TOO_LONG'
 		});
-
-		const guardrailUploads = new FakeSessionAudioUploadRepository();
-		await seedAcceptedUploadCount(guardrailUploads, 3);
-		const guardrailHandlers = createHandlers({
-			uploads: guardrailUploads,
-			getCaller: async () => ({ personId: 'person-member' })
-		});
-		const guardrailInitiated = await guardrailHandlers.initiateSessionAudioUpload({
-			campaignId: ids.campaignId,
-			sessionId: ids.sessionId,
-			file: acceptedRemoteFile()
-		});
-
-		expect(guardrailInitiated.ok).toBe(true);
-		if (!guardrailInitiated.ok) {
-			return;
-		}
-		await expect(
-			guardrailHandlers.completeSessionAudioUpload({
-				campaignId: ids.campaignId,
-				sessionId: ids.sessionId,
-				uploadAttemptId: guardrailInitiated.upload.uploadAttemptId,
-				completedParts: []
-			})
-		).resolves.toStrictEqual({
-			ok: false,
-			code: 'UPLOAD_LIMIT_EXCEEDED'
-		});
 	});
 
 	it('maps abort and read-state behavior without exposing private object data', async () => {
@@ -582,41 +553,6 @@ function createHandlers(input: {
 		serviceOptions,
 		storage
 	};
-}
-
-async function seedAcceptedUploadCount(
-	uploads: FakeSessionAudioUploadRepository,
-	count: number
-): Promise<void> {
-	for (let index = 1; index <= count; index += 1) {
-		const uploadAttemptId = sessionAudioUploadAttemptId(`accepted-upload-${index}`);
-		await uploads.createPendingUpload({
-			state: 'pending_multipart_upload',
-			campaignId: campaignId('campaign-m001'),
-			sessionId: campaignSessionId(`seed-session-${index}`),
-			uploadAttemptId,
-			file: acceptedRemoteFile(),
-			initiatedBy: authenticatedPersonId('person-member'),
-			initiatedAt: '2026-06-07T11:00:00.000Z'
-		});
-		await uploads.markUploadAccepted({
-			state: 'uploaded',
-			campaignId: campaignId('campaign-m001'),
-			sessionId: campaignSessionId(`seed-session-${index}`),
-			uploadAttemptId,
-			file: acceptedRemoteFile(),
-			rawAudio: {
-				referenceId: `raw-audio-seed-${index}`,
-				storageKey: `private/raw-audio/seed-${index}`,
-				fileName: 'session-001.webm',
-				contentType: 'audio/webm',
-				sizeBytes: 50_000_000,
-				durationSeconds: 7200
-			},
-			uploadedBy: authenticatedPersonId('person-member'),
-			uploadedAt: '2026-06-07T11:30:00.000Z'
-		});
-	}
 }
 
 function acceptedRemoteFile() {

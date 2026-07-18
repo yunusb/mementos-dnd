@@ -1091,8 +1091,8 @@ export const campaignRecordRetainedRawAudioReferences = pgTable(
 	]
 );
 
-export const campaignRecordAcceptedUploads = pgTable(
-	'campaign_record_accepted_uploads',
+export const campaignRecordAcceptedUploadHistory = pgTable(
+	'campaign_record_accepted_upload_history',
 	{
 		uploadAttemptId: text('upload_attempt_id').primaryKey(),
 		personId: text('person_id').notNull(),
@@ -1105,7 +1105,7 @@ export const campaignRecordAcceptedUploads = pgTable(
 			.default(sql`CURRENT_TIMESTAMP`)
 	},
 	(table) => [
-		index('campaign_record_accepted_uploads_by_person_campaign_idx').on(
+		index('campaign_record_accepted_upload_history_by_person_campaign_idx').on(
 			table.personId,
 			table.campaignId,
 			table.acceptedAt

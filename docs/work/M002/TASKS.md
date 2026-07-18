@@ -38,7 +38,7 @@
 | US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Complete | US024-T002, US025-T002                                     | Application/security/integration tests                  |
 | US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Complete | US025-T003, US028-T003                                     | Remote integration and component tests                  |
 | US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Complete | US025-T004                                                 | Better Auth browser/security and rendered evidence      |
-| US026-T001 | Migrate reliable usage and remove lifetime-quota enforcement       | Database implementation focus        | Planned  | US023-T002, US024-T003, US025-T002                         | Forward/rollback/backfill integration                   |
+| US026-T001 | Migrate reliable usage and remove lifetime-quota enforcement       | Database implementation focus        | Complete | US023-T002, US024-T003, US025-T002                         | Forward/rollback/backfill integration                   |
 | US026-T002 | Reconcile and clean terminal multipart artifacts                   | Backend storage implementation focus | Planned  | US024-T003                                                 | Private-storage cleanup integration                     |
 | US026-T003 | Prove idempotent local migration and cleanup                       | Validation and operations focus      | Planned  | US026-T001, US026-T002                                     | Existing-DB/local-storage rehearsal                     |
 | US027-T001 | Prove real-provider usage mapping at adapter boundaries            | Backend provider integration focus   | Planned  | US024-T004, US026-T001                                     | Gated Voxtral/Mistral adapter integration               |
@@ -669,7 +669,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US026-T001 — Migrate Reliable Usage And Remove Lifetime-Quota Enforcement
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-026
 - **Acceptance Criteria Covered:** AC1, AC2, AC4–AC7
 - **Primary Skill / Focus:** Database implementation focus
@@ -702,7 +702,9 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 **Definition of Done:** No executable lifetime-quota check/copy remains; reliable history is exactly-once and ambiguity visible; review/handoff/commit/cleanup completes.
 
-**Risks / Assumptions:** Some old provider facts will remain intentionally unbackfilled.
+**Validation Evidence:** Passed on 2026-07-18. Migration `0026` preserves accepted uploads as history and provides an always-empty, write-forwarding compatibility table so a rolled-back binary cannot reactivate the lifetime counter. The core/SPI/remote/UI/catalog enforcement path is removed while old rejected rows remain readable. Fourteen classifier cases and six default PGlite branches prove conservative reliable/ambiguous classification, one-time duration rounding, exact-once markers, replay, bounded resume, and already-accounted behavior. The explicitly gated PostgreSQL 17 suite passed four cases twice, including migration replay and independent-runner serialization. Full unit coverage passes 317 tests at 86.20% statements, 76.66% branches, 88.42% functions, and 86.37% lines; full integration passes 301 tests with nine intentional skips; component validation passes 187 tests with four evidence skips. All 32 session-workspace Playwright journeys pass, including isolated fourth-upload success and stale-source protection. Check, lint, zero style/copy debt, the 867-message catalog contract, boundaries, app/worker builds, migration/schema checks, and diff hygiene pass. The [implementation review](../M002-US-026/evidence/US026-T001-implementation-review.md) records no unresolved Critical, High, or Medium issue and one Low local-scale scan caveat. No paid provider or private content inspection ran.
+
+**Risks / Assumptions:** Some old provider facts remain intentionally ambiguous. Batches cap mutations at 1,000 sources but materialize historical metadata for the accepted local prototype; cursor-based scanning is required before broader production scale.
 
 ### US026-T002 — Reconcile And Clean Terminal Multipart Artifacts
 

@@ -33,7 +33,6 @@ export interface AuthenticatedPerson {
 
 export interface CampaignRecordUploadActor {
 	person: AuthenticatedPerson | null;
-	uploadLimitExempt: boolean;
 }
 
 export interface CampaignSummary {
@@ -292,10 +291,14 @@ export type SessionAudioUploadRejectionReason =
 	| 'file_too_large'
 	| 'duration_too_long'
 	| 'incomplete_multipart_upload'
-	| 'upload_limit_exceeded'
 	| 'upload_attempt_not_found'
 	| 'upload_aborted'
 	| 'upload_not_pending';
+
+/** Kept only so pre-US-026 rejected upload records remain readable. */
+export type StoredSessionAudioUploadRejectionReason =
+	| SessionAudioUploadRejectionReason
+	| 'upload_limit_exceeded';
 
 export interface SessionAudioUploadStateBase extends CampaignSessionReference {
 	uploadAttemptId: SessionAudioUploadAttemptId;
@@ -319,7 +322,7 @@ export interface UploadedSessionAudioUpload extends SessionAudioUploadStateBase 
 export interface RejectedSessionAudioUpload extends SessionAudioUploadStateBase {
 	state: 'rejected';
 	file: SessionAudioFileCandidate;
-	rejectionReason: SessionAudioUploadRejectionReason;
+	rejectionReason: StoredSessionAudioUploadRejectionReason;
 	rejectedAt: string;
 }
 

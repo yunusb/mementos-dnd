@@ -17,7 +17,6 @@ import {
 import { createCampaignRecordServiceApi } from './service';
 import { emptyLatestPublishedSessionRecordReader, emptySessionMaterialReader } from './spi';
 import type {
-	AcceptedUploadCounter,
 	CampaignRecordAccessDecision,
 	CampaignRecordAccessPort,
 	CampaignSessionUploadAuthorization,
@@ -83,10 +82,6 @@ class FakeSessionAudioUploadRepository implements SessionAudioUploadRepository {
 
 	async getUploadAttempt(lookup: UploadAttemptLookup): Promise<SessionAudioUploadState | null> {
 		return this.uploadStates.get(String(lookup.uploadAttemptId)) ?? null;
-	}
-
-	async markUploadRejected(state: SessionAudioUploadState): Promise<void> {
-		this.uploadStates.set(String(state.uploadAttemptId), state);
 	}
 
 	async markUploadFailedValidation(state: SessionAudioUploadState): Promise<void> {
@@ -158,14 +153,6 @@ class FakeMediaValidationPort implements MediaValidationPort {
 
 	async validateRetainedAudio(): Promise<MediaValidationResult> {
 		return this.result;
-	}
-}
-
-class FakeAcceptedUploadCounter implements AcceptedUploadCounter {
-	constructor(private readonly count: number = 0) {}
-
-	async countAcceptedUploads(): Promise<number> {
-		return this.count;
 	}
 }
 
@@ -290,7 +277,6 @@ describe('Campaign Record upload core', () => {
 			uploads,
 			objectStorage: storage,
 			mediaValidation: new FakeMediaValidationPort(),
-			acceptedUploads: new FakeAcceptedUploadCounter(),
 			sessionProcessing: processing,
 			clock: fixedClock,
 			ids: {
@@ -381,7 +367,6 @@ describe('Campaign Record upload core', () => {
 			uploads,
 			objectStorage: storage,
 			mediaValidation: new FakeMediaValidationPort(),
-			acceptedUploads: new FakeAcceptedUploadCounter(),
 			sessionProcessing: new FakeSessionProcessingStartPort(),
 			clock: fixedClock,
 			ids: {
@@ -443,7 +428,6 @@ describe('Campaign Record upload core', () => {
 			vocabularyHints: deniedHints,
 			objectStorage: new FakeMultipartObjectStoragePort(),
 			mediaValidation: new FakeMediaValidationPort(),
-			acceptedUploads: new FakeAcceptedUploadCounter(),
 			sessionProcessing: deniedProcessing,
 			clock: fixedClock,
 			ids: {
@@ -576,7 +560,6 @@ describe('Campaign Record upload core', () => {
 				uploads,
 				objectStorage: storage,
 				mediaValidation: new FakeMediaValidationPort(),
-				acceptedUploads: new FakeAcceptedUploadCounter(),
 				sessionProcessing: new FakeSessionProcessingStartPort(),
 				clock: fixedClock,
 				ids: {
@@ -725,7 +708,7 @@ describe('Campaign Record upload core', () => {
 		expect(processing.starts).toStrictEqual([]);
 	});
 
-	it('denies the fourth accepted upload for a non-admin actor', async () => {
+	it('accepts a fourth upload because accepted history is not an eligibility input', async () => {
 		expect.hasAssertions();
 
 		const ids = testIds();
@@ -736,7 +719,6 @@ describe('Campaign Record upload core', () => {
 			ids,
 			uploads,
 			storage,
-			acceptedUploads: new FakeAcceptedUploadCounter(3),
 			processing
 		});
 		const initiated = await mustInitiate(service, ids);
@@ -749,37 +731,9 @@ describe('Campaign Record upload core', () => {
 			completedParts: completeParts(3)
 		});
 
-		expect(result).toMatchObject({ ok: false, reason: 'upload_limit_exceeded' });
-		expect(uploads.uploadStates.get(String(initiated.upload.uploadAttemptId))).toMatchObject({
-			state: 'rejected',
-			rejectionReason: 'upload_limit_exceeded'
-		});
-		expect(storage.completions).toStrictEqual([]);
-		expect(uploads.acceptedUploads).toStrictEqual([]);
-		expect(processing.starts).toStrictEqual([]);
-	});
-
-	it('lets an admin or billing-exempt actor bypass the accepted-upload guardrail', async () => {
-		expect.hasAssertions();
-
-		const ids = testIds();
-		const processing = new FakeSessionProcessingStartPort();
-		const service = uploadService({
-			ids,
-			acceptedUploads: new FakeAcceptedUploadCounter(99),
-			processing
-		});
-		const initiated = await mustInitiate(service, ids, exemptActor(ids.memberId));
-
-		const result = await service.completeSessionAudioUpload({
-			actor: exemptActor(ids.memberId),
-			campaignId: ids.campaignId,
-			sessionId: ids.sessionId,
-			uploadAttemptId: initiated.upload.uploadAttemptId,
-			completedParts: completeParts(3)
-		});
-
 		expect(result).toMatchObject({ ok: true, upload: { state: 'uploaded' } });
+		expect(storage.completions).toHaveLength(1);
+		expect(uploads.acceptedUploads).toHaveLength(1);
 		expect(processing.starts).toHaveLength(1);
 	});
 
@@ -825,7 +779,6 @@ function uploadService(input: {
 	uploads?: FakeSessionAudioUploadRepository;
 	storage?: FakeMultipartObjectStoragePort;
 	mediaValidation?: FakeMediaValidationPort;
-	acceptedUploads?: FakeAcceptedUploadCounter;
 	hints?: FakeCampaignVocabularyHintRepository;
 	processing?: SessionProcessingStartPort;
 }) {
@@ -837,7 +790,6 @@ function uploadService(input: {
 		vocabularyHints: input.hints ?? new FakeCampaignVocabularyHintRepository(),
 		objectStorage: input.storage ?? new FakeMultipartObjectStoragePort(),
 		mediaValidation: input.mediaValidation ?? new FakeMediaValidationPort(),
-		acceptedUploads: input.acceptedUploads ?? new FakeAcceptedUploadCounter(),
 		sessionProcessing: input.processing ?? new FakeSessionProcessingStartPort(),
 		clock: fixedClock,
 		ids: {
@@ -899,17 +851,7 @@ function standardActor(
 	personId: ReturnType<typeof authenticatedPersonId>
 ): CampaignRecordUploadActor {
 	return {
-		person: authenticatedPerson(personId),
-		uploadLimitExempt: false
-	};
-}
-
-function exemptActor(
-	personId: ReturnType<typeof authenticatedPersonId>
-): CampaignRecordUploadActor {
-	return {
-		person: authenticatedPerson(personId),
-		uploadLimitExempt: true
+		person: authenticatedPerson(personId)
 	};
 }
 
