@@ -34,7 +34,7 @@
 | US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Complete | US024-T003, US024-T004, US028-T003                         | Component, accessibility, and style-contract tests      |
 | US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Complete | US024-T005                                                 | Terminal browser flow and desktop/mobile evidence       |
 | US025-T001 | Model Operator Grants and provider-independent authority           | `tdd`                                | Complete | ADR-021                                                    | Core authorization/audit red-green-refactor             |
-| US025-T002 | Persist Operator Grants and provide explicit bootstrap             | Database implementation focus        | Planned  | US025-T001                                                 | Postgres/auth integration and command smoke             |
+| US025-T002 | Persist Operator Grants and provide explicit bootstrap             | Database implementation focus        | Complete | US025-T001                                                 | Postgres/auth integration and command smoke             |
 | US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Planned  | US024-T002, US025-T002                                     | Application/security/integration tests                  |
 | US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Planned  | US025-T003, US028-T003                                     | Remote integration and component tests                  |
 | US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Planned  | US025-T004                                                 | Better Auth browser/security and rendered evidence      |
@@ -508,7 +508,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US025-T002 — Persist Operator Grants And Provide Explicit Bootstrap
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-025
 - **Acceptance Criteria Covered:** AC1, AC2, AC7
 - **Primary Skill / Focus:** Database implementation focus
@@ -542,6 +542,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Definition of Done:** A synthetic Better Auth subject gains/loses only operator authority durably; audit is attributable; review/handoff/commit/cleanup completes.
 
 **Risks / Assumptions:** Bootstrap authorization mechanism must use the accepted local operational posture and fail closed.
+
+**Validation Evidence:** Passed on 2026-07-18. The additive grant/audit/global-lock schema, transactional Drizzle adapter, current runtime wiring, fixed administrative command, and [bootstrap/recovery runbook](../M002-US-025/OPERATOR_GRANT_RUNBOOK.md) are implemented. Eight default persistence cases and all nine explicitly gated isolated PostgreSQL 16 cases pass, including migration reapplication, globally serialized first bootstrap, existing Better Auth subject enforcement, restart/current authority, concurrent duplicate grant idempotency, durable revocation/recovery, campaign access denial, and executable metadata-only output with fully redacted identities. Full integration passes 283 tests with six intentional/environment-gated skips; full unit coverage passes 282 tests at 85.74% statements, 76.45% branches, 87.15% functions, and 85.67% lines. Check, lint, zero style/copy debt, the 733-message catalog contract, boundaries, app/worker builds, Compose config, CDLC validation, and diff hygiene pass. The [implementation review](../M002-US-025/evidence/US025-T002-implementation-review.md) records no unresolved Critical, High, or Medium finding. No paid provider ran.
 
 ### US025-T003 — Implement Redacted Safety Queries, Overrides, And Ceiling Policy
 

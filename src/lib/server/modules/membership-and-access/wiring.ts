@@ -6,6 +6,9 @@ import {
 } from '$lib/modules/membership-and-access/core/domain/value-objects';
 
 import { FakeCampaignMembershipReader } from './infra/fake-membership-reader';
+import { DrizzleCampaignMembershipReader } from './infra/repo-drizzle';
+import { DrizzleOperatorGrantRepository } from './infra/repo-operator-grants-drizzle';
+import type { Us001DrizzleDatabase } from '$lib/server/db/types';
 
 export function createFakeUs001MembershipAndAccessServiceApi(): MembershipAndAccessServiceApi {
 	const campaignMemberships = new FakeCampaignMembershipReader([
@@ -49,6 +52,19 @@ export function createFakeUs001MembershipAndAccessServiceApi(): MembershipAndAcc
 
 export function getMembershipAndAccessServiceApi(): MembershipAndAccessServiceApi {
 	return createFakeUs001MembershipAndAccessServiceApi();
+}
+
+export function createDrizzleMembershipAndAccessServiceApi(
+	db: Us001DrizzleDatabase
+): MembershipAndAccessServiceApi {
+	const campaignMemberships = new DrizzleCampaignMembershipReader(db);
+	const operatorGrants = new DrizzleOperatorGrantRepository(db);
+	return createMembershipAndAccessServiceApi({
+		campaignMemberships,
+		campaignMembershipWrites: campaignMemberships,
+		operatorGrants,
+		operatorGrantChanges: operatorGrants
+	});
 }
 
 export function createMembershipAndAccessWiring() {

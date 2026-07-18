@@ -36,6 +36,7 @@ export interface OperatorGrantChange {
 export type OperatorGrantChangeSaveResult =
 	| { saved: true }
 	| { saved: false; reason: 'actor_authority_changed' }
+	| { saved: false; reason: 'operator_subject_not_found' }
 	| { saved: false; reason: 'grant_conflict'; current: OperatorGrant | null };
 
 export interface OperatorGrantWriter {

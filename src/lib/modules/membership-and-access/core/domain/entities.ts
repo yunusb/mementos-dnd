@@ -120,14 +120,31 @@ export function revokeOperatorGrant(input: {
 	revokedBy: AuthenticatedPersonId;
 	revokedAt: string;
 }): RevokedOperatorGrant {
-	assertInstant('revokedAt', input.revokedAt);
-
-	return {
-		...input.grant,
-		status: 'revoked',
+	return revokedOperatorGrant({
+		personId: input.grant.personId,
+		grantedBy: input.grant.grantedBy,
+		grantedAt: input.grant.grantedAt,
 		revokedBy: input.revokedBy,
 		revokedAt: input.revokedAt,
 		revision: input.grant.revision + 1
+	});
+}
+
+export function revokedOperatorGrant(input: {
+	personId: AuthenticatedPersonId;
+	grantedBy: AuthenticatedPersonId;
+	grantedAt: string;
+	revokedBy: AuthenticatedPersonId;
+	revokedAt: string;
+	revision: number;
+}): RevokedOperatorGrant {
+	assertOperatorGrantRevision(input.revision);
+	assertInstant('grantedAt', input.grantedAt);
+	assertInstant('revokedAt', input.revokedAt);
+
+	return {
+		...input,
+		status: 'revoked'
 	};
 }
 

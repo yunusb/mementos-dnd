@@ -69,6 +69,7 @@ import { DrizzleCampaignVocabularyHintRepository } from './infra/repo-vocabulary
 import { SessionProcessingServiceStatusReader } from './infra/session-processing-status-reader';
 import { SessionProcessingServiceAbandonmentPort } from './infra/session-processing-abandonment-port';
 import { DrizzleCampaignMembershipReader } from '$lib/server/modules/membership-and-access/infra/repo-drizzle';
+import { DrizzleOperatorGrantRepository } from '$lib/server/modules/membership-and-access/infra/repo-operator-grants-drizzle';
 import { DrizzleDraftTranscriptProcessingReferenceReader } from './infra/draft-transcript-processing-reference-reader-drizzle';
 import { DrizzleProcessingQueueRepository } from '$lib/server/modules/session-processing/infra/repo-processing-queue-drizzle';
 import { DrizzleProcessingStatusRepository } from '$lib/server/modules/session-processing/infra/repo-processing-status-drizzle';
@@ -410,11 +411,14 @@ export function createDrizzleCampaignRecordServiceApi(
 		now: () => new Date().toISOString()
 	};
 	const membershipRepository = new DrizzleCampaignMembershipReader(db);
+	const operatorGrantRepository = new DrizzleOperatorGrantRepository(db);
 	const membershipAndAccess =
 		options.membershipAndAccess ??
 		createMembershipAndAccessServiceApi({
 			campaignMemberships: membershipRepository,
-			campaignMembershipWrites: membershipRepository
+			campaignMembershipWrites: membershipRepository,
+			operatorGrants: operatorGrantRepository,
+			operatorGrantChanges: operatorGrantRepository
 		});
 	const materials = new DrizzleCampaignSessionMaterialRepository(db, {
 		processingStatuses: options.processingStatuses

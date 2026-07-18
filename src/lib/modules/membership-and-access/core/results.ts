@@ -64,10 +64,16 @@ export interface OperatorAuthorityChangeUnavailableResult {
 	reason: 'operator_authority_change_unavailable';
 }
 
+export interface OperatorSubjectNotFoundResult {
+	ok: false;
+	reason: 'operator_subject_not_found';
+}
+
 export type OperatorAuthorityChangeResult =
 	| OperatorAuthorityChangeSuccessResult
 	| OperatorAuthorityChangeUnchangedResult
 	| OperatorAuthorityRequiredResult
+	| OperatorSubjectNotFoundResult
 	| OperatorAuthorityChangeUnavailableResult;
 
 export type GrantCampaignCreatorMembershipResult =

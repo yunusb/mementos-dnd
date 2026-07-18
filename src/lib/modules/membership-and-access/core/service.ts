@@ -140,6 +140,9 @@ async function changeOperatorAuthority(
 			};
 		}
 		if (saved.reason === 'actor_authority_changed') return operatorAuthorityRequired();
+		if (saved.reason === 'operator_subject_not_found') {
+			return { ok: false, reason: 'operator_subject_not_found' };
+		}
 		current = saved.current;
 	}
 
