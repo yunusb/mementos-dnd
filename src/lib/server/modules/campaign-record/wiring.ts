@@ -298,8 +298,7 @@ const fakeLocalProcessingAllowanceSeconds = 30 * 60 * 60;
 const fakeLocalProcessingAvailability: ProcessingAvailabilityPort = {
 	inspectProcessingAvailability: async ({ estimatedAudioSeconds }) => ({
 		status:
-			estimatedAudioSeconds !== null &&
-			estimatedAudioSeconds > fakeLocalProcessingAllowanceSeconds
+			estimatedAudioSeconds !== null && estimatedAudioSeconds > fakeLocalProcessingAllowanceSeconds
 				? 'user_allowance_unavailable'
 				: 'available',
 		remainingAudioSeconds: fakeLocalProcessingAllowanceSeconds,

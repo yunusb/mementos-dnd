@@ -554,8 +554,8 @@
 	}
 </script>
 
-<section aria-labelledby="upload-heading" class="border-y border-border py-5">
-	<div class="grid gap-5 lg:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1fr)] lg:gap-8">
+<section aria-labelledby="upload-heading" class="border-y border-border py-3 sm:py-5">
+	<div class="grid gap-3 sm:gap-5 lg:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1fr)] lg:gap-8">
 		<header class="min-w-0">
 			<p class={campaignKickerVariants()}>
 				<FileAudio class="size-4" aria-hidden="true" />
@@ -564,14 +564,14 @@
 			<h2 id="upload-heading" class="mt-1 text-xl font-semibold tracking-tight">
 				{m.upload_heading()}
 			</h2>
-			<p class="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+			<p class="mt-2 hidden max-w-md text-sm leading-6 text-muted-foreground sm:block">
 				{m.upload_description()}
 			</p>
 		</header>
 
-		<div class="min-w-0 space-y-4">
+		<div class="min-w-0 space-y-3 sm:space-y-4">
 			<div
-				class="grid gap-2 border-l-2 border-campaign-state-processing-content pl-3 text-sm leading-5 sm:grid-cols-2"
+				class="grid grid-cols-2 gap-3 border-l-2 border-campaign-state-processing-content pl-3 text-xs leading-4 sm:text-sm sm:leading-5"
 			>
 				<p class="flex items-start gap-2">
 					<FileAudio
@@ -596,7 +596,7 @@
 			</div>
 
 			{#if selectedFile !== null && status !== 'accepted' && !accessDenied}
-				<div class="min-w-0 border-y border-border py-2.5">
+				<div class="min-w-0 border-y border-border py-2 sm:py-2.5">
 					<p class="text-xs font-semibold tracking-wide text-campaign-accent uppercase">
 						{m.upload_selected_recording()}
 					</p>

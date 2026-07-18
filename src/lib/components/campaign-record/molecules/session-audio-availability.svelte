@@ -64,7 +64,7 @@
 	aria-live="polite"
 	aria-atomic="true"
 	role={availability.kind === 'denied' ? 'alert' : 'status'}
-	class="border-y border-border py-3 text-sm leading-6"
+	class="border-y border-border py-2.5 text-sm leading-5 sm:py-3 sm:leading-6"
 >
 	{#if availability.kind === 'loading'}
 		<div class="flex items-start gap-2 text-campaign-state-processing-content">
@@ -142,7 +142,9 @@
 							: m.upload_availability_renews({ renewal })}
 					</p>
 				{:else}
-					<dl class="mt-2 grid min-w-0 gap-x-4 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
+					<dl
+						class="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]"
+					>
 						{#if availability.kind !== 'indeterminate'}
 							<dt class="text-muted-foreground">{m.upload_estimated_label()}</dt>
 							<dd class="tabular-nums">

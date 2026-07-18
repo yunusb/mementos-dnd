@@ -77,7 +77,7 @@
 			</Tabs.Trigger>
 		</Tabs.List>
 
-		<Tabs.Content value="overview" class="space-y-5 pt-5" tabindex={0}>
+		<Tabs.Content value="overview" class="space-y-5 pt-3 sm:pt-5" tabindex={0}>
 			{@render overview()}
 		</Tabs.Content>
 		<Tabs.Content value="chronicle" class="space-y-5 pt-5" tabindex={0}>

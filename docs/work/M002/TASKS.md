@@ -28,7 +28,7 @@
 | US024-T002 | Persist the allowance ledger and atomic reservation boundary       | Database implementation focus        | Complete | US024-T001                                                 | Postgres migration/concurrency integration              |
 | US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Complete | US024-T001                                                 | Core/application and adapter contract tests             |
 | US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Complete | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
-| US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned  | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
+| US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Complete | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
 | US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Complete | US024-T002                                                 | Application/integration tests with fake adapters        |
 | US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Complete | US024-T002, US024-T003                                     | Worker/provider contract and idempotency integration    |
 | US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Complete | US024-T003, US024-T004, US028-T003                         | Component, accessibility, and style-contract tests      |
@@ -282,7 +282,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US023-T003 — Prove No-Transfer Preflight Journeys And Rendered States
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-023
 - **Acceptance Criteria Covered:** AC1–AC7
 - **Primary Skill / Focus:** `playwright-e2e`
@@ -313,6 +313,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** Focused isolated Playwright runs in both themes and desktop/mobile sizes, DB/storage assertions, no-overflow/accessibility checks, privacy scan, full fake E2E regression, CDLC/style checks.
 
 **Definition of Done:** Terminal states and side effects pass; durable evidence receives a design/story product-surface verdict with no Critical/High finding; review/handoff/commit/cleanup completes.
+
+**Validation Evidence:** Passed on 2026-07-18. One focused isolated production-stack browser journey exercises allowed, cross-campaign known-insufficient, over-threshold accepted-history, throttled, dependency-unavailable, indeterminate, non-member, and unauthenticated paths through SvelteKit/PostgreSQL/private storage with a fake provider. Exact accepted bytes/hash, retained rows, one attempt, and multipart removal pass; every denied/recoverable target session has zero transfer rows and unchanged storage. The full default fake suite passes 58 tests with four intentional gates. Six full-resolution desktop/mobile, light/dark, English/French artifacts and the [final implementation/product-surface review](../M002-US-023/evidence/US023-T003-final-implementation-and-product-surface-review.md) close US-023 without a Critical or High finding. Check, lint, zero style/copy debt, 868-message catalogs, boundaries, E2E harness, app/worker builds, CDLC, and isolated cleanup pass. No paid provider ran.
 
 **Risks / Assumptions:** Selecting a browser file alone must not be mistaken for byte transfer in assertions.
 

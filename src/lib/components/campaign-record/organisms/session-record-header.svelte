@@ -26,7 +26,7 @@
 <header
 	role="region"
 	aria-label={m.session_context_label()}
-	class="grid gap-4 border-b border-campaign-border pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8"
+	class="grid gap-2 border-b border-campaign-border pb-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8 sm:pb-4"
 >
 	<div class="flex min-w-0 items-start gap-3 sm:gap-4">
 		<span
@@ -53,7 +53,7 @@
 			</h1>
 			<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
 				<CampaignStatusBadge {tone}>{status}</CampaignStatusBadge>
-				<p class="text-sm leading-5 text-muted-foreground">{description}</p>
+				<p class="hidden text-sm leading-5 text-muted-foreground sm:block">{description}</p>
 			</div>
 		</div>
 	</div>
