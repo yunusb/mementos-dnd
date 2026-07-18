@@ -975,7 +975,8 @@ async function createMigratedDatabase(): Promise<{ db: Us001DrizzleDatabase }> {
 		'0019_us020_better_auth_identity.sql',
 		'0020_us024_processing_allowance.sql',
 		'0021_us024_retained_audio_activation.sql',
-		'0022_us024_worker_attempt_accounting.sql'
+		'0022_us024_worker_attempt_accounting.sql',
+		'0024_us025_processing_safety.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

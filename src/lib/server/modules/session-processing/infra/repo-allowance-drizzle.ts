@@ -45,6 +45,8 @@ import {
 	sessionProcessingAllowanceUsage,
 	sessionProcessingAllowanceUserScopes,
 	sessionProcessingActivationStates,
+	sessionProcessingOneAttemptOverrides,
+	sessionProcessingSafetyAudit,
 	sessionProcessingJobs,
 	sessionProcessingQueueJobs,
 	type SessionProcessingAllowanceReservationRecord,
@@ -90,6 +92,9 @@ export class DrizzleProcessingAllowanceRepository
 			state: record.state,
 			remainingAudioSeconds: processedAudioSeconds(record.remainingAudioSeconds),
 			nextAudioRenewalAt: record.nextAudioRenewalAt,
+			requestedAudioSeconds: processedAudioSeconds(record.requestedAudioSeconds ?? 0),
+			requestedCostMinorUnits: moneyMinorUnits(record.requestedCostMinorUnits ?? 0),
+			currency: currencyCode(record.currency ?? 'EUR'),
 			updatedAt: record.updatedAt
 		};
 	}
@@ -127,15 +132,7 @@ export class DrizzleProcessingAllowanceRepository
 				deploymentCostLimitMinorUnits: normalizedPolicy.deploymentCostLimitMinorUnits,
 				updatedAt: normalizedUpdatedAt
 			})
-			.onConflictDoUpdate({
-				target: sessionProcessingAllowancePolicies.currency,
-				set: {
-					rollingWindowSeconds: normalizedPolicy.rollingWindowSeconds,
-					userAudioLimitSeconds: normalizedPolicy.userAudioLimitSeconds,
-					deploymentCostLimitMinorUnits: normalizedPolicy.deploymentCostLimitMinorUnits,
-					updatedAt: normalizedUpdatedAt
-				}
-			});
+			.onConflictDoNothing();
 	}
 
 	inspectProcessingAllowance(
@@ -337,6 +334,11 @@ async function loadSnapshot(
 	scope: ProcessingAllowanceScope
 ): Promise<ProcessingAllowanceLedgerSnapshot> {
 	// A transaction owns one checked-out pg client; execute its reads sequentially.
+	const [policyRecord] = await database
+		.select()
+		.from(sessionProcessingAllowancePolicies)
+		.where(eq(sessionProcessingAllowancePolicies.currency, scope.currency))
+		.limit(1);
 	const userUsageRecords = await database
 		.select()
 		.from(sessionProcessingAllowanceUsage)
@@ -376,6 +378,7 @@ async function loadSnapshot(
 
 	let existingReservation: ProcessingAllowanceReservation | null = null;
 	let existingUsage: ProcessingUsageEntry | null = null;
+	let authorizedOverride: ProcessingAllowanceLedgerSnapshot['authorizedOverride'];
 	if (scope.idempotencyKey !== undefined) {
 		const reservationRecords = await database
 			.select()
@@ -389,9 +392,37 @@ async function loadSnapshot(
 			.limit(1);
 		existingReservation = reservationRecords[0] ? mapReservation(reservationRecords[0]) : null;
 		existingUsage = usageRecords[0] ? mapUsage(usageRecords[0]) : null;
+		const overrideRecords = await database
+			.select()
+			.from(sessionProcessingOneAttemptOverrides)
+			.where(
+				and(
+					eq(sessionProcessingOneAttemptOverrides.idempotencyKey, scope.idempotencyKey),
+					eq(sessionProcessingOneAttemptOverrides.status, 'authorized')
+				)
+			)
+			.limit(1);
+		if (overrideRecords[0] !== undefined) {
+			authorizedOverride = {
+				operatorActorId: allowancePersonId(overrideRecords[0].actorPersonId),
+				reason: overrideRecords[0].reason
+			};
+		}
 	}
 
 	return {
+		...(policyRecord === undefined
+			? {}
+			: {
+					policy: processingAllowancePolicy({
+						rollingWindowSeconds: policyRecord.rollingWindowSeconds,
+						userAudioLimitSeconds: processedAudioSeconds(policyRecord.userAudioLimitSeconds),
+						deploymentCostLimitMinorUnits: moneyMinorUnits(
+							policyRecord.deploymentCostLimitMinorUnits
+						),
+						currency: policyRecord.currency
+					})
+				}),
 		userAudioUsage: userUsageRecords.map((record) => ({
 			processedAudioSeconds: processedAudioSeconds(record.processedAudioSeconds),
 			occurredAt: record.occurredAt
@@ -406,7 +437,8 @@ async function loadSnapshot(
 			deploymentReservations.reduce((sum, record) => sum + record.requestedCostMinorUnits, 0)
 		),
 		existingReservation,
-		existingUsage
+		existingUsage,
+		...(authorizedOverride === undefined ? {} : { authorizedOverride })
 	};
 }
 
@@ -438,6 +470,36 @@ async function applyMutation(
 			}
 			if (mutation.activation !== undefined) {
 				await persistActivation(database, mutation.activation);
+			}
+			if (mutation.consumeAuthorizedOverride !== undefined) {
+				const [consumed] = await database
+					.update(sessionProcessingOneAttemptOverrides)
+					.set({ status: 'consumed', consumedAt: mutation.consumeAuthorizedOverride.consumedAt })
+					.where(
+						and(
+							eq(
+								sessionProcessingOneAttemptOverrides.idempotencyKey,
+								mutation.consumeAuthorizedOverride.idempotencyKey
+							),
+							eq(sessionProcessingOneAttemptOverrides.status, 'authorized')
+						)
+					)
+					.returning();
+				if (consumed === undefined) {
+					throw new Error('Authorized one-attempt override was not available for consumption.');
+				}
+				await database.insert(sessionProcessingSafetyAudit).values({
+					auditId: `consume:${consumed.idempotencyKey}`,
+					event: 'one_attempt_override_consumed',
+					actorPersonId: consumed.actorPersonId,
+					targetPersonId: consumed.personId,
+					targetAttemptId: consumed.attemptId,
+					reason: consumed.reason,
+					currency: consumed.currency,
+					previousCostLimitMinorUnits: null,
+					nextCostLimitMinorUnits: null,
+					occurredAt: mutation.consumeAuthorizedOverride.consumedAt
+				});
 			}
 			return;
 		case 'save_activation_outcome':
@@ -529,6 +591,9 @@ async function persistActivation(
 			state: activation.state,
 			remainingAudioSeconds: activation.remainingAudioSeconds,
 			nextAudioRenewalAt: activation.nextAudioRenewalAt,
+			requestedAudioSeconds: activation.requestedAudioSeconds,
+			requestedCostMinorUnits: activation.requestedCostMinorUnits,
+			currency: activation.currency,
 			updatedAt: activation.updatedAt
 		})
 		.onConflictDoUpdate({
@@ -545,6 +610,9 @@ async function persistActivation(
 				state: activation.state,
 				remainingAudioSeconds: activation.remainingAudioSeconds,
 				nextAudioRenewalAt: activation.nextAudioRenewalAt,
+				requestedAudioSeconds: activation.requestedAudioSeconds,
+				requestedCostMinorUnits: activation.requestedCostMinorUnits,
+				currency: activation.currency,
 				updatedAt: activation.updatedAt
 			}
 		});

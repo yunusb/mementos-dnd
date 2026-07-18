@@ -155,6 +155,9 @@ export interface ProcessingActivationRecord {
 	state: ProcessingActivationState;
 	remainingAudioSeconds: ProcessedAudioSeconds;
 	nextAudioRenewalAt: string | null;
+	requestedAudioSeconds: ProcessedAudioSeconds;
+	requestedCostMinorUnits: MoneyMinorUnits;
+	currency: string;
 	updatedAt: string;
 }
 
@@ -228,12 +231,14 @@ export interface ProcessingUsageEntry {
 }
 
 export interface ProcessingAllowanceLedgerSnapshot {
+	policy?: ProcessingAllowancePolicy;
 	userAudioUsage: readonly RollingAudioUsageEntry[];
 	activeUserReservedAudioSeconds: ProcessedAudioSeconds;
 	deploymentCostMinorUnits: MoneyMinorUnits;
 	activeDeploymentReservedCostMinorUnits: MoneyMinorUnits;
 	existingReservation: ProcessingAllowanceReservation | null;
 	existingUsage: ProcessingUsageEntry | null;
+	authorizedOverride?: ProcessingAllowanceOverride;
 }
 
 export interface InspectProcessingAllowanceQuery {
@@ -339,6 +344,7 @@ export type ProcessingAllowanceLedgerMutation =
 			reservation: ProcessingAllowanceReservation;
 			durableWork?: RetainedAudioProcessingWork;
 			activation?: ProcessingActivationRecord;
+			consumeAuthorizedOverride?: { idempotencyKey: AllowanceIdempotencyKey; consumedAt: string };
 			result: ProcessingAllowanceReservedResult;
 	  }
 	| {

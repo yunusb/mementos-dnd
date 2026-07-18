@@ -547,7 +547,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US025-T003 — Implement Redacted Safety Queries, Overrides, And Ceiling Policy
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-025
 - **Acceptance Criteria Covered:** AC1, AC3–AC7
 - **Primary Skill / Focus:** `tdd`
@@ -580,6 +580,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Definition of Done:** Operator actions are current-authority checked, scoped, durable, audited, and content-free; hard ceiling cannot be bypassed; review/handoff/commit/cleanup completes.
 
 **Risks / Assumptions:** Currency/unit display is a driver concern; core stores integer minor units and currency metadata.
+
+**Validation Evidence:** Passed on 2026-07-18. Session Processing now exposes current-authority-checked redacted safety queries, one-attempt override authorization/consumption, and a separate revisioned ceiling-policy command through authenticated remote handlers and additive PostgreSQL records. Stable HMAC person/job/attempt references reveal no campaign content. Deployment scope/policy locks recheck current headroom, running allowance services read durable policy in the reservation transaction, and startup defaults cannot overwrite operator changes. Six focused core cases, four default integration cases, and all five explicitly gated isolated PostgreSQL 17 cases pass. Full coverage passes 288 tests at 85.63% statements, 75.87% branches, 87.35% functions, and 85.85% lines; full integration passes 287 tests with seven intentional/environment-gated skips. Check, lint, zero style/copy debt, the 733-message catalog, boundaries, app/worker builds, CDLC validation, and diff hygiene pass. The [implementation review](../M002-US-025/evidence/US025-T003-implementation-review.md) records no unresolved Critical, High, or Medium finding. No paid provider ran.
 
 ### US025-T004 — Deliver The Processing Safety Operational Ledger
 

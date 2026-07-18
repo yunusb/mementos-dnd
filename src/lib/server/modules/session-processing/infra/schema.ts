@@ -66,6 +66,18 @@ export const sessionProcessingActivationState = pgEnum('session_processing_activ
 	'deleted'
 ]);
 
+export const sessionProcessingOneAttemptOverrideStatus = pgEnum(
+	'session_processing_one_attempt_override_status',
+	['authorized', 'consumed']
+);
+
+export const sessionProcessingSafetyAuditEvent = pgEnum('session_processing_safety_audit_event', [
+	'one_attempt_override_authorized',
+	'one_attempt_override_consumed',
+	'one_attempt_override_ceiling_denied',
+	'deployment_ceiling_changed'
+]);
+
 export const sessionProcessingJobs = pgTable(
 	'session_processing_jobs',
 	{
@@ -377,6 +389,7 @@ export const sessionProcessingAllowancePolicies = pgTable(
 		rollingWindowSeconds: integer('rolling_window_seconds').notNull(),
 		userAudioLimitSeconds: integer('user_audio_limit_seconds').notNull(),
 		deploymentCostLimitMinorUnits: integer('deployment_cost_limit_minor_units').notNull(),
+		revision: integer('revision').notNull().default(1),
 		updatedAt: text('updated_at').notNull()
 	},
 	(table) => [
@@ -395,7 +408,8 @@ export const sessionProcessingAllowancePolicies = pgTable(
 		check(
 			'session_processing_allowance_policies_cost_limit_check',
 			sql`${table.deploymentCostLimitMinorUnits} >= 0`
-		)
+		),
+		check('session_processing_allowance_policies_revision_check', sql`${table.revision} > 0`)
 	]
 );
 
@@ -584,6 +598,9 @@ export const sessionProcessingActivationStates = pgTable(
 		state: sessionProcessingActivationState('state').notNull(),
 		remainingAudioSeconds: integer('remaining_audio_seconds').notNull(),
 		nextAudioRenewalAt: text('next_audio_renewal_at'),
+		requestedAudioSeconds: integer('requested_audio_seconds'),
+		requestedCostMinorUnits: integer('requested_cost_minor_units'),
+		currency: text('currency'),
 		updatedAt: text('updated_at').notNull()
 	},
 	(table) => [
@@ -597,8 +614,66 @@ export const sessionProcessingActivationStates = pgTable(
 		check(
 			'session_processing_activation_states_remaining_audio_check',
 			sql`${table.remainingAudioSeconds} >= 0`
+		),
+		check(
+			'session_processing_activation_states_request_consistency_check',
+			sql`(${table.requestedAudioSeconds} IS NULL AND ${table.requestedCostMinorUnits} IS NULL AND ${table.currency} IS NULL)
+				OR (${table.requestedAudioSeconds} IS NOT NULL AND ${table.requestedAudioSeconds} >= 0
+					AND ${table.requestedCostMinorUnits} IS NOT NULL AND ${table.requestedCostMinorUnits} >= 0
+					AND ${table.currency} = upper(${table.currency}) AND length(${table.currency}) = 3)`
 		)
 	]
+);
+
+export const sessionProcessingOneAttemptOverrides = pgTable(
+	'session_processing_one_attempt_overrides',
+	{
+		idempotencyKey: text('idempotency_key')
+			.primaryKey()
+			.references(() => sessionProcessingActivationStates.idempotencyKey),
+		personId: text('person_id').notNull(),
+		attemptId: text('attempt_id').notNull(),
+		actorPersonId: text('actor_person_id').notNull(),
+		expectedActorGrantRevision: integer('expected_actor_grant_revision').notNull(),
+		reason: text('reason').notNull(),
+		currency: text('currency').notNull(),
+		status: sessionProcessingOneAttemptOverrideStatus('status').notNull(),
+		authorizedAt: text('authorized_at').notNull(),
+		consumedAt: text('consumed_at')
+	},
+	(table) => [
+		uniqueIndex('session_processing_one_attempt_overrides_attempt_uidx').on(table.attemptId),
+		index('session_processing_one_attempt_overrides_status_idx').on(
+			table.status,
+			table.authorizedAt
+		),
+		check(
+			'session_processing_one_attempt_overrides_actor_revision_check',
+			sql`${table.expectedActorGrantRevision} > 0`
+		),
+		check(
+			'session_processing_one_attempt_overrides_consumed_check',
+			sql`(${table.status} = 'authorized' AND ${table.consumedAt} IS NULL)
+				OR (${table.status} = 'consumed' AND ${table.consumedAt} IS NOT NULL)`
+		)
+	]
+);
+
+export const sessionProcessingSafetyAudit = pgTable(
+	'session_processing_safety_audit',
+	{
+		auditId: text('audit_id').primaryKey(),
+		event: sessionProcessingSafetyAuditEvent('event').notNull(),
+		actorPersonId: text('actor_person_id').notNull(),
+		targetPersonId: text('target_person_id'),
+		targetAttemptId: text('target_attempt_id'),
+		reason: text('reason').notNull(),
+		currency: text('currency').notNull(),
+		previousCostLimitMinorUnits: integer('previous_cost_limit_minor_units'),
+		nextCostLimitMinorUnits: integer('next_cost_limit_minor_units'),
+		occurredAt: text('occurred_at').notNull()
+	},
+	(table) => [index('session_processing_safety_audit_occurred_at_idx').on(table.occurredAt)]
 );
 
 export type SessionProcessingJobRecord = typeof sessionProcessingJobs.$inferSelect;
@@ -643,3 +718,6 @@ export type SessionProcessingActivationStateRecord =
 	typeof sessionProcessingActivationStates.$inferSelect;
 export type SessionProcessingActivationStateInsert =
 	typeof sessionProcessingActivationStates.$inferInsert;
+export type SessionProcessingOneAttemptOverrideRecord =
+	typeof sessionProcessingOneAttemptOverrides.$inferSelect;
+export type SessionProcessingSafetyAuditRecord = typeof sessionProcessingSafetyAudit.$inferSelect;

@@ -66,6 +66,20 @@ export {
 	type ProcessingAllowanceServiceApi,
 	type ProcessingAllowanceServiceDependencies
 } from './allowance.service';
+export {
+	createProcessingSafetyServiceApi,
+	type ProcessingSafetyServiceApi,
+	type ProcessingSafetyServiceDependencies
+} from './processing-safety.service';
+export type {
+	AuthorizeOneAttemptOverrideCommand,
+	AuthorizeOneAttemptOverrideResult,
+	ChangeDeploymentCeilingCommand,
+	ChangeDeploymentCeilingResult,
+	InspectProcessingSafetyQuery,
+	InspectProcessingSafetyResult,
+	RedactedProcessingSafetyView
+} from './processing-safety';
 
 export interface SessionProcessingServiceApi {
 	startProcessingJob(command: StartProcessingJobCommand): Promise<ProcessingStatusChangeResult>;

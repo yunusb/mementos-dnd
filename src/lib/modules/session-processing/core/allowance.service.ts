@@ -145,6 +145,7 @@ async function activate(
 	if (command.rawAudio.durationSeconds === undefined) {
 		throw new InvalidSessionProcessingValueError('rawAudio.durationSeconds');
 	}
+	const requestedAudioDurationSeconds = command.rawAudio.durationSeconds;
 	if (!Number.isSafeInteger(command.maxAttempts) || command.maxAttempts <= 0) {
 		throw new InvalidSessionProcessingValueError('maxAttempts');
 	}
@@ -169,6 +170,9 @@ async function activate(
 			attemptId: command.attemptId,
 			idempotencyKey: command.idempotencyKey,
 			rawAudioReferenceId,
+			requestedAudioSeconds: processedAudioSeconds(requestedAudioDurationSeconds),
+			requestedCostMinorUnits: moneyMinorUnits(command.requestedCostMinorUnits),
+			currency: currencyCode(command.currency),
 			...input
 		})
 	};
@@ -222,7 +226,7 @@ async function inspect(
 	});
 
 	return inspectAllowance({
-		policy: dependencies.policy,
+		policy: snapshot.policy ?? dependencies.policy,
 		snapshot,
 		query: normalizedQuery,
 		now: dependencies.clock.now()
@@ -243,12 +247,25 @@ async function reserve(
 			idempotencyKey: normalizedCommand.idempotencyKey
 		},
 		(snapshot) => {
+			const currentPolicy = snapshot.policy ?? dependencies.policy;
+			const effectiveCommand =
+				normalizedCommand.override !== undefined
+					? normalizedCommand
+					: {
+							...normalizedCommand,
+							...(snapshot.existingReservation?.override === undefined &&
+							snapshot.authorizedOverride === undefined
+								? {}
+								: {
+										override: snapshot.existingReservation?.override ?? snapshot.authorizedOverride
+									})
+						};
 			if (snapshot.existingUsage !== null) {
 				return { kind: 'none', result: { status: 'attempt_already_closed' } };
 			}
 
 			if (snapshot.existingReservation !== null) {
-				if (!reservationMatchesCommand(snapshot.existingReservation, normalizedCommand)) {
+				if (!reservationMatchesCommand(snapshot.existingReservation, effectiveCommand)) {
 					return { kind: 'none', result: { status: 'idempotency_conflict' } };
 				}
 				if (snapshot.existingReservation.status !== 'active') {
@@ -256,14 +273,14 @@ async function reserve(
 				}
 
 				const availability = inspectAllowance({
-					policy: dependencies.policy,
+					policy: currentPolicy,
 					snapshot,
 					query: {
 						personId: normalizedCommand.personId,
 						requestedAudioSeconds: processedAudioSeconds(0),
 						requestedCostMinorUnits: moneyMinorUnits(0),
 						currency: normalizedCommand.currency,
-						override: normalizedCommand.override
+						override: effectiveCommand.override
 					},
 					now
 				});
@@ -277,9 +294,9 @@ async function reserve(
 			}
 
 			const availability = inspectAllowance({
-				policy: dependencies.policy,
+				policy: currentPolicy,
 				snapshot,
-				query: normalizedCommand,
+				query: effectiveCommand,
 				now
 			});
 			if (availability.status !== 'available') {
@@ -299,7 +316,7 @@ async function reserve(
 			}
 
 			const reservation = {
-				...normalizedCommand,
+				...effectiveCommand,
 				status: 'active' as const,
 				createdAt: now,
 				updatedAt: now
@@ -313,6 +330,14 @@ async function reserve(
 			return {
 				kind: 'save_reservation',
 				reservation,
+				...(normalizedCommand.override === undefined && snapshot.authorizedOverride !== undefined
+					? {
+							consumeAuthorizedOverride: {
+								idempotencyKey: normalizedCommand.idempotencyKey,
+								consumedAt: now
+							}
+						}
+					: {}),
 				...(activationContext === undefined
 					? {}
 					: {

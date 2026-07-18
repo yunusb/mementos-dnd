@@ -37,6 +37,9 @@ describe('Session Processing retained-audio activation', () => {
 					state: 'user_allowance_unavailable' as const,
 					remainingAudioSeconds: processedAudioSeconds(300),
 					nextAudioRenewalAt: '2026-07-19T12:00:00.000Z',
+					requestedAudioSeconds: processedAudioSeconds(600),
+					requestedCostMinorUnits: moneyMinorUnits(100),
+					currency: 'EUR',
 					updatedAt: now
 				})
 			},
