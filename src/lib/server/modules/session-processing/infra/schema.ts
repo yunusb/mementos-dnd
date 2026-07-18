@@ -1,4 +1,13 @@
-import { check, index, integer, pgEnum, pgTable, text } from 'drizzle-orm/pg-core';
+import {
+	check,
+	index,
+	integer,
+	pgEnum,
+	pgTable,
+	primaryKey,
+	text,
+	uniqueIndex
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 export const sessionProcessingStatusCode = pgEnum('session_processing_status_code', [
@@ -38,6 +47,16 @@ export const sessionProcessingAudioChunkStatus = pgEnum('session_processing_audi
 export const sessionProcessingCampaignLogGenerationAttemptStatus = pgEnum(
 	'session_processing_campaign_log_generation_attempt_status',
 	['completed', 'failed']
+);
+
+export const sessionProcessingAllowanceReservationStatus = pgEnum(
+	'session_processing_allowance_reservation_status',
+	['active', 'outcome_unknown', 'reconciled', 'released']
+);
+
+export const sessionProcessingAllowanceUsageOutcome = pgEnum(
+	'session_processing_allowance_usage_outcome',
+	['succeeded', 'failed']
 );
 
 export const sessionProcessingJobs = pgTable(
@@ -343,6 +362,197 @@ export const sessionProcessingCampaignLogGenerationAttempts = pgTable(
 	]
 );
 
+export const sessionProcessingAllowancePolicies = pgTable(
+	'session_processing_allowance_policies',
+	{
+		currency: text('currency').primaryKey(),
+		rollingWindowSeconds: integer('rolling_window_seconds').notNull(),
+		userAudioLimitSeconds: integer('user_audio_limit_seconds').notNull(),
+		deploymentCostLimitMinorUnits: integer('deployment_cost_limit_minor_units').notNull(),
+		updatedAt: text('updated_at').notNull()
+	},
+	(table) => [
+		check(
+			'session_processing_allowance_policies_currency_check',
+			sql`${table.currency} = upper(${table.currency}) AND length(${table.currency}) = 3`
+		),
+		check(
+			'session_processing_allowance_policies_rolling_window_check',
+			sql`${table.rollingWindowSeconds} > 0`
+		),
+		check(
+			'session_processing_allowance_policies_audio_limit_check',
+			sql`${table.userAudioLimitSeconds} >= 0`
+		),
+		check(
+			'session_processing_allowance_policies_cost_limit_check',
+			sql`${table.deploymentCostLimitMinorUnits} >= 0`
+		)
+	]
+);
+
+export const sessionProcessingAllowanceDeploymentScopes = pgTable(
+	'session_processing_allowance_deployment_scopes',
+	{
+		currency: text('currency').primaryKey(),
+		createdAt: text('created_at').notNull()
+	},
+	(table) => [
+		check(
+			'session_processing_allowance_deployment_scopes_currency_check',
+			sql`${table.currency} = upper(${table.currency}) AND length(${table.currency}) = 3`
+		)
+	]
+);
+
+export const sessionProcessingAllowanceUserScopes = pgTable(
+	'session_processing_allowance_user_scopes',
+	{
+		personId: text('person_id').notNull(),
+		currency: text('currency').notNull(),
+		createdAt: text('created_at').notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.personId, table.currency] }),
+		check(
+			'session_processing_allowance_user_scopes_currency_check',
+			sql`${table.currency} = upper(${table.currency}) AND length(${table.currency}) = 3`
+		)
+	]
+);
+
+export const sessionProcessingAllowanceReservations = pgTable(
+	'session_processing_allowance_reservations',
+	{
+		id: text('id').primaryKey(),
+		idempotencyKey: text('idempotency_key').notNull(),
+		personId: text('person_id').notNull(),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		jobId: text('job_id').notNull(),
+		attemptId: text('attempt_id').notNull(),
+		step: sessionProcessingStep('step').notNull(),
+		requestedAudioSeconds: integer('requested_audio_seconds').notNull(),
+		requestedCostMinorUnits: integer('requested_cost_minor_units').notNull(),
+		currency: text('currency').notNull(),
+		status: sessionProcessingAllowanceReservationStatus('status').notNull(),
+		overrideActorId: text('override_actor_id'),
+		overrideReason: text('override_reason'),
+		releaseReason: text('release_reason'),
+		releasedAt: text('released_at'),
+		unknownMarkedAt: text('unknown_marked_at'),
+		createdAt: text('created_at').notNull(),
+		updatedAt: text('updated_at').notNull()
+	},
+	(table) => [
+		uniqueIndex('session_processing_allowance_reservations_idempotency_uidx').on(
+			table.idempotencyKey
+		),
+		uniqueIndex('session_processing_allowance_reservations_attempt_uidx').on(table.attemptId),
+		index('session_processing_allowance_reservations_user_state_idx').on(
+			table.personId,
+			table.currency,
+			table.status
+		),
+		index('session_processing_allowance_reservations_deployment_state_idx').on(
+			table.currency,
+			table.status
+		),
+		check(
+			'session_processing_allowance_reservations_audio_check',
+			sql`${table.requestedAudioSeconds} >= 0`
+		),
+		check(
+			'session_processing_allowance_reservations_cost_check',
+			sql`${table.requestedCostMinorUnits} >= 0`
+		),
+		check(
+			'session_processing_allowance_reservations_currency_check',
+			sql`${table.currency} = upper(${table.currency}) AND length(${table.currency}) = 3`
+		),
+		check(
+			'session_processing_allowance_reservations_override_check',
+			sql`(${table.overrideActorId} IS NULL AND ${table.overrideReason} IS NULL)
+				OR (${table.overrideActorId} IS NOT NULL AND length(trim(${table.overrideReason})) > 0)`
+		),
+		check(
+			'session_processing_allowance_reservations_release_check',
+			sql`(${table.status} = 'released' AND ${table.releaseReason} IS NOT NULL AND ${table.releasedAt} IS NOT NULL)
+				OR (${table.status} <> 'released' AND ${table.releaseReason} IS NULL AND ${table.releasedAt} IS NULL)`
+		),
+		check(
+			'session_processing_allowance_reservations_unknown_check',
+			sql`(${table.status} = 'outcome_unknown' AND ${table.unknownMarkedAt} IS NOT NULL)
+				OR (${table.status} <> 'outcome_unknown')`
+		)
+	]
+);
+
+export const sessionProcessingAllowanceAttempts = pgTable(
+	'session_processing_allowance_attempts',
+	{
+		attemptId: text('attempt_id').primaryKey(),
+		reservationId: text('reservation_id')
+			.notNull()
+			.references(() => sessionProcessingAllowanceReservations.id),
+		personId: text('person_id').notNull(),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		jobId: text('job_id').notNull(),
+		step: sessionProcessingStep('step').notNull(),
+		state: sessionProcessingAllowanceReservationStatus('state').notNull(),
+		createdAt: text('created_at').notNull(),
+		updatedAt: text('updated_at').notNull()
+	},
+	(table) => [
+		uniqueIndex('session_processing_allowance_attempts_reservation_uidx').on(table.reservationId),
+		index('session_processing_allowance_attempts_job_idx').on(table.jobId, table.attemptId)
+	]
+);
+
+export const sessionProcessingAllowanceUsage = pgTable(
+	'session_processing_allowance_usage',
+	{
+		usageId: text('usage_id').primaryKey(),
+		reservationId: text('reservation_id')
+			.notNull()
+			.references(() => sessionProcessingAllowanceReservations.id),
+		idempotencyKey: text('idempotency_key').notNull(),
+		personId: text('person_id').notNull(),
+		campaignId: text('campaign_id').notNull(),
+		sessionId: text('session_id').notNull(),
+		jobId: text('job_id').notNull(),
+		attemptId: text('attempt_id').notNull(),
+		step: sessionProcessingStep('step').notNull(),
+		outcome: sessionProcessingAllowanceUsageOutcome('outcome').notNull(),
+		processedAudioSeconds: integer('processed_audio_seconds').notNull(),
+		costMinorUnits: integer('cost_minor_units').notNull(),
+		currency: text('currency').notNull(),
+		occurredAt: text('occurred_at').notNull(),
+		createdAt: text('created_at').notNull()
+	},
+	(table) => [
+		uniqueIndex('session_processing_allowance_usage_reservation_uidx').on(table.reservationId),
+		uniqueIndex('session_processing_allowance_usage_idempotency_uidx').on(table.idempotencyKey),
+		uniqueIndex('session_processing_allowance_usage_attempt_uidx').on(table.attemptId),
+		index('session_processing_allowance_usage_user_window_idx').on(
+			table.personId,
+			table.currency,
+			table.occurredAt
+		),
+		index('session_processing_allowance_usage_deployment_idx').on(table.currency, table.occurredAt),
+		check(
+			'session_processing_allowance_usage_audio_check',
+			sql`${table.processedAudioSeconds} >= 0`
+		),
+		check('session_processing_allowance_usage_cost_check', sql`${table.costMinorUnits} >= 0`),
+		check(
+			'session_processing_allowance_usage_currency_check',
+			sql`${table.currency} = upper(${table.currency}) AND length(${table.currency}) = 3`
+		)
+	]
+);
+
 export type SessionProcessingJobRecord = typeof sessionProcessingJobs.$inferSelect;
 export type SessionProcessingJobInsert = typeof sessionProcessingJobs.$inferInsert;
 export type SessionProcessingOperationalRecord =
@@ -365,3 +575,19 @@ export type SessionProcessingCampaignLogGenerationAttemptRecord =
 	typeof sessionProcessingCampaignLogGenerationAttempts.$inferSelect;
 export type SessionProcessingCampaignLogGenerationAttemptInsert =
 	typeof sessionProcessingCampaignLogGenerationAttempts.$inferInsert;
+export type SessionProcessingAllowancePolicyRecord =
+	typeof sessionProcessingAllowancePolicies.$inferSelect;
+export type SessionProcessingAllowancePolicyInsert =
+	typeof sessionProcessingAllowancePolicies.$inferInsert;
+export type SessionProcessingAllowanceReservationRecord =
+	typeof sessionProcessingAllowanceReservations.$inferSelect;
+export type SessionProcessingAllowanceReservationInsert =
+	typeof sessionProcessingAllowanceReservations.$inferInsert;
+export type SessionProcessingAllowanceAttemptRecord =
+	typeof sessionProcessingAllowanceAttempts.$inferSelect;
+export type SessionProcessingAllowanceAttemptInsert =
+	typeof sessionProcessingAllowanceAttempts.$inferInsert;
+export type SessionProcessingAllowanceUsageRecord =
+	typeof sessionProcessingAllowanceUsage.$inferSelect;
+export type SessionProcessingAllowanceUsageInsert =
+	typeof sessionProcessingAllowanceUsage.$inferInsert;

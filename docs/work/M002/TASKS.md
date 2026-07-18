@@ -25,7 +25,7 @@
 | ID         | Task                                                               | Primary Skill / Focus                | Status   | Depends On                                                 | Main Validation                                         |
 | ---------- | ------------------------------------------------------------------ | ------------------------------------ | -------- | ---------------------------------------------------------- | ------------------------------------------------------- |
 | US024-T001 | Model rolling allowance, reservation, and reconciliation           | `tdd`                                | Complete | ADR-021                                                    | Core red-green-refactor and coverage                    |
-| US024-T002 | Persist the allowance ledger and atomic reservation boundary       | Database implementation focus        | Planned  | US024-T001                                                 | Postgres migration/concurrency integration              |
+| US024-T002 | Persist the allowance ledger and atomic reservation boundary       | Database implementation focus        | Complete | US024-T001                                                 | Postgres migration/concurrency integration              |
 | US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Planned  | US024-T001                                                 | Core/application and adapter contract tests             |
 | US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Planned  | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
 | US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned  | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
@@ -154,7 +154,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US024-T002 — Persist The Allowance Ledger And Atomic Reservation Boundary
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-024
 - **Acceptance Criteria Covered:** AC1, AC2, AC5–AC8
 - **Primary Skill / Focus:** Database implementation focus
@@ -169,7 +169,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 - **Remaining Release Gap:** Campaign Record composition, worker reconciliation, and real provider execution in later Tasks.
 - **Real-path Evidence:** Migration applied to isolated Postgres; concurrent transactions and restart/retry behavior inspected from persisted metadata.
 - **Fake/local-only Remainder:** Provider dispatch and browser flow.
-- **Substitution Used:** Fake processing attempt dispatch after durable job creation.
+- **Substitution Used:** Metadata-only durable attempt authorization; queue/provider dispatch remains in US024-T003/T004.
 - **Real-path Owner:** US024-T003/T004 and US027-T002/T003.
 - **Product Surface Evidence:** Not applicable.
 
@@ -191,7 +191,9 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 **Definition of Done:** Postgres cannot oversubscribe either scope under tested concurrency; durable records remain idempotent and content-free; review/handoff/commit/cleanup completes.
 
-**Risks / Assumptions:** Lock ordering must be explicit to avoid user/deployment-scope deadlocks.
+**Validation Evidence:** Passed on 2026-07-18. The additive `0020` migration and Drizzle schema add policy, deployment/user lock scopes, reservation, durable attempt, and reconciled usage records with integer units, non-negative checks, unique idempotency constraints, and no private-content fields. Seven default PGlite tests cover migration/privacy shape, policy wiring, user/deployment races, restart-safe reserve/reconcile/release/unknown transitions, exact-once usage, and rollback when the durable attempt cannot commit. The explicitly gated suite passed all eight tests against isolated Postgres 16 using two independent connection pools; exactly one reservation/attempt won both the same-user audio race and the cross-user deployment-ceiling race. The full integration suite passes 253 tests across 39 files with three intentional skips. `npm run check`, `npm run lint`, `npm run check:boundaries`, the repository migration check, and `npm run build` pass. The [US024-T002 implementation review](../M002-US-024/evidence/US024-T002-implementation-review.md) records no unresolved Critical, High, or Medium issue and one Low caveat that the real-Postgres race remains an explicit environment-gated command. No UI or provider path ran.
+
+**Risks / Assumptions:** The adapter's deployment-before-user lock order is part of the proven consistency contract and must remain stable when T003 adds queue composition. The real-Postgres race stays explicitly gated.
 
 ### US023-T001 — Compose Advisory Preflight And Distinct Request Throttling
 

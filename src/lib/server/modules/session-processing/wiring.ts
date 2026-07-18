@@ -1,6 +1,10 @@
 import path from 'node:path';
 
 import { createSessionProcessingServiceApi } from '$lib/modules/session-processing/core/service';
+import {
+	createProcessingAllowanceServiceApi,
+	type ProcessingAllowancePolicy
+} from '$lib/modules/session-processing/core/api';
 import type {
 	ProcessingJobReference,
 	ProcessingStep
@@ -13,6 +17,7 @@ import type {
 	ProcessingStatusRepository
 } from '$lib/modules/session-processing/core/spi';
 import type { RuntimeEnvironment, RuntimeTargetConfig } from '$lib/server/runtime-target-config';
+import type { Us001DrizzleDatabase } from '$lib/server/db/types';
 import type {
 	DraftCampaignLogMaterialWriter,
 	DraftTranscriptMaterialWriter
@@ -33,6 +38,7 @@ import {
 } from './infra/fake-local-processing';
 import { FakeProcessingStatusRepository } from './infra/fake-processing-status-repository';
 import { FfmpegAudioChunker } from './infra/ffmpeg-audio-chunker';
+import { DrizzleProcessingAllowanceRepository } from './infra/repo-allowance-drizzle';
 import {
 	MistralVoxtralTranscriptionAdapter,
 	type MistralVoxtralFetch
@@ -109,6 +115,26 @@ export interface FakeLocalSessionProcessingRuntime {
 	): Promise<ProcessingStatusChangeResult>;
 	deliverLateTranscriptionOutcome(request: FakeLocalLateTranscriptionOutcomeRequest): Promise<void>;
 	deliverLateCampaignLogOutcome(request: FakeLocalLateCampaignLogOutcomeRequest): Promise<void>;
+}
+
+export interface DrizzleProcessingAllowanceRuntimeOptions {
+	db: Us001DrizzleDatabase;
+	clock: ClockPort;
+	policy: ProcessingAllowancePolicy;
+}
+
+export function createDrizzleProcessingAllowanceRuntime(
+	options: DrizzleProcessingAllowanceRuntimeOptions
+) {
+	const ledger = new DrizzleProcessingAllowanceRepository(options.db);
+	return {
+		ledger,
+		service: createProcessingAllowanceServiceApi({
+			ledger,
+			clock: options.clock,
+			policy: options.policy
+		})
+	};
 }
 
 export function createFakeLocalSessionProcessingRuntime(

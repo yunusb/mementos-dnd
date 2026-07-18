@@ -16,7 +16,10 @@ import type {
 	ProcessingJobId
 } from './domain/value-objects';
 
-export type { ProcessingAllowanceLedgerPort } from './allowance.spi';
+export type {
+	ProcessingAllowanceLedgerPort,
+	ProcessingAllowancePolicyRepositoryPort
+} from './allowance.spi';
 
 export type ProcessingAttemptKind = 'initial' | 'retry';
 
