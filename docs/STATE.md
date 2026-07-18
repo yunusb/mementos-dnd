@@ -1,7 +1,7 @@
 ---
 stage: Handoff
 depth: D4
-recommended_next_skill: tdd
+recommended_next_skill: svelte-5
 discovery_ready: true
 design_ready: true
 milestone_ready: true
@@ -25,7 +25,7 @@ M001 is complete for its accepted local-only target, including the US-022 Atomic
 
 The user accepted replacing the lifetime three-accepted-upload rule with a rolling processing allowance and adding complete French/English interface localization to M002. The architecture is recorded by [ADR-021](decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md) and [ADR-022](decisions/ADR-022-adopt-paraglide-js-for-french-and-english-interface-localization.md). [M002](product/milestones/M002/M002.md) and US-023 through US-028 are accepted.
 
-Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. `US028-T001` through `US028-T005` are committed. Dirty Chronicle/correction work now requires save, keep, or explicit discard before a reload-based locale change; selected mode, route, theme, saved private content, retained audio, and processing state remain coherent. `US024-T001` through `US024-T003` now provide the reviewed allowance lifecycle, atomic Postgres ledger, retained-private-audio activation, renewal recovery, and idempotent queued deletion release. `US024-T004` is next for worker/provider-attempt reconciliation. `US028-T006` correctly waits for the outstanding allowance/operator UI Tasks.
+Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. `US028-T001` through `US028-T005` are committed. Dirty Chronicle/correction work now requires save, keep, or explicit discard before a reload-based locale change; selected mode, route, theme, saved private content, retained audio, and processing state remain coherent. `US024-T001` through `US024-T004` now provide the reviewed allowance lifecycle, atomic Postgres ledger, retained-private-audio activation/recovery, queued deletion release, and exact-once worker/provider-attempt accounting. `US024-T005` is next for member-facing allowance recovery states. `US028-T006` correctly waits for the outstanding allowance/operator UI Tasks.
 
 ## Stable Facts
 
@@ -48,6 +48,7 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - `US024-T001` added Session Processing-owned branded integer audio/money units, operational policy input, rolling decisions, reservation/reconciliation/release/unknown commands, redacted inspection, and a serialized mutation SPI. Job/step/attempt identity derives the idempotency key; accepted-upload count is absent from the contract.
 - `US024-T002` added the additive Postgres policy/lock-scope/reservation/attempt/usage ledger. Transactions lock deployment before user scope and commit one reservation plus durable attempt atomically; database uniqueness and restart tests preserve idempotent reconciliation, release, and unknown outcomes without content fields.
 - `US024-T003` composes validated retained private audio with that atomic reservation and the durable processing queue. Denial and post-retention outage preserve a recoverable state; renewal retries reuse the same private object; queued deletion releases unused work idempotently, while leased/provider-dispatched work stays reserved for T004 reconciliation.
+- `US024-T004` attaches every worker transcription and campaign-log step to a durable allowance attempt before provider dispatch. Observed provider usage reconciles once, known non-execution releases, paid failures receive distinct retry attempts, and missing correlation/usage remains reserved as an unknown outcome without automatic retry. Durable transcript/campaign-log markers and conditional dispatch/abandonment transitions close the restart and deletion races.
 - Default local/CI validation remains fake and no-cost. Real-provider validation remains explicitly gated, authorized, cumulatively capped, metadata-only, and isolated.
 
 ## Recent Changes
@@ -65,6 +66,7 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - 2026-07-18: `US024-T001` established the framework-free rolling allowance lifecycle with explicit red/green/refactor evidence. It proves cross-campaign rolling audio, deployment-wide money, active/unknown reservations, scoped override, concurrent serialization, idempotent reconciliation/release, and redacted views. Review passed without a Critical, High, or Medium finding; T002 subsequently closed its Postgres gap.
 - 2026-07-18: `US024-T002` implemented and reviewed the additive allowance ledger and fixed deployment-before-user lock order. Isolated Postgres races over two independent pools commit exactly one reservation/attempt for both a same-user audio boundary and a cross-user deployment ceiling. Restart, duplicate, rollback, release, reconciliation, unknown-outcome, integer-unit, and privacy evidence pass without a Critical, High, or Medium finding.
 - 2026-07-18: `US024-T003` implemented and reviewed retained-audio activation/recovery and deletion abandonment. Private-filesystem/Postgres evidence proves retained bytes survive denial and activation outage, renewal retry transfers no new bytes, concurrent/duplicate activation creates one job, and queued deletion releases once. No paid provider ran.
+- 2026-07-18: `US024-T004` implemented and reviewed exact-once worker attempt accounting for transcription and campaign-log generation. Isolated Postgres and fake-provider evidence covers success, paid failure/retry, known pre-dispatch release, unknown retention/late recovery, lease expiry, stored-result restart, claimed deletion, and concurrent dispatch/abandonment. No paid provider ran.
 - 2026-07-17: US022-T011 through US022-T016 completed the Atomic/token styling follow-up with zero style-contract findings and a passing final product-surface review.
 
 ## Validation Status
@@ -78,15 +80,16 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - `US024-T001` passed 19 focused allowance tests and 246 full core tests. Coverage passes at 86.31% statements, 76.60% branches, 87.13% functions, and 86.24% lines; check, lint, dependency boundaries, and build pass. The [implementation review](work/M002-US-024/evidence/US024-T001-implementation-review.md) records no unresolved Critical, High, or Medium issue and explicitly limits evidence to core/fake behavior.
 - `US024-T002` passed seven default PGlite tests plus the explicitly gated eight-test isolated Postgres 16 run, including independent-connection user/deployment races. The full integration suite passes 253 tests across 39 files with three intentional skips; migration check, check, lint, 696-message/copy/style guards, boundaries, and build pass. The [implementation review](work/M002-US-024/evidence/US024-T002-implementation-review.md) records no unresolved Critical, High, or Medium issue and one Low explicit-gate caveat.
 - `US024-T003` passed 262 unit tests across 30 files, 260 integration tests across 41 files with four intentional/environment-gated skips, and 14 explicitly gated ledger/activation tests against isolated PostgreSQL 16. Coverage is 85.50% statements, 76.00% branches, 86.80% functions, and 85.42% lines. Check, lint, boundaries, app/worker builds, local Compose configuration, and runtime fail-closed tests pass. The [implementation review](work/M002-US-024/evidence/US024-T003-implementation-review.md) records no Critical or High implementation finding and one pre-existing Medium stale localization-assertion drift owned by `US028-T006`.
-- UI/product-surface validation remains not applicable for T001–T003 because no visible copy/control changed; T006 owns the final complete dual-locale evidence after dependent M002 UI Tasks.
+- `US024-T004` passes 266 unit tests across 30 files and 274 integration tests across 42 files with five intentional/environment-gated skips. Coverage is 85.41% statements, 75.74% branches, 86.91% functions, and 85.34% lines. All nine focused accounting tests pass against isolated PostgreSQL 16; built-worker fake-provider/private-storage smoke, check, lint, boundaries, app/worker builds, Compose config, and privacy assertions pass. The [implementation review](work/M002-US-024/evidence/US024-T004-implementation-review.md) records no unresolved Critical, High, or Medium finding.
+- UI/product-surface validation remains not applicable for T001–T004 because no visible copy/control changed; T006 owns the final complete dual-locale evidence after dependent M002 UI Tasks.
 - Latest accepted M001 evidence remains linked above; do not reinterpret it as M002 evidence.
 
 ## Open Questions / Risks
 
 - Exact allowance quantity, monetary ceiling, reservation tolerance, reconciliation timeout, and request-throttle thresholds remain validated operational configuration rather than hardcoded product rules.
 - Existing provider history may be incomplete. Backfill must use only reliable source-marked usage and keep ambiguity operator-visible.
-- Worker crash recovery, paid-attempt idempotency, and multipart cleanup are the highest-risk remaining implementation areas.
-- Postgres lock ordering, reservation plus queue-job atomicity, retained-audio recovery, and queued deletion release are proven through T003. Leased/provider-dispatched reservation reconciliation in `US024-T004` remains a release risk.
+- Multipart cleanup and real-provider usage/correlation mapping are the highest-risk remaining implementation areas.
+- Postgres lock ordering, reservation plus queue-job atomicity, retained-audio recovery, queued deletion release, worker crash recovery, and leased/provider-dispatched reconciliation are proven through T004 with deterministic providers. Freshly authorized capped real-provider evidence remains assigned to `US027`.
 - New M002 UI copy must keep the now-zero hardcoded-copy boundary and both compatible catalogs green.
 - The aggregate browser-component command can time out unchanged processing-status cases under its shared Chromium run. Task-owned component files and production-stack Playwright flows remain the reliable scoped evidence until that Low test-infrastructure issue is isolated.
 - A diagnosed rejected multipart artifact remains until US-026 cleanup; planning did not delete or mutate stored audio.
@@ -95,8 +98,8 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 
 - The running product still enforces the lifetime accepted-upload quota. M002 blocks any claim that rolling allowance is available.
 - The Paraglide runtime, localization guardrails, language control, existing M001 campaign/session localization, and dirty-editor safety are implemented. Future M002 allowance/operator UI localization and final dual-locale evidence in `US028-T006` still block any claim that the complete French/English interface is available.
-- The allowance core, Postgres ledger, and retained-audio/queue composition exist, but worker/provider reconciliation, legacy-quota removal/backfill, M002 feature-surface evidence, and final terminal browser-flow evidence remain incomplete.
-- Fake provider outcomes remain substitutions beyond the proven Postgres/queue boundary; US024-T004 and US-026 own worker reconciliation and migration/cleanup behavior, while US-027 owns the gated real-provider path.
+- The allowance core, Postgres ledger, retained-audio/queue composition, and deterministic worker/provider reconciliation exist, but legacy-quota removal/backfill, M002 feature-surface evidence, and final terminal browser-flow evidence remain incomplete.
+- Fake provider outcomes remain the substitution at the paid-provider boundary; US-026 owns migration/cleanup behavior, while US-027 owns the freshly authorized gated real-provider path.
 - Full-recording quality remains unproven. The accepted provider gate proves bounded local processing only.
 - Fast default E2E uses fake-local auth; the gated local real-provider path covers real Better Auth where required.
 - Hetzner, Cloudflare, production backups, TLS, and production operations remain deferred until M003 or later.
@@ -105,5 +108,5 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 
 ## Next Action
 
-1. Commit the reviewed `US024-T003` retained-audio/queue slice, then start `US024-T004`: reconcile audio and campaign-log provider attempts exactly once through the real worker path, retaining unknown outcomes and releasing only known pre-dispatch non-execution.
+1. Commit the reviewed `US024-T004` worker-accounting slice, then start `US024-T005`: deliver the complete localized member-safe allowance recovery state matrix in session Overview and ledger rows.
 2. Do not run a real provider. The first paid-provider work remains `US027-T001` and requires fresh explicit authorization and cumulative cap accounting.

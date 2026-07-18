@@ -30,7 +30,7 @@
 | US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Planned  | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
 | US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned  | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
 | US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Complete | US024-T002                                                 | Application/integration tests with fake adapters        |
-| US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Planned  | US024-T002, US024-T003                                     | Worker/provider contract and idempotency integration    |
+| US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Complete | US024-T002, US024-T003                                     | Worker/provider contract and idempotency integration    |
 | US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Planned  | US024-T003, US024-T004, US028-T003                         | Component, accessibility, and style-contract tests      |
 | US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Planned  | US024-T005                                                 | Terminal browser flow and desktop/mobile evidence       |
 | US025-T001 | Model Operator Grants and provider-independent authority           | `tdd`                                | Planned  | ADR-021                                                    | Core authorization/audit red-green-refactor             |
@@ -352,7 +352,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US024-T004 — Reconcile Paid Processing Attempts Through The Worker Path
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-024
 - **Acceptance Criteria Covered:** AC5–AC8
 - **Primary Skill / Focus:** Backend integration focus
@@ -387,6 +387,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Definition of Done:** Audio/non-audio accounting and reservation states are exact-once across all deterministic outcomes; required release-risk review passes; handoff/commit/cleanup completes.
 
 **Risks / Assumptions:** Provider correlation can be absent on network failure; unknown state must still remain traceable by internal attempt ID.
+
+**Validation Evidence:** Passed on 2026-07-18. Red/green/refactor evidence adds provider-attempt preparation/settlement, no automatic retry for unknown accounting, transcript and campaign-log restart markers, claimed-work abandonment, and atomic dispatch/abandonment arbitration. The full unit suite passes 266 tests across 30 files; coverage is 85.41% statements, 75.74% branches, 86.91% functions, and 85.34% lines. The full integration suite passes 274 tests across 42 files with five intentional/environment-gated skips; an explicit isolated PostgreSQL 16 run passes all nine focused accounting tests. The deterministic matrix covers successful audio/non-audio usage, paid failures and retries, pre-dispatch release, unknown retention and late reconciliation, lease-expiry recovery, stored-material restart, deletion, duplicate settlement, and the dispatch/release race. The built worker completes a fake-provider/private-storage smoke against isolated Postgres. Check, lint, boundaries, app/worker builds, Compose config, and privacy/no-content assertions pass. No paid provider ran. The [US024-T004 implementation review](../M002-US-024/evidence/US024-T004-implementation-review.md) records no unresolved Critical, High, or Medium finding; product-surface evidence is not applicable.
 
 ### US024-T005 — Deliver Allowance Recovery States In Session Overview
 

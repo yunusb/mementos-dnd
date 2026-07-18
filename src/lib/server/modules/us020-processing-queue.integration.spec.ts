@@ -83,7 +83,8 @@ describe('US-020 Postgres-backed processing queue', () => {
 			'last_failure_reason',
 			'created_at',
 			'updated_at',
-			'completed_at'
+			'completed_at',
+			'campaign_log_generated_at'
 		]);
 	});
 
@@ -615,7 +616,14 @@ async function createMigratedDatabase() {
 		'../db/migrations/0012_us018_unpublished_session_deletions.sql',
 		'../db/migrations/0013_us019_abandoned_processing_state.sql',
 		'../db/migrations/0014_us019_abandoned_processing_columns.sql',
-		'../db/migrations/0015_us020_processing_queue.sql'
+		'../db/migrations/0015_us020_processing_queue.sql',
+		'../db/migrations/0016_us020_audio_chunks.sql',
+		'../db/migrations/0017_us020_audio_chunk_provider_metadata.sql',
+		'../db/migrations/0018_us020_campaign_log_generation_attempts.sql',
+		'../db/migrations/0019_us020_better_auth_identity.sql',
+		'../db/migrations/0020_us024_processing_allowance.sql',
+		'../db/migrations/0021_us024_retained_audio_activation.sql',
+		'../db/migrations/0022_us024_worker_attempt_accounting.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

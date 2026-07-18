@@ -17,6 +17,7 @@ import { createSessionProcessingQueueWorker } from './queue';
 import { createSessionProcessingServiceApi } from './service';
 import type {
 	CampaignLogGenerationProviderPort,
+	ProcessingAttemptAccountingPort,
 	ProcessingQueueClaim,
 	ProcessingQueueRepository,
 	ProcessingStatusLookup,
@@ -339,6 +340,7 @@ describe('Session Processing queue orchestration', () => {
 		const queue = new FakeProcessingQueueRepository();
 		const statuses = new FakeProcessingStatusRepository();
 		const transcription = new FakeTranscriptionProvider();
+		const accounting = new FakeProcessingAttemptAccountingPort();
 		const service = createSessionProcessingServiceApi({
 			statuses,
 			transcription,
@@ -347,6 +349,7 @@ describe('Session Processing queue orchestration', () => {
 		const worker = createSessionProcessingQueueWorker({
 			queue,
 			sessionProcessing: service,
+			attemptAccounting: accounting,
 			workerId: 'worker-a',
 			clock: { now: () => '2026-06-17T10:02:00.000Z' },
 			leaseSeconds: 30,
@@ -374,8 +377,223 @@ describe('Session Processing queue orchestration', () => {
 		});
 		expect(transcription.requests).toHaveLength(0);
 		expect(queue.abandonedJobIds()).toStrictEqual(['processing-job-001']);
+		expect(accounting.events).toStrictEqual(['abandon:queue-attempt-1']);
+	});
+
+	it('prepares and settles transcription and campaign-log provider attempts', async () => {
+		const queue = new FakeProcessingQueueRepository();
+		const statuses = new FakeProcessingStatusRepository();
+		const accounting = new FakeProcessingAttemptAccountingPort();
+		const service = createSessionProcessingServiceApi({
+			statuses,
+			transcription: new FakeTranscriptionProvider(),
+			campaignLogGeneration: new FakeCampaignLogGenerationProvider(),
+			clock: sequenceClock([
+				'2026-06-17T10:00:00.000Z',
+				'2026-06-17T10:01:00.000Z',
+				'2026-06-17T10:02:00.000Z'
+			])
+		});
+		const worker = createSessionProcessingQueueWorker({
+			queue,
+			sessionProcessing: service,
+			attemptAccounting: accounting,
+			workerId: 'worker-a',
+			clock: { now: () => '2026-06-17T10:00:00.000Z' },
+			leaseSeconds: 30,
+			retryDelaySeconds: 60
+		});
+
+		await service.startProcessingJob(jobReference());
+		await queue.enqueueProcessingJob({
+			...jobReference(),
+			rawAudio: rawAudio(),
+			vocabularyContext: vocabularyContext(),
+			queuedAt: '2026-06-17T10:00:00.000Z',
+			maxAttempts: 2
+		});
+
+		await expect(worker.runOnce()).resolves.toMatchObject({ outcome: 'completed' });
+		expect(accounting.events).toStrictEqual([
+			'prepare:transcription:queue-attempt-1',
+			'settle:transcription:succeeded:queue-attempt-1',
+			'prepare:campaign_log_generation:queue-attempt-1',
+			'settle:campaign_log_generation:succeeded:queue-attempt-1'
+		]);
+	});
+
+	it('parks an unknown provider outcome without scheduling another paid attempt', async () => {
+		const queue = new FakeProcessingQueueRepository();
+		const statuses = new FakeProcessingStatusRepository();
+		const accounting = new FakeProcessingAttemptAccountingPort({
+			settlement: 'outcome_unknown'
+		});
+		const transcription = new FailingTranscriptionProvider();
+		const service = createSessionProcessingServiceApi({
+			statuses,
+			transcription,
+			clock: sequenceClock(['2026-06-17T10:00:00.000Z', '2026-06-17T10:01:00.000Z'])
+		});
+		const worker = createSessionProcessingQueueWorker({
+			queue,
+			sessionProcessing: service,
+			attemptAccounting: accounting,
+			workerId: 'worker-a',
+			clock: { now: () => '2026-06-17T10:00:00.000Z' },
+			leaseSeconds: 30,
+			retryDelaySeconds: 60
+		});
+
+		await service.startProcessingJob(jobReference());
+		await queue.enqueueProcessingJob({
+			...jobReference(),
+			rawAudio: rawAudio(),
+			vocabularyContext: vocabularyContext(),
+			queuedAt: '2026-06-17T10:00:00.000Z',
+			maxAttempts: 3
+		});
+
+		await expect(worker.runOnce()).resolves.toMatchObject({ outcome: 'failed' });
+		expect(queue.failedAttempts()).toStrictEqual([
+			expect.objectContaining({ failureClass: 'provider_outcome_unknown' })
+		]);
+		expect(queue.availableAt(jobReference().jobId)).toBe('2026-06-17T10:00:00.000Z');
+	});
+
+	it('recovers transcription accounting before reusing a durable transcript on retry', async () => {
+		const queue = new FakeProcessingQueueRepository();
+		const statuses = new FakeProcessingStatusRepository();
+		const accounting = new FakeProcessingAttemptAccountingPort();
+		const transcription = new FakeTranscriptionProvider();
+		const campaignLog = new FailingOnceCampaignLogGenerationProvider();
+		const service = createSessionProcessingServiceApi({
+			statuses,
+			transcription,
+			campaignLogGeneration: campaignLog,
+			clock: sequenceClock([
+				'2026-06-17T10:00:00.000Z',
+				'2026-06-17T10:01:00.000Z',
+				'2026-06-17T10:02:00.000Z',
+				'2026-06-17T10:03:00.000Z',
+				'2026-06-17T10:04:00.000Z'
+			])
+		});
+		const worker = createSessionProcessingQueueWorker({
+			queue,
+			sessionProcessing: service,
+			attemptAccounting: accounting,
+			workerId: 'worker-a',
+			clock: sequenceClock([
+				'2026-06-17T10:00:00.000Z',
+				'2026-06-17T10:00:00.000Z',
+				'2026-06-17T10:02:00.000Z',
+				'2026-06-17T10:02:00.000Z'
+			]),
+			leaseSeconds: 30,
+			retryDelaySeconds: 60
+		});
+
+		await service.startProcessingJob(jobReference());
+		await queue.enqueueProcessingJob({
+			...jobReference(),
+			rawAudio: rawAudio(),
+			vocabularyContext: vocabularyContext(),
+			queuedAt: '2026-06-17T10:00:00.000Z',
+			maxAttempts: 2
+		});
+		await worker.runOnce();
+		await worker.runOnce();
+
+		expect(transcription.requests).toHaveLength(1);
+		expect(accounting.events).toContain('recover:transcription:queue-attempt-2');
+	});
+
+	it('recovers accounting and completes without repeating already stored campaign-log generation', async () => {
+		const queue = new FakeProcessingQueueRepository();
+		const statuses = new FakeProcessingStatusRepository();
+		const accounting = new FakeProcessingAttemptAccountingPort();
+		const transcription = new FakeTranscriptionProvider();
+		const campaignLog = new FakeCampaignLogGenerationProvider();
+		const service = createSessionProcessingServiceApi({
+			statuses,
+			transcription,
+			campaignLogGeneration: campaignLog,
+			clock: sequenceClock(['2026-06-17T10:00:00.000Z', '2026-06-17T10:01:00.000Z'])
+		});
+		const worker = createSessionProcessingQueueWorker({
+			queue,
+			sessionProcessing: service,
+			attemptAccounting: accounting,
+			workerId: 'worker-recovery',
+			clock: { now: () => '2026-06-17T10:02:00.000Z' },
+			leaseSeconds: 30,
+			retryDelaySeconds: 60
+		});
+
+		await service.startProcessingJob(jobReference());
+		await queue.enqueueProcessingJob({
+			...jobReference(),
+			rawAudio: rawAudio(),
+			vocabularyContext: vocabularyContext(),
+			queuedAt: '2026-06-17T10:00:00.000Z',
+			maxAttempts: 2
+		});
+		queue.seedStoredProviderMaterials(jobReference().jobId, {
+			transcriptReferenceId: transcriptDraftReferenceId('transcript-already-stored'),
+			language: 'fr'
+		});
+
+		await expect(worker.runOnce()).resolves.toMatchObject({ outcome: 'completed' });
+		expect(transcription.requests).toHaveLength(0);
+		expect(campaignLog.requests).toHaveLength(0);
+		expect(accounting.events).toEqual(
+			expect.arrayContaining([
+				'recover:transcription:queue-attempt-1',
+				'recover:campaign_log_generation:queue-attempt-1'
+			])
+		);
 	});
 });
+
+class FakeProcessingAttemptAccountingPort implements ProcessingAttemptAccountingPort {
+	readonly events: string[] = [];
+
+	constructor(
+		private readonly options: {
+			settlement?: 'reconciled' | 'released' | 'outcome_unknown';
+		} = {}
+	) {}
+
+	async prepareProcessingAttempt(
+		input: Parameters<ProcessingAttemptAccountingPort['prepareProcessingAttempt']>[0]
+	) {
+		this.events.push(`prepare:${input.step}:${String(input.claim.attemptId)}`);
+		return { status: 'ready' as const };
+	}
+
+	async recoverProcessingAttempts(
+		input: Parameters<ProcessingAttemptAccountingPort['prepareProcessingAttempt']>[0]
+	) {
+		this.events.push(`recover:${input.step}:${String(input.claim.attemptId)}`);
+		return { status: 'recovered' as const };
+	}
+
+	async abandonProcessingAttempts(
+		input: Parameters<ProcessingAttemptAccountingPort['abandonProcessingAttempts']>[0]
+	): Promise<void> {
+		this.events.push(`abandon:${String(input.claim.attemptId)}`);
+	}
+
+	async settleProcessingAttempt(
+		input: Parameters<ProcessingAttemptAccountingPort['settleProcessingAttempt']>[0]
+	) {
+		this.events.push(`settle:${input.step}:${input.outcome}:${String(input.claim.attemptId)}`);
+		return {
+			status: this.options.settlement ?? 'reconciled',
+			idempotentReplay: false
+		} as const;
+	}
+}
 
 class FakeProcessingStatusRepository implements ProcessingStatusRepository {
 	private readonly statuses = new Map<string, ProcessingJobStatus>();
@@ -408,6 +626,7 @@ class FakeProcessingQueueRepository implements ProcessingQueueRepository {
 			availableAt: string;
 			attemptCount: number;
 			transcript?: ProcessingQueueClaim['transcript'];
+			campaignLogGenerated: boolean;
 		}
 	>();
 	private readonly attemptRecords: Array<{
@@ -425,7 +644,8 @@ class FakeProcessingQueueRepository implements ProcessingQueueRepository {
 			...job,
 			state: 'queued',
 			availableAt: job.queuedAt,
-			attemptCount: 0
+			attemptCount: 0,
+			campaignLogGenerated: false
 		});
 	}
 
@@ -477,6 +697,17 @@ class FakeProcessingQueueRepository implements ProcessingQueueRepository {
 	async completeProcessingJob(claim: ProcessingQueueClaim): Promise<void> {
 		this.jobs.get(String(claim.jobId))!.state = 'completed';
 		this.attemptRecords.push(this.attemptRecord(claim, 'completed'));
+	}
+
+	async recordProcessingJobTranscript(
+		claim: ProcessingQueueClaim,
+		transcript: NonNullable<ProcessingQueueClaim['transcript']>
+	): Promise<void> {
+		this.jobs.get(String(claim.jobId))!.transcript = transcript;
+	}
+
+	async recordProcessingJobCampaignLogGenerated(claim: ProcessingQueueClaim): Promise<void> {
+		this.jobs.get(String(claim.jobId))!.campaignLogGenerated = true;
 	}
 
 	async scheduleProcessingJobRetry(
@@ -534,6 +765,15 @@ class FakeProcessingQueueRepository implements ProcessingQueueRepository {
 
 	failedAttempts() {
 		return this.attemptRecords.filter((attempt) => attempt.outcome === 'failed');
+	}
+
+	seedStoredProviderMaterials(
+		jobId: ReturnType<typeof processingJobId>,
+		transcript: NonNullable<ProcessingQueueClaim['transcript']>
+	): void {
+		const job = this.jobs.get(String(jobId))!;
+		job.transcript = transcript;
+		job.campaignLogGenerated = true;
 	}
 
 	private attemptRecord(

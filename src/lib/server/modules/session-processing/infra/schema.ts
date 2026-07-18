@@ -191,7 +191,8 @@ export const sessionProcessingQueueJobs = pgTable(
 		lastFailureReason: text('last_failure_reason'),
 		createdAt: text('created_at').notNull(),
 		updatedAt: text('updated_at').notNull(),
-		completedAt: text('completed_at')
+		completedAt: text('completed_at'),
+		campaignLogGeneratedAt: text('campaign_log_generated_at')
 	},
 	(table) => [
 		check('session_processing_queue_jobs_attempt_count_check', sql`${table.attemptCount} >= 0`),
@@ -508,12 +509,22 @@ export const sessionProcessingAllowanceAttempts = pgTable(
 		jobId: text('job_id').notNull(),
 		step: sessionProcessingStep('step').notNull(),
 		state: sessionProcessingAllowanceReservationStatus('state').notNull(),
+		providerAttemptKey: text('provider_attempt_key'),
+		providerDispatchStartedAt: text('provider_dispatch_started_at'),
 		createdAt: text('created_at').notNull(),
 		updatedAt: text('updated_at').notNull()
 	},
 	(table) => [
 		uniqueIndex('session_processing_allowance_attempts_reservation_uidx').on(table.reservationId),
-		index('session_processing_allowance_attempts_job_idx').on(table.jobId, table.attemptId)
+		uniqueIndex('session_processing_allowance_attempts_provider_key_step_uidx')
+			.on(table.providerAttemptKey, table.step)
+			.where(sql`${table.providerAttemptKey} IS NOT NULL`),
+		index('session_processing_allowance_attempts_job_idx').on(table.jobId, table.attemptId),
+		check(
+			'session_processing_allowance_attempts_dispatch_mapping_check',
+			sql`(${table.providerAttemptKey} IS NULL AND ${table.providerDispatchStartedAt} IS NULL)
+				OR (${table.providerAttemptKey} IS NOT NULL AND ${table.providerDispatchStartedAt} IS NOT NULL)`
+		)
 	]
 );
 

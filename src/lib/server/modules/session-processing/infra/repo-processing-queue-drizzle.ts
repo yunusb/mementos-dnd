@@ -226,6 +226,27 @@ export class DrizzleProcessingQueueRepository implements ProcessingQueueReposito
 		});
 	}
 
+	async recordProcessingJobTranscript(
+		claim: ProcessingQueueClaim,
+		transcript: TranscriptProcessingReference
+	): Promise<void> {
+		await this.db
+			.update(sessionProcessingQueueJobs)
+			.set({
+				transcriptJson: JSON.stringify(transcript),
+				updatedAt: this.now()
+			})
+			.where(matchingActiveClaimJob(claim));
+	}
+
+	async recordProcessingJobCampaignLogGenerated(claim: ProcessingQueueClaim): Promise<void> {
+		const generatedAt = this.now();
+		await this.db
+			.update(sessionProcessingQueueJobs)
+			.set({ campaignLogGeneratedAt: generatedAt, updatedAt: generatedAt })
+			.where(matchingActiveClaimJob(claim));
+	}
+
 	async scheduleProcessingJobRetry(
 		claim: ProcessingQueueClaim,
 		input: ProcessingQueueRetry
@@ -366,7 +387,8 @@ function recordToClaim(
 		attemptNumber: claim.attemptNumber,
 		workerId: claim.workerId,
 		claimedAt: claim.claimedAt,
-		leaseExpiresAt: claim.leaseExpiresAt
+		leaseExpiresAt: claim.leaseExpiresAt,
+		campaignLogGenerated: record.campaignLogGeneratedAt !== null
 	};
 }
 

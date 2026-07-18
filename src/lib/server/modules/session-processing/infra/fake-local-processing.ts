@@ -45,6 +45,8 @@ import {
 import type {
 	CampaignLogGenerationProviderPort,
 	CampaignLogGenerationProviderRequest,
+	CampaignLogGenerationAttemptRepository,
+	AudioChunkRepository,
 	TranscriptionProviderPort,
 	TranscriptionProviderRequest
 } from '$lib/modules/session-processing/core/spi';
@@ -95,12 +97,20 @@ export interface FakeLocalSessionProcessingLateOutcomeDiagnosticRecord {
 export interface FakeLocalTranscriptionProviderOptions {
 	producedAt?: string;
 	segments?: readonly DraftTranscriptSegment[];
+	attemptRepository?: AudioChunkRepository;
+	estimatedCostMinorUnits?: number;
+	currency?: string;
+	now?: () => string;
 }
 
 export interface FakeLocalCampaignLogGenerationProviderOptions {
 	producedAt?: string;
 	sections?: DraftCampaignLogSections;
 	uncertainties?: DraftCampaignLogOutcome['uncertainties'];
+	attemptRepository?: CampaignLogGenerationAttemptRepository;
+	estimatedCostMinorUnits?: number;
+	currency?: string;
+	now?: () => string;
 }
 
 export interface FakeLocalProcessingFailure {
@@ -136,6 +146,25 @@ export class FakeLocalTranscriptionProviderAdapter implements TranscriptionProvi
 			primaryLanguage: request.vocabularyContext.primaryLanguage,
 			preferredVocabularyTermCount: request.vocabularyContext.preferredVocabulary.length,
 			rawAudioReferenceId: request.rawAudio.referenceId
+		});
+		const recordedAt =
+			this.options.now?.() ?? this.options.producedAt ?? '2026-06-12T15:00:00.000Z';
+		await this.options.attemptRepository?.recordAudioChunkAttempt({
+			jobId: request.jobId,
+			chunkId: `${String(request.jobId)}-fake-chunk-1`,
+			attemptId: `${String(request.attemptId)}-fake-chunk-1-attempt-1`,
+			attemptNumber: 1,
+			status: 'completed',
+			providerName: 'fake_local',
+			providerModel: 'fake-transcription-v1',
+			providerCorrelationId: `fake-${String(request.attemptId)}`,
+			usage: {
+				audioDurationSeconds: request.rawAudio.durationSeconds ?? 0,
+				estimatedCostMinorUnits: this.options.estimatedCostMinorUnits ?? 0,
+				currency: this.options.currency ?? 'EUR'
+			},
+			startedAt: recordedAt,
+			finishedAt: recordedAt
 		});
 
 		return draftTranscriptOutcome({
@@ -179,6 +208,27 @@ export class FakeLocalCampaignLogGenerationProviderAdapter implements CampaignLo
 			transcriptReferenceId: String(request.transcript.transcriptReferenceId),
 			schemaVersion: 'campaign_log.v1',
 			campaignLogSectionCount: campaignLogSectionCount(sections)
+		});
+		const recordedAt =
+			this.options.now?.() ?? this.options.producedAt ?? '2026-06-12T16:00:00.000Z';
+		await this.options.attemptRepository?.recordCampaignLogGenerationAttempt({
+			jobId: request.jobId,
+			campaignId: request.campaignId,
+			sessionId: request.sessionId,
+			attemptId: processingAttemptId(`${String(request.attemptId)}-fake-summary-1`),
+			attemptNumber: 1,
+			status: 'completed',
+			providerName: 'fake_local',
+			providerModel: 'fake-summary-v1',
+			providerCorrelationId: `fake-${String(request.attemptId)}`,
+			usage: {
+				inputTokens: 0,
+				outputTokens: 0,
+				estimatedCostMinorUnits: this.options.estimatedCostMinorUnits ?? 0,
+				currency: this.options.currency ?? 'EUR'
+			},
+			startedAt: recordedAt,
+			finishedAt: recordedAt
 		});
 
 		return draftCampaignLogOutcome({

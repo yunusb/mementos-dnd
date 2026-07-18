@@ -6,6 +6,7 @@ import type {
 	ProcessingJobReference,
 	ProcessingJobStatus,
 	ProcessingRawAudioReference,
+	ProcessingStep,
 	TranscriptProcessingReference,
 	VocabularyContext
 } from './domain/entities';
@@ -107,6 +108,7 @@ export interface ProcessingQueueClaim extends EnqueueProcessingJobRequest {
 	claimedAt: string;
 	leaseExpiresAt: string;
 	transcript?: TranscriptProcessingReference;
+	campaignLogGenerated: boolean;
 }
 
 export interface ProcessingQueueClaimRequest {
@@ -131,6 +133,11 @@ export interface ProcessingQueueRepository {
 	claimNextProcessingJob(
 		request: ProcessingQueueClaimRequest
 	): Promise<ProcessingQueueClaim | null>;
+	recordProcessingJobTranscript(
+		claim: ProcessingQueueClaim,
+		transcript: TranscriptProcessingReference
+	): Promise<void>;
+	recordProcessingJobCampaignLogGenerated(claim: ProcessingQueueClaim): Promise<void>;
 	completeProcessingJob(claim: ProcessingQueueClaim): Promise<void>;
 	scheduleProcessingJobRetry(
 		claim: ProcessingQueueClaim,
@@ -138,6 +145,45 @@ export interface ProcessingQueueRepository {
 	): Promise<void>;
 	failProcessingJob(claim: ProcessingQueueClaim, input: ProcessingQueueFailure): Promise<void>;
 	abandonProcessingJob(claim: ProcessingQueueClaim): Promise<void>;
+}
+
+export type ProcessingAttemptAccountingPreparationResult =
+	| { status: 'ready' }
+	| { status: 'not_applicable' }
+	| { status: 'user_allowance_unavailable' }
+	| { status: 'deployment_ceiling_reached' }
+	| { status: 'outcome_unknown' }
+	| { status: 'accounting_conflict' };
+
+export type ProcessingAttemptAccountingRecoveryResult =
+	| { status: 'recovered' }
+	| { status: 'not_applicable' }
+	| { status: 'outcome_unknown' }
+	| { status: 'accounting_conflict' };
+
+export type ProcessingAttemptAccountingOutcome = 'succeeded' | 'failed' | 'known_non_execution';
+
+export type ProcessingAttemptAccountingSettlementResult =
+	| { status: 'reconciled'; idempotentReplay: boolean }
+	| { status: 'released'; idempotentReplay: boolean }
+	| { status: 'outcome_unknown'; idempotentReplay: boolean };
+
+export interface ProcessingAttemptAccountingPort {
+	abandonProcessingAttempts(input: { claim: ProcessingQueueClaim }): Promise<void>;
+	recoverProcessingAttempts(input: {
+		claim: ProcessingQueueClaim;
+		step: ProcessingStep;
+	}): Promise<ProcessingAttemptAccountingRecoveryResult>;
+	prepareProcessingAttempt(input: {
+		claim: ProcessingQueueClaim;
+		step: ProcessingStep;
+	}): Promise<ProcessingAttemptAccountingPreparationResult>;
+	settleProcessingAttempt(input: {
+		claim: ProcessingQueueClaim;
+		step: ProcessingStep;
+		outcome: ProcessingAttemptAccountingOutcome;
+		failureClass?: string;
+	}): Promise<ProcessingAttemptAccountingSettlementResult>;
 }
 
 export type AudioChunkPersistenceStatus =

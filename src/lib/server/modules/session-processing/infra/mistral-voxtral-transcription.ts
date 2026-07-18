@@ -341,6 +341,15 @@ export class MistralVoxtralTranscriptionAdapter implements TranscriptionProvider
 				providerCorrelationId: failure.providerCorrelationId,
 				failureClass: failure.failureClass,
 				failureReason: failure.failureReason,
+				...(failure.providerCorrelationId === undefined
+					? {}
+					: {
+							usage: usageFromProviderPayload({
+								usage: undefined,
+								fallbackAudioDurationSeconds: input.chunk.durationSeconds,
+								pricePerAudioMinuteEur: this.options.pricePerAudioMinuteEur
+							})
+						}),
 				startedAt,
 				finishedAt: this.now()
 			});

@@ -478,7 +478,9 @@ async function createMigratedDatabase() {
 		'0017_us020_audio_chunk_provider_metadata.sql',
 		'0018_us020_campaign_log_generation_attempts.sql',
 		'0019_us020_better_auth_identity.sql',
-		'0020_us024_processing_allowance.sql'
+		'0020_us024_processing_allowance.sql',
+		'0021_us024_retained_audio_activation.sql',
+		'0022_us024_worker_attempt_accounting.sql'
 	];
 
 	for (const migrationFile of migrationFiles) {

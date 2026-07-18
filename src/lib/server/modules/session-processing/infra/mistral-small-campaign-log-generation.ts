@@ -404,6 +404,12 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 				return payload;
 			} catch (error) {
 				const failure = failureFromError(error);
+				const fallbackUsage = usageFromPayload(undefined, {
+					estimatedInputTokens: estimateRequestInputTokens(requestBody),
+					estimatedOutputTokens: input.outputTokenCap,
+					inputPricePerMillionTokensEur: this.options.inputPricePerMillionTokensEur,
+					outputPricePerMillionTokensEur: this.options.outputPricePerMillionTokensEur
+				});
 				await this.options.attemptRepository.recordCampaignLogGenerationAttempt({
 					jobId: input.request.jobId,
 					campaignId: input.request.campaignId,
@@ -416,6 +422,7 @@ export class MistralSmallCampaignLogGenerationAdapter implements CampaignLogGene
 					providerCorrelationId: failure.providerCorrelationId,
 					failureClass: failure.failureClass,
 					failureReason: failure.failureReason,
+					...(failure.providerCorrelationId === undefined ? {} : { usage: fallbackUsage }),
 					startedAt,
 					finishedAt: this.now()
 				});

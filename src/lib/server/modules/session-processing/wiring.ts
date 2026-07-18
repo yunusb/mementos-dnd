@@ -213,10 +213,18 @@ export function createSessionProcessingTranscriptionProviderForRuntimeTarget(
 	options: SessionProcessingTranscriptionProviderRuntimeOptions
 ) {
 	if (options.config.transcription.provider !== 'mistral_voxtral') {
-		return new FakeLocalTranscriptionProviderAdapter(
-			options.diagnosticRecords ?? [],
-			options.fakeTranscription
-		);
+		const env = options.env ?? process.env;
+		return new FakeLocalTranscriptionProviderAdapter(options.diagnosticRecords ?? [], {
+			...options.fakeTranscription,
+			attemptRepository: options.audioChunkRepository,
+			estimatedCostMinorUnits: readNonNegativeInteger(
+				env,
+				'SESSION_PROCESSING_TRANSCRIPTION_RESERVATION_COST_MINOR_UNITS',
+				0
+			),
+			currency: readRuntimeValue(env, 'SESSION_PROCESSING_ALLOWANCE_CURRENCY') ?? 'EUR',
+			now: options.now
+		});
 	}
 
 	const env = options.env ?? process.env;
@@ -266,10 +274,18 @@ export function createSessionProcessingCampaignLogProviderForRuntimeTarget(
 	options: SessionProcessingCampaignLogProviderRuntimeOptions
 ) {
 	if (options.config.summary.provider !== 'mistral') {
-		return new FakeLocalCampaignLogGenerationProviderAdapter(
-			options.diagnosticRecords ?? [],
-			options.fakeCampaignLog
-		);
+		const env = options.env ?? process.env;
+		return new FakeLocalCampaignLogGenerationProviderAdapter(options.diagnosticRecords ?? [], {
+			...options.fakeCampaignLog,
+			attemptRepository: options.campaignLogAttemptRepository,
+			estimatedCostMinorUnits: readNonNegativeInteger(
+				env,
+				'SESSION_PROCESSING_CAMPAIGN_LOG_RESERVATION_COST_MINOR_UNITS',
+				0
+			),
+			currency: readRuntimeValue(env, 'SESSION_PROCESSING_ALLOWANCE_CURRENCY') ?? 'EUR',
+			now: options.now
+		});
 	}
 
 	const env = options.env ?? process.env;
