@@ -20,6 +20,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { formatCount, formatDateTime } from '$lib/i18n/format';
 	import type {
 		RemoteCampaignSessionProcessingStatus,
 		RemoteDraftTranscript,
@@ -30,6 +31,7 @@
 		MapDraftTranscriptSpeakerLabelsRemoteResult,
 		SearchDraftTranscriptRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import * as m from '$lib/paraglide/messages.js';
 
 	type SearchTranscript = (input: {
 		campaignId: string;
@@ -207,7 +209,7 @@
 			currentMatchIndex = 0;
 			searchFeedback = {
 				tone: 'error',
-				message: 'Enter a search term before searching.'
+				message: m.transcript_search_required()
 			};
 			return;
 		}
@@ -217,7 +219,7 @@
 		currentMatchIndex = 0;
 		searchFeedback = {
 			tone: 'status',
-			message: 'Searching transcript...'
+			message: m.transcript_searching_status()
 		};
 
 		const result = await searchTranscript({
@@ -264,7 +266,7 @@
 		correctionState = 'editing';
 		correctionFeedback = {
 			tone: 'status',
-			message: 'Unsaved changes are only visible to you until saved.'
+			message: m.transcript_unsaved_private()
 		};
 		void focusFirstTranscriptEditor();
 	}
@@ -280,7 +282,7 @@
 		speakerLabelMappingState = 'editing';
 		speakerLabelMappingFeedback = {
 			tone: 'status',
-			message: 'Unsaved label changes are only visible to you until saved.'
+			message: m.transcript_unsaved_labels_private()
 		};
 		void focusFirstSpeakerLabelEditor();
 	}
@@ -311,7 +313,7 @@
 		) {
 			correctionFeedback = {
 				tone: 'error',
-				message: 'Save failed. Transcript segments cannot be blank.'
+				message: m.transcript_segment_blank()
 			};
 			return;
 		}
@@ -319,7 +321,7 @@
 		correctionState = 'submitting';
 		correctionFeedback = {
 			tone: 'status',
-			message: 'Saving transcript corrections...'
+			message: m.transcript_saving_corrections_status()
 		};
 
 		const result = await correctTranscript({
@@ -334,7 +336,7 @@
 			correctionState = 'idle';
 			correctionFeedback = {
 				tone: 'success',
-				message: 'Transcript corrections saved.'
+				message: m.transcript_corrections_saved()
 			};
 			clearTranscriptSearch();
 			void focusSavedCorrectionStatus();
@@ -365,7 +367,7 @@
 			if (mappedLabel.length === 0) {
 				speakerLabelMappingFeedback = {
 					tone: 'error',
-					message: 'Save failed. Speaker labels cannot be blank.'
+					message: m.transcript_label_blank()
 				};
 				return;
 			}
@@ -375,7 +377,7 @@
 		if (mappings.length !== mappableSpeakerLabels.length) {
 			speakerLabelMappingFeedback = {
 				tone: 'error',
-				message: 'Save failed. Speaker labels cannot be blank.'
+				message: m.transcript_label_blank()
 			};
 			return;
 		}
@@ -383,7 +385,7 @@
 		speakerLabelMappingState = 'submitting';
 		speakerLabelMappingFeedback = {
 			tone: 'status',
-			message: 'Saving speaker labels...'
+			message: m.transcript_saving_labels_status()
 		};
 
 		const result = await mapSpeakerLabels({
@@ -398,7 +400,7 @@
 			speakerLabelMappingState = 'idle';
 			speakerLabelMappingFeedback = {
 				tone: 'success',
-				message: 'Speaker labels saved.'
+				message: m.transcript_labels_saved()
 			};
 			clearTranscriptSearch();
 			void focusSavedSpeakerLabelMappingStatus();
@@ -481,16 +483,16 @@
 		if (currentTranscript !== null) {
 			if (currentTranscript.speakerLabelState === 'unavailable') {
 				return {
-					badge: 'Draft supporting material',
-					description: 'Speaker labels were not reliable for this recording.',
+					badge: m.transcript_draft_support(),
+					description: m.transcript_labels_unreliable(),
 					detail: campaignLogDetail(status),
 					tone: 'ready'
 				};
 			}
 
 			return {
-				badge: 'Draft supporting material',
-				description: 'Speaker labels are best-effort and can be corrected later.',
+				badge: m.transcript_draft_support(),
+				description: m.transcript_labels_best_effort(),
 				detail: campaignLogDetail(status),
 				tone: 'ready'
 			};
@@ -498,27 +500,26 @@
 
 		if (status?.status === 'transcribing') {
 			return {
-				badge: 'Not available yet',
-				description: 'Draft transcript is not available yet.',
-				detail: 'Audio is retained and transcription is still running.',
+				badge: m.chronicle_not_available_yet(),
+				description: m.transcript_not_available_yet(),
+				detail: m.transcript_running(),
 				tone: 'pending'
 			};
 		}
 
 		if (status?.status === 'failed' && status.failedStep === 'transcription') {
 			return {
-				badge: 'Unavailable',
-				description: 'Transcription failed. No draft transcript is available.',
-				detail:
-					'Retry transcription from the processing status panel. Retained raw audio is available; no re-upload is needed.',
+				badge: m.chronicle_unavailable(),
+				description: m.transcript_failed(),
+				detail: m.transcript_retry(),
 				tone: 'failed'
 			};
 		}
 
 		return {
-			badge: 'Not available yet',
-			description: 'No draft transcript yet.',
-			detail: 'Upload audio to start transcription for this session.',
+			badge: m.chronicle_not_available_yet(),
+			description: m.transcript_none_yet(),
+			detail: m.transcript_upload_to_start(),
 			tone: 'empty'
 		};
 	}
@@ -576,12 +577,12 @@
 
 	function searchResultMessage(result: RemoteDraftTranscriptSearch): string {
 		if (result.matchCount === 0) {
-			return `No matches for ${result.term}.`;
+			return m.transcript_search_no_matches({ term: result.term });
 		}
 
 		return result.matchCount === 1
-			? '1 match in draft transcript.'
-			: `${result.matchCount} matches in draft transcript.`;
+			? m.transcript_search_one_match()
+			: m.transcript_search_many_matches({ count: formatCount(result.matchCount) });
 	}
 
 	function searchFailureMessage(
@@ -589,13 +590,13 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Transcript search is only available to campaign members.';
+				return m.transcript_search_members_only();
 			case 'INVALID_INPUT':
-				return 'Enter a search term before searching.';
+				return m.transcript_search_required();
 			case 'SESSION_NOT_FOUND':
-				return 'This session is no longer available.';
+				return m.transcript_search_session_missing();
 			case 'DRAFT_TRANSCRIPT_UNAVAILABLE':
-				return 'Draft transcript search is not available for this session.';
+				return m.transcript_search_unavailable();
 		}
 	}
 
@@ -604,13 +605,13 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Save failed. Transcript correction is only available to campaign members.';
+				return m.transcript_correction_members_only();
 			case 'INVALID_INPUT':
-				return 'Save failed. Transcript segments cannot be blank.';
+				return m.transcript_segment_blank();
 			case 'SESSION_NOT_FOUND':
-				return 'Save failed. This session is no longer available.';
+				return m.transcript_save_session_missing();
 			case 'DRAFT_TRANSCRIPT_UNAVAILABLE':
-				return 'Save failed. Your local edits are still here.';
+				return m.transcript_correction_unavailable();
 		}
 	}
 
@@ -619,24 +620,27 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Save failed. Speaker-label mapping is only available to campaign members.';
+				return m.transcript_mapping_members_only();
 			case 'INVALID_INPUT':
-				return 'Save failed. Speaker labels cannot be blank.';
+				return m.transcript_label_blank();
 			case 'SESSION_NOT_FOUND':
-				return 'Save failed. This session is no longer available.';
+				return m.transcript_save_session_missing();
 			case 'DRAFT_TRANSCRIPT_UNAVAILABLE':
-				return 'Save failed. Your local label edits are still here.';
+				return m.transcript_mapping_unavailable();
 		}
 	}
 
 	function speakerLabelInputLabel(label: SpeakerLabelDescriptor): string {
-		return `Save ${label.label} as`;
+		return m.transcript_save_label_as({ label: label.label });
 	}
 
 	function segmentEditorLabel(segment: RemoteDraftTranscriptSegment, segmentIndex: number): string {
 		return segment.speakerLabel === undefined
-			? `Transcript segment ${segmentIndex + 1}`
-			: `Transcript segment ${segmentIndex + 1}, ${segment.speakerLabel.label}`;
+			? m.transcript_segment_label({ number: formatCount(segmentIndex + 1) })
+			: m.transcript_segment_speaker_label({
+					number: formatCount(segmentIndex + 1),
+					speaker: segment.speakerLabel.label
+				});
 	}
 
 	function speakerLabelText(match: RemoteDraftTranscriptSearchMatch): string {
@@ -645,8 +649,8 @@
 		}
 
 		return searchResult?.speakerLabelState === 'unavailable'
-			? 'Speaker label unavailable'
-			: 'Unlabeled segment';
+			? m.transcript_speaker_unavailable()
+			: m.transcript_unlabeled_segment();
 	}
 
 	function segmentSearchTone(segmentIndex: number): 'active' | 'matched' | 'none' {
@@ -676,14 +680,14 @@
 
 	function campaignLogDetail(status: RemoteCampaignSessionProcessingStatus | null): string {
 		if (status?.status === 'generating_campaign_log') {
-			return 'Draft transcript is available while the campaign log is still being prepared.';
+			return m.transcript_log_preparing();
 		}
 
 		if (status?.status === 'ready_for_review') {
-			return 'Use it as supporting material while reviewing generated drafts.';
+			return m.transcript_review_support();
 		}
 
-		return 'Use it as supporting material, not as the official session record.';
+		return m.transcript_not_official();
 	}
 
 	function formatUpdatedAt(value: string): string {
@@ -693,15 +697,7 @@
 			return value;
 		}
 
-		return new Intl.DateTimeFormat('en-GB', {
-			day: '2-digit',
-			month: 'short',
-			year: 'numeric',
-			hour: '2-digit',
-			minute: '2-digit',
-			timeZone: 'UTC',
-			timeZoneName: 'short'
-		}).format(parsed);
+		return formatDateTime(parsed, { timeZone: 'UTC' });
 	}
 
 	function badgeToneClass(tone: TranscriptStateTone): string {
@@ -723,7 +719,7 @@
 		<p
 			class="mb-2 text-xs leading-5 font-semibold tracking-kicker text-campaign-state-processing-content uppercase"
 		>
-			Table evidence
+			{m.transcript_kicker()}
 		</p>
 		<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 			<div class="min-w-0">
@@ -733,7 +729,7 @@
 					role="heading"
 					aria-level={headingLevel}
 				>
-					Draft transcript
+					{m.transcript_heading()}
 				</div>
 			</div>
 			<span
@@ -760,13 +756,13 @@
 			<p class="text-sm leading-6 text-muted-foreground">{transcriptState.detail}</p>
 			{#if currentTranscript !== null && (currentTranscript.language || updatedText)}
 				<p class="text-xs leading-5 text-muted-foreground">
-					{currentTranscript.language ?? 'Draft'}{#if updatedText}
-						· Updated {updatedText}{/if}
+					{currentTranscript.language ?? m.transcript_draft_language()}{#if updatedText}
+						· {m.transcript_updated({ date: updatedText })}{/if}
 				</p>
 			{/if}
 			{#if progressiveDisclosure && currentTranscript !== null}
 				<p class="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-					Transcript evidence supports campaign-log review; it is not the official session record.
+					{m.transcript_progressive_description()}
 				</p>
 			{/if}
 		</div>
@@ -782,15 +778,15 @@
 					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div class="min-w-0 space-y-1">
 							<p class={campaignMetadataLabelVariants({ class: 'text-muted-foreground' })}>
-								Transcript utility
+								{m.transcript_utility()}
 							</p>
 							<p class="text-sm leading-6 text-muted-foreground">
-								Map uncertain speaker labels in the current draft transcript.
+								{m.transcript_map_description()}
 							</p>
 						</div>
 						<Button type="button" variant="outline" onclick={startSpeakerLabelMapping}>
 							<Pencil data-icon="inline-start" class="size-4" aria-hidden="true" />
-							<span>Map speaker labels</span>
+							<span>{m.transcript_map_action()}</span>
 						</Button>
 					</div>
 
@@ -818,7 +814,7 @@
 				{:else}
 					<form
 						class="space-y-3"
-						aria-label="Draft transcript speaker-label mapping"
+						aria-label={m.transcript_mapping_form()}
 						onsubmit={(event) => {
 							event.preventDefault();
 							void saveSpeakerLabelMapping();
@@ -826,19 +822,21 @@
 					>
 						<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 							<div class="min-w-0 space-y-1">
-								<p class="text-sm leading-6 font-medium text-foreground">Mapping speaker labels</p>
+								<p class="text-sm leading-6 font-medium text-foreground">
+									{m.transcript_mapping_heading()}
+								</p>
 								<p class="text-sm leading-6 text-muted-foreground">
-									Unsaved label changes are only visible to you until saved.
+									{m.transcript_unsaved_labels_private()}
 								</p>
 							</div>
 							<div class="flex flex-col gap-2 sm:flex-row">
 								<Button type="submit" disabled={speakerLabelMappingState === 'submitting'}>
 									{#if speakerLabelMappingState === 'submitting'}
 										<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
-										<span>Saving labels</span>
+										<span>{m.transcript_saving_labels()}</span>
 									{:else}
 										<Save data-icon="inline-start" class="size-4" aria-hidden="true" />
-										<span>Save labels</span>
+										<span>{m.transcript_save_labels()}</span>
 									{/if}
 								</Button>
 								<Button
@@ -848,12 +846,12 @@
 									onclick={discardSpeakerLabelMapping}
 								>
 									<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-									<span>Discard label changes</span>
+									<span>{m.transcript_discard_labels()}</span>
 								</Button>
 							</div>
 						</div>
 
-						{#if speakerLabelMappingFeedback !== null && speakerLabelMappingFeedback.message !== 'Unsaved label changes are only visible to you until saved.'}
+						{#if speakerLabelMappingFeedback !== null && speakerLabelMappingFeedback.message !== m.transcript_unsaved_labels_private()}
 							{#if speakerLabelMappingFeedback.tone === 'error'}
 								<CampaignAlert role="alert" tone="blocked" class="rounded-sm py-2">
 									<AlertDescription>{speakerLabelMappingFeedback.message}</AlertDescription>
@@ -898,15 +896,15 @@
 					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div class="min-w-0 space-y-1">
 							<p class={campaignMetadataLabelVariants({ class: 'text-muted-foreground' })}>
-								Transcript utility
+								{m.transcript_utility()}
 							</p>
 							<p class="text-sm leading-6 text-muted-foreground">
-								Correct wording in the current draft without changing official versions.
+								{m.transcript_correct_description()}
 							</p>
 						</div>
 						<Button type="button" variant="outline" onclick={startTranscriptCorrection}>
 							<Pencil data-icon="inline-start" class="size-4" aria-hidden="true" />
-							<span>Correct transcript</span>
+							<span>{m.transcript_correct_action()}</span>
 						</Button>
 					</div>
 
@@ -934,7 +932,7 @@
 				{:else}
 					<form
 						class="space-y-3"
-						aria-label="Draft transcript correction"
+						aria-label={m.transcript_correction_form()}
 						onsubmit={(event) => {
 							event.preventDefault();
 							void saveTranscriptCorrection();
@@ -943,20 +941,20 @@
 						<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 							<div class="min-w-0 space-y-1">
 								<p class="text-sm leading-6 font-medium text-foreground">
-									Editing draft transcript
+									{m.transcript_editing_heading()}
 								</p>
 								<p class="text-sm leading-6 text-muted-foreground">
-									Unsaved changes are only visible to you until saved.
+									{m.transcript_unsaved_private()}
 								</p>
 							</div>
 							<div class="flex flex-col gap-2 sm:flex-row">
 								<Button type="submit" disabled={correctionState === 'submitting'}>
 									{#if correctionState === 'submitting'}
 										<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
-										<span>Saving corrections</span>
+										<span>{m.transcript_saving_corrections()}</span>
 									{:else}
 										<Save data-icon="inline-start" class="size-4" aria-hidden="true" />
-										<span>Save corrections</span>
+										<span>{m.transcript_save_corrections()}</span>
 									{/if}
 								</Button>
 								<Button
@@ -966,12 +964,12 @@
 									onclick={discardTranscriptCorrection}
 								>
 									<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-									<span>Discard changes</span>
+									<span>{m.transcript_discard_changes()}</span>
 								</Button>
 							</div>
 						</div>
 
-						{#if correctionFeedback !== null && correctionFeedback.message !== 'Unsaved changes are only visible to you until saved.'}
+						{#if correctionFeedback !== null && correctionFeedback.message !== m.transcript_unsaved_private()}
 							{#if correctionFeedback.tone === 'error'}
 								<CampaignAlert role="alert" tone="blocked" class="rounded-sm py-2">
 									<AlertDescription>{correctionFeedback.message}</AlertDescription>
@@ -990,7 +988,7 @@
 		{#if canSearchTranscript}
 			<form
 				class="order-2 space-y-3 border-b border-campaign-border py-4"
-				aria-label="Draft transcript search"
+				aria-label={m.transcript_search_form()}
 				onsubmit={(event) => {
 					event.preventDefault();
 					void submitTranscriptSearch();
@@ -998,12 +996,12 @@
 			>
 				<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
 					<div class="min-w-0 space-y-2">
-						<Label for="draft-transcript-search">Search transcript</Label>
+						<Label for="draft-transcript-search">{m.transcript_search_label()}</Label>
 						<Input
 							id="draft-transcript-search"
 							bind:value={searchTerm}
 							type="search"
-							placeholder="Find a speaker, place, event, or phrase"
+							placeholder={m.transcript_search_placeholder()}
 							aria-invalid={searchFeedback?.tone === 'error'}
 							aria-describedby="draft-transcript-search-feedback"
 						/>
@@ -1011,16 +1009,16 @@
 					<Button type="submit" disabled={searchState === 'submitting'}>
 						{#if searchState === 'submitting'}
 							<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
-							<span>Searching transcript</span>
+							<span>{m.transcript_searching()}</span>
 						{:else}
 							<SearchIcon data-icon="inline-start" class="size-4" aria-hidden="true" />
-							<span>Search transcript</span>
+							<span>{m.transcript_search_label()}</span>
 						{/if}
 					</Button>
 					{#if searchTerm.length > 0 || searchFeedback !== null || searchResult !== null}
 						<Button type="button" variant="outline" onclick={clearTranscriptSearch}>
 							<X data-icon="inline-start" class="size-4" aria-hidden="true" />
-							<span>Clear transcript search</span>
+							<span>{m.transcript_clear_search()}</span>
 						</Button>
 					{/if}
 				</div>
@@ -1062,7 +1060,10 @@
 						<div class="min-w-0 border-l border-campaign-border px-3 py-3">
 							<div class="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 								<span class="text-xs leading-5 text-muted-foreground tabular-nums">
-									Match {currentMatchIndex + 1} of {searchResult.matchCount}
+									{m.transcript_match_position({
+										current: formatCount(currentMatchIndex + 1),
+										total: formatCount(searchResult.matchCount)
+									})}
 								</span>
 								{#if searchResult.matchCount > 1}
 									<div class="flex gap-2">
@@ -1070,7 +1071,7 @@
 											type="button"
 											variant="outline"
 											size="sm"
-											aria-label="Previous match"
+											aria-label={m.transcript_previous_match()}
 											onclick={showPreviousMatch}
 										>
 											<ChevronLeft class="size-4" aria-hidden="true" />
@@ -1079,7 +1080,7 @@
 											type="button"
 											variant="outline"
 											size="sm"
-											aria-label="Next match"
+											aria-label={m.transcript_next_match()}
 											onclick={showNextMatch}
 										>
 											<ChevronRight class="size-4" aria-hidden="true" />
@@ -1108,10 +1109,12 @@
 								'hidden grid-cols-[5.5rem_minmax(0,1fr)] border-b border-campaign-border py-2 text-muted-foreground sm:grid'
 						})}
 					>
-						<span class="px-3">Time</span>
-						<span class="border-l border-campaign-border px-3">Speaker / excerpt</span>
+						<span class="px-3">{m.transcript_time()}</span>
+						<span class="border-l border-campaign-border px-3">
+							{m.transcript_speaker_excerpt()}
+						</span>
 					</div>
-					<ol class="border-b border-campaign-border" aria-label="Draft transcript segments">
+					<ol class="border-b border-campaign-border" aria-label={m.transcript_segments_label()}>
 						{#each visibleSegmentEntries as { segment, segmentIndex } (segmentIndex)}
 							{@render TranscriptSegmentRow(segment, segmentIndex)}
 						{/each}
@@ -1121,7 +1124,7 @@
 									<summary
 										class="cursor-pointer text-sm leading-6 font-semibold text-campaign-action underline-offset-4 hover:underline"
 									>
-										Show full transcript evidence
+										{m.transcript_show_full()}
 									</summary>
 									<ol class="mt-3 border-b border-campaign-border">
 										{#each foldedSegmentEntries as { segment, segmentIndex } (segmentIndex)}
@@ -1170,7 +1173,7 @@
 		</div>
 		<div class="min-w-0 border-l border-campaign-border px-3 py-3">
 			<p class="mb-1 text-sm leading-5 font-semibold break-words text-foreground">
-				{segment.speakerLabel?.label ?? 'Unlabeled segment'}
+				{segment.speakerLabel?.label ?? m.transcript_unlabeled_segment()}
 			</p>
 			{#if isEditingTranscript}
 				<textarea

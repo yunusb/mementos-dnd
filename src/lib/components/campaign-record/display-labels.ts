@@ -1,3 +1,5 @@
+import { m } from '$lib/paraglide/messages';
+
 export function campaignDisplayName(campaignId: string): string {
 	const cleaned = campaignId
 		.trim()
@@ -6,13 +8,15 @@ export function campaignDisplayName(campaignId: string): string {
 		.trim();
 
 	if (cleaned.length === 0) {
-		return 'Campaign';
+		return m.campaign_fallback_name();
 	}
 
-	return `Campaign ${cleaned
-		.split(/\s+/)
-		.map((part) => (/^m\d+$/i.test(part) ? part.toUpperCase() : toTitleCase(part)))
-		.join(' ')}`;
+	return m.campaign_generated_name({
+		name: cleaned
+			.split(/\s+/)
+			.map((part) => (/^m\d+$/i.test(part) ? part.toUpperCase() : toTitleCase(part)))
+			.join(' ')
+	});
 }
 
 function toTitleCase(value: string): string {

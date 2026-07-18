@@ -5,6 +5,7 @@
 	import CampaignStatusActionSummary from '$lib/components/campaign-record/molecules/campaign-status-action-summary.svelte';
 	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
+	import { formatCount } from '$lib/i18n/format';
 	import type {
 		PublishSessionRecordRemoteResult,
 		ReadSessionPublicationReadinessRemoteResult,
@@ -12,6 +13,7 @@
 		RemotePublishedSessionRecordVersion,
 		RemoteSessionPublicationReadiness
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import * as m from '$lib/paraglide/messages.js';
 
 	type ReadSessionPublicationReadiness = (input: {
 		campaignId: string;
@@ -116,8 +118,10 @@
 			confirmationOpen = false;
 			feedback = {
 				tone: 'success',
-				title: `Official version ${result.record.versionNumber} published.`,
-				message: 'The latest official session record has been updated for the table.'
+				title: m.publication_success_title({
+					version: formatCount(result.record.versionNumber)
+				}),
+				message: m.publication_success_message()
 			};
 			await onPublished?.(result.record);
 			return;
@@ -127,8 +131,8 @@
 			confirmationOpen = false;
 			feedback = {
 				tone: 'error',
-				title: 'Latest saved draft changed.',
-				message: 'Refresh publication context before publishing.',
+				title: m.publication_draft_changed(),
+				message: m.publication_refresh_before(),
 				latestDraftRevision: result.latestDraftRevision
 			};
 			return;
@@ -136,7 +140,7 @@
 
 		feedback = {
 			tone: 'error',
-			title: 'Publication unavailable',
+			title: m.publication_unavailable(),
 			message: publishFailureMessage(result)
 		};
 	}
@@ -146,15 +150,15 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Publication is only available to campaign members.';
+				return m.publication_members_only();
 			case 'INVALID_INPUT':
-				return 'Publication context could not be loaded for this session.';
+				return m.publication_context_invalid();
 			case 'SESSION_NOT_FOUND':
-				return 'This session is no longer available.';
+				return m.publication_session_missing();
 			case 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE':
-				return 'A latest saved draft campaign log is required before publication.';
+				return m.publication_draft_required();
 			case 'SUPPORTING_TRANSCRIPT_UNAVAILABLE':
-				return 'Publication needs a stable supporting transcript before an official version can be created.';
+				return m.publication_transcript_required();
 		}
 	}
 
@@ -163,28 +167,28 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Publication is only available to campaign members.';
+				return m.publication_members_only();
 			case 'INVALID_INPUT':
-				return 'Publication could not confirm this source draft.';
+				return m.publication_source_invalid();
 			case 'SESSION_NOT_FOUND':
-				return 'This session is no longer available.';
+				return m.publication_session_missing();
 			case 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE':
-				return 'A latest saved draft campaign log is required before publication.';
+				return m.publication_draft_required();
 			case 'SUPPORTING_TRANSCRIPT_UNAVAILABLE':
-				return 'Publication needs a stable supporting transcript before an official version can be created.';
+				return m.publication_transcript_required();
 			case 'SOURCE_DRAFT_CHANGED':
-				return 'Refresh publication context before publishing.';
+				return m.publication_refresh_before();
 		}
 	}
 
 	function newerDraftSummary(): string {
-		return 'A newer saved draft is available for the table.';
+		return m.publication_newer_draft();
 	}
 </script>
 
 <CampaignStatusActionSummary
-	eyebrow="Official record"
-	heading="Publish official session record"
+	eyebrow={m.publication_eyebrow()}
+	heading={m.publication_heading()}
 	headingId="session-publication-heading"
 	{headingLevel}
 >
@@ -194,21 +198,23 @@
 
 	{#snippet summary()}
 		{#if feedback?.tone === 'success'}
-			<p class="font-semibold text-campaign-state-official-content">Official record updated</p>
-			<p class="text-campaign-content-muted">Available in History</p>
+			<p class="font-semibold text-campaign-state-official-content">{m.publication_updated()}</p>
+			<p class="text-campaign-content-muted">{m.publication_available_history()}</p>
 		{:else if readiness !== null}
 			<p class="font-semibold text-campaign-state-official-content">
-				Create official version {readiness.nextVersionNumber}
+				{m.publication_create_version({ version: formatCount(readiness.nextVersionNumber) })}
 			</p>
 			{#if readiness.latestOfficialRecord !== null}
 				<p class="text-campaign-content-muted">
-					Latest official v{readiness.latestOfficialRecord.versionNumber}
+					{m.publication_latest_official({
+						version: formatCount(readiness.latestOfficialRecord.versionNumber)
+					})}
 				</p>
 			{/if}
 		{:else if loadState === 'loading'}
-			<p class="text-campaign-state-processing-content">Loading publication context</p>
+			<p class="text-campaign-state-processing-content">{m.publication_loading()}</p>
 		{:else}
-			<p class="font-semibold text-campaign-accent-content">Publication unavailable</p>
+			<p class="font-semibold text-campaign-accent-content">{m.publication_unavailable()}</p>
 		{/if}
 	{/snippet}
 
@@ -220,7 +226,7 @@
 			</AlertTitle>
 			<AlertDescription class="space-y-2">
 				<p>{feedback.message}</p>
-				<p>Older official versions remain available in History.</p>
+				<p>{m.publication_older_remain()}</p>
 			</AlertDescription>
 		</CampaignAlert>
 	{:else if loadState === 'loading'}
@@ -229,22 +235,20 @@
 				class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
 				aria-hidden="true"
 			/>
-			<span>Loading publication context...</span>
+			<span>{m.publication_loading_status()}</span>
 		</p>
 	{:else if readiness !== null}
 		<div class="max-w-record space-y-2 text-sm leading-6">
 			<p class="font-medium text-foreground">
-				This creates the latest official table-visible record from the latest saved draft.
+				{m.publication_description()}
 			</p>
 			<ul
 				class="divide-y divide-campaign-border border-y border-campaign-border text-muted-foreground"
 			>
-				<li class="py-2">Latest saved draft selected</li>
-				<li class="py-2">Transcript evidence will be preserved with this official version.</li>
-				<li class="py-2">Raw audio is excluded from this published version.</li>
-				<li class="py-2">
-					Unsaved local edits are not included. Save a draft revision first to publish them.
-				</li>
+				<li class="py-2">{m.publication_draft_selected()}</li>
+				<li class="py-2">{m.publication_transcript_preserved()}</li>
+				<li class="py-2">{m.publication_audio_excluded()}</li>
+				<li class="py-2">{m.publication_unsaved_excluded()}</li>
 			</ul>
 		</div>
 
@@ -267,20 +271,19 @@
 			<CampaignAlert tone="official">
 				<FileClock class="size-4" aria-hidden="true" />
 				<AlertTitle role="heading" aria-level={headingLevel + 1}>
-					Publish official session record?
+					{m.publication_confirm_heading()}
 				</AlertTitle>
 				<AlertDescription class="space-y-3">
 					<p>
-						This will create official version {readiness.nextVersionNumber} for this session from the
-						latest saved draft.
+						{m.publication_confirm_description({
+							version: formatCount(readiness.nextVersionNumber)
+						})}
 					</p>
 					<ul class="list-disc space-y-1 pl-5">
-						<li>The table will see this as the latest official session record.</li>
-						<li>Supporting transcript evidence will be preserved with this official version.</li>
-						<li>Raw audio is excluded from this published version.</li>
-						<li>
-							Unsaved local edits are not included. Save a draft revision first to publish them.
-						</li>
+						<li>{m.publication_table_latest()}</li>
+						<li>{m.publication_transcript_preserved()}</li>
+						<li>{m.publication_audio_excluded()}</li>
+						<li>{m.publication_unsaved_excluded()}</li>
 					</ul>
 					<div class="flex flex-col gap-2 sm:flex-row">
 						<Button
@@ -293,7 +296,11 @@
 							{:else}
 								<BadgeCheck data-icon="inline-start" class="size-4" aria-hidden="true" />
 							{/if}
-							<span>Publish version {readiness.nextVersionNumber}</span>
+							<span>
+								{m.publication_publish_version({
+									version: formatCount(readiness.nextVersionNumber)
+								})}
+							</span>
 						</Button>
 						<Button
 							type="button"
@@ -301,7 +308,7 @@
 							disabled={publishState === 'submitting'}
 							onclick={() => (confirmationOpen = false)}
 						>
-							Cancel
+							{m.common_cancel()}
 						</Button>
 					</div>
 				</AlertDescription>
@@ -314,7 +321,7 @@
 					onclick={() => (confirmationOpen = true)}
 				>
 					<BadgeCheck data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>Publish latest saved draft</span>
+					<span>{m.publication_publish_latest()}</span>
 				</Button>
 				<Button
 					type="button"
@@ -323,14 +330,16 @@
 					onclick={() => void loadPublicationReadiness()}
 				>
 					<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>Refresh publication context</span>
+					<span>{m.publication_refresh()}</span>
 				</Button>
 			</div>
 		{/if}
 	{:else if readinessResult !== null && !readinessResult.ok}
 		<CampaignAlert role="status" tone="draft">
 			<AlertTriangle class="size-4" aria-hidden="true" />
-			<AlertTitle role="heading" aria-level={headingLevel + 1}>Publication unavailable</AlertTitle>
+			<AlertTitle role="heading" aria-level={headingLevel + 1}>
+				{m.publication_unavailable()}
+			</AlertTitle>
 			<AlertDescription>{unavailableMessage(readinessResult)}</AlertDescription>
 		</CampaignAlert>
 	{/if}

@@ -9,6 +9,7 @@
 	} from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
 		campaignId: string;
@@ -24,7 +25,7 @@
 
 <header
 	role="region"
-	aria-label="Session record context"
+	aria-label={m.session_context_label()}
 	class="grid gap-4 border-b border-campaign-border pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8"
 >
 	<div class="flex min-w-0 items-start gap-3 sm:gap-4">
@@ -40,7 +41,7 @@
 			<p class={campaignKickerVariants({ class: 'mb-1.5' })}>
 				<span>{campaignName}</span>
 				<span aria-hidden="true">·</span>
-				<span>Invited table member</span>
+				<span>{m.session_invited_member()}</span>
 			</p>
 			<h1
 				id="session-heading"
@@ -63,6 +64,6 @@
 		class="w-fit justify-self-start px-0 text-primary hover:bg-transparent hover:underline sm:justify-self-end"
 	>
 		<ArrowLeft data-icon="inline-start" class="size-4" aria-hidden="true" />
-		<span>Campaign archive</span>
+		<span>{m.session_back_campaign_archive()}</span>
 	</Button>
 </header>

@@ -7,6 +7,7 @@
 	import CampaignLedgerRow from '$lib/components/campaign-record/molecules/campaign-ledger-row.svelte';
 	import SessionProcessingStatus from '$lib/components/campaign-record/organisms/session-processing-status.svelte';
 	import type { RemoteVisibleCampaignSessionView } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
 		campaignId: string;
@@ -32,42 +33,44 @@
 
 	function describeNextStep(value: RemoteVisibleCampaignSessionView): string {
 		if (value.processingStatus?.status === 'ready_for_review') {
-			return 'Review the draft campaign log';
+			return m.session_next_review_draft();
 		}
 
 		if (value.processingStatus?.status === 'failed') {
-			return 'Resolve failed processing';
+			return m.session_next_resolve_processing();
 		}
 
 		if (value.processingStatus !== null) {
-			return 'Processing is active';
+			return m.session_next_processing_active();
 		}
 
 		if (value.latestPublishedRecord !== null) {
-			return `Official version ${value.latestPublishedRecord.versionNumber} is table-visible`;
+			return m.session_next_official_visible({
+				version: value.latestPublishedRecord.versionNumber
+			});
 		}
 
-		return 'Capture or review session material';
+		return m.session_next_capture_or_review();
 	}
 
 	function describeAction(value: RemoteVisibleCampaignSessionView): string {
 		if (value.processingStatus?.status === 'ready_for_review') {
-			return 'Review';
+			return m.session_action_review();
 		}
 
 		if (value.processingStatus?.status === 'failed') {
-			return 'Recover';
+			return m.session_action_recover();
 		}
 
 		if (value.processingStatus !== null) {
-			return 'View progress';
+			return m.session_action_view_progress();
 		}
 
 		if (value.latestPublishedRecord !== null) {
-			return 'Open record';
+			return m.session_action_open_record();
 		}
 
-		return 'Open session';
+		return m.session_action_open_session();
 	}
 </script>
 
@@ -76,7 +79,7 @@
 		<p
 			class="mb-1 text-[0.68rem] font-semibold tracking-kicker text-muted-foreground uppercase tabular-nums"
 		>
-			Session {String(index).padStart(2, '0')}
+			{m.session_number_label({ number: String(index).padStart(2, '0') })}
 		</p>
 		<a
 			{href}
@@ -98,10 +101,14 @@
 		{:else if session.latestPublishedRecord}
 			<CampaignStatusBadge tone="official">
 				<BadgeCheck class="size-3.5" aria-hidden="true" />
-				<span>Official v{session.latestPublishedRecord.versionNumber}</span>
+				<span
+					>{m.session_official_version_short({
+						version: session.latestPublishedRecord.versionNumber
+					})}</span
+				>
 			</CampaignStatusBadge>
 		{:else}
-			<CampaignStatusBadge tone="supporting">No official record yet</CampaignStatusBadge>
+			<CampaignStatusBadge tone="supporting">{m.session_no_official_record()}</CampaignStatusBadge>
 		{/if}
 	</div>
 
@@ -109,7 +116,7 @@
 
 	<a
 		{href}
-		aria-label={`${actionLabel}: ${session.title}`}
+		aria-label={m.session_action_label({ action: actionLabel, title: session.title })}
 		class="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:justify-self-end"
 	>
 		<span>{actionLabel}</span>

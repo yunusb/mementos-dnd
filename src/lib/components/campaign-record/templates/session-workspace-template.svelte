@@ -16,6 +16,7 @@
 	import SessionRecordVersionHistory from '$lib/components/campaign-record/organisms/session-record-version-history.svelte';
 	import SessionUnpublishedDeletionPanel from '$lib/components/campaign-record/organisms/session-unpublished-deletion-panel.svelte';
 	import SessionWorkspaceShell from '$lib/components/campaign-record/organisms/session-workspace-shell.svelte';
+	import { formatCount, formatDurationSeconds } from '$lib/i18n/format';
 	import type {
 		CorrectDraftTranscriptTextRemoteResult,
 		DeleteUnpublishedSessionDraftRemoteResult,
@@ -62,6 +63,7 @@
 		deleteUnpublishedSessionDraft as deleteUnpublishedSessionDraftRemote,
 		startSessionCorrectionDraft as startSessionCorrectionDraftRemote
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
+	import * as m from '$lib/paraglide/messages.js';
 
 	type ProcessingFailedStep = NonNullable<
 		NonNullable<RemoteCampaignSessionView['processingStatus']>['failedStep']
@@ -328,7 +330,7 @@
 			retryStep = null;
 			retryFeedback = {
 				tone: 'success',
-				message: 'Retry finished. Draft materials are ready for review.'
+				message: m.workspace_retry_finished()
 			};
 			return;
 		}
@@ -338,7 +340,7 @@
 			retryStep = null;
 			retryFeedback = {
 				tone: 'status',
-				message: 'Transcription retry finished. Campaign-log generation is continuing.'
+				message: m.workspace_retry_transcription_finished()
 			};
 		}
 	});
@@ -549,9 +551,9 @@
 	function retryStartedMessage(failedStep: ProcessingFailedStep): string {
 		switch (failedStep) {
 			case 'transcription':
-				return 'Retry started from transcription. Retained raw audio is being reused.';
+				return m.processing_retry_transcription_description();
 			case 'campaign_log_generation':
-				return 'Retry started from campaign-log generation. The draft transcript is being reused.';
+				return m.processing_retry_generation_description();
 		}
 	}
 
@@ -560,11 +562,11 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Retry is only available to campaign members.';
+				return m.workspace_retry_members_only();
 			case 'INVALID_INPUT':
-				return 'Retry could not start from this processing state.';
+				return m.workspace_retry_invalid();
 			case 'SESSION_NOT_FOUND':
-				return 'This session is no longer available.';
+				return m.chronicle_session_missing();
 			case 'NOT_RETRYABLE':
 				return notRetryableMessage(result);
 		}
@@ -573,34 +575,31 @@
 	function notRetryableMessage(result: ProcessingRetryRemoteNotRetryable): string {
 		switch (result.notRetryableReason) {
 			case 'missing_retained_raw_audio':
-				return 'Retry cannot start because the retained raw audio is no longer available.';
+				return m.workspace_retry_missing_audio();
 			case 'missing_draft_transcript':
-				return 'Retry cannot start because the draft transcript needed for campaign-log generation is not available.';
+				return m.workspace_retry_missing_transcript();
 			case 'processing_status_not_failed':
 			case 'failed_step_mismatch':
-				return 'Retry is not available from the current processing state.';
+				return m.workspace_retry_current_state();
 			case 'session_processing_rejected':
-				return 'Retry could not start. The failed step remains visible if retry becomes available again.';
+				return m.workspace_retry_rejected();
 		}
 	}
 
 	function formatDuration(seconds: number | undefined): string {
 		if (seconds === undefined) {
-			return 'Unknown';
+			return m.workspace_unknown();
 		}
 
-		const hours = Math.floor(seconds / 3600);
-		const minutes = Math.floor((seconds % 3600) / 60);
-
-		return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+		return formatDurationSeconds(seconds);
 	}
 
 	function describeRecordOverview(): SessionOverviewItem {
 		if (unpublishedSessionDeleted) {
 			return {
-				label: 'Current record',
-				value: 'Draft deleted',
-				description: 'This workspace no longer exposes draft materials for the table.',
+				label: m.workspace_current_record(),
+				value: m.processing_abandoned(),
+				description: m.workspace_deleted_description(),
 				tone: 'blocked'
 			};
 		}
@@ -615,40 +614,38 @@
 				retryUnavailableReason === 'failed_step_mismatch'
 			) {
 				return {
-					label: 'Current record',
-					value: 'Status changed',
-					description:
-						'The processing state changed. Reload the session before choosing another recovery action.',
+					label: m.workspace_current_record(),
+					value: m.processing_status_changed(),
+					description: m.workspace_status_changed_description(),
 					tone: 'blocked'
 				};
 			}
 
 			if (retryUnavailableReason === 'session_processing_rejected') {
 				return {
-					label: 'Current record',
-					value: 'Retry unavailable',
-					description:
-						'Retry could not start. Reload the session later to check the failed step again.',
+					label: m.workspace_current_record(),
+					value: m.processing_retry_unavailable(),
+					description: m.workspace_retry_unavailable_description(),
 					tone: 'blocked'
 				};
 			}
 
 			return {
-				label: 'Current record',
-				value: 'Re-upload required',
+				label: m.workspace_current_record(),
+				value: m.processing_guard_reupload(),
 				description:
 					retryUnavailableStep === 'transcription'
-						? 'The retained recording is unavailable. Choose the session recording in Overview and upload it again.'
-						: 'The draft transcript needed for retry is unavailable. Upload the session recording again from Overview.',
+						? m.workspace_reupload_audio()
+						: m.workspace_reupload_transcript(),
 				tone: 'blocked'
 			};
 		}
 
 		if (activeCorrectionDraft !== null) {
 			return {
-				label: 'Current record',
-				value: 'Correction draft active',
-				description: 'The official record stays stable until this correction is published.',
+				label: m.workspace_current_record(),
+				value: m.workspace_correction_active_value(),
+				description: m.workspace_correction_active_description(),
 				tone: 'draft'
 			};
 		}
@@ -659,17 +656,19 @@
 		) {
 			if (session.processingStatus.status === 'failed') {
 				return {
-					label: 'Current record',
-					value: session.processingStatus.label,
-					description: `${session.processingStatus.failedStepLabel ?? 'Processing'} stopped. Open Overview to review the safe recovery action.`,
+					label: m.workspace_current_record(),
+					value: processingStatusLabel(session.processingStatus.status),
+					description: m.workspace_processing_stopped({
+						step: failedStepLabel(session.processingStatus.failedStep)
+					}),
 					tone: 'blocked'
 				};
 			}
 
 			return {
-				label: 'Current record',
-				value: session.processingStatus.label,
-				description: 'Processing is building the draft campaign record.',
+				label: m.workspace_current_record(),
+				value: processingStatusLabel(session.processingStatus.status),
+				description: m.workspace_processing_description(),
 				tone: 'processing'
 			};
 		}
@@ -679,39 +678,69 @@
 			materials.publishedRecord?.materialType === 'published_session_record'
 		) {
 			return {
-				label: 'Current record',
-				value: `Official v${materials.publishedRecord.publishedRecord.versionNumber}`,
-				description:
-					'The table-visible record is stable. Start a correction from History to change it.',
+				label: m.workspace_current_record(),
+				value: m.workspace_official_value({
+					version: formatCount(materials.publishedRecord.publishedRecord.versionNumber)
+				}),
+				description: m.workspace_official_description(),
 				tone: 'official'
 			};
 		}
 
 		if (materials.campaignLog?.materialType === 'draft_campaign_log') {
 			return {
-				label: 'Current record',
-				value: 'Draft ready for review',
-				description: 'Review and save the campaign log before publishing an official version.',
+				label: m.workspace_current_record(),
+				value: m.workspace_draft_ready(),
+				description: m.workspace_draft_ready_description(),
 				tone: 'draft'
 			};
 		}
 
 		if (materials.publishedRecord?.materialType === 'published_session_record') {
 			return {
-				label: 'Current record',
-				value: `Official v${materials.publishedRecord.publishedRecord.versionNumber}`,
-				description:
-					'The table-visible record is stable. Start a correction from History to change it.',
+				label: m.workspace_current_record(),
+				value: m.workspace_official_value({
+					version: formatCount(materials.publishedRecord.publishedRecord.versionNumber)
+				}),
+				description: m.workspace_official_description(),
 				tone: 'official'
 			};
 		}
 
 		return {
-			label: 'Current record',
-			value: 'No draft yet',
-			description: 'Upload compressed session audio to start the campaign record.',
+			label: m.workspace_current_record(),
+			value: m.workspace_no_draft(),
+			description: m.workspace_no_draft_description(),
 			tone: 'supporting'
 		};
+	}
+
+	function processingStatusLabel(
+		status: NonNullable<RemoteCampaignSessionView['processingStatus']>['status']
+	): string {
+		switch (status) {
+			case 'transcribing':
+				return m.processing_transcribing();
+			case 'generating_campaign_log':
+				return m.processing_generating_log();
+			case 'ready_for_review':
+				return m.processing_ready_review();
+			case 'failed':
+				return m.processing_failed();
+			case 'abandoned':
+				return m.processing_abandoned();
+		}
+	}
+
+	function failedStepLabel(step: ProcessingFailedStep | undefined): string {
+		switch (step) {
+			case 'transcription':
+				return m.processing_rail_transcript();
+			case 'campaign_log_generation':
+				return m.processing_rail_campaign_log();
+			case undefined:
+				return m.processing_step_fallback();
+		}
 	}
 
 	function defaultSessionMode(value: RemoteCampaignSessionView): SessionMode {
@@ -782,7 +811,7 @@
 							<summary
 								class="cursor-pointer text-sm font-semibold text-primary underline-offset-4 hover:underline"
 							>
-								Replace retained audio
+								{m.workspace_replace_audio()}
 							</summary>
 							<div class="mt-4">
 								<SessionAudioUpload
@@ -816,16 +845,17 @@
 
 	{#snippet chronicle()}
 		{#if unpublishedSessionDeleted}
-			<p class="text-sm text-muted-foreground">This session record is no longer available.</p>
+			<p class="text-sm text-muted-foreground">{m.workspace_session_unavailable()}</p>
 		{:else}
 			<div class="space-y-6">
 				<div class="min-w-0 space-y-4">
 					{#if activeCorrectionDraft !== null}
 						<CampaignFieldNote>
-							<h2 class="text-sm font-semibold">Active correction draft</h2>
+							<h2 class="text-sm font-semibold">{m.correction_active()}</h2>
 							<p class="text-sm leading-6">
-								Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}.
-								Published versions remain unchanged until this correction is published.
+								{m.workspace_correction_field_description({
+									version: formatCount(activeCorrectionDraft.sourceOfficialRecord.versionNumber)
+								})}
 							</p>
 						</CampaignFieldNote>
 						<SessionDraftCampaignLog
@@ -838,15 +868,19 @@
 							{saveCampaignLogDraftRevision}
 							onCampaignLogDraftRevisionSaved={handleCorrectionDraftSaved}
 							headingId="correction-draft-heading"
-							headingTitle="Correction draft"
+							headingTitle={m.correction_draft_heading()}
 							initialDraftRevision={activeCorrectionDraft.draftRevision}
 							initialRevisionHistory={correctionRevisionHistory(activeCorrectionDraft)}
-							readyDescription="Review or edit the copied campaign-log sections for the table."
-							readyDetail={`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}. The correction remains draft work until published.`}
-							editingRevisionLabel="Editing correction draft"
-							editingRevisionDescription="Saving keeps this correction as draft work; it is not official."
+							readyDescription={m.workspace_correction_review()}
+							readyDetail={m.workspace_correction_draft_detail({
+								version: formatCount(activeCorrectionDraft.sourceOfficialRecord.versionNumber)
+							})}
+							editingRevisionLabel={m.correction_editing()}
+							editingRevisionDescription={m.correction_editing_description()}
 							extraBadges={[
-								`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}`
+								m.correction_based_short({
+									version: formatCount(activeCorrectionDraft.sourceOfficialRecord.versionNumber)
+								})
 							]}
 						/>
 					{:else if officialRecordCurrent && materials.publishedRecord?.materialType === 'published_session_record'}
@@ -884,10 +918,10 @@
 									id="official-record-workflow-heading"
 									class={campaignEditorialTitleVariants({ class: 'text-xl' })}
 								>
-									Publication
+									{m.workspace_publication_heading()}
 								</h2>
 								<p class="text-sm leading-6 text-muted-foreground">
-									Publish the saved chronicle or read the latest table-visible version.
+									{m.workspace_publication_description()}
 								</p>
 							</div>
 						</div>
@@ -928,7 +962,7 @@
 
 	{#snippet evidence()}
 		{#if unpublishedSessionDeleted}
-			<p class="text-sm text-muted-foreground">Supporting evidence is no longer available.</p>
+			<p class="text-sm text-muted-foreground">{m.workspace_evidence_unavailable()}</p>
 		{:else}
 			<SessionDraftTranscript
 				campaignId={session.campaignId}
@@ -947,7 +981,7 @@
 
 	{#snippet history()}
 		{#if unpublishedSessionDeleted}
-			<p class="text-sm text-muted-foreground">Session history is no longer available.</p>
+			<p class="text-sm text-muted-foreground">{m.workspace_history_unavailable()}</p>
 		{:else if materials.publishedRecord?.materialType === 'published_session_record'}
 			<div class="space-y-6">
 				{#key `${sessionKey}:${historyRefreshVersion}:${optimisticVersionHistory?.length ?? 0}`}
@@ -977,10 +1011,10 @@
 		{:else}
 			<section class="border-y border-campaign-border py-5" aria-labelledby="empty-history-heading">
 				<h2 id="empty-history-heading" class={campaignEditorialTitleVariants({ class: 'text-xl' })}>
-					No official history yet
+					{m.workspace_empty_history()}
 				</h2>
 				<p class="mt-1 text-sm leading-6 text-muted-foreground">
-					Publish the saved chronicle to create the table's first stable version.
+					{m.workspace_empty_history_description()}
 				</p>
 			</section>
 		{/if}
@@ -1003,25 +1037,25 @@
 			/>
 			<div class="min-w-0">
 				<h2 id="material-audio" class={campaignEditorialTitleVariants({ class: 'text-xl' })}>
-					Raw audio
+					{m.workspace_audio_heading()}
 				</h2>
-				<p class="mt-0.5 text-xs text-muted-foreground">Retained private recording</p>
+				<p class="mt-0.5 text-xs text-muted-foreground">{m.workspace_audio_description()}</p>
 			</div>
 		</header>
 
 		<dl class="mt-4 grid gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-6">
 			<div class="min-w-0">
-				<dt class="text-xs font-medium text-muted-foreground">File</dt>
+				<dt class="text-xs font-medium text-muted-foreground">{m.workspace_audio_file()}</dt>
 				<dd class="mt-0.5 truncate font-medium">
-					{material.rawAudio.fileName ?? 'Private session recording'}
+					{material.rawAudio.fileName ?? m.workspace_audio_private_recording()}
 				</dd>
 			</div>
 			<div>
-				<dt class="text-xs font-medium text-muted-foreground">Type</dt>
-				<dd class="mt-0.5">{material.rawAudio.contentType ?? 'Private audio'}</dd>
+				<dt class="text-xs font-medium text-muted-foreground">{m.workspace_audio_type()}</dt>
+				<dd class="mt-0.5">{material.rawAudio.contentType ?? m.workspace_audio_private_type()}</dd>
 			</div>
 			<div>
-				<dt class="text-xs font-medium text-muted-foreground">Duration</dt>
+				<dt class="text-xs font-medium text-muted-foreground">{m.workspace_audio_duration()}</dt>
 				<dd class="mt-0.5 tabular-nums">{formatDuration(material.rawAudio.durationSeconds)}</dd>
 			</div>
 		</dl>

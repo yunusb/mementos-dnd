@@ -10,6 +10,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { formatCount, formatDateTime } from '$lib/i18n/format';
 	import CampaignIconToken from '$lib/components/campaign-record/atoms/campaign-icon-token.svelte';
 	import {
 		addCampaignVocabularyHint,
@@ -24,6 +25,7 @@
 		RemoveCampaignVocabularyHintRemoteResult,
 		VocabularyHintRemoteFailureResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/vocabulary-hints.adapter';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
 		campaignId: string;
@@ -57,12 +59,12 @@
 
 		const text = newHintText.trim();
 		if (text.length === 0) {
-			setError('Enter a vocabulary hint before saving.');
+			setError(m.vocabulary_enter_before_saving());
 			return;
 		}
 
 		isAdding = true;
-		feedback = { tone: 'status', message: 'Adding vocabulary hint.' };
+		feedback = { tone: 'status', message: m.vocabulary_adding_status() };
 
 		const result = await addCampaignVocabularyHint({
 			campaignId,
@@ -71,7 +73,7 @@
 
 		isAdding = false;
 		await handleMutationResult(result, {
-			successMessage: 'Vocabulary hint added.',
+			successMessage: m.vocabulary_added_status(),
 			afterSuccess: () => {
 				newHintText = '';
 			}
@@ -81,12 +83,12 @@
 	async function saveHint(hint: RemoteCampaignVocabularyHint) {
 		const text = editText(hint).trim();
 		if (text.length === 0) {
-			setError('Enter a vocabulary hint before saving.');
+			setError(m.vocabulary_enter_before_saving());
 			return;
 		}
 
 		savingHintId = hint.hintId;
-		feedback = { tone: 'status', message: 'Saving vocabulary hint.' };
+		feedback = { tone: 'status', message: m.vocabulary_saving_status() };
 
 		const result = await editCampaignVocabularyHint({
 			campaignId,
@@ -96,14 +98,14 @@
 
 		savingHintId = null;
 		await handleMutationResult(result, {
-			successMessage: 'Vocabulary hint saved.',
+			successMessage: m.vocabulary_saved_status(),
 			afterSuccess: () => clearEditText(hint.hintId)
 		});
 	}
 
 	async function removeHint(hint: RemoteCampaignVocabularyHint) {
 		removingHintId = hint.hintId;
-		feedback = { tone: 'status', message: 'Removing vocabulary hint.' };
+		feedback = { tone: 'status', message: m.vocabulary_removing_status() };
 
 		const result = await removeCampaignVocabularyHint({
 			campaignId,
@@ -142,7 +144,7 @@
 
 		clearEditText(hintId);
 		await hintsQuery.refresh();
-		feedback = { tone: 'success', message: 'Vocabulary hint removed.' };
+		feedback = { tone: 'success', message: m.vocabulary_removed_status() };
 	}
 
 	function editText(hint: RemoteCampaignVocabularyHint): string {
@@ -174,11 +176,11 @@
 	function failureMessage(failure: VocabularyHintRemoteFailureResult): string {
 		switch (failure.code) {
 			case 'ACCESS_DENIED':
-				return 'Vocabulary hints are only available to campaign members.';
+				return m.vocabulary_members_only();
 			case 'INVALID_INPUT':
-				return 'Enter a vocabulary hint before saving.';
+				return m.vocabulary_enter_before_saving();
 			case 'HINT_NOT_FOUND':
-				return 'This vocabulary hint is no longer available.';
+				return m.vocabulary_no_longer_available();
 		}
 	}
 
@@ -201,14 +203,14 @@
 				<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
 			</CampaignIconToken>
 			<div>
-				<p class={campaignKickerVariants()}>Processing context</p>
+				<p class={campaignKickerVariants()}>{m.vocabulary_processing_context()}</p>
 				<h2
 					id="vocabulary-hints-heading"
 					class={campaignEditorialTitleVariants({ class: 'mt-1 text-xl' })}
 				>
-					Vocabulary hints
+					{m.vocabulary_heading()}
 				</h2>
-				<p class="mt-1 text-sm text-muted-foreground">Loading campaign vocabulary.</p>
+				<p class="mt-1 text-sm text-muted-foreground">{m.vocabulary_loading()}</p>
 			</div>
 		</div>
 	</section>
@@ -223,38 +225,37 @@
 					<BookText class="size-4" aria-hidden="true" />
 				</CampaignIconToken>
 				<div class="min-w-0">
-					<p class={campaignKickerVariants()}>Processing context</p>
+					<p class={campaignKickerVariants()}>{m.vocabulary_processing_context()}</p>
 					<h2
 						id="vocabulary-hints-heading"
 						class={campaignEditorialTitleVariants({ class: 'mt-1 text-xl' })}
 					>
-						Vocabulary hints
+						{m.vocabulary_heading()}
 					</h2>
 					<p class="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-						Save character names, places, factions, spells, or house terms before processing a
-						recording.
+						{m.vocabulary_description()}
 					</p>
 				</div>
 				<p class="text-xs text-muted-foreground tabular-nums sm:text-right">
-					{String(result.hints.length).padStart(2, '0')} saved {result.hints.length === 1
-						? 'hint'
-						: 'hints'}
+					{result.hints.length === 1
+						? m.vocabulary_count_saved_one()
+						: m.vocabulary_count_saved_many({ count: formatCount(result.hints.length) })}
 				</p>
 			</header>
 
 			<div class="space-y-5 border-t border-border py-5">
 				<form class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end" onsubmit={addHint}>
 					<div class="space-y-1.5">
-						<Label for="campaign-vocabulary-hint">Vocabulary hint</Label>
+						<Label for="campaign-vocabulary-hint">{m.vocabulary_hint_label()}</Label>
 						<Input
 							id="campaign-vocabulary-hint"
 							bind:value={newHintText}
-							placeholder="Nyra Valeborn"
+							placeholder={m.vocabulary_hint_placeholder()}
 							disabled={isBusy}
 							aria-describedby="campaign-vocabulary-hint-help"
 						/>
 						<p id="campaign-vocabulary-hint-help" class="text-xs leading-5 text-muted-foreground">
-							Add one private table term at a time.
+							{m.vocabulary_hint_help()}
 						</p>
 					</div>
 
@@ -268,7 +269,7 @@
 						{:else}
 							<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
 						{/if}
-						<span>Add hint</span>
+						<span>{m.vocabulary_add_action()}</span>
 					</Button>
 				</form>
 
@@ -290,9 +291,9 @@
 
 				{#if result.hints.length === 0}
 					<div class="border-t border-border pt-4">
-						<h3 class="text-sm font-medium">No vocabulary hints yet</h3>
+						<h3 class="text-sm font-medium">{m.vocabulary_empty_heading()}</h3>
 						<p class="mt-1 text-sm leading-6 text-muted-foreground">
-							The campaign remains usable without hints; add names before a lore-heavy session.
+							{m.vocabulary_empty_description()}
 						</p>
 					</div>
 				{:else}
@@ -308,16 +309,18 @@
 								>
 									<div class="space-y-1.5">
 										<Label for={`campaign-vocabulary-hint-${hint.hintId}`} class="sr-only">
-											Edit vocabulary hint {hint.text}
+											{m.vocabulary_edit_label({ hint: hint.text })}
 										</Label>
 										<Input
 											id={`campaign-vocabulary-hint-${hint.hintId}`}
 											value={editText(hint)}
 											disabled={isBusy}
-											aria-label={`Edit vocabulary hint ${hint.text}`}
+											aria-label={m.vocabulary_edit_label({ hint: hint.text })}
 											oninput={(event) => updateEditText(hint.hintId, event)}
 										/>
-										<p class="text-xs text-muted-foreground">Last updated {hint.updatedAt}</p>
+										<p class="text-xs text-muted-foreground">
+											{m.vocabulary_last_updated({ date: formatDateTime(hint.updatedAt) })}
+										</p>
 									</div>
 
 									<div class="flex flex-wrap gap-2 sm:justify-end">
@@ -325,7 +328,7 @@
 											type="submit"
 											variant="secondary"
 											disabled={isBusy}
-											aria-label={`Save ${hint.text}`}
+											aria-label={m.vocabulary_save_label({ hint: hint.text })}
 										>
 											{#if savingHintId === hint.hintId}
 												<LoaderCircle
@@ -336,13 +339,13 @@
 											{:else}
 												<Save data-icon="inline-start" class="size-4" aria-hidden="true" />
 											{/if}
-											<span>Save</span>
+											<span>{m.vocabulary_save_action()}</span>
 										</Button>
 										<Button
 											type="button"
 											variant="destructive"
 											disabled={isBusy}
-											aria-label={`Remove ${hint.text}`}
+											aria-label={m.vocabulary_remove_label({ hint: hint.text })}
 											onclick={() => removeHint(hint)}
 										>
 											{#if removingHintId === hint.hintId}
@@ -354,7 +357,7 @@
 											{:else}
 												<Trash2 data-icon="inline-start" class="size-4" aria-hidden="true" />
 											{/if}
-											<span>Remove</span>
+											<span>{m.vocabulary_remove_action()}</span>
 										</Button>
 									</div>
 								</form>
@@ -371,12 +374,12 @@
 
 {#snippet VocabularyUnavailable(headingId: string)}
 	<section aria-labelledby={headingId} class="border-y border-border py-5">
-		<p class={campaignKickerVariants()}>Processing context</p>
+		<p class={campaignKickerVariants()}>{m.vocabulary_processing_context()}</p>
 		<h2 id={headingId} class={campaignEditorialTitleVariants({ class: 'mt-1 text-xl' })}>
-			Vocabulary hints unavailable
+			{m.vocabulary_unavailable()}
 		</h2>
 		<p class="mt-1 text-sm leading-6 text-muted-foreground">
-			Campaign vocabulary could not be opened for this request.
+			{m.vocabulary_unavailable_description()}
 		</p>
 	</section>
 {/snippet}

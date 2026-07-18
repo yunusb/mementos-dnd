@@ -8,6 +8,7 @@
 		listVisibleCampaigns,
 		listVisibleCampaignSessions
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.remote';
+	import { m } from '$lib/paraglide/messages';
 
 	import type { PageData } from './$types';
 
@@ -22,16 +23,16 @@
 </script>
 
 <svelte:head>
-	<title>Campaign Record · Mementos DnD</title>
+	<title>{m.campaign_page_title()}</title>
 </svelte:head>
 
 <CampaignPageTemplate maxWidth="6xl">
 	{#if (campaignsQuery.loading && !campaignsQuery.ready) || (sessionsQuery.loading && !sessionsQuery.ready)}
-		<RouteLoadingState label="Loading campaign" />
+		<RouteLoadingState label={m.campaign_loading()} />
 	{:else if campaignsQuery.error || sessionsQuery.error}
 		<RouteMessageState
-			title="Campaign load failed"
-			description="The campaign sessions could not be opened for this request."
+			title={m.campaign_load_failed()}
+			description={m.campaign_sessions_open_failed()}
 		/>
 	{:else if campaignsQuery.ready && sessionsQuery.ready}
 		{@const campaignsResult = campaignsQuery.current}
@@ -49,8 +50,8 @@
 			/>
 		{:else}
 			<RouteMessageState
-				title="Campaign unavailable"
-				description="The campaign sessions could not be opened for this request."
+				title={m.campaign_unavailable()}
+				description={m.campaign_sessions_open_failed()}
 			/>
 		{/if}
 	{/if}

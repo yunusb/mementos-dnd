@@ -13,11 +13,13 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { formatCount } from '$lib/i18n/format';
 	import type {
 		CreateCampaignSessionRemoteResult,
 		RemoteCreatedCampaignSessionView,
 		RemoteVisibleCampaignSessionView
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
 		campaignId: string;
@@ -47,10 +49,12 @@
 
 	const campaignName = $derived(campaignTitle ?? campaignDisplayName(campaignId));
 	const visibleCampaignName = $derived(
-		canCreateSession || sessions.length > 0 ? campaignName : 'Private campaign workspace'
+		canCreateSession || sessions.length > 0 ? campaignName : m.session_private_workspace()
 	);
 	const accessLabel = $derived(
-		canCreateSession || sessions.length > 0 ? 'Invited table access' : 'Private campaign access'
+		canCreateSession || sessions.length > 0
+			? m.session_invited_table_access()
+			: m.session_private_campaign_access()
 	);
 	const officialSessionCount = $derived(
 		sessions.filter((session) => session.latestPublishedRecord !== null).length
@@ -67,29 +71,37 @@
 	);
 	const campaignSummary = $derived(summarySentence());
 	const sessionFormHeading = $derived(
-		sessions.length === 0 ? 'Create the first session' : 'Log the next session'
+		sessions.length === 0 ? m.session_create_first() : m.session_log_next()
 	);
 	const sessionFormDescription = $derived(
 		sessions.length === 0
-			? `Start a session record for ${campaignName}; upload is the next step after creation.`
-			: 'Add the next table night to the ledger, then upload its recording from the session workspace.'
+			? m.session_create_first_description({ campaign: campaignName })
+			: m.session_log_next_description()
 	);
 
 	function summarySentence(): string {
 		if (!canCreateSession && sessions.length === 0) {
-			return 'No private session materials are visible for the current access state.';
+			return m.session_none_visible_summary();
 		}
 
 		const details = [
-			`${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}`,
-			`${officialSessionCount} official`,
-			`${activeProcessingCount} processing`
+			sessions.length === 1
+				? m.session_summary_session_one()
+				: m.session_summary_session_many({ count: formatCount(sessions.length) }),
+			officialSessionCount === 1
+				? m.session_summary_official_one()
+				: m.session_summary_official_many({ count: formatCount(officialSessionCount) }),
+			m.session_summary_processing({ count: formatCount(activeProcessingCount) })
 		];
 		if (reviewReadyCount > 0) {
-			details.push(`${reviewReadyCount} ready for review`);
+			details.push(
+				reviewReadyCount === 1
+					? m.session_summary_ready_one()
+					: m.session_summary_ready_many({ count: formatCount(reviewReadyCount) })
+			);
 		}
 
-		return `${details.join(' · ')}.`;
+		return m.session_summary({ details: details.join(' · ') });
 	}
 
 	async function showCreateForm() {
@@ -109,12 +121,12 @@
 		event.preventDefault();
 		const title = sessionTitle.trim();
 		if (title.length === 0) {
-			createError = 'Session title is required.';
+			createError = m.session_title_required();
 			return;
 		}
 
 		if (createCampaignSession === undefined) {
-			createError = 'Session creation is unavailable.';
+			createError = m.session_creation_unavailable();
 			return;
 		}
 
@@ -128,9 +140,7 @@
 				return;
 			}
 			createError =
-				result.code === 'ACCESS_DENIED'
-					? 'Session creation is unavailable for the current member.'
-					: 'Enter a session title.';
+				result.code === 'ACCESS_DENIED' ? m.session_creation_denied() : m.session_title_prompt();
 		} finally {
 			createPending = false;
 		}
@@ -147,7 +157,7 @@
 			<Users class="size-4" aria-hidden="true" />
 			<span>{accessLabel}</span>
 			<span aria-hidden="true" class="text-muted-foreground">/</span>
-			<span class="text-foreground">Campaign archive</span>
+			<span class="text-foreground">{m.campaign_archive()}</span>
 		{/snippet}
 
 		{#snippet action()}
@@ -161,7 +171,7 @@
 						aria-controls="session-capture-panel"
 					>
 						<X data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>Close form</span>
+						<span>{m.session_close_form()}</span>
 					</Button>
 				{:else}
 					<Button
@@ -171,11 +181,11 @@
 						aria-controls="session-capture-panel"
 					>
 						<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>New session</span>
+						<span>{m.session_new()}</span>
 					</Button>
 				{/if}
 			{:else if !canCreateSession}
-				<Button href="/" variant="outline">Workspace</Button>
+				<Button href="/" variant="outline">{m.session_workspace_action()}</Button>
 			{/if}
 		{/snippet}
 	</CampaignContextHeader>
@@ -195,10 +205,10 @@
 					id="no-visible-sessions-heading"
 					class={campaignEditorialTitleVariants({ class: 'text-xl' })}
 				>
-					No visible sessions
+					{m.session_no_visible_heading()}
 				</h2>
 				<p class="mt-1 text-sm leading-6 text-muted-foreground">
-					No campaign sessions are available for the current member.
+					{m.session_no_visible_description()}
 				</p>
 			</div>
 		</section>
@@ -212,22 +222,25 @@
 				<div>
 					<p class={campaignKickerVariants()}>
 						<ScrollText class="size-4" aria-hidden="true" />
-						<span>Session ledger</span>
+						<span>{m.session_ledger()}</span>
 					</p>
 					<h2
 						id="session-ledger-heading"
 						class={campaignEditorialTitleVariants({ class: 'mt-1 text-2xl' })}
 					>
-						Table chronicle
+						{m.session_table_chronicle()}
 					</h2>
 				</div>
 				<p class="text-xs text-muted-foreground tabular-nums">
 					{String(sessions.length).padStart(2, '0')}
-					{sessions.length === 1 ? 'record' : 'records'}
+					{sessions.length === 1 ? m.session_record_count_one() : m.session_record_count_many()}
 				</p>
 			</div>
 
-			<ol class="divide-y divide-border border-y border-border" aria-label="Campaign sessions">
+			<ol
+				class="divide-y divide-border border-y border-border"
+				aria-label={m.session_campaign_sessions_label()}
+			>
 				{#each sessions as session, index (session.sessionId)}
 					<SessionLedgerRow {campaignId} {session} index={index + 1} />
 				{/each}
@@ -262,7 +275,7 @@
 
 			<form class="space-y-3" onsubmit={submitSession}>
 				<div class="space-y-2">
-					<Label for="session-title">Session title</Label>
+					<Label for="session-title">{m.session_title_label()}</Label>
 					<Input
 						id="session-title"
 						bind:ref={sessionTitleInput}
@@ -272,7 +285,7 @@
 						}}
 						aria-invalid={createError !== null}
 						aria-describedby={createError === null ? undefined : 'session-title-error'}
-						placeholder="Session zero"
+						placeholder={m.session_title_placeholder()}
 					/>
 				</div>
 				{#if createError !== null}
@@ -282,7 +295,7 @@
 				{/if}
 				<Button type="submit" disabled={createPending} class="w-full sm:w-auto">
 					<Plus data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>{createPending ? 'Creating session' : 'Create session'}</span>
+					<span>{createPending ? m.session_creating() : m.session_create()}</span>
 				</Button>
 			</form>
 		</div>

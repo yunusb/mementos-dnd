@@ -4,6 +4,7 @@
 
 	import { campaignKickerVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import { Button } from '$lib/components/ui/button';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
 		campaignId: string;
@@ -27,20 +28,19 @@
 		<div class="max-w-2xl">
 			<p class={campaignKickerVariants()}>
 				<ShieldAlert class="size-4" aria-hidden="true" />
-				<span>Table access boundary</span>
+				<span>{m.session_access_boundary()}</span>
 			</p>
 			<h1 id="session-unavailable-heading" class="mt-1 text-xl font-semibold tracking-tight">
-				Session unavailable
+				{m.session_unavailable()}
 			</h1>
 			<p class="mt-2 text-sm leading-6 text-muted-foreground">
-				This session is hidden for the current access state or no longer exists. Private audio,
-				transcript, and campaign-log material stay concealed.
+				{m.session_unavailable_description()}
 			</p>
 
 			<div class="mt-5 border-l-2 border-campaign-state-processing-content pl-3">
-				<p class="text-sm font-semibold">No private session material is shown from this state.</p>
+				<p class="text-sm font-semibold">{m.session_unavailable_private_hidden()}</p>
 				<p class="mt-1 text-sm leading-6 text-muted-foreground">
-					Return to the campaign workspace to continue with records visible to this member.
+					{m.session_unavailable_return_guidance()}
 				</p>
 			</div>
 
@@ -50,7 +50,7 @@
 				class="mt-5"
 			>
 				<ArrowLeft data-icon="inline-start" class="size-4" aria-hidden="true" />
-				<span>Back to campaign workspace</span>
+				<span>{m.session_back_campaign_workspace()}</span>
 			</Button>
 		</div>
 	</div>

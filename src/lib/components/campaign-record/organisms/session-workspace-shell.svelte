@@ -5,6 +5,7 @@
 	import type { CampaignTone } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import SessionRecordHeader from '$lib/components/campaign-record/organisms/session-record-header.svelte';
 	import * as Tabs from '$lib/components/ui/tabs';
+	import { m } from '$lib/paraglide/messages';
 
 	type SessionMode = 'overview' | 'chronicle' | 'evidence' | 'history';
 
@@ -43,7 +44,7 @@
 	<Tabs.Root bind:value={activeMode} class="gap-0">
 		<Tabs.List
 			variant="line"
-			aria-label="Session workspace"
+			aria-label={m.session_workspace_label()}
 			class="grid h-auto w-full grid-cols-4 justify-start border-b border-campaign-border px-0 py-1 sm:flex"
 		>
 			<Tabs.Trigger
@@ -51,28 +52,28 @@
 				class="min-w-0 gap-0 px-1 py-2 text-xs sm:min-w-fit sm:gap-2 sm:px-3 sm:text-sm"
 			>
 				<LayoutDashboard class="hidden size-4 sm:block" aria-hidden="true" />
-				Overview
+				{m.session_tab_overview()}
 			</Tabs.Trigger>
 			<Tabs.Trigger
 				value="chronicle"
 				class="min-w-0 gap-0 px-1 py-2 text-xs sm:min-w-fit sm:gap-2 sm:px-3 sm:text-sm"
 			>
 				<BookOpenText class="hidden size-4 sm:block" aria-hidden="true" />
-				Chronicle
+				{m.session_tab_chronicle()}
 			</Tabs.Trigger>
 			<Tabs.Trigger
 				value="evidence"
 				class="min-w-0 gap-0 px-1 py-2 text-xs sm:min-w-fit sm:gap-2 sm:px-3 sm:text-sm"
 			>
 				<Search class="hidden size-4 sm:block" aria-hidden="true" />
-				Evidence
+				{m.session_tab_evidence()}
 			</Tabs.Trigger>
 			<Tabs.Trigger
 				value="history"
 				class="min-w-0 gap-0 px-1 py-2 text-xs sm:min-w-fit sm:gap-2 sm:px-3 sm:text-sm"
 			>
 				<History class="hidden size-4 sm:block" aria-hidden="true" />
-				History
+				{m.session_tab_history()}
 			</Tabs.Trigger>
 		</Tabs.List>
 

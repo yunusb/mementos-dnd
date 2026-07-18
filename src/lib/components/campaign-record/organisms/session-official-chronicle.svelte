@@ -8,6 +8,7 @@
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
 	import CampaignRecordSurface from '$lib/components/campaign-record/molecules/campaign-record-surface.svelte';
 	import type { RemoteCampaignSessionMaterial } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import * as m from '$lib/paraglide/messages.js';
 
 	type PublishedRecord = Extract<
 		RemoteCampaignSessionMaterial,
@@ -15,6 +16,7 @@
 	>['publishedRecord'];
 
 	interface PublishedChronicleSection {
+		key: string;
 		label: string;
 		lines: string[];
 	}
@@ -34,6 +36,18 @@
 		'Unresolved questions',
 		'Next-session hooks'
 	] as const;
+
+	const localizedChronicleLabels = $derived([
+		m.chronicle_section_recap(),
+		m.chronicle_section_key_events(),
+		m.chronicle_section_npcs(),
+		m.chronicle_section_locations(),
+		m.chronicle_section_quests(),
+		m.chronicle_section_loot(),
+		m.chronicle_section_characters(),
+		m.chronicle_section_questions(),
+		m.chronicle_section_hooks()
+	]);
 
 	let { publishedRecord }: Props = $props();
 
@@ -55,25 +69,26 @@
 				.slice(1)
 				.map((line) =>
 					line === 'No entries detected in this draft.'
-						? 'No entries recorded in this official version.'
+						? m.chronicle_official_empty_section()
 						: line
 				);
 		}
 
 		if (Object.keys(sectionLines).length === 0) {
-			sectionLines.Recap = [body.trim() || 'No recap recorded in this official version.'];
+			sectionLines.Recap = [body.trim() || m.chronicle_official_empty_recap()];
 		}
 
-		return publishedChronicleLabels.map((label) => {
-			const lines = sectionLines[label]?.filter((line) => line.length > 0);
+		return publishedChronicleLabels.map((sourceLabel, index) => {
+			const lines = sectionLines[sourceLabel]?.filter((line) => line.length > 0);
 			return {
-				label,
+				key: sourceLabel,
+				label: localizedChronicleLabels[index],
 				lines:
 					lines !== undefined && lines.length > 0
 						? lines
-						: label === 'Recap'
-							? ['No recap recorded in this official version.']
-							: ['No entries recorded in this official version.']
+						: sourceLabel === 'Recap'
+							? [m.chronicle_official_empty_recap()]
+							: [m.chronicle_official_empty_section()]
 			};
 		});
 	}
@@ -95,23 +110,23 @@
 				id="official-session-record-heading"
 				class={campaignEditorialTitleVariants({ class: 'text-xl' })}
 			>
-				Official session record
+				{m.chronicle_official_heading()}
 			</h2>
-			<p class="mt-0.5 text-xs text-muted-foreground">Stable published version</p>
+			<p class="mt-0.5 text-xs text-muted-foreground">{m.chronicle_official_description()}</p>
 		</div>
 	</header>
 
 	<div class="border-t border-campaign-record-border">
 		<div class="px-4 py-4 sm:px-5">
 			<CampaignStatusBadge tone="official">
-				Official v{publishedRecord.versionNumber}
+				{m.session_official_version_short({ version: publishedRecord.versionNumber })}
 			</CampaignStatusBadge>
 			<h3 class={campaignEditorialTitleVariants({ class: 'mt-3 text-xl' })}>
 				{publishedRecord.title}
 			</h3>
 		</div>
 		<div class="border-t border-campaign-record-border">
-			{#each sections as section, index (section.label)}
+			{#each sections as section, index (section.key)}
 				<section
 					data-official-chronicle-section-index={String(index + 1).padStart(2, '0')}
 					class="grid grid-cols-[3rem_minmax(0,1fr)] border-b border-campaign-record-border last:border-b-0 sm:grid-cols-[4rem_minmax(0,1fr)]"

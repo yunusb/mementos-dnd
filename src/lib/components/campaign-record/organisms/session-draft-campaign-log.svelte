@@ -21,6 +21,7 @@
 	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
+	import { formatDateTime } from '$lib/i18n/format';
 	import type {
 		RemoteCampaignSessionProcessingStatus,
 		RemoteCampaignLogDraftRevision,
@@ -32,6 +33,7 @@
 		ReadLatestCampaignLogDraftRevisionRemoteResult,
 		SaveCampaignLogDraftRevisionRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import * as m from '$lib/paraglide/messages.js';
 
 	type ReadCampaignLogDraftRevision = (input: {
 		campaignId: string;
@@ -108,13 +110,13 @@
 		onUnsavedChangesChange = undefined,
 		headingLevel = 2,
 		headingId = 'draft-campaign-log-heading',
-		headingTitle = 'Draft campaign log',
+		headingTitle = m.chronicle_draft_heading(),
 		initialDraftRevision = undefined,
 		initialRevisionHistory = undefined,
 		readyDescription = undefined,
 		readyDetail = undefined,
-		editingRevisionLabel = 'Editing latest saved draft',
-		editingRevisionDescription = 'Saving creates a new draft revision for the table.',
+		editingRevisionLabel = m.chronicle_editing_latest(),
+		editingRevisionDescription = m.chronicle_editing_description(),
 		extraBadges = []
 	}: Props = $props();
 
@@ -294,49 +296,46 @@
 	): CampaignLogState {
 		if (currentCampaignLog !== null) {
 			return {
-				badge: 'Draft, not official',
+				badge: m.chronicle_draft_badge(),
 				description:
 					overrideDescription ??
-					(canEdit
-						? 'Edit sections and save a new draft revision for the table.'
-						: 'Review generated sections before editing or publication.'),
+					(canEdit ? m.chronicle_edit_description() : m.chronicle_review_description()),
 				detail:
 					overrideDetail ??
 					(transcriptAvailable
-						? 'Use the draft transcript below as supporting material.'
-						: 'Review against the transcript when it becomes available.'),
+						? m.chronicle_transcript_support()
+						: m.chronicle_transcript_pending_support()),
 				tone: 'ready'
 			};
 		}
 
 		if (status?.status === 'generating_campaign_log') {
 			return {
-				badge: 'Not available yet',
-				description: 'Campaign log is not available yet.',
+				badge: m.chronicle_not_available_yet(),
+				description: m.chronicle_log_not_available(),
 				detail: transcriptAvailable
-					? 'The draft transcript is ready. The campaign log is being prepared.'
-					: 'A draft transcript is needed before the campaign log can be generated.',
+					? m.chronicle_log_preparing()
+					: m.chronicle_transcript_required(),
 				tone: 'pending'
 			};
 		}
 
 		if (status?.status === 'failed' && status.failedStep === 'campaign_log_generation') {
 			return {
-				badge: 'Unavailable',
-				description: 'Campaign-log generation failed. No draft campaign log is available.',
-				detail:
-					'Retry campaign-log generation from the processing status panel. The existing draft transcript remains available below.',
+				badge: m.chronicle_unavailable(),
+				description: m.chronicle_generation_failed(),
+				detail: m.chronicle_generation_retry(),
 				tone: 'failed'
 			};
 		}
 
 		return {
-			badge: 'Not available yet',
-			description: 'Campaign log is not available yet.',
+			badge: m.chronicle_not_available_yet(),
+			description: m.chronicle_log_not_available(),
 			detail:
 				status?.status === 'transcribing'
-					? 'A draft transcript is needed before the campaign log can be generated.'
-					: 'Upload audio and wait for processing to produce a draft campaign log.',
+					? m.chronicle_transcript_required()
+					: m.chronicle_upload_wait(),
 			tone: 'empty'
 		};
 	}
@@ -348,8 +347,8 @@
 			{
 				key: 'recap',
 				id: 'campaign-log-recap',
-				label: 'Recap',
-				emptyCopy: 'No recap was detected in this draft.',
+				label: m.chronicle_section_recap(),
+				emptyCopy: m.chronicle_empty_recap(),
 				items: [],
 				recap: sections.recap.description,
 				sourceReferences: sections.recap.sourceReferences
@@ -357,57 +356,57 @@
 			{
 				key: 'keyEvents',
 				id: 'campaign-log-key-events',
-				label: 'Key events',
-				emptyCopy: 'No key events detected in this draft.',
+				label: m.chronicle_section_key_events(),
+				emptyCopy: m.chronicle_empty_key_events(),
 				items: sections.keyEvents
 			},
 			{
 				key: 'npcsEncountered',
 				id: 'campaign-log-npcs',
-				label: 'NPCs encountered',
-				emptyCopy: 'No NPCs detected in this draft.',
+				label: m.chronicle_section_npcs(),
+				emptyCopy: m.chronicle_empty_npcs(),
 				items: sections.npcsEncountered
 			},
 			{
 				key: 'locationsVisited',
 				id: 'campaign-log-locations',
-				label: 'Locations visited',
-				emptyCopy: 'No locations detected in this draft.',
+				label: m.chronicle_section_locations(),
+				emptyCopy: m.chronicle_empty_locations(),
 				items: sections.locationsVisited
 			},
 			{
 				key: 'questUpdates',
 				id: 'campaign-log-quests',
-				label: 'Quest updates',
-				emptyCopy: 'No quest updates detected in this draft.',
+				label: m.chronicle_section_quests(),
+				emptyCopy: m.chronicle_empty_quests(),
 				items: sections.questUpdates
 			},
 			{
 				key: 'lootRewards',
 				id: 'campaign-log-loot',
-				label: 'Loot / rewards',
-				emptyCopy: 'No loot or rewards detected in this draft.',
+				label: m.chronicle_section_loot(),
+				emptyCopy: m.chronicle_empty_loot(),
 				items: sections.lootRewards
 			},
 			{
 				key: 'characterMoments',
 				id: 'campaign-log-character-moments',
-				label: 'Character moments',
-				emptyCopy: 'No character moments detected in this draft.',
+				label: m.chronicle_section_characters(),
+				emptyCopy: m.chronicle_empty_characters(),
 				items: sections.characterMoments
 			},
 			{
 				key: 'unresolvedQuestions',
 				id: 'campaign-log-questions',
-				label: 'Unresolved questions',
-				emptyCopy: 'No unresolved questions detected in this draft.',
+				label: m.chronicle_section_questions(),
+				emptyCopy: m.chronicle_empty_questions(),
 				items: sections.unresolvedQuestions
 			},
 			{
 				key: 'nextSessionHooks',
 				id: 'campaign-log-hooks',
-				label: 'Next-session hooks',
-				emptyCopy: 'No next-session hooks detected in this draft.',
+				label: m.chronicle_section_hooks(),
+				emptyCopy: m.chronicle_empty_hooks(),
 				items: sections.nextSessionHooks
 			}
 		];
@@ -617,7 +616,7 @@
 		saveState = 'submitting';
 		saveFeedback = {
 			tone: 'status',
-			message: 'Saving draft revision...'
+			message: m.chronicle_saving_revision_status()
 		};
 
 		const result = await saveCampaignLogDraftRevision({
@@ -640,7 +639,7 @@
 			clearStaleConflict();
 			saveFeedback = {
 				tone: 'success',
-				message: 'Draft revision saved.'
+				message: m.chronicle_revision_saved()
 			};
 			await onCampaignLogDraftRevisionSaved?.(result.draftRevision);
 			void focusSavedDraftRevisionStatus();
@@ -675,10 +674,7 @@
 		staleConflictLoadState = 'loading';
 		saveFeedback = {
 			tone: 'status',
-			message:
-				intent === 'discard'
-					? 'Discarding local edits and loading the latest saved draft...'
-					: 'Loading latest saved draft...'
+			message: intent === 'discard' ? m.chronicle_discard_loading() : m.chronicle_loading_latest()
 		};
 
 		const result = await readCampaignLogDraftRevision({ campaignId, sessionId });
@@ -703,10 +699,7 @@
 		clearStaleConflict();
 		saveFeedback = {
 			tone: 'success',
-			message:
-				intent === 'discard'
-					? 'Local edits discarded. Latest saved draft loaded.'
-					: 'Latest saved draft loaded.'
+			message: intent === 'discard' ? m.chronicle_discard_loaded() : m.chronicle_latest_loaded()
 		};
 		void focusSavedDraftRevisionStatus();
 	}
@@ -749,22 +742,22 @@
 
 	function validateDraftSections(sections: RemoteDraftCampaignLogSections): string | null {
 		if (sections.recap.description.trim().length === 0) {
-			return 'Save failed. Recap cannot be blank.';
+			return m.chronicle_validation_recap();
 		}
 
 		const invalidSection = [
-			{ label: 'Key events', items: sections.keyEvents },
-			{ label: 'NPCs encountered', items: sections.npcsEncountered },
-			{ label: 'Locations visited', items: sections.locationsVisited },
-			{ label: 'Quest updates', items: sections.questUpdates },
-			{ label: 'Loot / rewards', items: sections.lootRewards },
-			{ label: 'Character moments', items: sections.characterMoments },
-			{ label: 'Unresolved questions', items: sections.unresolvedQuestions },
-			{ label: 'Next-session hooks', items: sections.nextSessionHooks }
+			{ label: m.chronicle_section_key_events(), items: sections.keyEvents },
+			{ label: m.chronicle_section_npcs(), items: sections.npcsEncountered },
+			{ label: m.chronicle_section_locations(), items: sections.locationsVisited },
+			{ label: m.chronicle_section_quests(), items: sections.questUpdates },
+			{ label: m.chronicle_section_loot(), items: sections.lootRewards },
+			{ label: m.chronicle_section_characters(), items: sections.characterMoments },
+			{ label: m.chronicle_section_questions(), items: sections.unresolvedQuestions },
+			{ label: m.chronicle_section_hooks(), items: sections.nextSessionHooks }
 		].find((section) => section.items.some((item) => item.description.trim().length === 0));
 
 		if (invalidSection !== undefined) {
-			return `Save failed. ${invalidSection.label} entries cannot be blank.`;
+			return m.chronicle_validation_section({ section: invalidSection.label });
 		}
 
 		return null;
@@ -775,15 +768,15 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Save failed. Draft editing is only available to campaign members.';
+				return m.chronicle_save_members_only();
 			case 'INVALID_INPUT':
-				return 'Save failed. Check the campaign-log sections and try again.';
+				return m.chronicle_save_invalid();
 			case 'SESSION_NOT_FOUND':
-				return 'Save failed. This session is no longer available.';
+				return m.chronicle_save_session_missing();
 			case 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE':
-				return 'Save failed. The draft campaign log is not available for this session.';
+				return m.chronicle_save_unavailable();
 			case 'STALE_DRAFT_REVISION':
-				return 'Another table member saved a newer draft. Your local text has not been saved or discarded.';
+				return m.chronicle_save_stale();
 		}
 	}
 
@@ -792,13 +785,13 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Draft revision editing is only available to campaign members.';
+				return m.chronicle_revision_members_only();
 			case 'INVALID_INPUT':
-				return 'Draft revision context could not be loaded for this session.';
+				return m.chronicle_revision_invalid();
 			case 'SESSION_NOT_FOUND':
-				return 'This session is no longer available.';
+				return m.chronicle_session_missing();
 			case 'DRAFT_CAMPAIGN_LOG_UNAVAILABLE':
-				return 'The draft campaign log is not available for this session.';
+				return m.chronicle_revision_unavailable();
 		}
 	}
 
@@ -880,22 +873,25 @@
 	function revisionOriginText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
 		switch (revision.origin) {
 			case 'generated':
-				return 'generated draft';
+				return m.chronicle_origin_generated();
 			case 'correction_started':
-				return 'correction draft';
+				return m.chronicle_origin_correction();
 			case 'member_saved':
-				return 'saved draft';
+				return m.chronicle_origin_saved();
 		}
 	}
 
 	function revisionActorText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		return revision.createdBy === undefined ? 'the system' : 'a table member';
+		return revision.createdBy === undefined
+			? m.chronicle_actor_system()
+			: m.chronicle_actor_member();
 	}
 
 	function latestRevisionConflictText(revision: RemoteCampaignLogDraftRevisionMetadata): string {
-		return `Latest saved draft saved by ${revisionActorText(
-			revision
-		)} · ${formatUpdatedAt(revision.createdAt)}.`;
+		return m.chronicle_latest_saved_by({
+			actor: revisionActorText(revision),
+			date: formatUpdatedAt(revision.createdAt)
+		});
 	}
 
 	function editingRevisionText(): string {
@@ -906,10 +902,13 @@
 		revision: RemoteCampaignLogDraftRevisionMetadata,
 		revisionIndex: number
 	): string {
-		const position = revisionIndex === 0 ? 'Latest saved draft' : 'Earlier saved draft';
-		return `${position} · ${revisionOriginText(revision)} · ${revisionActorText(
-			revision
-		)} · ${formatUpdatedAt(revision.createdAt)}`;
+		const position = revisionIndex === 0 ? m.chronicle_latest_saved() : m.chronicle_earlier_saved();
+		return m.chronicle_revision_timeline({
+			position,
+			origin: revisionOriginText(revision),
+			actor: revisionActorText(revision),
+			date: formatUpdatedAt(revision.createdAt)
+		});
 	}
 
 	function formatUpdatedAt(value: string): string {
@@ -919,15 +918,7 @@
 			return value;
 		}
 
-		return new Intl.DateTimeFormat('en-GB', {
-			day: '2-digit',
-			month: 'short',
-			year: 'numeric',
-			hour: '2-digit',
-			minute: '2-digit',
-			timeZone: 'UTC',
-			timeZoneName: 'short'
-		}).format(parsed);
+		return formatDateTime(parsed, { timeZone: 'UTC' });
 	}
 
 	function stateToneClass(tone: CampaignLogTone): string {
@@ -960,7 +951,7 @@
 			return '';
 		}
 
-		return `Confidence: ${confidence}`;
+		return m.chronicle_confidence({ confidence });
 	}
 
 	function sourceReferenceLabels(
@@ -981,11 +972,11 @@
 		const range = sourceRangeText(sourceReference);
 
 		if (range !== null) {
-			return `Evidence: ${range}`;
+			return m.chronicle_evidence_range({ range });
 		}
 
 		if (sourceReference.transcriptSegmentId !== undefined) {
-			return 'Evidence: transcript segment';
+			return m.chronicle_evidence_segment();
 		}
 
 		return null;
@@ -1017,41 +1008,41 @@
 	<Button
 		type="button"
 		class={mobile ? 'w-full' : undefined}
-		aria-label={mobile ? 'Save section changes' : undefined}
+		aria-label={mobile ? m.chronicle_save_section_changes() : undefined}
 		disabled={!hasUnsavedChanges || saveState === 'submitting' || hasStaleConflict}
 		onclick={() => void saveDraftRevision()}
 	>
 		{#if saveState === 'submitting'}
 			<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
-			<span>Saving draft revision</span>
+			<span>{m.chronicle_saving_revision()}</span>
 		{:else}
 			<Save data-icon="inline-start" class="size-4" aria-hidden="true" />
-			<span>Save draft revision</span>
+			<span>{m.chronicle_save_revision()}</span>
 		{/if}
 	</Button>
 	<Button
 		type="button"
 		variant="outline"
 		class={mobile ? 'w-full' : undefined}
-		aria-label={mobile ? 'Discard section changes' : undefined}
+		aria-label={mobile ? m.chronicle_discard_section_changes() : undefined}
 		disabled={!hasUnsavedChanges || saveState === 'submitting' || hasStaleConflict}
 		onclick={discardDraftChanges}
 	>
 		<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-		<span>Discard changes</span>
+		<span>{m.chronicle_discard_changes()}</span>
 	</Button>
 	<Button
 		type="button"
 		variant="ghost"
 		class={mobile ? 'w-full' : undefined}
-		aria-label={mobile ? 'Finish section editing' : undefined}
+		aria-label={mobile ? m.chronicle_finish_editing() : undefined}
 		disabled={hasUnsavedChanges || saveState === 'submitting'}
 		onclick={() => {
 			chronicleEditMode = false;
 		}}
 	>
 		<ScrollText data-icon="inline-start" class="size-4" aria-hidden="true" />
-		<span>Return to reading</span>
+		<span>{m.chronicle_return_reading()}</span>
 	</Button>
 {/snippet}
 
@@ -1062,7 +1053,7 @@
 				<p
 					class="text-[0.6875rem] leading-4 font-semibold tracking-kicker text-campaign-content-muted uppercase"
 				>
-					Session chronicle · table record
+					{m.chronicle_kicker()}
 				</p>
 				<svelte:element
 					this={headingTag}
@@ -1092,9 +1083,13 @@
 					<span>{campaignLogState.badge}</span>
 				</p>
 				{#if loadedDraftRevision !== null}
-					<p class="mt-1 text-xs leading-5 text-campaign-content-muted">Latest saved draft</p>
+					<p class="mt-1 text-xs leading-5 text-campaign-content-muted">
+						{m.chronicle_latest_saved()}
+					</p>
 				{:else if currentCampaignLog !== null}
-					<p class="mt-1 text-xs leading-5 text-campaign-content-muted">Generated draft material</p>
+					<p class="mt-1 text-xs leading-5 text-campaign-content-muted">
+						{m.chronicle_generated_material()}
+					</p>
 				{/if}
 				{#each extraBadges as badge (badge)}
 					<p class="text-xs leading-5 text-campaign-content-muted">{badge}</p>
@@ -1109,8 +1104,8 @@
 			<p class="text-sm leading-6 text-campaign-content-muted">{campaignLogState.detail}</p>
 			{#if currentCampaignLog !== null && (currentCampaignLog.language || updatedText)}
 				<p class="pt-1 text-xs leading-5 text-campaign-content-muted" data-tabular>
-					{currentCampaignLog.language ?? 'Draft'}{#if updatedText}
-						· Updated {updatedText}{/if}
+					{currentCampaignLog.language ?? m.chronicle_draft_language()}{#if updatedText}
+						· {m.chronicle_updated({ date: updatedText })}{/if}
 				</p>
 			{/if}
 		</div>
@@ -1122,26 +1117,27 @@
 			class="flex gap-2 border-b border-campaign-record-border px-4 py-3 text-sm leading-6 text-campaign-content-muted sm:px-7"
 		>
 			<LoaderCircle class="mt-1 size-4 shrink-0" aria-hidden="true" />
-			<span>Loading latest saved draft...</span>
+			<span>{m.chronicle_loading_latest()}</span>
 		</p>
 	{/if}
 
 	{#if editorEnabled && loadedDraftRevision !== null}
-		<section aria-label="Chronicle editing status" class="border-b border-campaign-record-border">
+		<section
+			aria-label={m.chronicle_editing_status()}
+			class="border-b border-campaign-record-border"
+		>
 			<div class="space-y-3 px-4 py-4 sm:px-7">
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 					<div class="min-w-0 space-y-1">
 						<p class="text-sm leading-6 font-semibold text-campaign-record-content">
-							{chronicleEditMode ? editingRevisionText() : 'Reviewing latest saved draft.'}
+							{chronicleEditMode ? editingRevisionText() : m.chronicle_reviewing_latest()}
 						</p>
 						<p class="text-sm leading-6 text-campaign-content-muted">
-							{chronicleEditMode
-								? editingRevisionDescription
-								: 'Read one section at a time. Open the editor only when the table record needs a change.'}
+							{chronicleEditMode ? editingRevisionDescription : m.chronicle_read_guidance()}
 						</p>
 						{#if hasUnsavedChanges}
 							<p class="text-sm leading-6 font-medium text-campaign-accent-content">
-								Unsaved changes are only visible to you until saved.
+								{m.chronicle_unsaved_private()}
 							</p>
 						{/if}
 					</div>
@@ -1151,7 +1147,7 @@
 						{:else}
 							<Button type="button" onclick={() => void beginChronicleEditing()}>
 								<PencilLine data-icon="inline-start" class="size-4" aria-hidden="true" />
-								<span>Edit chronicle</span>
+								<span>{m.chronicle_edit_action()}</span>
 							</Button>
 						{/if}
 					</div>
@@ -1167,13 +1163,13 @@
 					>
 						<AlertTriangle class="size-4" aria-hidden="true" />
 						<AlertTitle role="heading" aria-level={headingLevel + 1}>
-							A newer saved draft exists.
+							{m.chronicle_stale_heading()}
 						</AlertTitle>
 						<AlertDescription class="space-y-3">
-							<p>Your local text was not saved or discarded.</p>
+							<p>{m.chronicle_stale_local_preserved()}</p>
 							<p class="break-words">{latestRevisionConflictText(staleConflictLatestRevision)}</p>
 							{#if staleConflictAcknowledged}
-								<p>Keeping local text visible here. It is still not saved for the table.</p>
+								<p>{m.chronicle_stale_kept()}</p>
 							{/if}
 							<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
 								<Button
@@ -1186,7 +1182,7 @@
 									{:else}
 										<FileClock data-icon="inline-start" class="size-4" aria-hidden="true" />
 									{/if}
-									<span>Load latest saved draft</span>
+									<span>{m.chronicle_load_latest()}</span>
 								</Button>
 								<Button
 									type="button"
@@ -1195,7 +1191,7 @@
 									onclick={keepLocalTextVisibleAfterStaleConflict}
 								>
 									<ScrollText data-icon="inline-start" class="size-4" aria-hidden="true" />
-									<span>Keep local text visible</span>
+									<span>{m.chronicle_keep_local()}</span>
 								</Button>
 								<Button
 									type="button"
@@ -1204,7 +1200,7 @@
 									onclick={() => void loadLatestDraftAfterStaleConflict('discard')}
 								>
 									<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-									<span>Discard local edits</span>
+									<span>{m.chronicle_discard_local()}</span>
 								</Button>
 							</div>
 						</AlertDescription>
@@ -1236,7 +1232,7 @@
 				{#if revisionHistory.length > 0}
 					<div class="border-t border-campaign-record-border pt-3">
 						<p class="text-xs font-semibold tracking-normal text-campaign-content-muted">
-							Saved draft timeline
+							{m.chronicle_saved_timeline()}
 						</p>
 						<ul class="mt-1 space-y-1 text-xs leading-5 text-campaign-content-muted">
 							{#each revisionHistory as revision, revisionIndex (revision.revisionId)}
@@ -1257,11 +1253,11 @@
 
 	{#if currentCampaignLog !== null && currentCampaignLog.sections !== undefined}
 		<nav
-			aria-label="Campaign log section overview"
+			aria-label={m.chronicle_section_overview()}
 			class="hidden min-w-0 border-b border-campaign-record-border px-4 py-3 sm:block sm:px-7"
 		>
 			<p class="text-xs font-semibold tracking-label text-campaign-content-muted uppercase">
-				Sections to review
+				{m.chronicle_sections_review()}
 			</p>
 			<ol class="mt-3 grid gap-x-5 gap-y-2 md:grid-cols-3">
 				{#each sectionDescriptors as section, sectionIndex (section.key)}
@@ -1295,7 +1291,7 @@
 				id="campaign-log-uncertainties"
 				class="text-xs font-semibold tracking-label text-campaign-accent-content uppercase"
 			>
-				Needs table review
+				{m.chronicle_needs_review()}
 			</h3>
 			<ul class="mt-2 max-w-record space-y-2">
 				{#each uncertainties as uncertainty, uncertaintyIndex (uncertaintyIndex)}
@@ -1320,7 +1316,7 @@
 	{/if}
 
 	{#if currentCampaignLog !== null && currentCampaignLog.sections !== undefined}
-		<div aria-label="Draft campaign log sections">
+		<div aria-label={m.chronicle_sections_label()}>
 			{#each sectionDescriptors as section, sectionIndex (section.key)}
 				{@const expanded = Object.is(section.key, selectedSection)}
 				<section
@@ -1364,7 +1360,9 @@
 									{@const sourceLabels = sourceReferenceLabels(section.sourceReferences)}
 									{#if sectionEditorActive}
 										<div class="space-y-2">
-											<Label for={`${section.id}-editor`}>Recap</Label>
+											<Label for={`${section.id}-editor`}>
+												{m.chronicle_section_recap()}
+											</Label>
 											<textarea
 												id={`${section.id}-editor`}
 												class="min-h-32 w-full resize-y rounded-sm border border-campaign-border-input bg-transparent px-3 py-2 font-serif text-base leading-record text-campaign-record-content outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -1407,7 +1405,10 @@
 												{#if sectionEditorActive}
 													<div class="mt-2 space-y-2">
 														<Label for={`${section.id}-item-${itemIndex}-editor`}>
-															{section.label} item {itemIndex + 1} description
+															{m.chronicle_item_description({
+																section: section.label,
+																number: itemIndex + 1
+															})}
 														</Label>
 														<textarea
 															id={`${section.id}-item-${itemIndex}-editor`}
@@ -1435,7 +1436,7 @@
 														class="mt-1 font-sans text-xs leading-5 break-words text-campaign-content-muted"
 													>
 														{#if item.involvedNames !== undefined}
-															Involved: {item.involvedNames.join(', ')}
+															{m.chronicle_involved({ names: item.involvedNames.join(', ') })}
 														{/if}
 														{#if item.involvedNames !== undefined && item.confidence !== undefined}
 															·
@@ -1459,7 +1460,9 @@
 									</ol>
 								{:else if sectionEditorActive}
 									<div class="space-y-2">
-										<Label for={`${section.id}-empty-editor`}>{section.label} notes</Label>
+										<Label for={`${section.id}-empty-editor`}>
+											{m.chronicle_section_notes({ section: section.label })}
+										</Label>
 										<textarea
 											id={`${section.id}-empty-editor`}
 											class="min-h-28 w-full resize-y rounded-sm border border-campaign-border-input bg-transparent px-3 py-2 font-serif text-base leading-record text-campaign-record-content outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -1479,13 +1482,13 @@
 								{#if sectionEditorActive}
 									<div
 										role="group"
-										aria-label="Mobile chronicle actions"
+										aria-label={m.chronicle_mobile_actions()}
 										class="mt-4 grid gap-2 border-t border-campaign-record-border pt-3 sm:hidden"
 									>
 										<p class="text-xs leading-5 text-campaign-content-muted">
 											{hasUnsavedChanges
-												? 'Unsaved changes stay private until saved.'
-												: 'No unsaved changes in this section.'}
+												? m.chronicle_unsaved_mobile()
+												: m.chronicle_no_unsaved_mobile()}
 										</p>
 										{@render ChronicleEditActions(true)}
 									</div>

@@ -6,6 +6,7 @@
 	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import SessionDraftCampaignLog from '$lib/components/campaign-record/organisms/session-draft-campaign-log.svelte';
+	import { formatCount } from '$lib/i18n/format';
 	import type {
 		ReadLatestCampaignLogDraftRevisionRemoteResult,
 		RemoteCampaignLogDraftRevision,
@@ -17,6 +18,7 @@
 		SaveCampaignLogDraftRevisionRemoteResult,
 		StartSessionCorrectionDraftRemoteResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import * as m from '$lib/paraglide/messages.js';
 
 	type ReadSessionCorrectionDraftReadiness = (input: {
 		campaignId: string;
@@ -141,8 +143,16 @@
 			activeCorrectionDraft = result.correctionDraft;
 			feedback = {
 				tone: 'success',
-				title: `Correction draft ${result.status === 'started' ? 'started' : 'active'}.`,
-				message: `Correction draft ${result.status === 'started' ? 'started' : 'resumed'} from official v${result.correctionDraft.sourceOfficialRecord.versionNumber}.`
+				title:
+					result.status === 'started' ? m.correction_started_title() : m.correction_active_title(),
+				message:
+					result.status === 'started'
+						? m.correction_started_message({
+								version: formatCount(result.correctionDraft.sourceOfficialRecord.versionNumber)
+							})
+						: m.correction_resumed_message({
+								version: formatCount(result.correctionDraft.sourceOfficialRecord.versionNumber)
+							})
 			};
 			await onCorrectionDraftStateChange?.(result.correctionDraft);
 			return;
@@ -153,8 +163,10 @@
 			activeCorrectionDraft = null;
 			feedback = {
 				tone: 'error',
-				title: 'Latest official version changed.',
-				message: `Refresh before starting from official v${result.latestOfficialRecord.versionNumber}.`,
+				title: m.correction_latest_changed(),
+				message: m.correction_refresh_from({
+					version: formatCount(result.latestOfficialRecord.versionNumber)
+				}),
 				latestOfficialRecord: result.latestOfficialRecord
 			};
 			await onCorrectionDraftStateChange?.(null);
@@ -163,7 +175,7 @@
 
 		feedback = {
 			tone: 'error',
-			title: 'Correction unavailable',
+			title: m.correction_unavailable(),
 			message: correctionStartFailureMessage(result)
 		};
 	}
@@ -187,15 +199,15 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Correction drafts are only available to campaign members.';
+				return m.correction_members_only();
 			case 'INVALID_INPUT':
-				return 'Correction context could not be loaded for this session.';
+				return m.correction_context_invalid();
 			case 'SESSION_NOT_FOUND':
-				return 'This session is no longer available.';
+				return m.correction_session_missing();
 			case 'NO_PUBLISHED_SESSION_RECORD':
-				return 'An official session record is required before a correction draft can be started.';
+				return m.correction_official_required();
 			case 'SOURCE_SNAPSHOT_UNAVAILABLE':
-				return 'The latest official record is missing the campaign log or transcript context needed for correction.';
+				return m.correction_snapshot_missing();
 		}
 	}
 
@@ -204,17 +216,17 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Correction drafts are only available to campaign members.';
+				return m.correction_members_only();
 			case 'INVALID_INPUT':
-				return 'Correction could not confirm the latest official source.';
+				return m.correction_source_invalid();
 			case 'SESSION_NOT_FOUND':
-				return 'This session is no longer available.';
+				return m.correction_session_missing();
 			case 'NO_PUBLISHED_SESSION_RECORD':
-				return 'An official session record is required before a correction draft can be started.';
+				return m.correction_official_required();
 			case 'SOURCE_SNAPSHOT_UNAVAILABLE':
-				return 'The latest official record is missing the campaign log or transcript context needed for correction.';
+				return m.correction_snapshot_missing();
 			case 'SOURCE_PUBLISHED_RECORD_CHANGED':
-				return 'Refresh before starting from the latest official version.';
+				return m.correction_refresh_latest();
 		}
 	}
 
@@ -252,15 +264,16 @@
 						aria-level={headingLevel}
 					>
 						{activeCorrectionDraft.status === 'active'
-							? 'Active correction draft'
-							: 'Correction draft started'}
+							? m.correction_active()
+							: m.correction_started()}
 					</div>
 					<p class="text-sm leading-6 text-foreground">
-						Based on official v{activeCorrectionDraft.sourceOfficialRecord.versionNumber}. Published
-						versions remain unchanged.
+						{m.correction_based_unchanged({
+							version: formatCount(activeCorrectionDraft.sourceOfficialRecord.versionNumber)
+						})}
 					</p>
 					<p class="text-sm leading-6 text-muted-foreground">
-						Transcript evidence remains available for this correction draft.
+						{m.correction_transcript_available()}
 					</p>
 					{#if feedback?.tone === 'success'}
 						<p role="status" class="text-sm leading-6 text-campaign-state-official-content">
@@ -283,15 +296,19 @@
 				onCampaignLogDraftRevisionSaved={handleCorrectionDraftRevisionSaved}
 				{headingLevel}
 				headingId="correction-draft-heading"
-				headingTitle="Correction draft"
+				headingTitle={m.correction_draft_heading()}
 				initialDraftRevision={activeCorrectionDraft.draftRevision}
 				initialRevisionHistory={revisionHistory(activeCorrectionDraft)}
-				readyDescription="Edit the copied campaign-log sections and save correction draft work for the table."
-				readyDetail={`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}. The correction draft is not official until published later.`}
-				editingRevisionLabel="Editing correction draft"
-				editingRevisionDescription="Saving keeps this correction as draft work; it is not official."
+				readyDescription={m.correction_edit_description()}
+				readyDetail={m.correction_not_official_detail({
+					version: formatCount(activeCorrectionDraft.sourceOfficialRecord.versionNumber)
+				})}
+				editingRevisionLabel={m.correction_editing()}
+				editingRevisionDescription={m.correction_editing_description()}
 				extraBadges={[
-					`Based on official v${activeCorrectionDraft.sourceOfficialRecord.versionNumber}`
+					m.correction_based_short({
+						version: formatCount(activeCorrectionDraft.sourceOfficialRecord.versionNumber)
+					})
 				]}
 			/>
 		{/if}
@@ -304,7 +321,7 @@
 		<header class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
 			<div class="min-w-0">
 				<p class={campaignMetadataLabelVariants({ class: 'text-muted-foreground' })}>
-					Correction workflow
+					{m.correction_workflow()}
 				</p>
 				<div
 					id="session-correction-draft-heading"
@@ -314,21 +331,21 @@
 				>
 					<FileClock class="size-4 shrink-0 text-campaign-state-draft-content" aria-hidden="true" />
 					{#if readinessResult !== null && !readinessResult.ok}
-						Correction unavailable
+						{m.correction_unavailable()}
 					{:else}
-						Start correction draft
+						{m.correction_start()}
 					{/if}
 				</div>
 			</div>
 			<div class="shrink-0 text-sm leading-6 font-semibold">
 				{#if latestOfficialRecord !== null}
 					<span class="text-campaign-state-official-content">
-						Based on official v{latestOfficialRecord.versionNumber}
+						{m.correction_based_short({ version: formatCount(latestOfficialRecord.versionNumber) })}
 					</span>
 				{:else if loadState === 'loading'}
-					<span class="text-campaign-state-processing-content">Loading correction context</span>
+					<span class="text-campaign-state-processing-content">{m.correction_loading()}</span>
 				{:else}
-					<span class="text-campaign-state-draft-content">Unavailable</span>
+					<span class="text-campaign-state-draft-content">{m.chronicle_unavailable()}</span>
 				{/if}
 			</div>
 		</header>
@@ -340,28 +357,31 @@
 						class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
 						aria-hidden="true"
 					/>
-					<span>Loading correction context...</span>
+					<span>{m.correction_loading_status()}</span>
 				</p>
 			{:else if latestOfficialRecord !== null}
 				{#if hasSourceConflict}
 					<div class="space-y-2 text-sm leading-6">
-						<p>Correction context is stale.</p>
+						<p>{m.correction_stale()}</p>
 						<p class="text-muted-foreground">
-							Refresh before starting from the current latest official version.
+							{m.correction_refresh_current()}
 						</p>
 					</div>
 				{:else}
 					<div class="space-y-2 text-sm leading-6">
 						<p>
-							Start an editable correction draft copied from official version
-							{latestOfficialRecord.versionNumber}.
+							{m.correction_start_description({
+								version: formatCount(latestOfficialRecord.versionNumber)
+							})}
 						</p>
 						<p class="text-muted-foreground">
-							Official v{latestOfficialRecord.versionNumber} remains unchanged.
+							{m.correction_official_unchanged({
+								version: formatCount(latestOfficialRecord.versionNumber)
+							})}
 						</p>
-						<p class="text-muted-foreground">Older official versions remain unchanged.</p>
+						<p class="text-muted-foreground">{m.correction_older_unchanged()}</p>
 						<p class="text-muted-foreground">
-							Transcript evidence remains available for correction context.
+							{m.correction_transcript_context()}
 						</p>
 					</div>
 				{/if}
@@ -383,7 +403,11 @@
 						<AlertDescription class="space-y-2">
 							<p>{feedback.message}</p>
 							{#if feedback.latestOfficialRecord !== undefined}
-								<p>Latest official v{feedback.latestOfficialRecord.versionNumber}</p>
+								<p>
+									{m.publication_latest_official({
+										version: formatCount(feedback.latestOfficialRecord.versionNumber)
+									})}
+								</p>
 							{/if}
 						</AlertDescription>
 					</CampaignAlert>
@@ -393,17 +417,24 @@
 					<CampaignAlert tone="processing" class="rounded-sm">
 						<FileClock class="size-4" aria-hidden="true" />
 						<AlertTitle role="heading" aria-level={headingLevel + 1}>
-							Start correction draft from official v{latestOfficialRecord.versionNumber}?
+							{m.correction_confirm_heading({
+								version: formatCount(latestOfficialRecord.versionNumber)
+							})}
 						</AlertTitle>
 						<AlertDescription class="space-y-3">
 							<p>
-								This creates an editable correction draft from official version
-								{latestOfficialRecord.versionNumber}.
+								{m.correction_confirm_description({
+									version: formatCount(latestOfficialRecord.versionNumber)
+								})}
 							</p>
 							<ul class="list-disc space-y-1 pl-5">
-								<li>Official v{latestOfficialRecord.versionNumber} remains unchanged.</li>
-								<li>The correction draft is not official until published later.</li>
-								<li>Supporting transcript context remains available without mutation.</li>
+								<li>
+									{m.correction_official_unchanged({
+										version: formatCount(latestOfficialRecord.versionNumber)
+									})}
+								</li>
+								<li>{m.correction_not_official()}</li>
+								<li>{m.correction_support_unchanged()}</li>
 							</ul>
 							<div class="flex flex-col gap-2 sm:flex-row">
 								<Button
@@ -416,7 +447,11 @@
 									{:else}
 										<BadgeCheck data-icon="inline-start" class="size-4" aria-hidden="true" />
 									{/if}
-									<span>Start correction draft from v{latestOfficialRecord.versionNumber}</span>
+									<span>
+										{m.correction_start_from({
+											version: formatCount(latestOfficialRecord.versionNumber)
+										})}
+									</span>
 								</Button>
 								<Button
 									type="button"
@@ -424,7 +459,7 @@
 									disabled={startState === 'submitting'}
 									onclick={() => (confirmationOpen = false)}
 								>
-									Cancel
+									{m.common_cancel()}
 								</Button>
 							</div>
 						</AlertDescription>
@@ -438,7 +473,7 @@
 								onclick={() => (confirmationOpen = true)}
 							>
 								<FileClock data-icon="inline-start" class="size-4" aria-hidden="true" />
-								<span>Start correction draft</span>
+								<span>{m.correction_start()}</span>
 							</Button>
 						{/if}
 						<Button
@@ -448,7 +483,7 @@
 							onclick={() => void loadCorrectionReadiness()}
 						>
 							<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-							<span>Refresh correction context</span>
+							<span>{m.correction_refresh()}</span>
 						</Button>
 					</div>
 				{/if}
@@ -456,7 +491,7 @@
 				<CampaignAlert role="status" tone="draft" class="rounded-sm">
 					<AlertTriangle class="size-4" aria-hidden="true" />
 					<AlertTitle role="heading" aria-level={headingLevel + 1}>
-						Correction cannot start
+						{m.correction_cannot_start()}
 					</AlertTitle>
 					<AlertDescription>{correctionUnavailableMessage(readinessResult)}</AlertDescription>
 				</CampaignAlert>

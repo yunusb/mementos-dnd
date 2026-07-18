@@ -4,12 +4,14 @@
 	import { campaignMetadataLabelVariants } from '$lib/components/campaign-record/atoms/campaign-atom-variants';
 	import CampaignAlert from '$lib/components/campaign-record/molecules/campaign-alert.svelte';
 	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
+	import { formatCount, formatDateTime } from '$lib/i18n/format';
 	import type {
 		RemoteOfficialPublishedSessionRecordSummary,
 		ReadSessionRecordVersionHistoryRemoteResult,
 		RemoteSessionRecordVersionHistory,
 		RemoteSessionRecordVersionHistoryEntry
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import * as m from '$lib/paraglide/messages.js';
 
 	type ReadSessionRecordVersionHistory = (input: {
 		campaignId: string;
@@ -123,35 +125,29 @@
 
 	function versionBadge(version: VersionHistoryDisplayEntry): string {
 		if (version.current && 'correctionSource' in version) {
-			return `v${version.versionNumber} current corrected version`;
+			return m.history_badge_current_corrected({ version: formatCount(version.versionNumber) });
 		}
 
 		if (version.current) {
-			return `v${version.versionNumber} current official`;
+			return m.history_badge_current_official({ version: formatCount(version.versionNumber) });
 		}
 
-		return `v${version.versionNumber} older official`;
+		return m.history_badge_older_official({ version: formatCount(version.versionNumber) });
 	}
 
 	function olderVersionSummary(count: number): string {
-		return `Show ${count} older official version${count === 1 ? '' : 's'}`;
+		return count === 1
+			? m.history_show_older_one()
+			: m.history_show_older_many({ count: formatCount(count) });
 	}
 
 	function formattedPublicationDate(value: string): string {
 		const publishedAt = new Date(value);
 		if (Number.isNaN(publishedAt.getTime())) {
-			return 'Publication date unavailable';
+			return m.history_date_unavailable();
 		}
 
-		return new Intl.DateTimeFormat('en-GB', {
-			day: '2-digit',
-			month: 'short',
-			year: 'numeric',
-			hour: '2-digit',
-			minute: '2-digit',
-			timeZone: 'UTC',
-			timeZoneName: 'short'
-		}).format(publishedAt);
+		return formatDateTime(publishedAt, { timeZone: 'UTC' });
 	}
 
 	function unavailableMessage(
@@ -159,11 +155,11 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Version history is only available to campaign members.';
+				return m.history_members_only();
 			case 'INVALID_INPUT':
-				return 'Version history could not be loaded for this session.';
+				return m.history_load_invalid();
 			case 'SESSION_NOT_FOUND':
-				return 'This session is no longer available.';
+				return m.history_session_missing();
 		}
 	}
 </script>
@@ -173,7 +169,7 @@
 		<p
 			class="text-xs leading-5 font-semibold tracking-kicker text-campaign-state-processing-content uppercase"
 		>
-			Official record history
+			{m.history_kicker()}
 		</p>
 		<div
 			id="session-version-history-heading"
@@ -181,10 +177,10 @@
 			role="heading"
 			aria-level={headingLevel}
 		>
-			Version history
+			{m.history_heading()}
 		</div>
 		<p class="mt-1 text-sm leading-6 text-muted-foreground">
-			Current official record first. Earlier versions remain unchanged.
+			{m.history_description()}
 		</p>
 	</header>
 
@@ -195,7 +191,7 @@
 					class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
 					aria-hidden="true"
 				/>
-				<span>Loading version history...</span>
+				<span>{m.history_loading()}</span>
 			</p>
 		{:else if visibleHistory !== null}
 			{#if loadState === 'loading'}
@@ -204,7 +200,7 @@
 						class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
 						aria-hidden="true"
 					/>
-					<span>Refreshing version history...</span>
+					<span>{m.history_refreshing()}</span>
 				</p>
 			{/if}
 			<div
@@ -213,9 +209,9 @@
 						'hidden grid-cols-[4.5rem_minmax(0,1fr)_minmax(10rem,0.6fr)] border-b border-campaign-border py-2 text-muted-foreground md:grid'
 				})}
 			>
-				<span>Version</span>
-				<span>Publication</span>
-				<span>Origin</span>
+				<span>{m.history_column_version()}</span>
+				<span>{m.history_column_publication()}</span>
+				<span>{m.history_column_origin()}</span>
 			</div>
 			<ol class="divide-y divide-campaign-border border-b border-campaign-border">
 				{#each currentVersions as version (version.recordId)}
@@ -245,7 +241,7 @@
 			<CampaignAlert role="status" tone="draft" class="mt-3 rounded-sm">
 				<AlertTriangle class="size-4" aria-hidden="true" />
 				<AlertTitle role="heading" aria-level={headingLevel + 1}>
-					Version history unavailable
+					{m.history_unavailable()}
 				</AlertTitle>
 				<AlertDescription>{unavailableMessage(historyResult)}</AlertDescription>
 			</CampaignAlert>
@@ -258,7 +254,7 @@
 		class="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] gap-y-2 py-4 md:grid-cols-[4.5rem_minmax(0,1fr)_minmax(10rem,0.6fr)]"
 	>
 		<div class="font-record text-xl leading-6 font-medium text-foreground tabular-nums">
-			v{String(version.versionNumber).padStart(2, '0')}
+			{m.history_version_short({ version: String(version.versionNumber).padStart(2, '0') })}
 		</div>
 		<div class="min-w-0 space-y-1 pr-3">
 			<p
@@ -277,11 +273,11 @@
 				datetime={version.publishedAt}
 				class="block text-xs leading-5 text-muted-foreground tabular-nums"
 			>
-				Published {formattedPublicationDate(version.publishedAt)}
+				{m.history_published_at({ date: formattedPublicationDate(version.publishedAt) })}
 			</time>
 			{#if version.current}
 				<p class="text-sm leading-6 text-muted-foreground">
-					This is the current table-visible record.
+					{m.history_current_description()}
 				</p>
 			{:else}
 				<p class="text-sm leading-6 whitespace-pre-line text-foreground">{version.body}</p>
@@ -290,10 +286,12 @@
 		<div class="col-start-2 min-w-0 text-xs leading-5 text-muted-foreground md:col-start-auto">
 			{#if 'correctionSource' in version}
 				<p class="break-words">
-					Corrected from official v{version.correctionSource.sourceOfficialRecord.versionNumber}.
+					{m.history_corrected_from({
+						version: formatCount(version.correctionSource.sourceOfficialRecord.versionNumber)
+					})}
 				</p>
 			{:else}
-				<p>Published from the reviewed campaign log.</p>
+				<p>{m.history_published_from_review()}</p>
 			{/if}
 		</div>
 	</li>

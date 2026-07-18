@@ -256,7 +256,7 @@ describe('SessionWorkspaceTemplate retry UI', () => {
 			.element(screen.getByRole('heading', { name: 'Start correction draft' }))
 			.toBeVisible();
 		await expect.element(screen.getByText('v2 current official')).toBeVisible();
-		await expect.element(screen.getByText('07 Jun 2026, 12:00 UTC')).toBeVisible();
+		await expect.element(screen.getByText('7 Jun 2026, 12:00')).toBeVisible();
 		await expect.element(screen.getByText('2026-06-07T12:00:00.000Z')).not.toBeInTheDocument();
 		await expect
 			.element(screen.getByText(/Show \d+ older official version/))
@@ -619,7 +619,7 @@ describe('SessionWorkspaceTemplate retry UI', () => {
 		},
 		{
 			activeStep: 'campaign_log_generation' as const,
-			activeStepLabel: 'Generating campaign log',
+			activeStepLabel: 'Generating Campaign Log',
 			session: campaignLogGeneratingMaterialsSession()
 		}
 	])(
@@ -1458,7 +1458,7 @@ describe('SessionWorkspaceTemplate retry UI', () => {
 		await expect
 			.element(
 				screen.getByText(
-					'Transcription failed. Retry will use the retained raw audio. No re-upload is needed.'
+					'Transcript failed. Retry will use the retained raw audio. No re-upload is needed.'
 				)
 			)
 			.toBeVisible();
@@ -1502,7 +1502,7 @@ describe('SessionWorkspaceTemplate retry UI', () => {
 		await expect
 			.element(
 				screen.getByText(
-					'Campaign Log Generation failed. Retry will use the existing draft transcript. Transcription will not rerun.'
+					'Campaign log failed. Retry will use the existing draft transcript. Transcription will not rerun.'
 				)
 			)
 			.toBeVisible();
@@ -1602,7 +1602,7 @@ describe('SessionWorkspaceTemplate retry UI', () => {
 			retryProcessingStep,
 			...campaignLogDraftRevisionRemotes()
 		});
-		await expect.element(screen.getByText('Ready for Review', { exact: true })).toBeVisible();
+		await expect.element(screen.getByText('Ready for review', { exact: true })).toBeVisible();
 		await expect
 			.element(
 				screen.getByText(

@@ -8,6 +8,7 @@
 		CreateCampaignSessionRemoteResult,
 		RemoteVisibleCampaignSessionView
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Props {
 		campaignId: string;
@@ -47,7 +48,7 @@
 		{canCreateSession}
 		onSessionCreated={openCreatedSession}
 	/>
-	<aside aria-label="Campaign processing support">
+	<aside aria-label={m.campaign_processing_support_label()}>
 		<CampaignVocabularyHints {campaignId} />
 	</aside>
 </div>

@@ -25,7 +25,7 @@ M001 is complete for its accepted local-only target, including the US-022 Atomic
 
 The user accepted replacing the lifetime three-accepted-upload rule with a rolling processing allowance and adding complete French/English interface localization to M002. The architecture is recorded by [ADR-021](decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md) and [ADR-022](decisions/ADR-022-adopt-paraglide-js-for-french-and-english-interface-localization.md). [M002](product/milestones/M002/M002.md) and US-023 through US-028 are accepted.
 
-Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. `US028-T001` and `US028-T002` are committed. `US028-T003` implemented and reviewed the shared language control, guarded-switch contract, localized app foundation, stable cookie/runtime flow, and representative product-surface evidence; its commit is pending. `US028-T004` next removes the remaining existing campaign/session workspace copy debt. Core-only `US024-T001` and `US025-T001` remain independent future work.
+Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. `US028-T001` through `US028-T003` are committed. `US028-T004` implemented and reviewed complete French/English campaign/session workspace chrome, locale formatting, unchanged private/generated content boundaries, the zero-copy-debt gate, and representative product-surface evidence. `US028-T005` next protects dirty Chronicle/correction editors during reload-based locale changes. Core-only `US024-T001` and `US025-T001` remain independent future work.
 
 ## Stable Facts
 
@@ -41,7 +41,8 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - M002 uses Paraglide JS for complete app-owned French/English interface copy. French is the base/fallback locale; resolution is explicit cookie, supported browser preference, then base locale. Private URLs stay unprefixed, and interface locale never changes campaign-content language.
 - `US028-T001` implemented Paraglide JS 2.22 through the Vite compiler, tracked `fr`/`en` inlang project, request-local SvelteKit middleware outside Better Auth population, and per-response `html[lang]`/`dir`; generated output is excluded from formatting/lint/source control.
 - `US028-T002` added a strict compatible-catalog contract, typed presentation error mapping, locale-aware date/time/duration/count/currency formatting, and a source guard with an explicit 737-message existing-copy baseline plus a zero-debt completion mode.
-- `US028-T003` added one app-owned language-control molecule over the shadcn-svelte native select primitive, a reusable guarded locale-switch coordinator, and complete French/English shared shell/auth/start/archive/generic-state copy. Safe browser switching preserves stable private URLs, query, theme, identity context, and cookie preference.
+- `US028-T003` added one app-owned language-control molecule over the shadcn-svelte native select primitive, a reusable guarded locale-switch coordinator, and complete French/English shared shell/auth/start/archive/generic-state copy. Safe browser switching preserves stable private URLs, query, theme, identity context, and cookie preference; it is committed as `a94c239`.
+- `US028-T004` migrated every existing M001 campaign/session surface to the Paraglide catalogs, retired the 694-message migration baseline, and now enforces zero hardcoded app-owned presentation copy. The catalogs contain 689 compatible messages; campaign names, Chronicle/transcript prose, raw-audio facts, and version facts remain original private/generated values.
 - Default local/CI validation remains fake and no-cost. Real-provider validation remains explicitly gated, authorized, cumulatively capped, metadata-only, and isolated.
 
 ## Recent Changes
@@ -54,6 +55,7 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - 2026-07-18: `US028-T001` implemented and reviewed the real local Paraglide/SvelteKit SSR runtime. Cookie preference overrides browser language, French is the unsupported/absent fallback, private paths remain unchanged, concurrent request locales are isolated, and Better Auth request population remains inside the locale boundary.
 - 2026-07-18: `US028-T002` implemented and reviewed catalog parity/input validation, typed app-error messages, locale formatting including currency-specific minor units, and hardcoded-copy regression/zero-debt gates. Existing copy is baselined for migration rather than treated as translated.
 - 2026-07-18: `US028-T003` implemented and reviewed the compact flag-free language control, localized shared app foundation, guarded-switch seam, real SSR/browser cookie persistence, unchanged route/query/theme/privacy behavior, and four desktop/mobile light/dark artifacts. The copy baseline fell from 737 to 694 messages and now locks the migrated files at zero.
+- 2026-07-18: `US028-T004` localized the campaign/session ledger plus Overview, Chronicle, Evidence, History, upload, processing, publication, correction, deletion, and unavailable families. The copy baseline reached zero; four task-local browser artifacts and the product-surface review passed without a Critical, High, or Medium finding.
 - 2026-07-17: US022-T011 through US022-T016 completed the Atomic/token styling follow-up with zero style-contract findings and a passing final product-surface review.
 
 ## Validation Status
@@ -61,8 +63,9 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - Passed: planning review, Prettier check, `npm run validate:cdlc`, changed-Markdown local-link validation, and `git diff --check` for the localization direction, ADR, Milestone/User Story, story design, 26-Task sequence, and handoff. Actor/source traceability and final locale-evidence reuse follow-ups were corrected.
 - `US028-T001` passed four runtime integration tests, seven Better Auth integration tests, `npm run check`, `npm run lint`, `npm run check:boundaries`, `npm run build`, and live production-build French/English/cookie HTML checks. Implementation review passed with no Critical, High, or Medium finding; strict TDD was not applicable to configuration, so pragmatic integration coverage was used. The preview process was stopped. Committed as `1b2ec40`.
 - `US028-T002` passed eleven locale formatter/error tests, six catalog/copy guard tests, `npm run check`, `npm run lint`, `npm run build`, catalog compilation/parity, and the original 737-message no-growth baseline. Red/green evidence includes missing modules, incompatible/missing catalogs, prohibited copy, and currency minor-unit scaling. Implementation review passed and the task is committed as `1dd85b5`.
-- `US028-T003` passed three locale-guard unit tests, ten focused component tests, two isolated Playwright production-stack flows, `npm run check`, `npm run lint`, `npm run check:boundaries`, and `npm run build`. French/English SSR cookie persistence, stable pathname/query/theme, focus restoration, unauthenticated privacy, enabled controls, and no-overflow behavior pass. Four sanitized task-local renders and the [product-surface review](work/M002-US-028/evidence/US028-T003-product-surface-review.md) have no unresolved Critical, High, or Medium finding; commit pending.
-- UI/product-surface validation remains not applicable for T001 because no visible copy/control changed; T004–T006 own the remaining session/editor/final evidence.
+- `US028-T003` passed three locale-guard unit tests, ten focused component tests, two isolated Playwright production-stack flows, `npm run check`, `npm run lint`, `npm run check:boundaries`, and `npm run build`. French/English SSR cookie persistence, stable pathname/query/theme, focus restoration, unauthenticated privacy, enabled controls, and no-overflow behavior pass. Four sanitized task-local renders and the [product-surface review](work/M002-US-028/evidence/US028-T003-product-surface-review.md) have no unresolved Critical, High, or Medium finding; committed as `a94c239`.
+- `US028-T004` passed the 689-message compatible-catalog contract, the zero-copy-debt gate, 90 focused component tests, six copy-guard tests, two catalog-contract tests, one isolated Playwright production-stack member flow, `npm run check`, `npm run lint`, `npm run check:boundaries`, and `npm run build`. Four sanitized session-mode renders and the [product-surface review](work/M002-US-028/evidence/US028-T004-product-surface-review.md) have no unresolved Critical, High, or Medium finding.
+- UI/product-surface validation remains not applicable for T001 because no visible copy/control changed; T005–T006 own the remaining editor/final evidence.
 - Latest accepted M001 evidence remains linked above; do not reinterpret it as M002 evidence.
 
 ## Open Questions / Risks
@@ -70,15 +73,15 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - Exact allowance quantity, monetary ceiling, reservation tolerance, reconciliation timeout, and request-throttle thresholds remain validated operational configuration rather than hardcoded product rules.
 - Existing provider history may be incomplete. Backfill must use only reliable source-marked usage and keep ambiguity operator-visible.
 - Reservation concurrency, crash recovery, paid-attempt idempotency, and multipart cleanup are the highest-risk implementation areas.
-- Existing app-owned English copy is broad. The compiler/runtime, complete catalog contract, and executable hardcoded-copy guard must precede M002 UI implementation to prevent a half-localized release.
-- Request-local SSR isolation and deliberate locale changes during dirty Chronicle/correction editing require focused integration/browser evidence.
+- New M002 UI copy must keep the now-zero hardcoded-copy boundary and both compatible catalogs green.
+- Deliberate locale changes during dirty Chronicle/correction editing still require focused interaction/browser evidence in `US028-T005`.
 - A diagnosed rejected multipart artifact remains until US-026 cleanup; planning did not delete or mutate stored audio.
 
 ## Release-Readiness Gaps
 
 - The running product still enforces the lifetime accepted-upload quota. M002 blocks any claim that rolling allowance is available.
-- The Paraglide runtime, localization guardrails, language control, and shared app foundation are implemented. 694 migration-owned campaign/session workspace messages remain; US028-T004–T006 still block any claim that the complete French/English interface is available.
-- M002 direction/design/Tasks and the localization runtime are ready, but broad localization, allowance implementation, database migration, M002 product-surface evidence, and terminal browser-flow evidence do not exist yet.
+- The Paraglide runtime, localization guardrails, language control, shared app foundation, and existing M001 campaign/session localization are implemented. Dirty-editor safety, future M002 UI localization, and final dual-locale evidence in `US028-T005`–`T006` still block any claim that the complete French/English interface is available.
+- M002 direction/design/Tasks and the existing-product localization path are ready, but allowance implementation, database migration, M002 feature-surface evidence, and final terminal browser-flow evidence do not exist yet.
 - Fake clocks/providers remain substitutions for allowance behavior; US-024/US-026 own durable Postgres behavior and US-027 owns the gated real-provider path.
 - Full-recording quality remains unproven. The accepted provider gate proves bounded local processing only.
 - Fast default E2E uses fake-local auth; the gated local real-provider path covers real Better Auth where required.
@@ -88,5 +91,5 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 
 ## Next Action
 
-1. Commit the reviewed `US028-T003` shared language control/app foundation, then start `US028-T004` with `svelte-5`: migrate every existing campaign/session workspace surface and drive the hardcoded-copy baseline to zero.
+1. Commit the reviewed `US028-T004` campaign/session localization, then start `US028-T005` with `svelte-5`: protect unsaved Chronicle/correction work and preserve selected session mode across reload-based locale changes.
 2. Do not run a real provider. The first paid-provider work remains `US027-T001` and requires fresh explicit authorization and cumulative cap accounting.

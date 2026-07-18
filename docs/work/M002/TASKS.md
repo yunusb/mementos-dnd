@@ -47,7 +47,7 @@
 | US028-T001 | Establish the Paraglide SvelteKit request-local runtime            | `sveltekit`                          | Complete | ADR-022                                                    | Build, middleware, SSR isolation integration            |
 | US028-T002 | Establish complete catalogs, formatting, and copy guardrails       | `svelte-5`                           | Complete | US028-T001                                                 | Catalog compile, message contract, source guard         |
 | US028-T003 | Deliver the shared language control and localized app foundation   | `shadcn-svelte`                      | Complete | US028-T002                                                 | Component, SSR, accessibility, persistence              |
-| US028-T004 | Localize existing campaign and session workspace surfaces          | `svelte-5`                           | Planned  | US028-T003                                                 | Component/route matrix and rendered fixtures            |
+| US028-T004 | Localize existing campaign and session workspace surfaces          | `svelte-5`                           | Complete | US028-T003                                                 | Component/route matrix and rendered fixtures            |
 | US028-T005 | Protect active editors and private content during locale changes   | `svelte-5`                           | Planned  | US028-T004                                                 | Editor interaction, formatting, unchanged-content tests |
 | US028-T006 | Prove the complete dual-locale product surface and runtime         | `playwright-e2e`                     | Planned  | US028-T005, US023-T003, US024-T006, US025-T005             | Terminal browser flows, privacy, rendered evidence      |
 
@@ -862,7 +862,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US028-T001 — Establish The Paraglide SvelteKit Request-Local Runtime
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-028
 - **Acceptance Criteria Covered:** AC1, AC2, AC7–AC9
 - **Primary Skill / Focus:** `sveltekit`
@@ -908,7 +908,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US028-T002 — Establish Complete Catalogs, Formatting, And Copy Guardrails
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-028
 - **Acceptance Criteria Covered:** AC3–AC5, AC9
 - **Primary Skill / Focus:** `svelte-5`
@@ -1000,7 +1000,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 ### US028-T004 — Localize Existing Campaign And Session Workspace Surfaces
 
-- **Implementation Status:** Planned
+- **Implementation Status:** Complete
 - **Linked User Story:** US-028
 - **Acceptance Criteria Covered:** AC3–AC5, AC8–AC10
 - **Primary Skill / Focus:** `svelte-5`
@@ -1038,6 +1038,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 **Validation:** French/English component and route-state matrix, catalog/copy guard, unchanged private/generated-value assertions, locale-formatting checks, screen-reader/status names, long-copy/no-overflow checks, representative light/dark desktop/mobile renders, style contract, typecheck, lint, boundaries, and build.
 
 **Definition of Done:** Every existing M001 app-owned surface passes the dual-locale inventory with no raw keys/mixed operational copy and preserves private content/access behavior; review/handoff/commit/cleanup completes.
+
+**Validation Evidence:** Passed on 2026-07-18. French and English catalogs compile with 689 compatible messages, the migration baseline is empty, and `npm run check:ui-copy:zero` reports zero hardcoded app-owned messages. A 90-test focused component matrix covers Chronicle draft, transcript Evidence, processing status, workspace orchestration, and unchanged private/generated content; six copy-guard tests and two catalog-contract tests pass. One isolated Playwright production-stack member journey switches both locales across Overview, Chronicle, Evidence, and History, asserts stable private route/context, enabled controls, root language, no overflow, and no private-runtime leakage, and records four sanitized light/dark desktop/mobile artifacts. `npm run check`, `npm run lint`, `npm run check:boundaries`, and `npm run build` pass. The [US028-T004 product-surface review](../M002-US-028/evidence/US028-T004-product-surface-review.md) found no unresolved Critical, High, or Medium issue.
 
 **Risks / Assumptions:** Existing copy is distributed across routes/components/tests; the executable inventory must prevent silently missing rare states while keeping generated/private values out of catalogs.
 

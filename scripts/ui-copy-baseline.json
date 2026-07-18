@@ -1,27 +1,4 @@
 {
 	"version": 1,
-	"files": {
-		"src/lib/components/campaign-record/display-labels.ts": 1,
-		"src/lib/components/campaign-record/molecules/session-ledger-row.svelte": 3,
-		"src/lib/components/campaign-record/organisms/campaign-vocabulary-hints.svelte": 34,
-		"src/lib/components/campaign-record/organisms/session-audio-upload.svelte": 43,
-		"src/lib/components/campaign-record/organisms/session-corrected-publication-panel.svelte": 62,
-		"src/lib/components/campaign-record/organisms/session-correction-draft-panel.svelte": 53,
-		"src/lib/components/campaign-record/organisms/session-draft-campaign-log.svelte": 95,
-		"src/lib/components/campaign-record/organisms/session-draft-transcript.svelte": 86,
-		"src/lib/components/campaign-record/organisms/session-list.svelte": 16,
-		"src/lib/components/campaign-record/organisms/session-official-chronicle.svelte": 3,
-		"src/lib/components/campaign-record/organisms/session-processing-status.svelte": 77,
-		"src/lib/components/campaign-record/organisms/session-publication-panel.svelte": 52,
-		"src/lib/components/campaign-record/organisms/session-record-header.svelte": 3,
-		"src/lib/components/campaign-record/organisms/session-record-version-history.svelte": 21,
-		"src/lib/components/campaign-record/organisms/session-unavailable-state.svelte": 6,
-		"src/lib/components/campaign-record/organisms/session-unpublished-deletion-panel.svelte": 69,
-		"src/lib/components/campaign-record/organisms/session-workspace-shell.svelte": 5,
-		"src/lib/components/campaign-record/templates/campaign-overview-template.svelte": 1,
-		"src/lib/components/campaign-record/templates/session-workspace-template.svelte": 58,
-		"src/routes/+layout.svelte": 1,
-		"src/routes/campaigns/[campaignId]/+page.svelte": 3,
-		"src/routes/campaigns/[campaignId]/sessions/[sessionId]/+page.svelte": 2
-	}
+	"files": {}
 }

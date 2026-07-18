@@ -47,6 +47,40 @@ test('ignores generated primitives, tests, and Paraglide message calls', () => {
 	assert.deepEqual(issues, []);
 });
 
+test('ignores technical switch codes and inline document scripts', () => {
+	const issues = analyzeUiCopyFiles([
+		{
+			path: 'src/lib/components/common/example.svelte',
+			content: `<script lang="ts">
+function failureMessage(code: string) {
+  switch (code) {
+    case 'ACCESS_DENIED': return m.error_access_denied();
+  }
+}
+</script>
+<svelte:head><script>document.documentElement.dataset.theme = 'light';</script></svelte:head>`
+		}
+	]);
+
+	assert.deepEqual(issues, []);
+});
+
+test('ignores technical type keys and style-returning class helpers', () => {
+	const issues = analyzeUiCopyFiles([
+		{
+			path: 'src/lib/components/common/example.svelte',
+			content: `<script lang="ts">
+type FailureCode = Failure['code'];
+function feedbackMessageClass() { return 'border-border text-foreground'; }
+function statusLabel(status: string) { return status === 'ready_for_review' ? m.ready() : m.wait(); }
+function startSpeakerLabelMapping() { speakerLabelMappingState = 'editing'; }
+</script>`
+		}
+	]);
+
+	assert.deepEqual(issues, []);
+});
+
 test('rejects copy above a checked-in per-file baseline', () => {
 	const issues = analyzeUiCopyFiles([
 		{

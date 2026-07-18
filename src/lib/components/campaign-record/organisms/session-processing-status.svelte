@@ -10,7 +10,9 @@
 
 	import { Button } from '$lib/components/ui/button';
 	import CampaignStatusBadge from '$lib/components/campaign-record/atoms/campaign-status-badge.svelte';
+	import { formatDateTime } from '$lib/i18n/format';
 	import type { RemoteCampaignSessionProcessingStatus } from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import { m } from '$lib/paraglide/messages';
 
 	type ProcessingFailedStep = NonNullable<RemoteCampaignSessionProcessingStatus['failedStep']>;
 	type IdleMode = 'awaiting_upload' | 'materials_available';
@@ -88,7 +90,7 @@
 	const processingRail = $derived(
 		describeProcessingRail(status, idleMode, retryState, activeRetryStep)
 	);
-	const updatedText = $derived(status === null ? null : formatUpdatedAt(status.updatedAt));
+	const updatedText = $derived(status === null ? null : formatDateTime(status.updatedAt));
 	const headingTag = $derived(`h${headingLevel}`);
 	const canShowRetryAction = $derived(
 		variant === 'panel' &&
@@ -99,7 +101,7 @@
 	);
 	const retryMessage = $derived(
 		retryState === 'submitting'
-			? retryFeedbackMessage('status', 'Retry starting.')
+			? retryFeedbackMessage('status', m.processing_retry_starting_status())
 			: retryState === 'active'
 				? null
 				: retryFeedback
@@ -123,21 +125,19 @@
 		if (processingStatus === null) {
 			if (currentIdleMode === 'materials_available') {
 				return {
-					label: 'No active processing',
-					compactLabel: 'No active processing',
-					description: 'Session materials are available for review.',
-					nextAction:
-						'Review the materials below. Upload only if this session needs a new recording.',
+					label: m.processing_no_active(),
+					compactLabel: m.processing_no_active(),
+					description: m.processing_materials_available(),
+					nextAction: m.processing_review_or_upload(),
 					tone: 'idle'
 				};
 			}
 
 			return {
-				label: 'No processing yet',
-				compactLabel: 'No processing yet',
-				description:
-					'Upload audio to start transcription and campaign-log generation for this session.',
-				nextAction: 'Upload is the next step.',
+				label: m.processing_none_yet(),
+				compactLabel: m.processing_none_yet(),
+				description: m.processing_upload_to_start(),
+				nextAction: m.processing_upload_next(),
 				tone: 'idle'
 			};
 		}
@@ -145,49 +145,55 @@
 		switch (processingStatus.status) {
 			case 'transcribing':
 				return {
-					label: processingStatus.label,
-					compactLabel: processingStatus.label,
-					description: 'Audio is retained. Draft transcript is being prepared.',
-					nextAction: 'You can leave and return later; this durable status is saved.',
+					label: m.processing_transcribing(),
+					compactLabel: m.processing_transcribing(),
+					description: m.processing_transcribing_description(),
+					nextAction: m.processing_leave_and_return(),
 					tone: 'transcribing'
 				};
 			case 'generating_campaign_log':
 				return {
-					label: processingStatus.label,
-					compactLabel: processingStatus.label,
-					description: 'Transcription is complete. Draft campaign log is being prepared.',
-					nextAction: 'You can leave and return later; this durable status is saved.',
+					label: m.processing_generating_log(),
+					compactLabel: m.processing_generating_log(),
+					description: m.processing_generating_description(),
+					nextAction: m.processing_leave_and_return(),
 					tone: 'generating'
 				};
 			case 'ready_for_review':
 				return {
-					label: processingStatus.label,
-					compactLabel: processingStatus.label,
-					description: 'Draft transcript and draft campaign log are available for table review.',
-					nextAction: 'These are drafts, not the official session record.',
+					label: m.processing_ready_review(),
+					compactLabel: m.processing_ready_review(),
+					description: m.processing_ready_description(),
+					nextAction: m.processing_drafts_not_official(),
 					tone: 'ready'
 				};
 			case 'failed': {
-				const failedStep = processingStatus.failedStepLabel ?? 'Processing';
+				const failedStep = processingFailedStepLabel(processingStatus.failedStep);
 				const retryCopy = retryRecoveryCopy(processingStatus.failedStep);
 
 				return {
-					label: processingStatus.label,
-					compactLabel: `${processingStatus.label}: ${failedStep}`,
+					label: m.processing_failed(),
+					compactLabel: m.processing_failed_compact({
+						status: m.processing_failed(),
+						step: failedStep
+					}),
 					description:
 						retryCopy === null
-							? `${failedStep} failed. Retry is available from the failed processing step.`
-							: `${failedStep} failed. ${retryCopy}`,
-					nextAction: 'Technical error details stay hidden from this table-facing view.',
+							? m.processing_failed_retry_description({ step: failedStep })
+							: m.processing_failed_recovery_description({
+									step: failedStep,
+									recovery: retryCopy
+								}),
+					nextAction: m.processing_technical_hidden(),
 					tone: 'failed'
 				};
 			}
 			case 'abandoned':
 				return {
-					label: processingStatus.label,
-					compactLabel: processingStatus.label,
-					description: 'This unpublished draft was deleted during processing.',
-					nextAction: 'Late processing results will not update the campaign record.',
+					label: m.processing_abandoned(),
+					compactLabel: m.processing_abandoned(),
+					description: m.processing_abandoned_description(),
+					nextAction: m.processing_abandoned_next(),
 					tone: 'idle'
 				};
 		}
@@ -202,8 +208,8 @@
 	): StatusGuardrail {
 		if (currentRetryState === 'active' && currentRetryStep !== null) {
 			return {
-				label: 'Retry in progress',
-				message: 'The retry uses retained table material and can be checked later.',
+				label: m.processing_guard_retry_active(),
+				message: m.processing_guard_retry_active_message(),
 				tone: currentRetryStep === 'transcription' ? 'processing' : 'draft'
 			};
 		}
@@ -215,13 +221,13 @@
 		if (processingStatus === null) {
 			return currentIdleMode === 'materials_available'
 				? {
-						label: 'No processing in progress',
-						message: 'Review materials stay available without starting another processing run.',
+						label: m.processing_guard_none(),
+						message: m.processing_guard_none_message(),
 						tone: 'supporting'
 					}
 				: {
-						label: 'Awaiting capture',
-						message: 'Upload one compressed recording to start the table record workflow.',
+						label: m.processing_guard_awaiting(),
+						message: m.processing_guard_awaiting_message(),
 						tone: 'supporting'
 					};
 		}
@@ -230,26 +236,26 @@
 			case 'transcribing':
 			case 'generating_campaign_log':
 				return {
-					label: 'Saved processing step',
-					message: 'Safe to leave and return while the table record is prepared.',
+					label: m.processing_guard_saved(),
+					message: m.processing_guard_saved_message(),
 					tone: processingStatus.status === 'transcribing' ? 'processing' : 'draft'
 				};
 			case 'ready_for_review':
 				return {
-					label: 'Review gate',
-					message: 'Draft materials are ready; an official record still requires table review.',
+					label: m.processing_guard_review(),
+					message: m.processing_guard_review_message(),
 					tone: 'official'
 				};
 			case 'failed':
 				return {
-					label: 'Recovery guardrail',
-					message: 'Failed step remains visible until retry succeeds.',
+					label: m.processing_guard_recovery(),
+					message: m.processing_guard_recovery_message(),
 					tone: 'blocked'
 				};
 			case 'abandoned':
 				return {
-					label: 'Deleted draft guardrail',
-					message: 'Late processing results are ignored for this deleted draft.',
+					label: m.processing_guard_deleted(),
+					message: m.processing_guard_deleted_message(),
 					tone: 'supporting'
 				};
 		}
@@ -259,19 +265,18 @@
 		switch (failedStep) {
 			case 'transcription':
 				return {
-					label: 'Transcribing',
-					compactLabel: 'Transcribing',
-					description: 'Retry started from transcription. Retained raw audio is being reused.',
-					nextAction: 'No re-upload is needed. You can leave and return later.',
+					label: m.processing_transcribing(),
+					compactLabel: m.processing_transcribing(),
+					description: m.processing_retry_transcription_description(),
+					nextAction: m.processing_retry_transcription_next(),
 					tone: 'transcribing'
 				};
 			case 'campaign_log_generation':
 				return {
-					label: 'Generating Campaign Log',
-					compactLabel: 'Generating Campaign Log',
-					description:
-						'Retry started from campaign-log generation. The draft transcript is being reused.',
-					nextAction: 'Successful transcription will not rerun. You can leave and return later.',
+					label: m.processing_generating_log(),
+					compactLabel: m.processing_generating_log(),
+					description: m.processing_retry_generation_description(),
+					nextAction: m.processing_retry_generation_next(),
 					tone: 'generating'
 				};
 		}
@@ -280,41 +285,39 @@
 	function retryUnavailableDescriptor(reason: RetryUnavailableReason): StatusDescriptor {
 		if (reason === 'missing_draft_transcript') {
 			return {
-				label: 'Failed',
-				compactLabel: 'Failed: Campaign Log Generation',
-				description:
-					'Campaign-log generation failed, and the draft transcript needed for retry is no longer available.',
-				nextAction:
-					'Choose the session recording below and upload it again to rebuild the draft materials.',
+				label: m.processing_failed(),
+				compactLabel: m.processing_failed_log_compact(),
+				description: m.processing_missing_transcript_description(),
+				nextAction: m.processing_missing_transcript_next(),
 				tone: 'failed'
 			};
 		}
 
 		if (reason === 'processing_status_not_failed' || reason === 'failed_step_mismatch') {
 			return {
-				label: 'Status changed',
-				compactLabel: 'Status changed',
-				description: 'The processing state changed before retry could start.',
-				nextAction: 'Reload the session before choosing another recovery action.',
+				label: m.processing_status_changed(),
+				compactLabel: m.processing_status_changed(),
+				description: m.processing_status_changed_description(),
+				nextAction: m.processing_status_changed_next(),
 				tone: 'failed'
 			};
 		}
 
 		if (reason === 'session_processing_rejected') {
 			return {
-				label: 'Retry unavailable',
-				compactLabel: 'Retry unavailable',
-				description: 'Retry could not start from this failed processing step.',
-				nextAction: 'Reload the session later to check whether retry is available again.',
+				label: m.processing_retry_unavailable(),
+				compactLabel: m.processing_retry_unavailable(),
+				description: m.processing_retry_rejected_description(),
+				nextAction: m.processing_retry_rejected_next(),
 				tone: 'failed'
 			};
 		}
 
 		return {
-			label: 'Failed',
-			compactLabel: 'Failed: Transcription',
-			description: 'Transcription failed, and the retained recording is no longer available.',
-			nextAction: 'Choose the session recording below and upload it again to restart processing.',
+			label: m.processing_failed(),
+			compactLabel: m.processing_failed_transcription_compact(),
+			description: m.processing_missing_audio_description(),
+			nextAction: m.processing_missing_audio_next(),
 			tone: 'failed'
 		};
 	}
@@ -322,23 +325,23 @@
 	function retryUnavailableGuardrail(reason: RetryUnavailableReason): StatusGuardrail {
 		if (reason === 'missing_retained_raw_audio' || reason === 'missing_draft_transcript') {
 			return {
-				label: 'Re-upload required',
-				message: 'A new accepted recording will restart processing from transcription.',
+				label: m.processing_guard_reupload(),
+				message: m.processing_guard_reupload_message(),
 				tone: 'blocked'
 			};
 		}
 
 		if (reason === 'processing_status_not_failed' || reason === 'failed_step_mismatch') {
 			return {
-				label: 'Refresh session state',
-				message: 'Reload before choosing another processing recovery action.',
+				label: m.processing_guard_refresh(),
+				message: m.processing_guard_refresh_message(),
 				tone: 'blocked'
 			};
 		}
 
 		return {
-			label: 'Retry unavailable',
-			message: 'The failed step stays visible. Reload later to check recovery again.',
+			label: m.processing_retry_unavailable(),
+			message: m.processing_guard_retry_unavailable_message(),
 			tone: 'blocked'
 		};
 	}
@@ -346,9 +349,9 @@
 	function retryRecoveryCopy(failedStep: ProcessingFailedStep | undefined): string | null {
 		switch (failedStep) {
 			case 'transcription':
-				return 'Retry will use the retained raw audio. No re-upload is needed.';
+				return m.processing_recovery_transcription();
 			case 'campaign_log_generation':
-				return 'Retry will use the existing draft transcript. Transcription will not rerun.';
+				return m.processing_recovery_generation();
 			default:
 				return null;
 		}
@@ -357,10 +360,16 @@
 	function retryActionLabel(failedStep: ProcessingFailedStep): string {
 		switch (failedStep) {
 			case 'transcription':
-				return 'Retry transcription';
+				return m.processing_retry_transcription_action();
 			case 'campaign_log_generation':
-				return 'Retry campaign-log generation';
+				return m.processing_retry_generation_action();
 		}
+	}
+
+	function processingFailedStepLabel(failedStep: ProcessingFailedStep | undefined): string {
+		if (failedStep === 'transcription') return m.processing_rail_transcript();
+		if (failedStep === 'campaign_log_generation') return m.processing_rail_campaign_log();
+		return m.processing_step_fallback();
 	}
 
 	function requestRetry(failedStep: ProcessingFailedStep) {
@@ -369,24 +378,6 @@
 		}
 
 		void onRetry?.(failedStep);
-	}
-
-	function formatUpdatedAt(value: string): string {
-		const parsed = new Date(value);
-
-		if (Number.isNaN(parsed.getTime())) {
-			return value;
-		}
-
-		return new Intl.DateTimeFormat('en-GB', {
-			day: '2-digit',
-			month: 'short',
-			year: 'numeric',
-			hour: '2-digit',
-			minute: '2-digit',
-			timeZone: 'UTC',
-			timeZoneName: 'short'
-		}).format(parsed);
 	}
 
 	function campaignToneForStatus(tone: StatusTone): CampaignTone {
@@ -482,22 +473,22 @@
 		}
 
 		return [
-			{ index: '01', label: 'Capture', state: states[0] },
-			{ index: '02', label: 'Transcript', state: states[1] },
-			{ index: '03', label: 'Campaign log', state: states[2] }
+			{ index: '01', label: m.processing_rail_capture(), state: states[0] },
+			{ index: '02', label: m.processing_rail_transcript(), state: states[1] },
+			{ index: '03', label: m.processing_rail_campaign_log(), state: states[2] }
 		];
 	}
 
 	function railStateLabel(state: ProcessingRailState): string {
 		switch (state) {
 			case 'complete':
-				return 'Complete';
+				return m.processing_rail_complete();
 			case 'current':
-				return 'Current';
+				return m.processing_rail_current();
 			case 'upcoming':
-				return 'Up next';
+				return m.processing_rail_up_next();
 			case 'failed':
-				return 'Failed';
+				return m.processing_rail_failed();
 		}
 	}
 
@@ -556,13 +547,13 @@
 				id="session-processing-status-heading"
 				class="text-xs font-semibold tracking-kicker text-muted-foreground uppercase"
 			>
-				Processing status
+				{m.processing_status_heading()}
 			</svelte:element>
 			<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
 				<p class="text-xl leading-tight font-semibold tracking-tight">{descriptor.label}</p>
 				{#if updatedText}
 					<time class="text-xs leading-5 text-muted-foreground" datetime={status?.updatedAt}>
-						Last updated {updatedText}
+						{m.processing_last_updated({ date: updatedText })}
 					</time>
 				{/if}
 			</div>
@@ -571,7 +562,7 @@
 				<p class="text-sm leading-6 text-muted-foreground">{descriptor.nextAction}</p>
 			</div>
 
-			<ol class="grid grid-cols-3 border-y border-border" aria-label="Processing steps">
+			<ol class="grid grid-cols-3 border-y border-border" aria-label={m.processing_steps_label()}>
 				{#each processingRail as step (step.index)}
 					<li
 						class={['border-l-2 py-2.5 pl-2 first:border-l-0 sm:pl-3', railStateClass(step.state)]}
@@ -606,7 +597,7 @@
 					>
 						{#if retryState === 'submitting'}
 							<LoaderCircle data-icon="inline-start" class="size-4" aria-hidden="true" />
-							<span>Retry starting</span>
+							<span>{m.processing_retry_starting()}</span>
 						{:else}
 							<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
 							<span>{retryActionLabel(failedStepForAction)}</span>

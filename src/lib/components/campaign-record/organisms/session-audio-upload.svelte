@@ -21,6 +21,7 @@
 		RemoteSessionAudioUpload,
 		UploadRemoteFailureResult
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-upload.adapter';
+	import { m } from '$lib/paraglide/messages';
 
 	type ReadUploadState = (input: {
 		campaignId: string;
@@ -92,10 +93,10 @@
 			upload = result.upload;
 			if (result.upload.state === 'uploaded') {
 				status = 'accepted';
-				message = 'Processing can continue after you leave.';
+				message = m.upload_processing_continue();
 			} else if (result.upload.state === 'aborted') {
 				status = 'aborted';
-				message = 'Upload canceled.';
+				message = m.upload_canceled();
 			} else {
 				localStorage.removeItem(storageKey);
 				upload = null;
@@ -129,12 +130,12 @@
 		const fileToUpload = selectedFile;
 
 		if (fileToUpload === null) {
-			setFailureMessage('Choose one compressed audio file.');
+			setFailureMessage(m.upload_choose_file());
 			return;
 		}
 
 		status = 'starting';
-		message = 'Preparing your recording.';
+		message = m.upload_preparing();
 
 		try {
 			const result = await initiateSessionAudioUpload({
@@ -169,7 +170,10 @@
 					result.uploadInstructions.parts.length,
 					part.partNumber
 				);
-				message = `Uploading your recording · step ${part.partNumber} of ${result.uploadInstructions.parts.length}.`;
+				message = m.upload_step({
+					current: part.partNumber,
+					total: result.uploadInstructions.parts.length
+				});
 				const localPart = await uploadBrowserPart({
 					uploadAttemptId: result.upload.uploadAttemptId,
 					part,
@@ -185,7 +189,7 @@
 				completedParts.push(localPart.part);
 			}
 
-			message = 'Finishing your recording upload.';
+			message = m.upload_finishing();
 			const completed = await completeSessionAudioUpload({
 				campaignId,
 				sessionId,
@@ -205,10 +209,10 @@
 			}
 			persistUploadAttempt(completed.upload.uploadAttemptId);
 			status = 'accepted';
-			message = 'Processing can continue after you leave.';
+			message = m.upload_processing_continue();
 			await onUploadAccepted?.();
 		} catch {
-			setFailureMessage('Recording upload did not finish. Try again.');
+			setFailureMessage(m.upload_failed());
 		}
 	}
 
@@ -290,25 +294,25 @@
 	function uploadFailureMessage(code: UploadRemoteFailureResult['code']): string {
 		switch (code) {
 			case 'ACCESS_DENIED':
-				return 'This campaign member cannot upload audio for this session.';
+				return m.upload_member_denied();
 			case 'INVALID_INPUT':
-				return 'Choose one compressed audio file.';
+				return m.upload_choose_file();
 			case 'UNSUPPORTED_FORMAT':
-				return 'Unsupported audio format. Use MP3, M4A, WebM, or Ogg.';
+				return m.upload_unsupported_format();
 			case 'FILE_TOO_LARGE':
-				return 'Audio file is larger than 1 GB.';
+				return m.upload_file_too_large();
 			case 'DURATION_TOO_LONG':
-				return 'Audio is longer than 6 hours.';
+				return m.upload_duration_too_long();
 			case 'INCOMPLETE_MULTIPART_UPLOAD':
-				return 'Recording upload did not finish. Try again.';
+				return m.upload_failed();
 			case 'UPLOAD_LIMIT_EXCEEDED':
-				return 'Upload limit reached for this campaign.';
+				return m.upload_limit_reached();
 			case 'UPLOAD_NOT_FOUND':
-				return 'That recording upload is no longer available. Choose the file and start again.';
+				return m.upload_not_found();
 			case 'UPLOAD_ABORTED':
-				return 'Upload was canceled.';
+				return m.upload_was_canceled();
 			case 'UPLOAD_NOT_PENDING':
-				return 'That recording upload can no longer continue. Choose the file and start again.';
+				return m.upload_not_pending();
 		}
 	}
 
@@ -334,13 +338,13 @@
 		<header class="min-w-0">
 			<p class={campaignKickerVariants()}>
 				<FileAudio class="size-4" aria-hidden="true" />
-				<span>Capture / private table material</span>
+				<span>{m.upload_capture_kicker()}</span>
 			</p>
 			<h2 id="upload-heading" class="mt-1 text-xl font-semibold tracking-tight">
-				Session audio upload
+				{m.upload_heading()}
 			</h2>
 			<p class="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-				Capture one table recording for transcription and campaign-log generation.
+				{m.upload_description()}
 			</p>
 		</header>
 
@@ -354,8 +358,8 @@
 						aria-hidden="true"
 					/>
 					<span
-						><strong class="font-semibold">File.</strong> MP3, M4A, WebM, or Ogg; up to 6 hours and 1
-						GB.</span
+						><strong class="font-semibold">{m.upload_file_rule_label()}</strong>
+						{m.upload_file_rule()}</span
 					>
 				</p>
 				<p class="flex items-start gap-2">
@@ -364,7 +368,8 @@
 						aria-hidden="true"
 					/>
 					<span
-						><strong class="font-semibold">Privacy.</strong> Raw audio remains private table material.</span
+						><strong class="font-semibold">{m.upload_privacy_rule_label()}</strong>
+						{m.upload_privacy_rule()}</span
 					>
 				</p>
 			</div>
@@ -372,10 +377,10 @@
 			{#if status === 'starting' || status === 'uploading' || status === 'restoring'}
 				<div class="border-l-2 border-campaign-state-processing-content pl-3" role="status">
 					<p class="text-sm font-semibold text-campaign-state-processing-content">
-						Upload in progress
+						{m.upload_in_progress()}
 					</p>
 					<p class="mt-0.5 text-sm leading-6 text-muted-foreground">
-						{message ?? 'Preparing upload.'}
+						{message ?? m.upload_preparing_default()}
 					</p>
 				</div>
 			{:else if status === 'accepted' && upload?.state === 'uploaded'}
@@ -389,22 +394,24 @@
 					/>
 					<div class="min-w-0">
 						<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-							<p class="font-semibold text-campaign-state-official-content">Upload accepted</p>
-							<p class="text-xs text-muted-foreground">Private recording retained</p>
+							<p class="font-semibold text-campaign-state-official-content">
+								{m.upload_accepted()}
+							</p>
+							<p class="text-xs text-muted-foreground">{m.upload_private_retained()}</p>
 						</div>
 						<p class="mt-1 truncate text-sm font-medium">
 							{upload.rawAudio.fileName} · {formatBytes(upload.rawAudio.sizeBytes)}
 						</p>
 						<p class="mt-1 text-sm leading-6 text-muted-foreground">{message}</p>
 						<p class="text-sm leading-6 text-muted-foreground">
-							Next step: processing builds a draft transcript and campaign log for review.
+							{m.upload_next_processing()}
 						</p>
 					</div>
 				</div>
 			{:else if status === 'failed' && message !== null}
 				<CampaignAlert tone="blocked">
 					<AlertCircle class="mt-0.5 size-4" aria-hidden="true" />
-					<AlertTitle>Upload needs attention</AlertTitle>
+					<AlertTitle>{m.upload_attention()}</AlertTitle>
 					<AlertDescription>{message}</AlertDescription>
 				</CampaignAlert>
 			{:else if status === 'aborted' && message !== null}
@@ -416,12 +423,12 @@
 			{#if status === 'accepted' && upload?.state === 'uploaded'}
 				<Button type="button" variant="outline" onclick={prepareReplacement}>
 					<FileAudio data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>Choose replacement recording</span>
+					<span>{m.upload_choose_replacement()}</span>
 				</Button>
 			{:else}
 				<form class="space-y-3" onsubmit={startUpload}>
 					<div class="space-y-2">
-						<Label for="session-audio-file">Session audio file</Label>
+						<Label for="session-audio-file">{m.upload_file_label()}</Label>
 						<div class="space-y-2 border-y border-border py-3">
 							<Input
 								id="session-audio-file"
@@ -433,8 +440,7 @@
 								onchange={selectFile}
 							/>
 							<p id="session-audio-file-help" class="text-xs leading-5 text-muted-foreground">
-								One compressed recording. WAV is not supported for this milestone. After acceptance,
-								it is safe to leave and return.
+								{m.upload_file_help()}
 							</p>
 						</div>
 					</div>
@@ -445,7 +451,7 @@
 						>
 							<div class="min-w-0">
 								<p class="text-xs font-semibold tracking-wide text-campaign-accent uppercase">
-									Ready to upload
+									{m.upload_ready()}
 								</p>
 								<p class="truncate text-sm text-muted-foreground">
 									{selectedFile.name} · {formatBytes(selectedFile.size)}
@@ -456,7 +462,7 @@
 
 					<Button type="submit" disabled={selectedFile === null || isBusy}>
 						<UploadCloud data-icon="inline-start" class="size-4" aria-hidden="true" />
-						<span>Start upload</span>
+						<span>{m.upload_start()}</span>
 					</Button>
 				</form>
 			{/if}

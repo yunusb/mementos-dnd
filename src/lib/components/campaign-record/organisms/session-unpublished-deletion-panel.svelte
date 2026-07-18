@@ -16,6 +16,7 @@
 		ReadUnpublishedSessionDeletionReadinessRemoteResult,
 		RemoteUnpublishedSessionDeletionReadiness
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import * as m from '$lib/paraglide/messages.js';
 
 	type ReadUnpublishedSessionDeletionReadiness = (input: {
 		campaignId: string;
@@ -78,12 +79,10 @@
 		activeProcessing === null ? null : activeProcessingStepLabel(activeProcessing.activeStep)
 	);
 	const actionLabel = $derived(
-		activeProcessing === null ? 'Delete unpublished draft' : 'Delete in-progress draft'
+		activeProcessing === null ? m.deletion_action_unpublished() : m.deletion_action_processing()
 	);
 	const submittingMessage = $derived(
-		activeProcessing === null
-			? 'Deleting unpublished draft...'
-			: 'Deleting in-progress draft. Late processing results will not recreate this draft.'
+		activeProcessing === null ? m.deletion_submitting() : m.deletion_submitting_processing()
 	);
 	const displaySessionTitle = $derived(readiness?.title ?? sessionTitle);
 	const headingTag = $derived(`h${headingLevel}`);
@@ -159,12 +158,12 @@
 				tone: 'success',
 				title:
 					deletedActiveProcessing === null
-						? 'Unpublished draft deleted.'
-						: 'In-progress draft deleted.',
+						? m.deletion_success_unpublished()
+						: m.deletion_success_processing(),
 				message:
 					deletedActiveProcessing === null
-						? `${readiness.title} is no longer in this workspace.`
-						: 'Later processing results will not recreate this deleted draft.'
+						? m.deletion_success_named({ title: readiness.title })
+						: m.deletion_success_late_ignored()
 			};
 			return;
 		}
@@ -176,12 +175,12 @@
 				tone: 'success',
 				title:
 					result.code === 'SESSION_ALREADY_DELETED'
-						? 'Unpublished draft already deleted'
-						: 'Session no longer available',
+						? m.deletion_already_deleted()
+						: m.deletion_session_missing_title(),
 				message:
 					result.code === 'SESSION_ALREADY_DELETED'
-						? 'This unpublished draft is no longer in the campaign workspace.'
-						: 'This session is no longer available to this workspace.'
+						? m.deletion_already_deleted_message()
+						: m.deletion_session_missing()
 			};
 			return;
 		}
@@ -203,44 +202,44 @@
 		switch (result.code) {
 			case 'ACCESS_DENIED':
 				return {
-					title: 'Deletion unavailable',
-					message: 'Deletion is only available to campaign members.',
+					title: m.deletion_unavailable(),
+					message: m.deletion_members_only(),
 					tone: 'unavailable'
 				};
 			case 'INVALID_INPUT':
 				return {
-					title: 'Deletion unavailable',
-					message: 'Deletion context could not be loaded for this session.',
+					title: m.deletion_unavailable(),
+					message: m.deletion_context_invalid(),
 					tone: 'unavailable'
 				};
 			case 'SESSION_NOT_FOUND':
 				return {
-					title: 'Session no longer available',
-					message: 'This session is no longer available to this workspace.',
+					title: m.deletion_session_missing_title(),
+					message: m.deletion_session_missing(),
 					tone: 'success'
 				};
 			case 'PUBLISHED_RECORD_DELETION_DEFERRED':
 				return {
-					title: 'Published record deletion deferred',
-					message: 'Official records stay available and cannot be deleted here.',
+					title: m.deletion_published_deferred(),
+					message: m.deletion_published_deferred_message(),
 					tone: 'unavailable'
 				};
 			case 'ACTIVE_PROCESSING_DELETION_UNAVAILABLE':
 				return {
-					title: 'Deletion unavailable while processing',
-					message: 'Wait until processing finishes or fails before deleting draft work.',
+					title: m.deletion_processing_unavailable(),
+					message: m.deletion_processing_unavailable_message(),
 					tone: 'unavailable'
 				};
 			case 'SESSION_ALREADY_DELETED':
 				return {
-					title: 'Unpublished draft already deleted',
-					message: 'This unpublished draft is no longer in the campaign workspace.',
+					title: m.deletion_already_deleted(),
+					message: m.deletion_already_deleted_message(),
 					tone: 'success'
 				};
 			case 'UNPUBLISHED_SESSION_DELETION_UNAVAILABLE':
 				return {
-					title: 'Unpublished deletion unavailable',
-					message: 'This unpublished draft cannot be deleted right now.',
+					title: m.deletion_unpublished_unavailable(),
+					message: m.deletion_unpublished_unavailable_message(),
 					tone: 'unavailable'
 				};
 		}
@@ -251,13 +250,13 @@
 	) {
 		switch (materialClass) {
 			case 'raw_audio':
-				return 'Product-accessible raw audio';
+				return m.deletion_material_audio();
 			case 'draft_transcript':
-				return 'Draft transcript';
+				return m.deletion_material_transcript();
 			case 'draft_campaign_log':
-				return 'Generated campaign log';
+				return m.deletion_material_log();
 			case 'draft_revision':
-				return 'Generated draft revisions';
+				return m.deletion_material_revisions();
 		}
 	}
 
@@ -268,9 +267,9 @@
 	) {
 		switch (activeStep) {
 			case 'transcription':
-				return 'Transcribing';
+				return m.deletion_step_transcribing();
 			case 'campaign_log_generation':
-				return 'Generating campaign log';
+				return m.deletion_step_log();
 		}
 	}
 </script>
@@ -284,7 +283,7 @@
 				class="border-r border-border pt-4 pr-3 text-right text-[0.65rem] font-semibold tracking-kicker text-muted-foreground uppercase"
 				aria-hidden="true"
 			>
-				Ctl
+				{m.deletion_control_short()}
 			</span>
 			<span class="flex min-w-0 items-start gap-3 py-4 pl-4 sm:pl-5">
 				<span
@@ -306,18 +305,20 @@
 					{/if}
 				</span>
 				<span class="min-w-0 flex-1">
-					<span class="block text-base font-semibold tracking-tight">Session controls</span>
+					<span class="block text-base font-semibold tracking-tight">
+						{m.deletion_controls()}
+					</span>
 					<span class="mt-0.5 block text-xs leading-5 text-muted-foreground">
 						{#if deleteState === 'deleted'}
-							Draft removed from the campaign workspace.
+							{m.deletion_summary_removed()}
 						{:else if activeProcessing !== null}
-							In-progress draft deletion and cleanup.
+							{m.deletion_summary_processing()}
 						{:else if readiness !== null}
-							Unpublished draft deletion and retained material.
+							{m.deletion_summary_unpublished()}
 						{:else if loadState === 'loading'}
-							Loading deletion guardrail.
+							{m.deletion_summary_loading()}
 						{:else}
-							Deletion availability and privacy guardrails.
+							{m.deletion_summary_guardrails()}
 						{/if}
 					</span>
 				</span>
@@ -346,32 +347,33 @@
 						{:else if unavailableDisplay !== null}
 							{unavailableDisplay.title}
 						{:else if activeProcessing !== null}
-							Delete in-progress draft
+							{m.deletion_action_processing()}
 						{:else}
-							Delete unpublished draft
+							{m.deletion_action_unpublished()}
 						{/if}
 					</svelte:element>
 					<p class="mt-1 text-sm leading-6 text-muted-foreground">
 						{#if deleteState === 'deleted'}
-							Removed from the campaign workspace.
+							{m.deletion_removed()}
 						{:else if activeProcessing !== null}
-							Delete this in-progress draft from the campaign workspace.
+							{m.deletion_processing_description()}
 						{:else if readiness !== null}
-							Available only while this session has no official published record and no active
-							processing.
+							{m.deletion_available_description()}
 						{:else if loadState === 'loading'}
-							Loading deletion context.
+							{m.deletion_loading_description()}
 						{:else}
-							Deletion is not available for this session state.
+							{m.deletion_state_unavailable()}
 						{/if}
 					</p>
 					<p class="mt-2 text-xs font-semibold text-muted-foreground">
-						Deletion guardrail ·
-						{activeProcessing !== null
-							? 'Active processing'
-							: readiness !== null
-								? 'Unpublished only'
-								: 'No destructive action'}
+						{m.deletion_guardrail({
+							state:
+								activeProcessing !== null
+									? m.deletion_guardrail_processing()
+									: readiness !== null
+										? m.deletion_guardrail_unpublished()
+										: m.deletion_guardrail_none()
+						})}
 					</p>
 				</header>
 
@@ -381,7 +383,7 @@
 							class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
 							aria-hidden="true"
 						/>
-						<span>Loading deletion context...</span>
+						<span>{m.deletion_loading_status()}</span>
 					</p>
 				{:else if feedback !== null}
 					<CampaignAlert
@@ -406,25 +408,23 @@
 					<div class="space-y-3 text-sm leading-6">
 						{#if activeProcessing !== null}
 							<div class="space-y-2">
-								<p>Processing for this draft will no longer update the workspace.</p>
-								<p>Late processing results will not recreate the draft.</p>
+								<p>{m.deletion_processing_stops()}</p>
+								<p>{m.deletion_late_no_recreate()}</p>
 								<p class="text-muted-foreground">
-									Private cleanup stays behind the workspace boundary.
+									{m.deletion_cleanup_private()}
 								</p>
 							</div>
 						{:else}
 							<p>
-								Deleting removes the unpublished draft from the campaign workspace for table
-								members.
+								{m.deletion_member_removal()}
 							</p>
 							<p class="text-muted-foreground">
-								Official records stay unchanged; private draft materials stop appearing in member
-								views.
+								{m.deletion_official_unchanged()}
 							</p>
 						{/if}
 						<div
 							class="flex flex-wrap gap-x-4 gap-y-1 border-y border-border py-2 text-xs text-muted-foreground"
-							aria-label="Deletion scope"
+							aria-label={m.deletion_scope()}
 						>
 							{#each readiness.productAccessibleMaterials as materialClass (materialClass)}
 								<span class="border-l-2 border-campaign-state-blocked-content pl-2">
@@ -439,36 +439,35 @@
 							<Trash2 class="size-4" aria-hidden="true" />
 							<AlertTitle role="heading" aria-level={headingLevel + 1}>
 								{activeProcessing === null
-									? `Delete ${displaySessionTitle}?`
-									: 'Delete in-progress draft?'}
+									? m.deletion_confirm_named({ title: displaySessionTitle })
+									: m.deletion_confirm_processing()}
 							</AlertTitle>
 							<AlertDescription class="space-y-3">
 								{#if activeProcessing !== null}
-									<p>{displaySessionTitle} is still processing.</p>
+									<p>{m.deletion_still_processing({ title: displaySessionTitle })}</p>
 									{#if activeStepDisplay !== null}
-										<p>Active step: {activeStepDisplay}</p>
+										<p>{m.deletion_active_step({ step: activeStepDisplay })}</p>
 									{/if}
-									<p>This removes the unpublished draft from the campaign workspace now.</p>
+									<p>{m.deletion_removes_now()}</p>
 								{:else}
 									<p>
-										This removes the unpublished draft from the campaign workspace for table
-										members.
+										{m.deletion_removes_members()}
 									</p>
 								{/if}
 								<ul class="list-disc space-y-1 pl-5">
 									<li>
 										{activeProcessing === null
-											? 'Product-accessible raw audio stops appearing in workspace views.'
-											: 'Raw audio references stop appearing in workspace views.'}
+											? m.deletion_audio_stops()
+											: m.deletion_audio_refs_stop()}
 									</li>
 									<li>
-										Draft transcript and generated campaign log stop appearing in workspace views.
+										{m.deletion_transcript_log_stop()}
 									</li>
-									<li>Generated draft revisions stop appearing in workspace views.</li>
-									<li>Published official records are not changed by this action.</li>
+									<li>{m.deletion_revisions_stop()}</li>
+									<li>{m.deletion_published_unchanged()}</li>
 									{#if activeProcessing !== null}
-										<li>Late processing results will be ignored for this deleted draft.</li>
-										<li>Background processing cleanup is handled separately.</li>
+										<li>{m.deletion_late_ignored()}</li>
+										<li>{m.deletion_cleanup_separate()}</li>
 									{/if}
 								</ul>
 								{#if deleteState === 'submitting'}
@@ -494,8 +493,8 @@
 										{/if}
 										<span
 											>{activeProcessing === null
-												? 'Confirm deletion'
-												: 'Delete in-progress draft'}</span
+												? m.deletion_confirm()
+												: m.deletion_action_processing()}</span
 										>
 									</Button>
 									<Button
@@ -504,7 +503,7 @@
 										disabled={deleteState === 'submitting'}
 										onclick={() => (confirmationOpen = false)}
 									>
-										Cancel deletion
+										{m.deletion_cancel()}
 									</Button>
 								</div>
 							</AlertDescription>
@@ -528,7 +527,7 @@
 								onclick={() => void loadDeletionReadiness()}
 							>
 								<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-								<span>Refresh deletion context</span>
+								<span>{m.deletion_refresh()}</span>
 							</Button>
 						</div>
 					{/if}

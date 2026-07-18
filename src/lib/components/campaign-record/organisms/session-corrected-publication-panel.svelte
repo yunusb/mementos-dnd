@@ -5,6 +5,7 @@
 	import CampaignStatusActionSummary from '$lib/components/campaign-record/molecules/campaign-status-action-summary.svelte';
 	import { AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
+	import { formatCount } from '$lib/i18n/format';
 	import type {
 		PublishCorrectedSessionRecordRemoteResult,
 		ReadSessionCorrectedPublicationReadinessRemoteResult,
@@ -13,6 +14,7 @@
 		RemoteOfficialPublishedSessionRecordSummary,
 		RemoteSessionCorrectedPublicationReadiness
 	} from '$lib/modules/campaign-record/adapters/drivers/remote/session-materials.adapter';
+	import * as m from '$lib/paraglide/messages.js';
 
 	type ReadSessionCorrectedPublicationReadiness = (input: {
 		campaignId: string;
@@ -132,8 +134,10 @@
 			confirmationOpen = false;
 			feedback = {
 				tone: 'success',
-				title: `Corrected version ${result.record.versionNumber} published.`,
-				message: 'The corrected official session record is now the latest version.'
+				title: m.corrected_publication_success_title({
+					version: formatCount(result.record.versionNumber)
+				}),
+				message: m.corrected_publication_success_message()
 			};
 			await onCorrectedPublished?.(result.record);
 			return;
@@ -143,8 +147,8 @@
 			confirmationOpen = false;
 			feedback = {
 				tone: 'error',
-				title: 'Correction draft changed.',
-				message: 'Refresh corrected-publication context before publishing.',
+				title: m.corrected_publication_draft_changed(),
+				message: m.corrected_publication_refresh_before(),
 				latestCorrectionDraftRevision: result.latestCorrectionDraftRevision
 			};
 			return;
@@ -154,8 +158,8 @@
 			confirmationOpen = false;
 			feedback = {
 				tone: 'error',
-				title: 'Latest official version changed.',
-				message: 'Refresh corrected-publication context before publishing.',
+				title: m.corrected_publication_latest_changed(),
+				message: m.corrected_publication_refresh_before(),
 				latestOfficialRecord: result.latestOfficialRecord
 			};
 			return;
@@ -163,7 +167,7 @@
 
 		feedback = {
 			tone: 'error',
-			title: 'Corrected publication unavailable',
+			title: m.corrected_publication_unavailable(),
 			message: publishFailureMessage(result)
 		};
 	}
@@ -173,15 +177,15 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Corrected publication is only available to campaign members.';
+				return m.corrected_publication_members_only();
 			case 'INVALID_INPUT':
-				return 'Corrected-publication context could not be loaded for this session.';
+				return m.corrected_publication_context_invalid();
 			case 'SESSION_NOT_FOUND':
-				return 'This session is no longer available.';
+				return m.publication_session_missing();
 			case 'NO_ACTIVE_CORRECTION_DRAFT':
-				return 'An active correction draft is required before publishing a corrected version.';
+				return m.corrected_publication_draft_required();
 			case 'SOURCE_SNAPSHOT_UNAVAILABLE':
-				return 'Corrected publication needs the saved correction draft and stable transcript context.';
+				return m.corrected_publication_snapshot_required();
 		}
 	}
 
@@ -190,32 +194,32 @@
 	): string {
 		switch (result.code) {
 			case 'ACCESS_DENIED':
-				return 'Corrected publication is only available to campaign members.';
+				return m.corrected_publication_members_only();
 			case 'INVALID_INPUT':
-				return 'Corrected publication could not confirm this source draft.';
+				return m.corrected_publication_source_invalid();
 			case 'SESSION_NOT_FOUND':
-				return 'This session is no longer available.';
+				return m.publication_session_missing();
 			case 'NO_ACTIVE_CORRECTION_DRAFT':
-				return 'An active correction draft is required before publishing a corrected version.';
+				return m.corrected_publication_draft_required();
 			case 'SOURCE_SNAPSHOT_UNAVAILABLE':
-				return 'Corrected publication needs the saved correction draft and stable transcript context.';
+				return m.corrected_publication_snapshot_required();
 			case 'SOURCE_CORRECTION_DRAFT_CHANGED':
-				return 'Refresh corrected-publication context before publishing.';
+				return m.corrected_publication_refresh_before();
 			case 'SOURCE_PUBLISHED_RECORD_CHANGED':
-				return 'Refresh corrected-publication context before publishing.';
+				return m.corrected_publication_refresh_before();
 		}
 	}
 
 	function revisionSummary(revision: RemoteCampaignLogDraftRevisionMetadata): string {
 		return revision.origin === 'correction_started'
-			? 'A refreshed correction draft is available for the table.'
-			: 'A newer correction draft is available for the table.';
+			? m.corrected_publication_refreshed_draft()
+			: m.corrected_publication_newer_draft();
 	}
 </script>
 
 <CampaignStatusActionSummary
-	eyebrow="Official correction"
-	heading="Corrected publication"
+	eyebrow={m.corrected_publication_eyebrow()}
+	heading={m.corrected_publication_heading()}
 	headingId="session-corrected-publication-heading"
 	{headingLevel}
 >
@@ -225,19 +229,21 @@
 
 	{#snippet summary()}
 		{#if feedback?.tone === 'success'}
-			<p class="font-semibold text-campaign-state-official-content">Official record updated</p>
-			<p class="text-campaign-content-muted">Available in History</p>
+			<p class="font-semibold text-campaign-state-official-content">{m.publication_updated()}</p>
+			<p class="text-campaign-content-muted">{m.publication_available_history()}</p>
 		{:else if readiness !== null}
 			<p class="font-semibold text-campaign-state-official-content">
-				Create official version {readiness.nextVersionNumber}
+				{m.publication_create_version({ version: formatCount(readiness.nextVersionNumber) })}
 			</p>
 			<p class="text-campaign-content-muted">
-				Based on official v{readiness.latestOfficialRecord.versionNumber}
+				{m.corrected_publication_based({
+					version: formatCount(readiness.latestOfficialRecord.versionNumber)
+				})}
 			</p>
 		{:else if loadState === 'loading'}
-			<p class="text-campaign-state-processing-content">Loading corrected-publication context</p>
+			<p class="text-campaign-state-processing-content">{m.corrected_publication_loading()}</p>
 		{:else}
-			<p class="font-semibold text-campaign-accent-content">Unavailable</p>
+			<p class="font-semibold text-campaign-accent-content">{m.chronicle_unavailable()}</p>
 		{/if}
 	{/snippet}
 
@@ -249,7 +255,7 @@
 			</AlertTitle>
 			<AlertDescription class="space-y-2">
 				<p>{feedback.message}</p>
-				<p>Older official versions remain available in History.</p>
+				<p>{m.publication_older_remain()}</p>
 			</AlertDescription>
 		</CampaignAlert>
 	{:else if loadState === 'loading'}
@@ -258,30 +264,30 @@
 				class="mt-1 size-4 shrink-0 animate-spin motion-reduce:animate-none"
 				aria-hidden="true"
 			/>
-			<span>Loading corrected-publication context...</span>
+			<span>{m.corrected_publication_loading_status()}</span>
 		</p>
 	{:else if readiness !== null}
 		<div class="max-w-record space-y-2 text-sm leading-6">
 			<p class="font-medium">
-				Publish the latest saved correction draft as the next official table-visible version.
+				{m.corrected_publication_description()}
 			</p>
 			<ul
 				class="divide-y divide-campaign-border border-y border-campaign-border text-muted-foreground"
 			>
 				{#if activeSourceCorrectionDraftRevisionId !== null}
-					<li class="py-2">Latest saved correction draft selected</li>
+					<li class="py-2">{m.corrected_publication_draft_selected()}</li>
 				{/if}
 				<li class="py-2">
-					Based on official v{readiness.latestOfficialRecord.versionNumber}. Older versions remain
-					available and unchanged.
+					{m.corrected_publication_based_unchanged({
+						version: formatCount(readiness.latestOfficialRecord.versionNumber)
+					})}
 				</li>
 				<li class="py-2">
-					Transcript evidence will be preserved with this corrected official version.
+					{m.corrected_publication_transcript_preserved()}
 				</li>
-				<li class="py-2">Raw audio is excluded from this published version.</li>
+				<li class="py-2">{m.publication_audio_excluded()}</li>
 				<li class="py-2">
-					Unsaved local correction edits are not included. Save the correction draft first to
-					publish them.
+					{m.corrected_publication_unsaved_excluded()}
 				</li>
 			</ul>
 		</div>
@@ -298,7 +304,11 @@
 						<p class="break-words">{revisionSummary(feedback.latestCorrectionDraftRevision)}</p>
 					{/if}
 					{#if feedback.latestOfficialRecord !== undefined}
-						<p>Latest official v{feedback.latestOfficialRecord.versionNumber}</p>
+						<p>
+							{m.publication_latest_official({
+								version: formatCount(feedback.latestOfficialRecord.versionNumber)
+							})}
+						</p>
 					{/if}
 				</AlertDescription>
 			</CampaignAlert>
@@ -308,24 +318,26 @@
 			<CampaignAlert tone="official">
 				<FileClock class="size-4" aria-hidden="true" />
 				<AlertTitle role="heading" aria-level={headingLevel + 1}>
-					Publish corrected version?
+					{m.corrected_publication_confirm_heading()}
 				</AlertTitle>
 				<AlertDescription class="space-y-3">
 					<p>
-						This will create official version {readiness.nextVersionNumber} from the latest saved correction
-						draft.
+						{m.corrected_publication_confirm_description({
+							version: formatCount(readiness.nextVersionNumber)
+						})}
 					</p>
 					<ul class="list-disc space-y-1 pl-5">
 						<li>
-							Official v{readiness.latestOfficialRecord.versionNumber} and older versions remain available.
+							{m.corrected_publication_versions_remain({
+								version: formatCount(readiness.latestOfficialRecord.versionNumber)
+							})}
 						</li>
 						<li>
-							Supporting transcript evidence will be preserved with this corrected official version.
+							{m.corrected_publication_support_preserved()}
 						</li>
-						<li>Raw audio is excluded from this published version.</li>
+						<li>{m.publication_audio_excluded()}</li>
 						<li>
-							Unsaved local correction edits are not included. Save the correction draft first to
-							publish them.
+							{m.corrected_publication_unsaved_excluded()}
 						</li>
 					</ul>
 					<div class="flex flex-col gap-2 sm:flex-row">
@@ -339,7 +351,11 @@
 							{:else}
 								<BadgeCheck data-icon="inline-start" class="size-4" aria-hidden="true" />
 							{/if}
-							<span>Publish corrected version v{readiness.nextVersionNumber}</span>
+							<span>
+								{m.corrected_publication_publish_version({
+									version: formatCount(readiness.nextVersionNumber)
+								})}
+							</span>
 						</Button>
 						<Button
 							type="button"
@@ -347,7 +363,7 @@
 							disabled={publishState === 'submitting'}
 							onclick={() => (confirmationOpen = false)}
 						>
-							Cancel
+							{m.common_cancel()}
 						</Button>
 					</div>
 				</AlertDescription>
@@ -360,7 +376,7 @@
 					onclick={() => (confirmationOpen = true)}
 				>
 					<BadgeCheck data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>Publish corrected version</span>
+					<span>{m.corrected_publication_publish()}</span>
 				</Button>
 				<Button
 					type="button"
@@ -369,7 +385,7 @@
 					onclick={() => void loadCorrectedPublicationReadiness()}
 				>
 					<RotateCcw data-icon="inline-start" class="size-4" aria-hidden="true" />
-					<span>Refresh corrected-publication context</span>
+					<span>{m.corrected_publication_refresh()}</span>
 				</Button>
 			</div>
 		{/if}
@@ -377,7 +393,7 @@
 		<CampaignAlert role="status" tone="draft">
 			<AlertTriangle class="size-4" aria-hidden="true" />
 			<AlertTitle role="heading" aria-level={headingLevel + 1}>
-				Corrected publication unavailable
+				{m.corrected_publication_unavailable()}
 			</AlertTitle>
 			<AlertDescription>{unavailableMessage(readinessResult)}</AlertDescription>
 		</CampaignAlert>

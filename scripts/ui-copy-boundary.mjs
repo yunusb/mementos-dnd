@@ -33,7 +33,11 @@ function normalizedCopy(value) {
 
 function looksLikeCopy(value) {
 	const copy = normalizedCopy(value);
-	return copy.length > 0 && /\p{L}/u.test(copy);
+	return (
+		copy.length > 0 &&
+		/\p{L}/u.test(copy) &&
+		!/^(?:idle|editing|submitting|loading|ready|unavailable|load|discard)$/i.test(copy)
+	);
 }
 
 function lineNumberAt(content, offset) {
@@ -64,6 +68,15 @@ function literalValue(node) {
 }
 
 function estreeCopyContext(node, parent, ancestors) {
+	if (parent?.type === 'SwitchCase' && parent.test === node) {
+		return false;
+	}
+	if (parent?.type === 'BinaryExpression' && ['===', '!==', '==', '!='].includes(parent.operator)) {
+		return false;
+	}
+	if (ancestors.some((ancestor) => /^TS/.test(ancestor?.type ?? ''))) {
+		return false;
+	}
 	if (parent?.type === 'Property' && parent.value === node) {
 		return userFacingNames.test(propertyName(parent.key) ?? '');
 	}
@@ -80,7 +93,8 @@ function estreeCopyContext(node, parent, ancestors) {
 
 	return ancestors.some((ancestor) => {
 		if (!/Function/.test(ancestor?.type ?? '')) return false;
-		return userFacingNames.test(propertyName(ancestor.id) ?? propertyName(ancestor.key) ?? '');
+		const name = propertyName(ancestor.id) ?? propertyName(ancestor.key) ?? '';
+		return !/class/i.test(name) && userFacingNames.test(name);
 	});
 }
 
@@ -117,7 +131,14 @@ function analyzeSvelte(file, content, issues) {
 	if (ast.instance?.content) analyzeEstree(ast.instance.content, file, content, issues);
 	if (ast.module?.content) analyzeEstree(ast.module.content, file, content, issues);
 
-	walkEstree(ast.fragment, (node, parent) => {
+	walkEstree(ast.fragment, (node, parent, ancestors) => {
+		const isTechnicalElementContent = ancestors.some(
+			(ancestor) =>
+				ancestor?.type === 'RegularElement' &&
+				(ancestor.name === 'script' || ancestor.name === 'style')
+		);
+		if (isTechnicalElementContent) return;
+
 		if (node.type === 'Attribute' && userFacingAttributes.has(node.name)) {
 			for (const valueNode of Array.isArray(node.value) ? node.value : []) {
 				if (valueNode.type === 'Text' && looksLikeCopy(valueNode.data)) {
@@ -251,6 +272,10 @@ async function collectFiles(root) {
 async function run() {
 	const root = process.cwd();
 	const issues = analyzeUiCopyFiles(await collectFiles(root));
+	if (process.argv.includes('--print-issues')) {
+		console.log(JSON.stringify(issues, null, 2));
+		return;
+	}
 	if (process.argv.includes('--print-baseline')) {
 		console.log(JSON.stringify({ version: 1, files: countByFile(issues) }, null, 2));
 		return;
