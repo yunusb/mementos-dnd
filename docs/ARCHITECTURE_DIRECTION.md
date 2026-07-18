@@ -4,7 +4,7 @@
 
 Mementos DnD uses separate `Campaign Record`, `Membership and Access`, and `Session Processing` bounded contexts inside one deployable application. Campaign Record owns session memory, private upload lifecycle, and publication lifecycle. Membership and Access owns campaign membership, campaign-material authorization, and provider-independent global Operator Grants. Session Processing owns asynchronous jobs, provider orchestration, retries, progress/failure state, rolling processing allowance, reservations, usage reconciliation, and deployment monetary-ceiling decisions.
 
-The accepted technical baseline is container-first for the proven local M001 release-readiness target: Svelte 5 and SvelteKit full-stack TypeScript packaged for local Docker/OCI execution, Tailwind v4 and shadcn-svelte for UI, local Postgres for durable application data and the initial durable processing queue, a Session Processing worker container with `ffmpeg`, private raw-audio storage behind an object-storage SPI, Better Auth for deployable authenticated identity backed by the app's Postgres/Drizzle persistence path, Mistral-only AI processing for M001 with Voxtral transcription and Mistral Small 4 campaign-log generation, provider-limit-aware audio chunking, and Postgres operational records for usage/cost visibility. Default development and CI remain fake/local and no-real-provider by default; US-020 proved the bounded local container real-provider path with Better Auth/Mistral connectors enabled through environment gates and cost caps.
+The accepted technical baseline is container-first for the proven local M001 release-readiness target: Svelte 5 and SvelteKit full-stack TypeScript packaged for local Docker/OCI execution, Tailwind v4 and shadcn-svelte for UI, Paraglide JS for M002 French/English app-interface localization, local Postgres for durable application data and the initial durable processing queue, a Session Processing worker container with `ffmpeg`, private raw-audio storage behind an object-storage SPI, Better Auth for deployable authenticated identity backed by the app's Postgres/Drizzle persistence path, Mistral-only AI processing for M001 with Voxtral transcription and Mistral Small 4 campaign-log generation, provider-limit-aware audio chunking, and Postgres operational records for usage/cost visibility. Default development and CI remain fake/local and no-real-provider by default; US-020 proved the bounded local container real-provider path with Better Auth/Mistral connectors enabled through environment gates and cost caps.
 
 M001 is complete for its accepted local-only target. Post-M001 work may improve the local product and operational model without expanding that historical readiness claim. Hetzner and Cloudflare remain possible M003-or-later deployment targets and must not be selected or implemented unless a later accepted decision changes the sequence.
 
@@ -29,6 +29,7 @@ Architecture direction follows product direction. `docs/PRODUCT_DIRECTION.md` ow
 - The target architecture should keep the local-to-cloud transition smooth without letting future deployment targets dominate M001 completion planning.
 - Ongoing table use must not end in a permanent content lockout, while cost-bearing processing still needs bounded, auditable protection before billing exists.
 - Known allowance denial should happen before large transfers; concurrent races, paid failures, retries, and uncertain provider outcomes must remain correct and recoverable.
+- The app-owned interface must work completely in French and English without coupling UI locale to private campaign-content language or destabilizing authenticated campaign URLs.
 
 ## Bounded Contexts and Ownership
 
@@ -64,12 +65,14 @@ Architecture direction follows product direction. `docs/PRODUCT_DIRECTION.md` ow
 - The first real-provider target is the US-020 local container environment that runs the app, Session Processing worker, Postgres-backed queue, private storage adapter, Better Auth connector, Mistral connector, and `ffmpeg`-based chunking/remuxing path through explicit environment gates.
 - Post-M001 work keeps the executable target local-first: default fake/local validation, opt-in real-provider local stack validation, durable browser evidence, and product-surface review. It must not expand the completed M001 claim into Hetzner, Cloudflare, or production readiness.
 - Redis is not part of the M001 baseline. Add Redis only if a later architecture decision identifies a concrete queue throughput, cache, pub/sub, or rate-limit need that Postgres cannot satisfy cleanly.
-- Stack, runtime, UI, persistence, auth, AI, local development, observability, validation, chunking, allowance, and post-M001 sequencing constraints are defined below and backed by ADR-008 through ADR-021.
+- Interface locale is a SvelteKit presentation/runtime concern, not a new bounded context or core domain value. Context cores expose stable typed codes/data; driver and presentation layers map app-owned copy and formatting through the active locale. User-authored and generated campaign materials pass through unchanged.
+- Stack, runtime, UI, localization, persistence, auth, AI, local development, observability, validation, chunking, allowance, and post-M001 sequencing constraints are defined below and backed by ADR-008 through ADR-022.
 
 ## Stack and Runtime
 
 - Application and deployment: Svelte 5 and SvelteKit full-stack TypeScript application packaged for Docker/OCI local execution first, with adapters kept portable enough for Hetzner VPS containers or Cloudflare Workers/Pages plus Containers later (ADR-018).
 - UI foundation: Tailwind v4 and shadcn-svelte are the accepted UI baseline for M001. shadcn-svelte primitives live under `$lib/components/ui/**`; product-specific presentation components may wrap them outside that folder (ADR-017).
+- UI localization: M002 uses Paraglide JS with tracked French and English source catalogs and compiler-generated, type-safe message functions. French is the base/fallback locale. Resolution order is explicit cookie preference, supported browser language, then base locale. M002 does not use locale-prefixed URLs, a database locale preference, or experimental per-locale bundles (ADR-022).
 - Runtime boundary: container-first and cloud-portable. US-020/US-021 proved the bounded local Docker/OCI real-provider and product-readiness path. Post-M001 work stays local-stack focused; M003 or a later accepted gate chooses whether Hetzner, Cloudflare, or another deployment target should be implemented (ADR-018, ADR-020).
 - Local runtime modes: M001 supports two local execution lanes with provider options. Local dev mode runs Docker Postgres plus host Node/Vite app and host Session Processing worker watch mode for hot reload. Local build mode runs app, worker, and Postgres through Docker Compose. Each lane supports `provider=fake` and `provider=mistral`; `provider=mistral` means real Voxtral transcription/diarization plus real Mistral Small 4 campaign-log generation, not STT-only. Better Auth is the intended local dev/build identity path; existing fast E2E may keep fake-local auth until their setup helpers are migrated. Local storage remains private filesystem storage behind the object-storage SPI; MinIO/S3-compatible local storage is not executable until an S3 adapter task implements it.
 - Local real-provider composition: app container, Session Processing worker container with `ffmpeg`, Postgres container, private raw-audio storage adapter, and optional reverse proxy. Better Auth and Mistral connectors are opt-in through explicit environment gates and cost caps where applicable (ADR-012, ADR-014, ADR-018, ADR-019).
@@ -103,6 +106,8 @@ When an unpublished active-processing session is deleted, Campaign Record remove
 The physical application shape for M001 remains a modular monolith: separated bounded-context modules in one application codebase, using in-process calls rather than service-to-service networking for context collaboration. Runtime packaging may use multiple containers for operational concerns: app, worker, Postgres, private storage adapter, and reverse proxy.
 
 Authenticated identity is established by SvelteKit/server driver adapters through Better Auth. Context cores and Membership and Access consume core-owned authenticated-subject types, not Better Auth request/session/provider DTOs. Better Auth persistence belongs in server-only infrastructure and Drizzle/Postgres migrations, while campaign membership, material access policy, and global Operator Grants remain Membership and Access behavior. Operator grant/revoke actions use an explicit administrative driver, are audited, and are not exposed as a public self-service UI.
+
+Paraglide's SvelteKit middleware owns request-local locale resolution and HTML `lang`/`dir` transformation at the outer request boundary. Better Auth request-local population remains inside that boundary and keeps its identity-only responsibility. The strategy is `cookie -> preferredLanguage -> baseLocale`; changing locale writes the server-visible preference and reloads only through a deliberate UI action. Campaign, auth, API, and remote-function URLs remain unprefixed and keep their current contracts. The middleware must preserve request isolation and never use a mutable process-global locale.
 
 The first runtime baseline is local container-first. The app coordinates request/response workflows through SvelteKit server code. Session Processing consumes durable processing jobs from the configured queue adapter. Local and Hetzner prototype targets use Postgres-backed queue rows; Cloudflare target uses Cloudflare Queues. Raw audio is stored through the Campaign Record object-storage SPI; local validation can use private local storage, Hetzner can use S3-compatible object storage, and Cloudflare uses R2.
 
@@ -221,6 +226,8 @@ Integration tests cover driven adapters and framework adapters at the boundary: 
 
 Component tests cover app-owned Svelte 5 presentation components and shadcn-svelte wrappers when behavior, accessibility, or state handling is non-trivial. Do not test generated shadcn-svelte primitives as if they were domain behavior; test the product components and UI states that wrap them.
 
+Localization validation compiles both catalogs, rejects missing/invalid messages, and checks that app-owned presentation copy uses generated message functions rather than ad hoc locale conditionals. SSR integration tests must prove two concurrent requests can render different locales without bleeding locale state. Component and Playwright evidence covers both French and English, locale persistence, localized dates/durations/numbers, `html[lang]`, accessible names, stable private URLs, and deliberate handling of unsaved edits during a language change.
+
 Playwright E2E tests are reserved for critical browser journeys and security-sensitive acceptance criteria. Specs should live under `e2e/tests/<feature>/<flow>.spec.ts` and be named by product capability or user flow rather than User Story number. The default E2E runner allocates app/Postgres ports per run, starts its own local runtime, and tears it down so concurrent runs do not clash. Fast local E2E may use fake-local auth and seeded data by default while real Better Auth flow coverage is introduced through explicit setup helpers. Real-provider E2E remains gated and cost-capped; `provider=mistral` covers both Voxtral and Mistral Small 4.
 
 ## Data and Consistency Direction
@@ -234,6 +241,8 @@ Session Processing owns processing job records, attempts, provider IDs, progress
 Rolling allowance evaluation includes finalized audio-bearing usage in the preceding 30 days plus active reservations for the authenticated person across all campaigns. Reservation and processing job/attempt creation are transactional and serialized at the user allowance and deployment-ceiling scopes. Durations use integer time units and monetary values use integer minor units. Accepted-upload count is not an allowance input.
 
 Existing accepted-upload rows remain historical facts. Migration may backfill rolling usage only from reliable provider usage/attempt records through an idempotent source-marked process. Terminal multipart attempts are reconciled and cleaned without deleting retained accepted audio.
+
+M002 locale preference is a presentation cookie, not domain persistence. No Campaign Record, Membership and Access, or Session Processing table stores the interface locale. Session/transcript/campaign-log language fields remain content facts and are not rewritten when interface locale changes.
 
 Session Processing owns chunk plans, chunk metadata, chunk attempts, provider request IDs, chunk usage/cost metadata, and reconstruction status. Chunk artifacts are private processing artifacts, not campaign materials or published content. Campaign Record receives only completed transcript/campaign-log outcomes through explicit processing outcome handlers.
 
@@ -301,7 +310,8 @@ Task breakdown must preserve these details from the accepted architecture direct
 10. Fake-provider tests: single-request transcription, multi-chunk transcription, overlap reconstruction, duplicate callbacks, out-of-order chunk completion, failed chunk retries, abandoned jobs, speaker-label ambiguity, chunk cost aggregation, `campaign_log.v1` validation, retry/repair behavior, source references, uncertainty handling, and summary cost records.
 11. Boundary enforcement: include import-boundary checks in local validation and CI; if practical, include an intentional boundary-violation fixture or rule test proving that core-to-infrastructure imports fail validation.
 12. UI foundation: initial SvelteKit scaffolding must include Tailwind v4 and shadcn-svelte, with shadcn-svelte imports limited to UI/presentation layers.
-13. Post-M001 scope: preserve the accepted local-only readiness boundary, durable UI/product-surface evidence, critical Playwright flows, local stack reliability, no-fake-data claims, and explicit real-provider gates. Do not create cloud deployment Tasks before M003 unless a later accepted decision explicitly changes the sequence.
+13. Localization: Paraglide JS compiler/runtime integration; complete tracked `fr`/`en` catalogs; French fallback; cookie, browser-language, then base resolution; unprefixed stable routes; request-local SSR isolation; typed presentation messages; no mutation of campaign-content language; dual-locale component/E2E/product-surface evidence.
+14. Post-M001 scope: preserve the accepted local-only readiness boundary, durable UI/product-surface evidence, critical Playwright flows, local stack reliability, no-fake-data claims, and explicit real-provider gates. Do not create cloud deployment Tasks before M003 unless a later accepted decision explicitly changes the sequence.
 
 ## Related Decisions
 
@@ -326,6 +336,7 @@ Task breakdown must preserve these details from the accepted architecture direct
 - [ADR-019: Adopt Better Auth for M001 Identity](decisions/ADR-019-adopt-better-auth-for-m001-identity.md)
 - [ADR-020: Defer Cloud Deployment Until After Local MVP Readiness](decisions/ADR-020-defer-cloud-deployment-until-after-local-mvp-readiness.md)
 - [ADR-021: Replace Lifetime Upload Quota With Rolling Processing Allowance](decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md)
+- [ADR-022: Adopt Paraglide JS for French and English Interface Localization](decisions/ADR-022-adopt-paraglide-js-for-french-and-english-interface-localization.md)
 
 ## Open Questions
 

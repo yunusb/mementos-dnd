@@ -1,12 +1,12 @@
-# Tasks — M002 Transparent Processing Allowances
+# Tasks — M002 Transparent Processing Allowances And Complete Localization
 
 ## Source
 
 - Milestone: [M002 — Tables Continue Processing Sessions Within Transparent Allowances](../../product/milestones/M002/M002.md)
-- User Stories: [US-023](../../product/milestones/M002/user-stories/US-023-see-processing-availability-before-uploading.md), [US-024](../../product/milestones/M002/user-stories/US-024-process-retained-audio-within-rolling-allowance.md), [US-025](../../product/milestones/M002/user-stories/US-025-control-processing-spend-without-campaign-access.md), [US-026](../../product/milestones/M002/user-stories/US-026-migrate-allowance-data-and-clean-terminal-uploads.md), [US-027](../../product/milestones/M002/user-stories/US-027-prove-real-provider-allowance-accounting.md)
-- Product direction: [Product Direction](../../PRODUCT_DIRECTION.md#processing-allowance-direction), [Design](../../DESIGN.md)
-- Story design: [US-023 Design](../M002-US-023/DESIGN.md), [US-024 Design](../M002-US-024/DESIGN.md), [US-025 Design](../M002-US-025/DESIGN.md); design is not applicable to the backend-only US-026 and US-027 except for evidence that exercises the accepted member/operator surfaces.
-- Architecture: [Architecture Direction](../../ARCHITECTURE_DIRECTION.md), [ADR-021](../../decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md)
+- User Stories: [US-023](../../product/milestones/M002/user-stories/US-023-see-processing-availability-before-uploading.md), [US-024](../../product/milestones/M002/user-stories/US-024-process-retained-audio-within-rolling-allowance.md), [US-025](../../product/milestones/M002/user-stories/US-025-control-processing-spend-without-campaign-access.md), [US-026](../../product/milestones/M002/user-stories/US-026-migrate-allowance-data-and-clean-terminal-uploads.md), [US-027](../../product/milestones/M002/user-stories/US-027-prove-real-provider-allowance-accounting.md), [US-028](../../product/milestones/M002/user-stories/US-028-use-the-complete-app-in-french-or-english.md)
+- Product direction: [Processing Allowance Direction](../../PRODUCT_DIRECTION.md#processing-allowance-direction), [Language And Localization Direction](../../PRODUCT_DIRECTION.md#language-and-localization-direction), [Design](../../DESIGN.md)
+- Story design: [US-023 Design](../M002-US-023/DESIGN.md), [US-024 Design](../M002-US-024/DESIGN.md), [US-025 Design](../M002-US-025/DESIGN.md), [US-028 Design](../M002-US-028/DESIGN.md); design is not applicable to the backend-only US-026 and US-027 except for evidence that exercises the accepted member/operator surfaces.
+- Architecture: [Architecture Direction](../../ARCHITECTURE_DIRECTION.md), [ADR-021](../../decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md), [ADR-022](../../decisions/ADR-022-adopt-paraglide-js-for-french-and-english-interface-localization.md)
 
 ## Planning Contract
 
@@ -15,45 +15,59 @@
 - Membership and Access owns durable global Operator Grants. Better Auth establishes identity only; operator authority never grants campaign access.
 - A one-attempt override may bypass user allowance only. The hard deployment ceiling requires a separate audited policy action.
 - Default validation is fake/no-cost. Real Mistral execution is explicitly gated, authorized, cumulatively capped, metadata-only, and isolated.
+- Paraglide resolves French/English interface locale at the SvelteKit request boundary with `cookie -> preferredLanguage -> baseLocale`, French base/fallback, stable unprefixed private URLs, and no database preference.
+- App-owned copy and locale-sensitive formatting are localized at the presentation boundary; private/user-authored/generated content and core contracts remain locale-neutral and unchanged.
+- The compiler/catalog and hardcoded-copy guard must be established before M002 adds new member/operator copy. No partially localized surface can satisfy M002.
 - Each implementation Task ends with implementation review, handoff/state update, an intentional commit, and runtime/context cleanup before the next Task becomes active.
 
 ## Task Overview
 
-| ID         | Task                                                               | Primary Skill / Focus                | Status  | Depends On                                     | Main Validation                                      |
-| ---------- | ------------------------------------------------------------------ | ------------------------------------ | ------- | ---------------------------------------------- | ---------------------------------------------------- |
-| US024-T001 | Model rolling allowance, reservation, and reconciliation           | `tdd`                                | Planned | ADR-021                                        | Core red-green-refactor and coverage                 |
-| US024-T002 | Persist the allowance ledger and atomic reservation boundary       | Database implementation focus        | Planned | US024-T001                                     | Postgres migration/concurrency integration           |
-| US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Planned | US024-T001                                     | Core/application and adapter contract tests          |
-| US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Planned | US023-T001, US024-T002                         | Remote integration and component tests               |
-| US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned | US023-T002                                     | Terminal browser flow and desktop/mobile evidence    |
-| US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Planned | US024-T002                                     | Application/integration tests with fake adapters     |
-| US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Planned | US024-T002, US024-T003                         | Worker/provider contract and idempotency integration |
-| US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Planned | US024-T003, US024-T004                         | Component, accessibility, and style-contract tests   |
-| US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Planned | US024-T005                                     | Terminal browser flow and desktop/mobile evidence    |
-| US025-T001 | Model Operator Grants and provider-independent authority           | `tdd`                                | Planned | ADR-021                                        | Core authorization/audit red-green-refactor          |
-| US025-T002 | Persist Operator Grants and provide explicit bootstrap             | Database implementation focus        | Planned | US025-T001                                     | Postgres/auth integration and command smoke          |
-| US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Planned | US024-T002, US025-T002                         | Application/security/integration tests               |
-| US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Planned | US025-T003                                     | Remote integration and component tests               |
-| US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Planned | US025-T004                                     | Better Auth browser/security and rendered evidence   |
-| US026-T001 | Migrate reliable usage and remove lifetime-quota enforcement       | Database implementation focus        | Planned | US023-T002, US024-T003, US025-T002             | Forward/rollback/backfill integration                |
-| US026-T002 | Reconcile and clean terminal multipart artifacts                   | Backend storage implementation focus | Planned | US024-T003                                     | Private-storage cleanup integration                  |
-| US026-T003 | Prove idempotent local migration and cleanup                       | Validation and operations focus      | Planned | US026-T001, US026-T002                         | Existing-DB/local-storage rehearsal                  |
-| US027-T001 | Prove real-provider usage mapping at adapter boundaries            | Backend provider integration focus   | Planned | US024-T004, US026-T001                         | Gated Voxtral/Mistral adapter integration            |
-| US027-T002 | Prove isolated worker-pipeline allowance accounting                | Backend runtime integration focus    | Planned | US026-T003, US027-T001                         | Gated app/worker/Postgres/storage pipeline           |
-| US027-T003 | Prove the gated real-provider primary flow and final M002 evidence | `playwright-e2e`                     | Planned | US023-T003, US024-T006, US025-T005, US027-T002 | Browser terminal flow, privacy, review, cleanup      |
+| ID         | Task                                                               | Primary Skill / Focus                | Status  | Depends On                                                 | Main Validation                                         |
+| ---------- | ------------------------------------------------------------------ | ------------------------------------ | ------- | ---------------------------------------------------------- | ------------------------------------------------------- |
+| US024-T001 | Model rolling allowance, reservation, and reconciliation           | `tdd`                                | Planned | ADR-021                                                    | Core red-green-refactor and coverage                    |
+| US024-T002 | Persist the allowance ledger and atomic reservation boundary       | Database implementation focus        | Planned | US024-T001                                                 | Postgres migration/concurrency integration              |
+| US023-T001 | Compose advisory preflight and distinct request throttling         | `tdd`                                | Planned | US024-T001                                                 | Core/application and adapter contract tests             |
+| US023-T002 | Deliver processing availability in the capture surface             | `sveltekit`                          | Planned | US023-T001, US024-T002, US028-T003                         | Remote integration and component tests                  |
+| US023-T003 | Prove no-transfer preflight journeys and rendered states           | `playwright-e2e`                     | Planned | US023-T002                                                 | Terminal browser flow and desktop/mobile evidence       |
+| US024-T003 | Orchestrate retained-audio reservation, recovery, and deletion     | `tdd`                                | Planned | US024-T002                                                 | Application/integration tests with fake adapters        |
+| US024-T004 | Reconcile paid processing attempts through the worker path         | Backend integration focus            | Planned | US024-T002, US024-T003                                     | Worker/provider contract and idempotency integration    |
+| US024-T005 | Deliver allowance recovery states in session Overview              | `svelte-5`                           | Planned | US024-T003, US024-T004, US028-T003                         | Component, accessibility, and style-contract tests      |
+| US024-T006 | Prove retained-audio renewal and recovery journeys                 | `playwright-e2e`                     | Planned | US024-T005                                                 | Terminal browser flow and desktop/mobile evidence       |
+| US025-T001 | Model Operator Grants and provider-independent authority           | `tdd`                                | Planned | ADR-021                                                    | Core authorization/audit red-green-refactor             |
+| US025-T002 | Persist Operator Grants and provide explicit bootstrap             | Database implementation focus        | Planned | US025-T001                                                 | Postgres/auth integration and command smoke             |
+| US025-T003 | Implement redacted safety queries, overrides, and ceiling policy   | `tdd`                                | Planned | US024-T002, US025-T002                                     | Application/security/integration tests                  |
+| US025-T004 | Deliver the Processing Safety operational ledger                   | `sveltekit`                          | Planned | US025-T003, US028-T003                                     | Remote integration and component tests                  |
+| US025-T005 | Prove operator authority, privacy, and product-surface behavior    | `playwright-e2e`                     | Planned | US025-T004                                                 | Better Auth browser/security and rendered evidence      |
+| US026-T001 | Migrate reliable usage and remove lifetime-quota enforcement       | Database implementation focus        | Planned | US023-T002, US024-T003, US025-T002                         | Forward/rollback/backfill integration                   |
+| US026-T002 | Reconcile and clean terminal multipart artifacts                   | Backend storage implementation focus | Planned | US024-T003                                                 | Private-storage cleanup integration                     |
+| US026-T003 | Prove idempotent local migration and cleanup                       | Validation and operations focus      | Planned | US026-T001, US026-T002                                     | Existing-DB/local-storage rehearsal                     |
+| US027-T001 | Prove real-provider usage mapping at adapter boundaries            | Backend provider integration focus   | Planned | US024-T004, US026-T001                                     | Gated Voxtral/Mistral adapter integration               |
+| US027-T002 | Prove isolated worker-pipeline allowance accounting                | Backend runtime integration focus    | Planned | US026-T003, US027-T001                                     | Gated app/worker/Postgres/storage pipeline              |
+| US027-T003 | Prove the gated real-provider primary flow and final M002 evidence | `playwright-e2e`                     | Planned | US023-T003, US024-T006, US025-T005, US027-T002, US028-T006 | Browser terminal flow, privacy, review, cleanup         |
+| US028-T001 | Establish the Paraglide SvelteKit request-local runtime            | `sveltekit`                          | Planned | ADR-022                                                    | Build, middleware, SSR isolation integration            |
+| US028-T002 | Establish complete catalogs, formatting, and copy guardrails       | `svelte-5`                           | Planned | US028-T001                                                 | Catalog compile, message contract, source guard         |
+| US028-T003 | Deliver the shared language control and localized app foundation   | `shadcn-svelte`                      | Planned | US028-T002                                                 | Component, SSR, accessibility, persistence              |
+| US028-T004 | Localize existing campaign and session workspace surfaces          | `svelte-5`                           | Planned | US028-T003                                                 | Component/route matrix and rendered fixtures            |
+| US028-T005 | Protect active editors and private content during locale changes   | `svelte-5`                           | Planned | US028-T004                                                 | Editor interaction, formatting, unchanged-content tests |
+| US028-T006 | Prove the complete dual-locale product surface and runtime         | `playwright-e2e`                     | Planned | US028-T005, US023-T003, US024-T006, US025-T005             | Terminal browser flows, privacy, rendered evidence      |
 
 ## Critical Path
 
 ```text
+ADR-022 -> US028-T001 -> US028-T002 -> US028-T003 -> US028-T004 -> US028-T005
+                                      |              |                 |
+                                      |              |                 +---------------------> US028-T006
+                                      |              +-> M002 UI Tasks -> same-story E2E ------/
 US024-T001 -> US024-T002 -> US024-T003 -> US024-T004 -> US024-T005 -> US024-T006
                        \-> US023-T001 -> US023-T002 -> US023-T003
 US025-T001 -> US025-T002 -> US025-T003 -> US025-T004 -> US025-T005
 Replacement capture + authoritative reservation + operator persistence -> US026-T001 -> US026-T003
 US024 retained audio ------------------------------------------------------> US026-T002 -/
-US024 accounting + US026 -> US027-T001 -> US027-T002 -> US027-T003
+US024 accounting + US026 -> US027-T001 -> US027-T002 ---------------------> US027-T003
+US028-T006 ----------------------------------------------------------------/
 ```
 
-US025-T001 may proceed independently of US024-T001. UI work begins only after its core and remote contracts are stable. No paid-provider Task runs before fake/default behavior, migration safety, cleanup, and provider-adapter accounting are proven.
+`US028-T001` is the first localization Task and must precede new M002 presentation copy. `US024-T001` and `US025-T001` remain independent core starting Tasks. UI work begins only after its core/remote contracts and `US028-T003` are stable. No paid-provider Task runs before fake/default behavior, migration safety, cleanup, provider-adapter accounting, and dual-locale product behavior are proven.
 
 ## Acceptance-Criteria Coverage
 
@@ -66,29 +80,32 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 | US-025 | AC1–AC8  | US025-T001 through US025-T005                  |
 | US-026 | AC1–AC7  | US026-T001 through US026-T003                  |
 | US-027 | AC1–AC8  | US027-T001 through US027-T003                  |
+| US-028 | AC1–AC10 | US028-T001 through US028-T006                  |
 
 ## Release Evidence Ledger
 
-| Capability                     | Story Evidence                                | Release Evidence                                                             | Planned Status                                   | Remaining Gap                                            | Owner Task                                     |
-| ------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- | ---------------------------------------------- |
-| Rolling policy and concurrency | Fake-clock core and application behavior      | Transactional local Postgres ledger/reservation                              | Release-advanced                                 | Real provider reconciliation                             | US024-T001/T002                                |
-| Preflight and throttle         | Component and fake-stack no-transfer journeys | Local Postgres-backed preflight/throttle through remote boundary             | Release-advanced                                 | Included in final authenticated provider flow            | US023-T001–T003                                |
-| Retained-audio recovery        | Fake-provider recovery and browser state      | Local Postgres/private-storage/queue recovery                                | Release-advanced                                 | Real worker/provider reconciliation                      | US024-T003–T006                                |
-| Operator authority and safety  | Core, component, and denied-flow behavior     | Better Auth identity plus durable Postgres grants/audit and remote UI        | Release-advanced                                 | Provider-derived usage in final operator evidence        | US025-T001–T005                                |
-| Migration and cleanup          | Synthetic repeatability branches              | Existing local Postgres/private-storage rehearsal including diagnosed orphan | Release-proven for local migration/cleanup scope | None for US-026; cloud remains deferred                  | US026-T001–T003                                |
-| Provider accounting            | Fake adapter contracts                        | Gated Voxtral/Mistral adapter, worker, and local container path              | Release-proven when final gate passes            | Full-recording/cloud/production quality remains deferred | US027-T001–T003                                |
-| Product surface                | Sanitized component fixtures                  | Durable light/dark desktop/mobile browser artifacts plus final review        | Story-proven; supports release claim             | Rendered evidence absent until UI Tasks execute          | US023-T003, US024-T006, US025-T005, US027-T003 |
+| Capability                     | Story Evidence                                     | Release Evidence                                                               | Planned Status                                   | Remaining Gap                                            | Owner Task                                     |
+| ------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------ | -------------------------------------------------------- | ---------------------------------------------- |
+| Rolling policy and concurrency | Fake-clock core and application behavior           | Transactional local Postgres ledger/reservation                                | Release-advanced                                 | Real provider reconciliation                             | US024-T001/T002                                |
+| Preflight and throttle         | Component and fake-stack no-transfer journeys      | Local Postgres-backed preflight/throttle through remote boundary               | Release-advanced                                 | Included in final authenticated provider flow            | US023-T001–T003                                |
+| Retained-audio recovery        | Fake-provider recovery and browser state           | Local Postgres/private-storage/queue recovery                                  | Release-advanced                                 | Real worker/provider reconciliation                      | US024-T003–T006                                |
+| Operator authority and safety  | Core, component, and denied-flow behavior          | Better Auth identity plus durable Postgres grants/audit and remote UI          | Release-advanced                                 | Provider-derived usage in final operator evidence        | US025-T001–T005                                |
+| Migration and cleanup          | Synthetic repeatability branches                   | Existing local Postgres/private-storage rehearsal including diagnosed orphan   | Release-proven for local migration/cleanup scope | None for US-026; cloud remains deferred                  | US026-T001–T003                                |
+| Provider accounting            | Fake adapter contracts                             | Gated Voxtral/Mistral adapter, worker, and local container path                | Release-proven when final gate passes            | Full-recording/cloud/production quality remains deferred | US027-T001–T003                                |
+| Product surface                | Sanitized component fixtures                       | Durable light/dark desktop/mobile browser artifacts plus final review          | Story-proven; supports release claim             | Rendered evidence absent until UI Tasks execute          | US023-T003, US024-T006, US025-T005, US027-T003 |
+| French/English interface       | Catalog, component, and sanitized surface fixtures | Request-local SvelteKit SSR/cookie/browser path with stable routes and privacy | Release-proven when US028-T006 passes            | Cross-device preference and additional locales deferred  | US028-T001–T006                                |
 
 ## Validation Substitution Ledger
 
-| Substitution                                                            | Real Product Path                                                      | Owner Task / Gate                                               | Blocks Completion?                            |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------- |
-| Fake clock and in-memory allowance/usage adapters                       | Real clock and transactional Postgres rolling ledger                   | US024-T002, US026-T003                                          | Yes                                           |
-| Seeded allowance/reservation/operator states                            | Normal remote commands over persisted records and Better Auth identity | US023-T003, US024-T006, US025-T005                              | Yes                                           |
-| Fake processing providers for deterministic paid-failure/retry branches | Gated Voxtral/Mistral usage mapping and worker reconciliation          | US027-T001/T002                                                 | Yes                                           |
-| Synthetic multipart directories                                         | Private local storage terminal uploads and diagnosed rejected orphan   | US026-T002/T003                                                 | Yes                                           |
-| Sanitized campaign/operator UI fixtures                                 | Private production-shaped surfaces with content-safe evidence          | Same-story browser Tasks; final review in US027-T003            | Yes                                           |
-| Bounded approved real-provider fixture                                  | Full multi-hour private recording                                      | Explicitly deferred; M002 does not claim full-recording quality | No for M002; yes for any full-recording claim |
+| Substitution                                                            | Real Product Path                                                         | Owner Task / Gate                                               | Blocks Completion?                            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------- |
+| Fake clock and in-memory allowance/usage adapters                       | Real clock and transactional Postgres rolling ledger                      | US024-T002, US026-T003                                          | Yes                                           |
+| Seeded allowance/reservation/operator states                            | Normal remote commands over persisted records and Better Auth identity    | US023-T003, US024-T006, US025-T005                              | Yes                                           |
+| Fake processing providers for deterministic paid-failure/retry branches | Gated Voxtral/Mistral usage mapping and worker reconciliation             | US027-T001/T002                                                 | Yes                                           |
+| Synthetic multipart directories                                         | Private local storage terminal uploads and diagnosed rejected orphan      | US026-T002/T003                                                 | Yes                                           |
+| Sanitized campaign/operator UI fixtures                                 | Private production-shaped surfaces with content-safe evidence             | Same-story browser Tasks; final review in US027-T003            | Yes                                           |
+| Seeded dual-locale workflow states                                      | Normal member/operator navigation through request-local Paraglide runtime | US028-T006; one supported locale is included in US027-T003      | Yes                                           |
+| Bounded approved real-provider fixture                                  | Full multi-hour private recording                                         | Explicitly deferred; M002 does not claim full-recording quality | No for M002; yes for any full-recording claim |
 
 ## Tasks
 
@@ -245,11 +262,11 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 **Non-goals:** Operator values, pricing/provider detail, final screenshots, or authoritative reservation.
 
-**Dependencies:** US023-T001, US024-T002, [US-023 Design](../M002-US-023/DESIGN.md).
+**Dependencies:** US023-T001, US024-T002, US028-T003, [US-023 Design](../M002-US-023/DESIGN.md), and [US-028 Design](../M002-US-028/DESIGN.md).
 
-**Implementation Notes:** Preserve the existing Editorial Ledger session running head and global style guardrail; do not reintroduce product selectors in global CSS.
+**Implementation Notes:** Preserve the existing Editorial Ledger session running head and global style guardrail; do not reintroduce product selectors in global CSS. Add French and English Paraglide messages for every new app-owned state and pass private filenames/metadata only as unchanged parameters.
 
-**Validation:** Focused remote integration/component tests, keyboard/focus/status semantics, long filename/localized timing, light/dark fixture render, `npm run check`, lint/style contract, boundaries, and build.
+**Validation:** Focused remote integration/component tests in French and English, keyboard/focus/status semantics, long filename/localized timing, unchanged private values, light/dark fixture render, catalog/copy guard, `npm run check`, lint/style contract, boundaries, and build.
 
 **Definition of Done:** All designed states render through typed remote contracts and no known denial exposes upload initiation; review/handoff/commit/cleanup completes.
 
@@ -392,11 +409,11 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 **Non-goals:** Monetary values, provider/queue detail, operator controls, or final screenshots.
 
-**Dependencies:** US024-T003, US024-T004, [US-024 Design](../M002-US-024/DESIGN.md).
+**Dependencies:** US024-T003, US024-T004, US028-T003, [US-024 Design](../M002-US-024/DESIGN.md), and [US-028 Design](../M002-US-028/DESIGN.md).
 
-**Implementation Notes:** Do not duplicate status across banner/cards/pills/timeline. Preserve global Tailwind/style boundaries.
+**Implementation Notes:** Do not duplicate status across banner/cards/pills/timeline. Preserve global Tailwind/style boundaries. Add French and English Paraglide messages for each member-safe state while leaving session names, uploaded-audio facts, and generated material unchanged.
 
-**Validation:** Component and remote integration tests, keyboard/status/disclosure semantics, light/dark fixture render, long/localized content, `npm run check`, lint/style contract, boundaries, build.
+**Validation:** Component and remote integration tests in French and English, keyboard/status/disclosure semantics, unchanged private/generated values, light/dark fixture render, long localized content, catalog/copy guard, `npm run check`, lint/style contract, boundaries, and build.
 
 **Definition of Done:** Every designed state has one safe next action and hides operational internals; review/handoff/commit/cleanup completes.
 
@@ -575,11 +592,11 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 **Non-goals:** Campaign navigation/content, pricing/billing, charts/KPI cards, public operator registration, or final screenshots.
 
-**Dependencies:** US025-T003 and [US-025 Design](../M002-US-025/DESIGN.md).
+**Dependencies:** US025-T003, US028-T003, [US-025 Design](../M002-US-025/DESIGN.md), and [US-028 Design](../M002-US-028/DESIGN.md).
 
-**Implementation Notes:** Use app-owned Tailwind/shadcn primitives; no product global CSS. Remove loaded operational data immediately when authority is revoked.
+**Implementation Notes:** Use app-owned Tailwind/shadcn primitives; no product global CSS. Remove loaded operational data immediately when authority is revoked. Add complete French and English Paraglide messages; redacted identifiers and provider/usage facts remain untranslated parameters.
 
-**Validation:** Remote/component tests, dialog/focus return/keyboard semantics, responsive structured relationships, localization/contrast, style contract, typecheck, lint, boundaries, build.
+**Validation:** French/English remote and component tests, dialog/focus return/keyboard semantics, responsive structured relationships, unchanged redacted/provider facts, catalog/copy guard, contrast, style contract, typecheck, lint, boundaries, and build.
 
 **Definition of Done:** Every designed state and action is accessible, content-free, and consistent with Editorial Ledger operations; review/handoff/commit/cleanup completes.
 
@@ -825,7 +842,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 - **Fake/local-only Remainder:** Paid failure injection may remain fake if not separately authorized; cloud/full-recording claims remain out of scope.
 - **Substitution Used:** Bounded approved fixture and sanitized screenshots; private content is not committed.
 - **Real-path Owner:** Same Task for accepted local M002 scope; explicit future gate for deferred claims.
-- **Product Surface Evidence:** Reuse accepted US023/US024/US025 artifacts and add only sanitized final-flow frames needed for final review.
+- **Product Surface Evidence:** Reuse accepted US023/US024/US025 and US028 artifacts, then add only sanitized final-flow frames needed for final M002 review.
 
 **Goal:** Close M002 with terminal real-path evidence rather than a reachable screen or fake-only accounting claim.
 
@@ -833,15 +850,278 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 **Non-goals:** Full-recording content-quality sign-off, paid failure injection outside cap, cloud deployment, billing, TLS/backups, or production sign-off.
 
-**Dependencies:** US023-T003, US024-T006, US025-T005, US027-T002, fresh explicit provider authorization/cumulative cap.
+**Dependencies:** US023-T003, US024-T006, US025-T005, US027-T002, US028-T006, and fresh explicit provider authorization/cumulative cap.
 
 **Implementation Notes:** The final Task aggregates earlier evidence and runs the one remaining combined flow; any new foundational defect routes back to the owning Task instead of being hidden here.
 
-**Validation:** Gated Playwright real-provider flow, DB/storage/queue/usage/audit assertions, member/non-member/unauthenticated/operator access checks, full fake/default suite, typecheck/lint/boundaries/build/CDLC/style gates, no-content scan, final mixed/product-surface review, resource cleanup inventory.
+**Validation:** Gated Playwright real-provider flow in one supported interface locale, DB/storage/queue/usage/audit assertions, member/non-member/unauthenticated/operator access checks, full fake/default and dual-locale suites, typecheck/lint/boundaries/build/CDLC/style/catalog gates, no-content scan, final mixed/product-surface review, resource cleanup inventory.
 
 **Definition of Done:** All M002 success signals trace to fresh evidence; final review has no unresolved Critical/High finding; M002 local-only boundary and deferred gaps are explicit; handoff, commit, and runtime/context cleanup complete.
 
 **Risks / Assumptions:** A fresh paid run always requires current user authorization and cap accounting even though this Task is accepted in the plan.
+
+### US028-T001 — Establish The Paraglide SvelteKit Request-Local Runtime
+
+- **Implementation Status:** Planned
+- **Linked User Story:** US-028
+- **Acceptance Criteria Covered:** AC1, AC2, AC7–AC9
+- **Primary Skill / Focus:** `sveltekit`
+- **Relevant Installed Skills:** `svelte-5`
+- **Additional Concerns:** SSR isolation, middleware composition, Vite/build integration, stable routes, cookie security, Better Auth compatibility
+- **Context / Area:** SvelteKit/Vite configuration, Paraglide project/catalog bootstrap, server hooks, root HTML transform, runtime integration tests
+- **Release-readiness Impact:** Proves real path
+- **Evidence Status:** Release-advanced
+- **TDD Expectation:** Pragmatic integration-first. Configuration cannot use strict framework-free TDD, but first-visit, persistence, middleware composition, and concurrent-request expectations must fail in focused integration tests before the runtime is considered complete.
+- **Primary User Flow:** A first-time visitor requests an existing private route; SSR resolves French/English from supported preference or French fallback, returns matching root language metadata, and a later explicit cookie is honored without changing the URL. Durable effect is the locale cookie only.
+- **Story Evidence:** Focused tests prove resolution precedence, French fallback, stable unprefixed paths, root `lang`/direction, client/server agreement, and concurrent French/English isolation.
+- **Release Evidence:** Actual local SvelteKit Node SSR/Vite/Paraglide middleware path composed with existing Better Auth request population.
+- **Remaining Release Gap:** Catalog completeness, language control, surface migration, editor safety, and browser/product-surface proof in US028-T002–T006.
+- **Real-path Evidence:** Local production build plus parallel HTTP requests with distinct language headers/cookies and assertions on HTML metadata, localized probe message, route shape, and auth-hook behavior.
+- **Fake/local-only Remainder:** Synthetic requests exercise locale resolution; normal browser navigation is later.
+- **Substitution Used:** Synthetic language headers/cookies and a minimal non-private message.
+- **Real-path Owner:** US028-T003 and US028-T006.
+- **Product Surface Evidence:** Not applicable; this Task establishes runtime behavior without claiming the finished UI.
+
+**Goal:** Establish one request-isolated Paraglide runtime contract before any surface migration.
+
+**Scope:**
+
+- Add the official Paraglide compiler/runtime and SvelteKit Vite integration with French base locale and English support.
+- Configure ordered `cookie -> preferredLanguage -> baseLocale` resolution and server-visible explicit preference.
+- Compose Paraglide middleware outside existing Better Auth local request population without weakening authentication or access behavior.
+- Transform the root HTML language/direction per request and expose generated message/runtime imports through intentional presentation boundaries.
+- Add focused SSR, hydration/build, cookie, route-stability, and concurrency integration coverage.
+
+**Non-goals:** Migrating application copy, building the language control, localized URLs, database preferences, experimental per-locale builds, or additional locales.
+
+**Dependencies:** ADR-022 and [US-028 Design](../M002-US-028/DESIGN.md).
+
+**Implementation Notes:** Use official Paraglide SvelteKit integration and generated artifacts; do not hand-edit generated output or place locale state in process-global mutable storage. Preserve the existing adapter/runtime boundary and private URL shapes.
+
+**Validation:** Focused failing-then-passing runtime integration tests, concurrent SSR isolation, cookie/header precedence, unsupported/absent preference fallback, auth-hook regression, hydration consistency, `npm run check`, lint, boundaries, and production build.
+
+**Definition of Done:** The built local app serves isolated French/English SSR responses through the composed middleware with stable URLs and no auth regression; implementation review, handoff/state update, intentional commit, and runtime/context cleanup complete.
+
+**Risks / Assumptions:** Paraglide runtime APIs can change across package versions; implementation must pin/inspect the installed version and follow its official current SvelteKit contract.
+
+### US028-T002 — Establish Complete Catalogs, Formatting, And Copy Guardrails
+
+- **Implementation Status:** Planned
+- **Linked User Story:** US-028
+- **Acceptance Criteria Covered:** AC3–AC5, AC9
+- **Primary Skill / Focus:** `svelte-5`
+- **Relevant Installed Skills:** `sveltekit`
+- **Additional Concerns:** message ownership, typed parameters, source scanning, locale formatting, error-code mapping, privacy
+- **Context / Area:** Paraglide source catalogs, presentation message/formatting helpers, validation scripts/tests, CI/local quality gates
+- **Release-readiness Impact:** Uses fake/local only
+- **Evidence Status:** Story-proven
+- **TDD Expectation:** Pragmatic. Drive formatter/error mapping and the hardcoded-copy guard from failing focused tests; catalog compiler behavior is validated through its build command.
+- **Primary User Flow:** Not directly user-facing. It prevents a member/operator from later receiving raw keys, missing translations, mixed app-owned copy, or incorrectly translated private values.
+- **Story Evidence:** Complete compatible French/English catalog scaffolding, typed parameters, locale-sensitive formatting tests, and an executable source guard fail on missing/invalid messages and prohibited hardcoded presentation copy.
+- **Release Evidence:** No standalone runtime claim; the guard and catalog compilation become mandatory inputs to every later UI/build Task.
+- **Remaining Release Gap:** Actual app surfaces remain to be migrated in US028-T003–T005 and proven in US028-T006.
+- **Real-path Evidence:** Not applicable beyond the real compiler/build contract.
+- **Fake/local-only Remainder:** Representative values and error codes are synthetic.
+- **Substitution Used:** Synthetic dates, times, durations, counts, money, private names, and typed error/result codes.
+- **Real-path Owner:** US028-T003–T006.
+- **Product Surface Evidence:** Not applicable.
+
+**Goal:** Make complete, privacy-safe localization mechanically enforceable before broad copy migration.
+
+**Scope:**
+
+- Define stable message-key/parameter conventions and French/English catalogs for shared vocabulary and state/error mappings.
+- Add presentation-owned locale formatting for dates, times, durations, counts, numbers, and monetary values without changing stored values.
+- Add an executable guard that inventories/prohibits app-owned hardcoded user-facing copy in covered Svelte/TypeScript presentation paths while allowing explicit private/provider value boundaries and documented technical exceptions.
+- Make missing/invalid/incompatible catalog messages and raw-key rendering fail validation.
+- Document generated-output, translator-comment, parameter, private-content, and test-fixture conventions close to the implementation.
+
+**Non-goals:** Translating campaign content, provider payloads/prompts, core/domain errors, every UI surface, or introducing a TMS.
+
+**Dependencies:** US028-T001.
+
+**Implementation Notes:** Localize typed presentation mappings rather than persisting translated sentences. Private/user/generated values enter messages only as unchanged parameters and must never be copied into catalogs or committed evidence.
+
+**Validation:** Red/green formatter and error-mapping tests in both locales, guard regression fixtures, catalog compile/typecheck, missing-message/raw-key negative tests, privacy scan, lint, boundaries, and build.
+
+**Definition of Done:** The localization quality gate catches an intentionally missing/incompatible message and prohibited hardcoded app copy, formatting preserves underlying values, and review/handoff/commit/cleanup completes.
+
+**Risks / Assumptions:** A source guard can over-report test copy or technical strings; exemptions must be narrow, path/role-based, documented, and reviewable rather than a broad ignore list.
+
+### US028-T003 — Deliver The Shared Language Control And Localized App Foundation
+
+- **Implementation Status:** Planned
+- **Linked User Story:** US-028
+- **Acceptance Criteria Covered:** AC1–AC3, AC6–AC9
+- **Primary Skill / Focus:** `shadcn-svelte`
+- **Relevant Installed Skills:** `svelte-5`, `sveltekit`
+- **Additional Concerns:** accessibility, cookie persistence, SSR/hydration, responsive shell, access privacy, Tailwind token/style contracts
+- **Context / Area:** App-owned language-control molecule, shared shell/layout, start/auth orientation, campaign archive, generic denied/unavailable/validation surfaces
+- **Release-readiness Impact:** Proves real path
+- **Evidence Status:** Release-advanced
+- **TDD Expectation:** Pragmatic component/integration test-first for selection, persistence, focus, and access states.
+- **Primary User Flow:** A visitor or authenticated person finds `Français`/`English` in the shared shell, changes language, remains on the same route/context, reloads, and receives the selected locale. Durable effect is the explicit locale cookie only.
+- **Story Evidence:** Component and route tests prove accessible selection, selected state, focus behavior, localized shared/app-foundation copy, stable context, and unchanged denial/privacy outcomes.
+- **Release Evidence:** Real local SvelteKit SSR/browser cookie path for a safe locale switch across unauthenticated and authenticated shared surfaces.
+- **Remaining Release Gap:** Session workspace, unsaved-editor safety, M002 feature surfaces, and comprehensive evidence remain US028-T004–T006 and the dependent feature Tasks.
+- **Real-path Evidence:** Component plus local browser integration over the actual generated messages/runtime; no database or provider dependency.
+- **Fake/local-only Remainder:** Campaign/archive/access states may use sanitized fixtures for exhaustive copy coverage.
+- **Substitution Used:** Sanitized campaign and access-state fixtures.
+- **Real-path Owner:** US028-T006.
+- **Product Surface Evidence:** Task-local light/dark desktop/mobile renders for the shared control and app foundation; durable acceptance artifacts are owned by US028-T006.
+
+**Goal:** Make interface language visible, persistent, accessible, and consistent across the shared product foundation.
+
+**Scope:**
+
+- Build the compact no-flags language control using app-owned shadcn/Tailwind primitives and the accepted header placement.
+- Persist explicit selection through the runtime API/cookie while preserving pathname, query, campaign/session context, theme, and access state.
+- Localize shared navigation, document metadata, auth/start guidance, campaign archive/ledger, confirmations, common validation, and generic denied/unavailable/loading/empty states.
+- Expose a deliberate switch request contract that active editors can guard in US028-T005.
+- Cover keyboard, touch, focus return, selected state, accessible name/current value, mobile fit, and long French copy.
+
+**Non-goals:** Session-mode migration, final product screenshots, account-synchronized preference, flags, localized URLs, or silent editor replacement.
+
+**Dependencies:** US028-T002 and [US-028 Design](../M002-US-028/DESIGN.md).
+
+**Implementation Notes:** Keep one secondary language action beside theme/account controls. Do not add global product selectors/CSS, duplicate mobile/desktop controls, or a language onboarding screen.
+
+**Validation:** Failing-then-passing component/route tests, first-visit and cookie persistence integration, same-path/query assertions, focus/keyboard/touch semantics, member/non-member/unauthenticated privacy regression, French/English metadata and copy guard, responsive light/dark render, style contract, typecheck, lint, boundaries, and build.
+
+**Definition of Done:** Safe surfaces switch and persist locale through the real runtime with complete foundation copy, correct metadata, stable context, and unchanged access; review/handoff/commit/cleanup completes.
+
+**Risks / Assumptions:** Shared shell variants must reuse one language-control behavior instead of drifting between archive, session, denied, and operator layouts.
+
+### US028-T004 — Localize Existing Campaign And Session Workspace Surfaces
+
+- **Implementation Status:** Planned
+- **Linked User Story:** US-028
+- **Acceptance Criteria Covered:** AC3–AC5, AC8–AC10
+- **Primary Skill / Focus:** `svelte-5`
+- **Relevant Installed Skills:** `sveltekit`, `shadcn-svelte`
+- **Additional Concerns:** broad surface inventory, responsive French copy, accessibility, design tokens, private/generated content, regression coverage
+- **Context / Area:** Existing M001 campaign/session ledger and Overview, Chronicle, Evidence, History presentation families and app-owned UI primitives
+- **Release-readiness Impact:** Uses fake/local only
+- **Evidence Status:** Story-proven
+- **TDD Expectation:** Pragmatic component/route migration with failing inventory/guard and representative state tests before each bounded surface family is considered migrated.
+- **Primary User Flow:** An invited member navigates the existing campaign/session workflow in French or English and sees complete localized chrome around unchanged campaign names, vocabulary hints, transcripts, campaign logs, drafts, official versions, evidence, and audit facts.
+- **Story Evidence:** A route/state matrix proves both locales across capture, processing, retry, review, edit, stale conflict, publication, correction, deletion, unavailable, denied, empty, loading, and success families.
+- **Release Evidence:** Presentation migration over existing local remote contracts; final browser terminal flow and product-surface review remain US028-T006.
+- **Remaining Release Gap:** Deliberate active-editor switching in US028-T005, dependent M002 UI Tasks, and comprehensive browser/rendered evidence in US028-T006.
+- **Real-path Evidence:** Local component/route integration over actual persisted-shape response contracts without paid providers.
+- **Fake/local-only Remainder:** Rare states and private materials use sanitized fixtures.
+- **Substitution Used:** Sanitized campaign/session/transcript/campaign-log/publication/history fixtures.
+- **Real-path Owner:** US028-T006; US027-T003 exercises one supported locale with real providers.
+- **Product Surface Evidence:** Task-local representative French/English desktop/mobile renders; final durable matrix is owned by US028-T006.
+
+**Goal:** Remove the existing English-only UI debt from every M001 campaign/session surface without translating campaign material.
+
+**Scope:**
+
+- Inventory and migrate app-owned copy in campaign/session ledgers and all four session modes, including actions, labels, state guidance, validation, confirmations, announcements, accessible names, and metadata.
+- Use typed message parameters and locale formatters for stored dates/times/durations/counts while preserving original values.
+- Check long French headings/actions, responsive ledgers, Chronicle measure/spine, dialog action order, light/dark modes, and the Editorial Ledger hierarchy.
+- Retire superseded local string maps or component-local hardcoded copy covered by the catalog contract.
+
+**Non-goals:** Translating private/generated material, changing domain language fields, implementing M002 allowance/operator surfaces, or producing final acceptance evidence.
+
+**Dependencies:** US028-T003 and [US-028 Design](../M002-US-028/DESIGN.md).
+
+**Implementation Notes:** Migrate in bounded surface families and keep the build/guard green after each family. Do not redesign the established Editorial Ledger composition as part of translation.
+
+**Validation:** French/English component and route-state matrix, catalog/copy guard, unchanged private/generated-value assertions, locale-formatting checks, screen-reader/status names, long-copy/no-overflow checks, representative light/dark desktop/mobile renders, style contract, typecheck, lint, boundaries, and build.
+
+**Definition of Done:** Every existing M001 app-owned surface passes the dual-locale inventory with no raw keys/mixed operational copy and preserves private content/access behavior; review/handoff/commit/cleanup completes.
+
+**Risks / Assumptions:** Existing copy is distributed across routes/components/tests; the executable inventory must prevent silently missing rare states while keeping generated/private values out of catalogs.
+
+### US028-T005 — Protect Active Editors And Private Content During Locale Changes
+
+- **Implementation Status:** Planned
+- **Linked User Story:** US-028
+- **Acceptance Criteria Covered:** AC2, AC4–AC6, AC8, AC9
+- **Primary Skill / Focus:** `svelte-5`
+- **Relevant Installed Skills:** `sveltekit`, `shadcn-svelte`
+- **Additional Concerns:** unsaved work, editor state, focus/dialog safety, uploads/processing durability, stale conflicts, privacy
+- **Context / Area:** Chronicle review/editor and correction workflows, shared locale-switch coordinator, navigation guards, presentation formatting/content boundaries
+- **Release-readiness Impact:** Proves real path
+- **Evidence Status:** Release-advanced
+- **TDD Expectation:** Pragmatic interaction test-first. Unsaved-work and destructive-confirmation behavior must begin with failing component/browser regression tests.
+- **Primary User Flow:** A member edits an unpublished Chronicle draft or correction, requests a language change, and either saves then switches, keeps editing, or deliberately discards before switching; no silent loss occurs and persisted/private material remains unchanged.
+- **Story Evidence:** Interaction tests prove all safe outcomes, focus behavior, duplicate-action prevention, stale/conflict handling, and unchanged user/generated values across locale changes.
+- **Release Evidence:** Real local editor/navigation/runtime path with persisted draft/correction assertions; upload/processing work continues independently of UI locale.
+- **Remaining Release Gap:** Comprehensive first-visit/persistence/access and rendered product-surface proof in US028-T006.
+- **Real-path Evidence:** Browser/component interaction over actual editor state and local persistence/remote contracts, without provider calls.
+- **Fake/local-only Remainder:** Processing progress may be deterministic; the durability boundary is real local state.
+- **Substitution Used:** Sanitized draft/correction content and deterministic processing fixture.
+- **Real-path Owner:** US028-T006 and US027-T003 for the real-provider terminal flow.
+- **Product Surface Evidence:** Task-local desktop/mobile confirmation states; durable evidence is owned by US028-T006.
+
+**Goal:** Make language switching safe during the app's highest-risk unsaved and long-running states.
+
+**Scope:**
+
+- Coordinate locale-switch requests with Chronicle draft/correction dirty state and existing save/conflict behavior.
+- Provide localized save-and-continue, keep-editing, and explicit discard outcomes only when switching would replace active editor state.
+- Preserve route/query/mode/theme/focus where safe and verify uploads, retained audio, processing jobs, saved drafts, and published records are not restarted or rewritten by locale changes.
+- Assert that locale formatting changes presentation only and no content-language/domain record is mutated.
+
+**Non-goals:** New autosave semantics, translating draft/correction content, changing publication/versioning rules, or blocking safe in-place language changes unnecessarily.
+
+**Dependencies:** US028-T004.
+
+**Implementation Notes:** Reuse existing confirmation/dialog primitives and stale-save contracts. The destructive option remains subordinate; when Paraglide can switch without replacing editor state, preserve work in place and omit the warning.
+
+**Validation:** Red/green editor interaction tests, localized confirmation/focus semantics, save/cancel/discard and stale-conflict matrix, duplicate switch/action cases, persisted-record/private-content diff, upload/processing continuity, cookie/route assertions, catalog/copy/style gates, typecheck, lint, boundaries, and build.
+
+**Definition of Done:** No locale path can silently discard dirty review/correction work or mutate persisted campaign/process content, and every deliberate outcome is localized/accessibly testable; review/handoff/commit/cleanup completes.
+
+**Risks / Assumptions:** Paraglide may update copy in place without reload; implementation should choose the least disruptive path and keep the guard at the shared switch contract rather than coupling editors to runtime internals.
+
+### US028-T006 — Prove The Complete Dual-Locale Product Surface And Runtime
+
+- **Implementation Status:** Planned
+- **Linked User Story:** US-028
+- **Acceptance Criteria Covered:** AC1–AC10
+- **Primary Skill / Focus:** `playwright-e2e`
+- **Relevant Installed Skills:** `review`
+- **Additional Concerns:** terminal primary flows, SSR isolation, accessibility, privacy, rendered evidence, evidence minimization, final product-surface review
+- **Context / Area:** Isolated Playwright runtime, localization/source guards, `docs/work/M002-US-028/evidence/`, final US-028/M002 review inputs
+- **Release-readiness Impact:** Proves real path
+- **Evidence Status:** Release-proven
+- **TDD Expectation:** Not applicable as a final evidence Task; constituent runtime, catalog, UI, and editor behavior must already have test-first/pragmatic evidence in earlier Tasks. Any new defect returns to its owning Task.
+- **Primary User Flow:** A first-time visitor receives French/English from browser preference or French fallback, explicitly switches and persists language on the same private route, then an invited member/operator completes representative campaign/session/allowance/safety work with complete localized chrome while private content and access rules remain unchanged.
+- **Story Evidence:** Terminal browser flows, side-effect assertions, catalog/source guards, and a balanced durable surface matrix cover every US-028 criterion and surface family.
+- **Release Evidence:** Actual local SvelteKit Node SSR/Paraglide/cookie/Better Auth/browser path across member, operator, non-member, and unauthenticated identities; US027-T003 separately adds the real-provider flow in one supported locale.
+- **Remaining Release Gap:** None for M002 French/English interface scope. Cross-device locale preference, localized public URLs, more locales, RTL, and translated campaign content remain deferred.
+- **Release-risk Review:** Required because the Task aggregates auth/browser access, SSR/runtime, privacy, and broad product-surface evidence. It may summarize only behavior implemented/proven in earlier Tasks and must route foundational defects back to owners.
+- **Real-path Evidence:** Isolated app/browser command, first-visit headers, explicit cookie, reload/revisit, stable pathname/query/context, concurrent raw SSR requests, access matrix, editor/persisted-content assertions, catalog/guard output, screenshot inventory, and cleanup.
+- **Fake/local-only Remainder:** Rare surface states use sanitized seeded data; real providers are intentionally not needed for locale correctness and are proven separately in US027-T003.
+- **Substitution Used:** Sanitized seeded campaign, processing, publication, allowance, and operator states for broad visual coverage.
+- **Real-path Owner:** Same Task for localization; US027-T003 for the independent paid-provider release axis.
+- **Product Surface Evidence:** Required French/English light/dark desktop/mobile artifacts under `docs/work/M002-US-028/evidence/`, mapped to the story design and sanitized/redacted, followed by final product-surface review.
+
+**Goal:** Close US-028 with terminal runtime, privacy, accessibility, and visual evidence rather than catalog compilation or isolated screenshots alone.
+
+**Scope:**
+
+- Prove first-visit French/English preference, unsupported/absent French fallback, explicit choice, reload/revisit persistence, stable routes/context, root metadata, and concurrent SSR isolation.
+- Prove representative member/operator workflows, access denial, unchanged private/generated content, locale formatting, and unsaved editor safety through browser/UI plus durable-side-effect assertions.
+- Run the complete catalog/hardcoded-copy guard and broad fake/default regression suite.
+- Capture the balanced evidence matrix from [US-028 Design](../M002-US-028/DESIGN.md) without committing sensitive material or duplicating every rare state across every viewport.
+- Perform final product-surface review against [Design](../../DESIGN.md) and the story design; unresolved Critical or High findings block completion.
+
+**Non-goals:** Paid-provider execution, campaign-content translation, exhaustive screenshot multiplication, public SEO/localized routes, cloud/production deployment, or additional locales.
+
+**Dependencies:** US028-T005, US023-T003, US024-T006, US025-T005, and completion of the M002 UI localization requirements in US023-T002, US024-T005, and US025-T004.
+
+**Implementation Notes:** Use semantic locators and BDD/user-flow names. Keep screenshots sanitized and evidence representative. The final Task must not become the first proof of a missing message, editor guard, access path, or runtime-isolation behavior.
+
+**Validation:** Focused and full isolated Playwright suites, parallel SSR probe, cookie/route/context assertions, persisted-content/side-effect diff, member/operator/non-member/unauthenticated matrix, catalog/copy/style/CDLC gates, typecheck, lint, boundaries, build, accessibility/no-overflow/privacy scans, durable screenshot inventory, final mixed/product-surface review, and isolated cleanup.
+
+**Definition of Done:** All ten US-028 criteria trace to fresh terminal evidence, both catalogs/surfaces pass with no unintended mixed app copy, final review has no unresolved Critical/High finding, deferred scope is explicit, and review/handoff/commit/runtime cleanup complete.
+
+**Risks / Assumptions:** Evidence size can grow quickly; use the story's balanced matrix and component coverage to avoid redundant screenshots without omitting either locale or a critical surface family.
 
 ## Deferred Work
 
@@ -849,6 +1129,7 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 - Full-recording content-quality claims beyond the explicitly approved bounded fixture.
 - Hetzner/Cloudflare deployment, Redis, R2/Queues, TLS, backups, and production operations before M003 or a later accepted decision.
 - Public operator enrollment, campaign access through operator authority, and private-content support tooling.
+- Cross-device database locale preference, locale-prefixed/translated public URLs, automated campaign-content translation, translator/TMS workflows, right-to-left acceptance, and interface locales beyond French/English.
 
 ## Open Questions / Assumptions
 
@@ -856,7 +1137,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 - Paid failure/retry execution remains optional and separately authorized; deterministic fake coverage is mandatory.
 - Existing provider history may be ambiguous and remains visible instead of being guessed.
 - The current normal developer stack may remain intentionally running; every isolated Task must document and remove only its own resources.
+- Interface locale remains separate from session/transcript/campaign-log language. French is the interface fallback; private URLs remain unprefixed.
 
 ## Readiness
 
-Planning review passed with no unresolved Critical, High, or Medium finding. The Task set is ready for implementation. Begin with `US024-T001`; `US025-T001` is the only intentionally parallel-safe starting Task. Exact operational values remain non-blocking configuration, and every paid-provider execution still requires fresh explicit authorization and cumulative cap accounting.
+The amended 26-Task plan passed planning review after actor/source traceability and final locale-evidence reuse were corrected; no unresolved Critical, High, or Medium finding remains. Begin with `US028-T001` so the compiler/request-local runtime and copy contract exist before new M002 presentation work. `US024-T001` and `US025-T001` remain independent core-only starting Tasks. Exact operational values remain non-blocking configuration, and every paid-provider execution still requires fresh explicit authorization and cumulative cap accounting.

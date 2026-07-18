@@ -51,6 +51,7 @@ Keep the project language from the context docs. Do not rename domain concepts c
 
 - SvelteKit full-stack TypeScript application.
 - Svelte 5, Tailwind v4, and shadcn-svelte as the UI foundation.
+- Paraglide JS is the M002 UI-localization foundation for complete French and English app-owned interface copy. Locale resolution is server-safe and cookie-persisted with browser-language detection and French fallback; campaign URLs remain unprefixed, and UI locale never changes campaign-content language (ADR-022).
 - Container-first local real-provider release-readiness path is the first proven M001 release-readiness target, bounded by the accepted US-020 evidence.
 - Local real-provider target uses Docker/OCI containers for the app, Session Processing worker with `ffmpeg`, Postgres, and private raw-audio storage behind an adapter.
 - Local and Hetzner prototype targets may use Postgres as both application database and durable processing queue; Redis is not baseline unless a later architecture decision justifies it.

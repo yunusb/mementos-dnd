@@ -88,6 +88,20 @@ An invited table member publishes a stable official session record version. Publ
 - Use tabletop flavor with restraint. The product should read unmistakably as a DnD campaign-memory workspace through domain language, table-memory semantics, and small tabletop cues; novelty fantasy styling must not compete with reading, reviewing, or publishing.
 - Design for returning before the next game. The app should make it obvious what changed, what needs attention, and what record the table can rely on.
 
+## Language And Localization Direction
+
+M002 supports the complete app-owned interface in French and English while keeping interface locale separate from campaign-content language.
+
+- On first use, choose a supported browser language when available and otherwise fall back to French. A visible language control lets the person choose French or English and keeps that choice across reloads and later visits.
+- Localize app-owned navigation, actions, forms, validation, access states, processing states, allowance/operator surfaces, confirmations, accessible names, document metadata, dates, times, durations, and numbers.
+- Do not translate or mutate user-authored campaign/session names, vocabulary hints, raw-audio metadata, transcript text, generated campaign-log content, saved drafts, publication snapshots, provider payloads, or audit identifiers when the interface locale changes.
+- The session or material language remains a content/processing fact. It must not silently select or be overwritten by the interface locale.
+- Changing language preserves the current campaign/session context and must not silently discard unsaved review or correction work. If a safe in-place change is unavailable, explain the reload consequence and require deliberate confirmation.
+- Private campaign links and authenticated workflow locations remain stable across language changes; a person should not need to edit or reinterpret a campaign URL to switch language.
+- Missing or invalid translations must fail validation before release rather than exposing message keys, empty labels, or mixed-language operational states.
+
+M002 does not include automated translation of campaign material, translator collaboration/TMS workflows, locale-specific provider prompts, right-to-left language support, or locales beyond French and English. The locale architecture should allow later additions without changing domain records or campaign access rules.
+
 ## Processing Allowance Direction
 
 Cost-bearing processing uses a rolling allowance rather than a lifetime upload quota.
