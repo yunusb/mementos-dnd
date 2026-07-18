@@ -47,6 +47,7 @@
 		"test:e2e:local-mvp": "US021_WRITE_PLAYWRIGHT_EVIDENCE=true node scripts/run-playwright-e2e.mjs --provider=fake e2e/tests/campaign-record/local-mvp-critical-journeys.spec.ts",
 		"test:e2e:real-provider": "node scripts/us020-real-provider-e2e.mjs",
 		"test:real-provider:usage-mapping": "vitest --project integration --run src/lib/server/modules/us027-real-provider-usage-mapping.gated.integration.spec.ts",
+		"test:real-provider:worker-pipeline": "node scripts/us027-real-provider-worker-pipeline.mjs",
 		"test:e2e:mvp": "npm run test:e2e:local && npm run test:e2e:real-provider",
 		"test": "npm run test:unit && npm run test:integration && npm run test:component && npm run test:e2e",
 		"validate:cdlc": "node scripts/validate-cdlc.mjs",

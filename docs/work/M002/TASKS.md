@@ -861,6 +861,8 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 
 **Risks / Assumptions:** Paid failure/retry remains optional if the approved envelope does not cover it; deterministic fake coverage remains mandatory.
 
+**Deterministic Readiness Evidence:** The default-off T002 gate and isolated runtime preparation passed on 2026-07-19. A migrated deterministic regression proves a seeded Better Auth identity/member/session/private retained-audio object activates one reservation/job through the accepted allowance transaction, completes one queue attempt, reaches `ready_for_review`, reconciles exactly one usage row per processing step, preserves retained audio, and is idle on replay. The real gate uses separate ports and a per-process Compose project, verifies fixture duration twice, rounds provider caps to minor-unit exposure, permits absent Voxtral correlation without invention, requires complete Mistral Small usage/correlation, emits metadata only, and mandates labeled container/volume/network cleanup. Typecheck, lint, focused tests, app/worker image build, ffmpeg, sanitized container smoke, and the default skip pass. See the [readiness contract](../M002-US-027/evidence/US027-T002-deterministic-readiness.md) and [conditional implementation review](../M002-US-027/evidence/US027-T002-implementation-review.md). The Task remains Planned until a fresh €0.02-capped real-provider execution and cleanup pass.
+
 ### US027-T003 — Prove The Gated Real-Provider Primary Flow And Final M002 Evidence
 
 - **Implementation Status:** Planned

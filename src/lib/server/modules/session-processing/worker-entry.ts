@@ -24,6 +24,11 @@ import { createLocalContainerQueueWorker } from '$lib/server/modules/session-pro
 import type { RunQueuedProcessingResult } from '$lib/modules/session-processing/core/queue';
 import { DrizzleProcessingQueueRepository } from '$lib/server/modules/session-processing/infra/repo-processing-queue-drizzle';
 import { DrizzleProcessingStatusRepository } from '$lib/server/modules/session-processing/infra/repo-processing-status-drizzle';
+import {
+	assertUs027WorkerPipelineResult,
+	seedUs027WorkerPipeline,
+	type Us027WorkerPipelineSeed
+} from '$lib/server/modules/session-processing/us027-worker-pipeline-runtime';
 
 const args = new Set(process.argv.slice(2));
 
@@ -62,8 +67,12 @@ async function main(): Promise<void> {
 		if (args.has('--smoke-runtime')) {
 			await seedRuntimeSmokeJob(connection.db, process.env);
 		}
+		let us027Seed: Us027WorkerPipelineSeed | undefined;
 		if (args.has('--real-fixture-runtime')) {
 			await seedRuntimeRealFixtureJob(connection.db, config, process.env);
+		}
+		if (args.has('--us027-real-provider-pipeline')) {
+			us027Seed = await seedUs027RealProviderPipeline(connection.db, config, process.env);
 		}
 
 		const worker = createLocalContainerQueueWorker({
@@ -76,7 +85,8 @@ async function main(): Promise<void> {
 		if (
 			args.has('--run-once') ||
 			args.has('--smoke-runtime') ||
-			args.has('--real-fixture-runtime')
+			args.has('--real-fixture-runtime') ||
+			args.has('--us027-real-provider-pipeline')
 		) {
 			const result = await worker.runOnce();
 			console.log('[session-processing-worker] run-once result', safeRunResult(result));
@@ -86,6 +96,22 @@ async function main(): Promise<void> {
 			if (args.has('--real-fixture-runtime')) {
 				await assertRealFixtureRuntimeResult(connection.db, result);
 			}
+			if (args.has('--us027-real-provider-pipeline')) {
+				if (us027Seed === undefined) {
+					throw new Error('US027 worker pipeline seed is missing.');
+				}
+				const idleReplay = await worker.runOnce();
+				const evidence = await assertUs027WorkerPipelineResult({
+					db: connection.db,
+					env: process.env,
+					seed: us027Seed,
+					result,
+					idleReplay,
+					expectedTranscriptionProvider: 'mistral_voxtral',
+					expectedCampaignLogProvider: 'mistral'
+				});
+				console.log('[session-processing-worker] US027 pipeline evidence', evidence);
+			}
 			return;
 		}
 
@@ -93,6 +119,44 @@ async function main(): Promise<void> {
 	} finally {
 		await connection.close();
 	}
+}
+
+async function seedUs027RealProviderPipeline(
+	db: Us001DrizzleDatabase,
+	config: RuntimeTargetConfig,
+	env: RuntimeEnvironment
+): Promise<Us027WorkerPipelineSeed> {
+	if (!config.fixture.enabled) {
+		throw new Error('ENABLE_REAL_SESSION_FIXTURE=true is required for the US027 worker gate.');
+	}
+	if (config.transcription.provider !== 'mistral_voxtral') {
+		throw new Error('US027 worker gate requires the Mistral Voxtral adapter.');
+	}
+	if (config.summary.provider !== 'mistral') {
+		throw new Error('US027 worker gate requires the Mistral Small adapter.');
+	}
+	if (env.US027_CONTENT_LOGGING_DISABLED !== 'true') {
+		throw new Error('US027_CONTENT_LOGGING_DISABLED=true is required for the US027 worker gate.');
+	}
+
+	const durationSeconds = probeAudioDurationSeconds(config.fixture.localPath);
+	const declaredDurationSeconds = readPositiveNumberEnv(env, 'US027_FIXTURE_DURATION_SECONDS');
+	if (Math.abs(durationSeconds - declaredDurationSeconds) > 1) {
+		throw new Error('US027 fixture duration differs from the authorized metadata.');
+	}
+	if (durationSeconds / 60 > config.fixture.maxAudioMinutes) {
+		throw new Error('US027 fixture duration exceeds its configured audio-minute cap.');
+	}
+
+	return seedUs027WorkerPipeline({
+		db,
+		env,
+		fixture: {
+			id: env.US027_FIXTURE_ID?.trim() || 'us027-bounded-worker-fixture',
+			localPath: config.fixture.localPath,
+			durationSeconds
+		}
+	});
 }
 
 async function runPollingLoop(
@@ -523,7 +587,8 @@ function ffmpegStatus(config: RuntimeTargetConfig): string {
 		config.transcription.provider === 'mistral_voxtral' ||
 		args.has('--smoke') ||
 		args.has('--smoke-runtime') ||
-		args.has('--real-fixture-runtime')
+		args.has('--real-fixture-runtime') ||
+		args.has('--us027-real-provider-pipeline')
 	) {
 		return checkFfmpeg();
 	}
@@ -667,6 +732,14 @@ function readBooleanEnv(env: RuntimeEnvironment, variable: string, fallback: boo
 		return false;
 	}
 	throw new Error(`${variable} must be "true" or "false".`);
+}
+
+function readPositiveNumberEnv(env: RuntimeEnvironment, variable: string): number {
+	const value = Number(requiredEnv(env, variable));
+	if (!Number.isFinite(value) || value <= 0) {
+		throw new Error(`${variable} must be a positive finite number.`);
+	}
+	return value;
 }
 
 function requiredEnv(env: RuntimeEnvironment, variable: string): string {

@@ -65,20 +65,7 @@ export function createLocalContainerQueueWorker(input: {
 			draftCampaignLogs: materials
 		})
 	});
-	const allowancePolicy = processingAllowancePolicy({
-		rollingWindowSeconds: readRequiredInt(
-			input.env,
-			'SESSION_PROCESSING_ALLOWANCE_ROLLING_WINDOW_SECONDS',
-			1
-		),
-		userAudioLimitSeconds: processedAudioSeconds(
-			readRequiredInt(input.env, 'SESSION_PROCESSING_USER_AUDIO_LIMIT_SECONDS', 0)
-		),
-		deploymentCostLimitMinorUnits: moneyMinorUnits(
-			readRequiredInt(input.env, 'SESSION_PROCESSING_DEPLOYMENT_COST_LIMIT_MINOR_UNITS', 0)
-		),
-		currency: requiredValue(input.env, 'SESSION_PROCESSING_ALLOWANCE_CURRENCY')
-	});
+	const allowancePolicy = processingAllowancePolicyFromRuntimeEnvironment(input.env);
 	const allowance = createDrizzleProcessingAllowanceRuntime({
 		db: input.db,
 		clock,
@@ -111,6 +98,23 @@ export function createLocalContainerQueueWorker(input: {
 			'SESSION_PROCESSING_QUEUE_RETRY_DELAY_SECONDS',
 			60
 		)
+	});
+}
+
+export function processingAllowancePolicyFromRuntimeEnvironment(env: RuntimeEnvironment) {
+	return processingAllowancePolicy({
+		rollingWindowSeconds: readRequiredInt(
+			env,
+			'SESSION_PROCESSING_ALLOWANCE_ROLLING_WINDOW_SECONDS',
+			1
+		),
+		userAudioLimitSeconds: processedAudioSeconds(
+			readRequiredInt(env, 'SESSION_PROCESSING_USER_AUDIO_LIMIT_SECONDS', 0)
+		),
+		deploymentCostLimitMinorUnits: moneyMinorUnits(
+			readRequiredInt(env, 'SESSION_PROCESSING_DEPLOYMENT_COST_LIMIT_MINOR_UNITS', 0)
+		),
+		currency: requiredValue(env, 'SESSION_PROCESSING_ALLOWANCE_CURRENCY')
 	});
 }
 

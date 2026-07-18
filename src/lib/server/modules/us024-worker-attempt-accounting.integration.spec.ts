@@ -709,7 +709,7 @@ class SuccessfulAccountedTranscription implements TranscriptionProviderPort {
 			status: 'completed',
 			providerName: 'fake_accounted',
 			providerModel: 'fake-transcription-v1',
-			providerCorrelationId: `fake-${String(request.attemptId)}`,
+			providerCorrelationId: undefined,
 			usage: {
 				audioDurationSeconds: 120,
 				estimatedCostMinorUnits: 4,
