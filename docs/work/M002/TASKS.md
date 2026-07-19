@@ -1195,6 +1195,6 @@ Acceptance-criterion numbers refer to their order in each accepted User Story.
 - The current normal developer stack may remain intentionally running; every isolated Task must document and remove only its own resources.
 - Interface locale remains separate from session/transcript/campaign-log language. French is the interface fallback; private URLs remain unprefixed.
 
-## Readiness
+## Planning Readiness (Historical)
 
-The amended 26-Task plan passed planning review after actor/source traceability and final locale-evidence reuse were corrected; no unresolved Critical, High, or Medium finding remains. Begin with `US028-T001` so the compiler/request-local runtime and copy contract exist before new M002 presentation work. `US024-T001` and `US025-T001` remain independent core-only starting Tasks. Exact operational values remain non-blocking configuration, and every paid-provider execution still requires fresh explicit authorization and cumulative cap accounting.
+At plan acceptance, the amended 26-Task sequence passed review after actor/source traceability and final locale-evidence reuse were corrected; no unresolved Critical, High, or Medium finding remained. Execution began with `US028-T001` so the compiler/request-local runtime and copy contract preceded new M002 presentation work, while `US024-T001` and `US025-T001` were independent core-only starting Tasks. M002 is now complete; current routing lives in [STATE.md](../../STATE.md).

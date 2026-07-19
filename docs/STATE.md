@@ -1,7 +1,7 @@
 ---
 stage: Handoff
 depth: D4
-recommended_next_skill: workflow-router
+recommended_next_skill: product-direction
 discovery_ready: true
 design_ready: true
 milestone_ready: true
@@ -25,7 +25,7 @@ M001 is complete for its accepted local-only target, including the US-022 Atomic
 
 The user accepted replacing the lifetime three-accepted-upload rule with a rolling processing allowance and adding complete French/English interface localization to M002. The architecture is recorded by [ADR-021](decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md) and [ADR-022](decisions/ADR-022-adopt-paraglide-js-for-french-and-english-interface-localization.md). [M002](product/milestones/M002/M002.md) and US-023 through US-028 are accepted.
 
-M002 is complete for its accepted local-only target. US-023 through US-026 close member allowance, retained-audio recovery, operator safety, and migration/cleanup; US-028 closes complete French/English interface localization; US027-T001 through T003 close the bounded real-provider adapter, worker, Better Auth browser, privacy, accounting, cleanup, and final product-surface evidence. No Task or Milestone is active.
+M002 is complete for its accepted local-only target. US-023 through US-026 close member allowance, retained-audio recovery, operator safety, and migration/cleanup; US-028 closes complete French/English interface localization; US027-T001 through T003 close the bounded real-provider adapter, worker, Better Auth browser, privacy, accounting, cleanup, and final product-surface evidence. The [M002 retrospective](retrospectives/M002-retrospective.md) is accepted; no Task or Milestone is active.
 
 ## Stable Facts
 
@@ -60,11 +60,11 @@ M002 is complete for its accepted local-only target. US-023 through US-026 close
 - `US027-T001` preserves field-local provider usage without fallback estimates, allocates cumulative cost correctly, includes audio overlap, persists total/cached tokens through migration `0028`, and skips paid calls by default. Its authorized 120-second gate passed both provider families. Voxtral reported complete usage but no provider correlation; the system preserves explicit absence plus its internal attempt ID rather than inventing correlation.
 - `US027-T002` used one approved 120-second private fixture through isolated app/worker/PostgreSQL/private storage. One queue attempt reached `ready_for_review`; three Voxtral chunks and one Mistral Small generation reconciled one usage row per step, retained bytes stayed unchanged, replay was idle, and metadata-only observed exposure was €0.02 of €0.02. Post-run review corrected and proved cleanup of project-scoped images as well as containers, volumes, and networks.
 - `US027-T003` proves the normal Better Auth member create/upload path through the same real local providers to `ready_for_review`: one queue attempt, two reconciled usage rows, 129 audio seconds, €0.02 observed cost, unchanged retained bytes, redacted operator metadata, and campaign denial for non-member, unauthenticated, and operator-only callers. The externally verified 120-second duration is injected through the accepted local fake media-validation seam; production media probing remains deferred.
-- Default local/CI validation remains fake and no-cost. M002 standing paid-provider authorization ended with milestone completion; any later paid execution requires new authorization and cumulative cap accounting.
+- Default local/CI validation remains fake and no-cost. M002 standing paid-provider authorization ended with milestone completion; any later paid execution requires new authorization and cumulative cap accounting. The user accepts the current dev-only credential after its private local tool-output exposure and declines rotation; this is not a production-credential precedent.
 
 ## Recent Changes
 
-- 2026-07-19: `US027-T002` passed one authorized €0.02 real-provider worker job. Exact-once terminal accounting, retained-audio integrity, privacy, replay, and full isolated resource/image cleanup pass; the Task is Complete.
+- 2026-07-19: The [M002 retrospective](retrospectives/M002-retrospective.md) accepted safeguards for substitution fidelity, sanitized failure retention before cleanup, settled visual evidence, secret-safe configuration inspection, and concise handoff state. The dev-only credential risk is accepted without rotation.
 - 2026-07-19: `US027-T003` passed the capped real-provider Better Auth browser flow and final M002 review. The Task evidence records conservative €0.06 authorization exposure, €0.02 observed successful usage, the diagnosed local media-duration seam, settled responsive screenshots, privacy, and full isolated cleanup.
 - 2026-07-18: `US028-T006` closed US-028 with real Better Auth/PostgreSQL French/English SSR and browser proof. First-visit/fallback, twelve concurrent locale requests, explicit persistence, member domain invariance, operator safety, editor choices, and denied privacy pass. Fifteen US-028 plus reused owning-story artifacts pass final Editorial Ledger review; default E2E is read-only and passes 58 tests with six intentional gates. No paid provider ran.
 
@@ -99,7 +99,7 @@ M002 is complete for its accepted local-only target. US-023 through US-026 close
 - The bounded provider and browser pipelines pass. Voxtral omitted response correlation while returning complete usage; explicit absence plus internal attempt identity reconciled exactly once. Local Docker capacity remains finite, so future gates must retain image/resource cleanup and US-026 headroom stop conditions.
 - The T003 gate uses host-verified duration through the accepted local fake media-validation seam. Production trusted-media probing and full-recording quality remain unproven and outside M002's claim.
 - The aggregate component suite now passes; three unchanged non-failing Svelte `derived_inert` teardown warnings remain a Low test-infrastructure caveat outside locale behavior.
-- The current Mistral credential rendered once in private local tool output during configuration inspection; it was not committed or externally messaged. Rotate it before any later provider execution.
+- The current dev-only Mistral credential rendered once in private local tool output, was not committed or externally messaged, and is explicitly accepted by the user without rotation. Future production credentials and secret-bearing configuration output remain outside that acceptance.
 
 ## Release-Readiness Gaps
 
@@ -111,9 +111,8 @@ M002 is complete for its accepted local-only target. US-023 through US-026 close
 - Fast default E2E uses fake-local auth; the gated local real-provider path covers real Better Auth where required.
 - Hetzner, Cloudflare, production backups, TLS, and production operations remain deferred until M003 or later.
 - Four moderate Drizzle Kit-chain audit findings remain accepted only for local MVP readiness and must be revisited before broader production sign-off.
-- Developer-local provider credentials and private fixtures may exist. M002 standing authorization is closed; never expose their values, paths, or content, and require new authorization before any paid call.
+- Developer-local provider credentials and private fixtures may exist. The current dev-credential risk is accepted; M002 standing authorization is closed, and any later paid call still requires new authorization and a cap.
 
 ## Next Action
 
-1. Rotate the current Mistral credential before any later provider execution; preserve the accepted local-only M002 claim and its default fake/no-cost validation path.
-2. Route the next requested product outcome through `workflow-router`; use the deferred production-media, full-recording, cloud, TLS, backups, dependency-audit, and operations gaps as constraints rather than silently expanding M002.
+1. Use `product-direction` to choose the next product outcome; treat production media probing, full-recording quality, deployment, TLS, backups, dependency audit, and operations as constraints or candidates rather than silently defining M003 from technical gaps.
