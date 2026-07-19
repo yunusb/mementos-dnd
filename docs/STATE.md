@@ -1,13 +1,13 @@
 ---
 stage: Handoff
 depth: D4
-recommended_next_skill: playwright-e2e
+recommended_next_skill: workflow-router
 discovery_ready: true
 design_ready: true
 milestone_ready: true
 architecture_ready: true
 tasks_ready: true
-active_milestone: M002
+active_milestone: null
 active_user_story: null
 active_task: null
 active_contexts:
@@ -25,7 +25,7 @@ M001 is complete for its accepted local-only target, including the US-022 Atomic
 
 The user accepted replacing the lifetime three-accepted-upload rule with a rolling processing allowance and adding complete French/English interface localization to M002. The architecture is recorded by [ADR-021](decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md) and [ADR-022](decisions/ADR-022-adopt-paraglide-js-for-french-and-english-interface-localization.md). [M002](product/milestones/M002/M002.md) and US-023 through US-028 are accepted.
 
-Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/DESIGN.md), plus the reviewed [M002 Task plan](work/M002/TASKS.md), are ready. `US028-T001` through `US028-T006` complete French/English localization and reviewed product-surface proof. `US023` through `US026` complete the deterministic allowance/member/operator/migration paths. `US027-T001` completes real provider-boundary mapping, and `US027-T002` completes one capped real-provider worker pipeline with exact-once allowance reconciliation. `US027-T003` is the only remaining M002 Task.
+M002 is complete for its accepted local-only target. US-023 through US-026 close member allowance, retained-audio recovery, operator safety, and migration/cleanup; US-028 closes complete French/English interface localization; US027-T001 through T003 close the bounded real-provider adapter, worker, Better Auth browser, privacy, accounting, cleanup, and final product-surface evidence. No Task or Milestone is active.
 
 ## Stable Facts
 
@@ -59,13 +59,13 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - `US026-T001` through `T003` remove the lifetime accepted-upload decision, preserve history and previous-binary write compatibility, conservatively backfill reliable usage once, and dry-run then remove only terminal canonical multipart material. The isolated and existing local PostgreSQL 17/private-storage rehearsals replay zero work; retained audio remains byte/hash-identical and US-026 is complete for the accepted local target.
 - `US027-T001` preserves field-local provider usage without fallback estimates, allocates cumulative cost correctly, includes audio overlap, persists total/cached tokens through migration `0028`, and skips paid calls by default. Its authorized 120-second gate passed both provider families. Voxtral reported complete usage but no provider correlation; the system preserves explicit absence plus its internal attempt ID rather than inventing correlation.
 - `US027-T002` used one approved 120-second private fixture through isolated app/worker/PostgreSQL/private storage. One queue attempt reached `ready_for_review`; three Voxtral chunks and one Mistral Small generation reconciled one usage row per step, retained bytes stayed unchanged, replay was idle, and metadata-only observed exposure was €0.02 of €0.02. Post-run review corrected and proved cleanup of project-scoped images as well as containers, volumes, and networks.
-- Default local/CI validation remains fake and no-cost. The user granted standing paid-provider authorization through the end of M002; every real-provider execution remains explicitly gated, task-capped, metadata-only, private-content-safe, and isolated.
+- `US027-T003` proves the normal Better Auth member create/upload path through the same real local providers to `ready_for_review`: one queue attempt, two reconciled usage rows, 129 audio seconds, €0.02 observed cost, unchanged retained bytes, redacted operator metadata, and campaign denial for non-member, unauthenticated, and operator-only callers. The externally verified 120-second duration is injected through the accepted local fake media-validation seam; production media probing remains deferred.
+- Default local/CI validation remains fake and no-cost. M002 standing paid-provider authorization ended with milestone completion; any later paid execution requires new authorization and cumulative cap accounting.
 
 ## Recent Changes
 
-- 2026-07-18: `US027-T001` deterministic provider-boundary preparation added source-faithful partial usage mapping, provider-only correlation, cached-token pricing, cumulative minor-unit allocation, overlap-aware Voxtral preflight, migration `0028`, and a two-switch metadata-only paid gate. The conditional review passes; no provider or private fixture ran, so Task completion remains gated.
-- 2026-07-19: `US027-T001` passed its authorized €0.10 cumulative-cap gate. One live red→green correction documented absent Voxtral response correlation without client-ID substitution; both providers returned reconcilable usage/cost metadata and cleanup passed.
 - 2026-07-19: `US027-T002` passed one authorized €0.02 real-provider worker job. Exact-once terminal accounting, retained-audio integrity, privacy, replay, and full isolated resource/image cleanup pass; the Task is Complete.
+- 2026-07-19: `US027-T003` passed the capped real-provider Better Auth browser flow and final M002 review. The Task evidence records conservative €0.06 authorization exposure, €0.02 observed successful usage, the diagnosed local media-duration seam, settled responsive screenshots, privacy, and full isolated cleanup.
 - 2026-07-18: `US028-T006` closed US-028 with real Better Auth/PostgreSQL French/English SSR and browser proof. First-visit/fallback, twelve concurrent locale requests, explicit persistence, member domain invariance, operator safety, editor choices, and denied privacy pass. Fifteen US-028 plus reused owning-story artifacts pass final Editorial Ledger review; default E2E is read-only and passes 58 tests with six intentional gates. No paid provider ran.
 
 ## Validation Status
@@ -83,6 +83,7 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 - `US026-T001`–`T003` pass 325 full unit coverage tests, 304 integration tests with nine intentional skips, 187 component tests with four evidence skips, the 58-pass/four-gate fake Playwright suite, and a five-journey read-only localization regression that preserves eleven evidence hashes. PostgreSQL 17 clone/live rehearsals prove migration/backfill/cleanup replay, previous-binary forwarding, one diagnosed-artifact removal, and byte/hash-identical retained audio. Check, lint, zero style/copy debt, the 867-message catalog, boundaries, app/worker builds, migration/privacy/runtime health, the [T001](work/M002-US-026/evidence/US026-T001-implementation-review.md)/[T002](work/M002-US-026/evidence/US026-T002-implementation-review.md) reviews, [T003 evidence](work/M002-US-026/evidence/US026-T003-local-migration-and-cleanup-evidence.md), and [release-risk review](work/M002-US-026/evidence/US026-T003-release-risk-review.md) pass without an unresolved Critical, High, or Medium finding. No provider call ran.
 - `US027-T001` passes 325 unit/coverage tests, 311 default integration tests with ten intentional skips, six migration checks, focused adapter/persistence/runtime-wiring contracts, typecheck, lint, boundaries, app/worker builds, CDLC, and the default-off gate. The [authorized real-provider gate](work/M002-US-027/evidence/US027-T001-real-provider-evidence.md) passes one bounded request per provider; review and cleanup pass without an unresolved Critical, High, or Medium finding.
 - `US027-T002` passes 328 unit/coverage tests, 312 integration tests with ten intentional skips, typecheck, lint, app/worker Docker builds, ffmpeg 5.1.9, sanitized worker smoke, Compose config, default skip, one authorized real-provider pipeline, privacy review, and complete resource/image cleanup. The [paid evidence](work/M002-US-027/evidence/US027-T002-real-worker-pipeline-evidence.md) and [implementation review](work/M002-US-027/evidence/US027-T002-implementation-review.md) pass without an unresolved Critical, High, or Medium finding.
+- `US027-T003` passes one paid terminal Better Auth browser flow, its deterministic screenshot rerun, 336 unit/coverage tests, 312 integration tests, 189 component tests, 58 default E2E journeys, 2 harness tests, 6 migration checks, typecheck, lint, zero style/copy debt, the 867-message catalog, boundaries, and app/worker builds. The [primary-flow evidence](work/M002-US-027/evidence/US027-T003-real-provider-primary-flow-evidence.md) and [final M002 review](work/M002-US-027/evidence/US027-T003-final-M002-product-surface-and-release-review.md) pass without an unresolved Critical, High, or Medium finding.
 - `US025-T001` passes 13 focused Operator Grant cases and 282 full unit coverage tests across 31 files at 85.75% statements, 76.49% branches, 87.13% functions, and 85.69% lines. Check, lint, zero style/copy debt, the 733-message catalog, boundaries, and diff hygiene pass. The [implementation review](work/M002-US-025/evidence/US025-T001-implementation-review.md) records no unresolved Critical, High, or Medium finding and limits the claim to framework-free core behavior.
 - `US025-T002` passes eight default persistence cases and all nine explicitly gated isolated PostgreSQL 16 cases. Full integration passes 283 tests with six intentional/environment-gated skips; full unit coverage remains 282 tests at 85.74% statements, 76.45% branches, 87.15% functions, and 85.67% lines. Check, lint, boundaries, app/worker builds, Compose config, CDLC, and the [implementation review](work/M002-US-025/evidence/US025-T002-implementation-review.md) pass without a Critical, High, or Medium finding.
 - `US025-T003` passes six focused core cases, four default integration cases, and all five explicitly gated isolated PostgreSQL 17 cases. Full coverage passes 288 tests at 85.63% statements, 75.87% branches, 87.35% functions, and 85.85% lines; full integration passes 287 tests with seven intentional/environment-gated skips. Check, lint, zero style/copy debt, the 733-message catalog, boundaries, app/worker builds, CDLC, and the [implementation review](work/M002-US-025/evidence/US025-T003-implementation-review.md) pass without a Critical, High, or Medium finding.
@@ -95,25 +96,24 @@ Story design for UI-facing US-023 through US-025 and [US-028](work/M002-US-028/D
 
 - Exact allowance quantity, monetary ceiling, reservation tolerance, reconciliation timeout, and request-throttle thresholds remain validated operational configuration rather than hardcoded product rules.
 - Existing provider history is incomplete: the local rehearsal conservatively preserves eight `missing_cost` ambiguities. Future repair must use reliable provenance and never estimate usage from upload count, file size, or duration.
-- The isolated real-provider worker pipeline now passes. Voxtral omitted response correlation while returning complete usage; explicit absence plus internal attempt identity reconciled exactly once. The local Docker volume remains capacity-sensitive, so T003 must retain the proven image/resource cleanup and US-026 headroom stop conditions.
-- Postgres lock ordering, reservation plus queue-job atomicity, retained-audio recovery, queued deletion release, worker crash recovery, leased/provider-dispatched reconciliation, member recovery, active-deletion release, and capped real worker reconciliation are proven. The combined normal browser/auth/access path remains assigned to `US027-T003`.
+- The bounded provider and browser pipelines pass. Voxtral omitted response correlation while returning complete usage; explicit absence plus internal attempt identity reconciled exactly once. Local Docker capacity remains finite, so future gates must retain image/resource cleanup and US-026 headroom stop conditions.
+- The T003 gate uses host-verified duration through the accepted local fake media-validation seam. Production trusted-media probing and full-recording quality remain unproven and outside M002's claim.
 - The aggregate component suite now passes; three unchanged non-failing Svelte `derived_inert` teardown warnings remain a Low test-infrastructure caveat outside locale behavior.
-- US-026 removed the one diagnosed terminal multipart artifact after verified backup and dry run; retained private audio remains byte/hash-identical.
+- The current Mistral credential rendered once in private local tool output during configuration inspection; it was not committed or externally messaged. Rotate it before any later provider execution.
 
 ## Release-Readiness Gaps
 
 - US-026 is complete for the accepted local target: lifetime enforcement is removed, reliable history is source-marked exactly once, ambiguity stays explicit, and existing-data multipart cleanup is replay-safe with retained-audio integrity.
 - US-028 is complete for the accepted local target: request-local Paraglide SSR, full app-owned French/English copy, dirty-editor safety, member/operator/access privacy, formatting, stable routes, and reviewed responsive evidence pass all ten criteria.
 - The allowance core, Postgres ledger, complete US-023 preflight evidence, retained-audio/queue composition, deterministic worker/provider reconciliation, terminal US-024 member evidence, complete US-025 operator/browser evidence, and complete US-026 local migration/cleanup evidence exist.
-- `US027-T001` and `T002` close the paid adapter and worker boundaries. Fake providers remain the substitution only in the combined browser path until `US027-T003` passes.
+- `US027-T001` through `T003` close bounded paid adapter, worker, authenticated browser, accounting, access, privacy, product-surface, and cleanup evidence for the accepted local target.
 - Full-recording quality remains unproven. The accepted provider gate proves bounded local processing only.
 - Fast default E2E uses fake-local auth; the gated local real-provider path covers real Better Auth where required.
 - Hetzner, Cloudflare, production backups, TLS, and production operations remain deferred until M003 or later.
 - Four moderate Drizzle Kit-chain audit findings remain accepted only for local MVP readiness and must be revisited before broader production sign-off.
-- Developer-local provider credentials and private fixtures may exist. M002 standing authorization permits only the accepted bounded gates; never expose their values, paths, or content.
+- Developer-local provider credentials and private fixtures may exist. M002 standing authorization is closed; never expose their values, paths, or content, and require new authorization before any paid call.
 
 ## Next Action
 
-1. Route `US027-T003` through the Playwright E2E skill and inspect the existing normal/fake and real-runtime browser harnesses.
-2. Establish the smallest standing-authorization-backed T003 envelope and preserve default fake/no-cost behavior.
-3. Prove the Better Auth member upload through real providers to terminal UI and durable effects, then run privacy, product-surface, release, and full cleanup review before closing M002.
+1. Rotate the current Mistral credential before any later provider execution; preserve the accepted local-only M002 claim and its default fake/no-cost validation path.
+2. Route the next requested product outcome through `workflow-router`; use the deferred production-media, full-recording, cloud, TLS, backups, dependency-audit, and operations gaps as constraints rather than silently expanding M002.

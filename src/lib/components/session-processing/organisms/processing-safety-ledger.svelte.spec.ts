@@ -248,6 +248,26 @@ describe.sequential('ProcessingSafetyLedger', () => {
 		}
 	});
 
+	it('keeps dark mobile actions and inactive ledger tabs legible', async () => {
+		document.documentElement.classList.add('dark');
+		document.documentElement.dataset.theme = 'dark';
+		await page.viewport(390, 844);
+		const screen = await render(ProcessingSafetyLedger, {
+			safety: processingSafetyFixture('healthy'),
+			access: operatorAccessFixture(),
+			authorizeOverride: vi.fn(),
+			changeCeiling: vi.fn(),
+			changeAccess: vi.fn()
+		});
+
+		expect(
+			getComputedStyle(screen.getByRole('button', { name: 'Change ceiling' }).element()).color
+		).toBe('rgb(242, 240, 232)');
+		expect(
+			getComputedStyle(screen.getByRole('tab', { name: 'Operator access' }).element()).color
+		).toBe('rgb(184, 189, 181)');
+	});
+
 	it('conceals all operational facts in localized denied and dependency states', async () => {
 		const previousLocale = getLocale();
 		overwriteGetLocale(() => 'fr');

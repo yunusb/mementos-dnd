@@ -154,6 +154,7 @@ test.describe('Real-provider private recording primary flow', () => {
 			await expect(operatorPage.getByText('Succeeded', { exact: true }).first()).toBeVisible();
 			await expectOperatorPrivacy(operatorPage, session, member, fixturePath);
 			await operatorPage.getByRole('switch', { name: 'Use dark theme' }).click();
+			await waitForDarkThemePaint(operatorPage);
 			await captureSurface(operatorPage, 'US027-T003-mobile-en-dark-operator-metadata.png');
 			await operatorPage.goto(session.sessionUrl);
 			await assertDeniedPage(operatorPage, session);
@@ -676,6 +677,30 @@ async function captureSurface(page: Page, fileName: string): Promise<void> {
 	if (!writeEvidence) return;
 	await mkdir(evidenceDirectory, { recursive: true });
 	await page.screenshot({ fullPage: true, path: path.join(evidenceDirectory, fileName) });
+}
+
+async function waitForDarkThemePaint(page: Page): Promise<void> {
+	await expect(page.locator('html')).toHaveClass(/dark/);
+	await expect
+		.poll(
+			async () => ({
+				language: await page
+					.getByRole('combobox', { name: 'Interface language' })
+					.evaluate((element) => getComputedStyle(element).color),
+				action: await page
+					.getByRole('button', { name: 'Change ceiling' })
+					.evaluate((element) => getComputedStyle(element).color),
+				inactiveTab: await page
+					.getByRole('tab', { name: 'Operator access' })
+					.evaluate((element) => getComputedStyle(element).color)
+			}),
+			{ timeout: 2_000 }
+		)
+		.toStrictEqual({
+			language: 'rgb(242, 240, 232)',
+			action: 'rgb(242, 240, 232)',
+			inactiveTab: 'rgb(184, 189, 181)'
+		});
 }
 
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
