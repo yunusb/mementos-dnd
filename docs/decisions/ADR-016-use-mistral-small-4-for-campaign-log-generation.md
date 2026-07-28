@@ -5,6 +5,8 @@
 **Related Milestone/User Stories:** M001, US-004, US-007, US-012, US-015
 **Affected Contexts:** Session Processing, Campaign Record
 
+**Extended by:** [ADR-024: Capture Immutable Processing Context Per Run](ADR-024-capture-immutable-processing-context-per-run.md). A bounded provider-output repair is a technical retry inside the same Processing Run; `Regenerate With Latest Context` is reserved for the distinct user-intended new-run behavior. [ADR-025: Use Mistral-Only Session Voice Reconciliation](ADR-025-use-mistral-only-session-voice-reconciliation.md) requires summary requests and outcomes to carry the sealed transcript/Voice Group lineage. [ADR-026: Freeze Thin Historical Entity References](ADR-026-freeze-thin-historical-entity-references.md) keeps any provider-suggested entity identity non-authoritative until snapshot validation, current Campaign Knowledge validation, and invited-member review.
+
 ## Context
 
 M001 needs Mistral to convert a reconstructed transcript plus campaign vocabulary hints into a structured draft campaign log. The generated output is sensitive campaign material and remains non-canonical until reviewed and published.
@@ -25,11 +27,11 @@ Current official Mistral documentation says custom structured outputs allow call
 
 As of 2026-06-04, current official Mistral model cards show:
 
-| Model | Model ID | Context | Structured outputs | Input price | Output price | Fit |
-|---|---|---:|---|---:|---:|---|
-| Mistral Small 4 | `mistral-small-2603` | 256k | Yes | $0.15 / M tokens | $0.60 / M tokens | Lowest-cost default with enough context for M001 draft generation. |
-| Mistral Large 3 | `mistral-large-2512` | 256k | Yes | $0.50 / M tokens | $1.50 / M tokens | Quality fallback if benchmark evidence shows Small 4 is not good enough. |
-| Mistral Medium 3.5 | `mistral-medium-3-5` | 256k | Yes | $1.50 / M tokens | $7.50 / M tokens | Not the default for M001 because the added cost is not justified before benchmark evidence. |
+| Model              | Model ID             | Context | Structured outputs |      Input price |     Output price | Fit                                                                                         |
+| ------------------ | -------------------- | ------: | ------------------ | ---------------: | ---------------: | ------------------------------------------------------------------------------------------- |
+| Mistral Small 4    | `mistral-small-2603` |    256k | Yes                | $0.15 / M tokens | $0.60 / M tokens | Lowest-cost default with enough context for M001 draft generation.                          |
+| Mistral Large 3    | `mistral-large-2512` |    256k | Yes                | $0.50 / M tokens | $1.50 / M tokens | Quality fallback if benchmark evidence shows Small 4 is not good enough.                    |
+| Mistral Medium 3.5 | `mistral-medium-3-5` |    256k | Yes                | $1.50 / M tokens | $7.50 / M tokens | Not the default for M001 because the added cost is not justified before benchmark evidence. |
 
 Sources:
 
@@ -66,7 +68,7 @@ Each section item must support:
 
 - human-readable title/name where applicable;
 - concise description;
-- optional involved provisional speaker labels or character names;
+- optional involved session-local Voice Group references, reviewed Campaign Record Speaker Labels, or character names; request-local provider labels are never campaign-log identity references;
 - source transcript segment IDs or time ranges when available;
 - confidence using a small worded scale: `low`, `medium`, or `high`.
 
@@ -76,14 +78,15 @@ Contract rules:
 - The model must not invent campaign facts. If evidence is weak, it must use `uncertainties` and low confidence rather than present the item as fact.
 - Output must be valid against `campaign_log.v1` before Campaign Record stores it as a draft campaign log.
 - Raw provider prompts, raw provider responses, transcript content, and campaign-log content must not be logged to operational logs or PostHog telemetry.
-- Campaign-log generation starts only after the reconstructed transcript is durably available.
+- Campaign-log generation starts only after the reconstructed transcript/Voice Group lineage is durably sealed by Session Processing.
+- A summary request and campaign-log outcome carry the current Processing Generation Lineage separately from the sealed Input Transcript Lineage. The two run identities coincide in a normal pipeline and differ for summary-only regeneration; the current generation lineage owns the expected Campaign Record revision guard.
 - If a reconstructed transcript exceeds the configured context budget, Session Processing must use a deterministic staged summary strategy with schema fragments and a final `campaign_log.v1` merge step. Partial staged outputs are processing artifacts, not campaign materials.
 
 Retry and failure policy:
 
 - Schema validation failure is a retryable campaign-log generation failure.
-- The Summary System adapter may run a bounded repair/regeneration attempt, but invalid output after the retry limit leaves the processing step failed and retryable by the user.
-- Duplicate provider callbacks or retry results must be idempotent and must not create duplicate campaign-log drafts.
+- The Summary System adapter may run a bounded provider-output repair attempt within the same Processing Run, but invalid output after the retry limit leaves the processing step failed and technically retryable by the user under ADR-024.
+- Summary Provider Request intents carry both current generation and input-transcript lineages. Duplicate or stale provider callbacks and retry results must be idempotent, must verify both before emission, and must not create duplicate or mismatched campaign-log drafts.
 
 Benchmark policy:
 

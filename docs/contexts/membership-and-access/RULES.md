@@ -18,10 +18,11 @@
 ## Rules And Invariants
 
 - Default access is deny unless campaign membership proves the person is an invited table member.
-- An invited table member can access M001 raw audio, draft transcripts, draft campaign logs, and published session records for that campaign.
+- An invited table member can access Campaign Record and Campaign Knowledge materials for that campaign through M005.
 - A non-member must not receive campaign materials through normal navigation, direct session links, or session discovery.
-- Campaign Record must ask Membership and Access before exposing or changing campaign-scoped materials.
-- M001 has no public links, guest access, private DM notes, spoiler visibility, or fine-grained roles.
+- Campaign Record and Campaign Knowledge must ask Membership and Access before a person exposes or changes campaign-scoped materials.
+- ADR-027 internal projection delivery is not a person Access Decision, Campaign Membership, or Operator Grant. Its server-only authority is restricted to applying bounded derived source facts and cannot be reused for user reads, proposal decisions, or verified Campaign Knowledge mutations.
+- M003–M005 retain the existing no-public-links, no-guest-access, no-private-DM-material, no-spoiler-visibility, and no-fine-grained-role posture.
 - Authentication is required before membership can be evaluated.
 - Operator authority is global and provider-independent; Better Auth supplies identity but does not own the grant.
 - Operator authority never creates campaign membership and never grants private campaign-material access.

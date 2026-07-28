@@ -3,9 +3,11 @@
 **Status:** accepted
 **Date:** 2026-06-03
 **Related Milestone/User Stories:** M001
-**Affected Contexts:** Campaign Record, Membership and Access, Session Processing
+**Affected Contexts:** Campaign Record, Campaign Knowledge, Membership and Access, Session Processing
 
 **Amended by:** [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md). ADR-011 remains accepted; Better Auth is now the auth-library example that must stay out of core.
+
+**Extended by:** [ADR-023: Promote Campaign Knowledge to a Bounded Context](ADR-023-promote-campaign-knowledge-to-a-bounded-context.md). Campaign Knowledge is covered by the same automated import-boundary rules.
 
 ## Context
 

@@ -4,6 +4,7 @@
 **Date:** 2026-06-01
 **Related Milestone/User Stories:** [M001](../product/milestones/M001/M001.md), [US-019](../product/milestones/M001/user-stories/US-019-delete-an-unpublished-draft-during-active-processing.md)
 **Affected Contexts:** Campaign Record, Session Processing, Membership and Access
+**Extended by:** [ADR-025: Use Mistral-Only Session Voice Reconciliation](ADR-025-use-mistral-only-session-voice-reconciliation.md). [ADR-027: Use A Transactional Outbox For Campaign Knowledge Collaboration](ADR-027-use-a-transactional-outbox-for-campaign-knowledge-collaboration.md) requires deletion to atomically advance any affected Campaign Record knowledge source to an empty/retracted fact set and durable integration intent.
 
 ## Context
 
@@ -20,7 +21,7 @@ When an invited table member deletes an unpublished session during active proces
 - Campaign Record asks Session Processing to abandon the active processing job.
 - Session Processing records the job as abandoned and stops any local work that has not already completed.
 - Session Processing attempts provider cancellation only when the active provider supports cancellation.
-- Session Processing treats late provider callbacks, worker completions, or retry deliveries for the abandoned job as idempotent no-ops.
+- Session Processing treats late provider callbacks, worker completions, or retry deliveries for the abandoned job as idempotent no-ops for selection, derived artifacts, outcomes, and deleted product state. Trustworthy content-free origin usage and cleanup metadata still reconcile exactly once.
 - Campaign Record must not expose or recreate deleted session artifacts from late processing outcomes.
 
 Full user-visible processing cancellation remains out of scope. This decision is deletion-specific backend abandonment and cleanup behavior.
@@ -58,6 +59,6 @@ This decision can evolve into richer cancellation later by adding provider-speci
 ## Validation
 
 - Task breakdown must include active-processing deletion scenarios for `Transcribing` and `Generating Campaign Log`.
-- Implementation validation must cover late transcription and summary callbacks after deletion.
+- Implementation validation must cover late transcription and summary callbacks after deletion, proving they cannot recreate sensitive/product state while trustworthy content-free usage and cleanup metadata reconcile once.
 - Implementation validation must confirm deleted sessions do not appear through normal campaign views, direct links, or discovery/listing paths.
 - Review must flag any processing outcome handler that can recreate Campaign Record artifacts for an abandoned/deleted session.

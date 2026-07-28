@@ -3,9 +3,11 @@
 **Status:** accepted
 **Date:** 2026-06-02
 **Related Milestone/User Stories:** M001
-**Affected Contexts:** Campaign Record, Membership and Access, Session Processing
+**Affected Contexts:** Campaign Record, Campaign Knowledge, Membership and Access, Session Processing
 
 **Amended by:** [ADR-019: Adopt Better Auth for M001 Identity](ADR-019-adopt-better-auth-for-m001-identity.md). ADR-010 remains accepted; provider examples now use Better Auth instead of WorkOS/AuthKit.
+
+**Extended by:** [ADR-023: Promote Campaign Knowledge to a Bounded Context](ADR-023-promote-campaign-knowledge-to-a-bounded-context.md). Campaign Knowledge follows the same hexagonal module rules.
 
 ## Context
 

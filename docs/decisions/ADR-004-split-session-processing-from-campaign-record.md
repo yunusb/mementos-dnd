@@ -3,7 +3,9 @@
 **Status:** accepted
 **Date:** 2026-06-01
 **Related Milestone/User Stories:** [M001](../product/milestones/M001/M001.md), [US-005](../product/milestones/M001/user-stories/US-005-track-session-processing-status.md), [US-006](../product/milestones/M001/user-stories/US-006-receive-a-draft-transcript.md), [US-007](../product/milestones/M001/user-stories/US-007-receive-a-draft-campaign-log.md), [US-008](../product/milestones/M001/user-stories/US-008-retry-a-failed-processing-step.md)
-**Affected Contexts:** Campaign Record, Session Processing
+**Affected Contexts:** Campaign Record, Campaign Knowledge, Session Processing
+
+**Amended by:** [ADR-023: Promote Campaign Knowledge to a Bounded Context](ADR-023-promote-campaign-knowledge-to-a-bounded-context.md) moves future recognition-hint ownership from Campaign Record to Campaign Knowledge. [ADR-024: Capture Immutable Processing Context Per Run](ADR-024-capture-immutable-processing-context-per-run.md) defines the run-scoped processing input, retry, and regeneration boundary. [ADR-025: Use Mistral-Only Session Voice Reconciliation](ADR-025-use-mistral-only-session-voice-reconciliation.md) adds sealed lineage-bearing outcomes and partial transcription repair. The original M001 ownership history remains unchanged.
 
 ## Context
 
@@ -17,7 +19,7 @@ Create `Session Processing` as a current bounded context for M001.
 
 `Session Processing` owns processing jobs, processing steps, attempts, provider orchestration, normalization/chunking, retries, progress, failure state, provider IDs, and processing telemetry.
 
-`Campaign Record` owns campaigns, sessions, retained raw audio references, transcript drafts, campaign log drafts, publication, published versions, and vocabulary hints. Campaign Record starts processing for accepted raw audio, receives processing outcomes, and persists successful transcript/campaign-log outcomes as draft campaign materials.
+`Campaign Record` owns campaigns, sessions, retained raw audio references, transcript drafts, campaign log drafts, publication, published versions, and legacy vocabulary hints. Campaign Record starts processing for accepted raw audio, receives sealed lineage-bearing processing outcomes, and persists valid transcript/campaign-log outcomes as draft campaign materials.
 
 `Session Processing` integrates with Transcription System and Summary System providers. Campaign Record does not call those providers directly.
 

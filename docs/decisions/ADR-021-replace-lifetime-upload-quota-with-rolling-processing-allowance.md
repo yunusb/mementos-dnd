@@ -4,6 +4,7 @@
 **Date:** 2026-07-18
 **Related Milestone/User Stories:** M002; US-023 through US-027
 **Affected Contexts:** Campaign Record, Membership and Access, Session Processing
+**Extended by:** [ADR-025: Use Mistral-Only Session Voice Reconciliation](ADR-025-use-mistral-only-session-voice-reconciliation.md)
 
 ## Context
 
@@ -27,8 +28,11 @@ The accepted product direction replaces this lifetime content quota with a rolli
 - Multipart completion and trusted media validation remain Campaign Record responsibilities. Accepted raw-audio retention does not consume processing allowance.
 - Starting or retrying cost-bearing processing asks Session Processing to reserve allowance. Reservation and durable job/attempt creation are one Session Processing consistency boundary. Concurrent requests must not oversubscribe either the user allowance or deployment monetary ceiling.
 - An idempotency key derived from the processing job, step, and attempt prevents duplicate reservation or reconciliation under worker retries and duplicate delivery.
-- Audio-bearing provider attempts reconcile reserved audio duration and monetary estimate with recorded usage whether they succeed or fail. Non-audio provider attempts affect the deployment monetary ceiling and usage ledger but do not consume processed-audio minutes.
-- A reservation is released when no provider attempt can occur, including explicit abandonment before provider dispatch. Unknown outcomes remain reserved for operator-visible reconciliation rather than being silently released.
+- An audio-bearing Processing Attempt owns one reservation and records its Provider Requests as usage line items. At a known terminal accounting state, their aggregate recorded usage reconciles the reserved audio duration and monetary estimate whether the attempt succeeds or fails. A non-audio Processing Attempt affects the deployment monetary ceiling and usage ledger but does not consume processed-audio minutes.
+- A Repair Processing Attempt atomically owns a new reservation sized for its complete replacement Provider Request set before dispatch. Eligible immutable results reused from earlier attempts retain their original usage lineage and add no new processed-audio or monetary usage; a full-plan fallback reserves the complete new plan.
+- Attempt execution state and accounting state are distinct. Each originating attempt reconciles its own actual dispatched usage and releases only unused exposure; aggregate/run cost sums each unique Provider Request invocation once by origin, never by membership in a selected result set.
+- Each Provider Request invocation intent and origin reservation are durable before the external call. A reservation is released when its Processing Attempt is abandoned before any invocation intent can occur. An ambiguous or unknown invocation keeps the attempt reservation operator-visible until reconciliation rather than being silently released or redispatched.
+- If an explicit duplicate request is dispatched while an earlier outcome remains unknown, the replacement has its own reservation and both possible exposures count until each origin is reconciled.
 - If allowance becomes unavailable after trusted upload validation, retained raw audio may remain private and the session enters an explicit allowance-unavailable state so processing can resume later without re-upload. Temporary multipart artifacts must still be removed.
 - Operator overrides are explicit, scoped to one attempted reservation, and auditable. They may bypass the user's rolling allowance but never the hard deployment monetary ceiling, and they do not bypass campaign access checks. Changing the deployment ceiling is a separate audited operational-policy action.
 
@@ -58,7 +62,7 @@ The accepted product direction replaces this lifetime content quota with a rolli
 
 ## Rationale
 
-Session Processing already owns provider attempts, retries, usage, cost metadata, and processing state, so it is the only current context that can reserve and reconcile the resource accurately. Membership and Access keeps privileged authority provider-independent and separate from campaign membership. Campaign Record remains responsible for the private file lifecycle and user-facing capture flow. The design preserves existing hexagonal boundaries, avoids a premature billing context, and remains portable through adapters.
+Session Processing already owns Processing Attempts, their Provider Requests, retries, usage, cost metadata, and processing state, so it is the only current context that can reserve and reconcile the resource accurately. Membership and Access keeps privileged authority provider-independent and separate from campaign membership. Campaign Record remains responsible for the private file lifecycle and user-facing capture flow. The design preserves existing hexagonal boundaries, avoids a premature billing context, and remains portable through adapters.
 
 ## Consequences
 
@@ -88,6 +92,7 @@ Allowance quantities, monetary ceilings, reservation tolerances, and throttling 
 Planning and implementation must prove:
 
 - framework-free allowance policy tests for rolling-window inclusion/exclusion, active reservations, cross-campaign scope, paid failures/retries, non-audio cost, operator override, idempotency, and boundary timestamps;
+- repair-accounting tests proving atomic complete-replacement reservation, durable pre-dispatch invocation intents, original lineage for reused results, no duplicate charging, independent attempt settlement/release, unique origin-based run totals, successor full-plan reservation, and simultaneous unknown-original/replacement exposure;
 - transactional Postgres integration tests for concurrent reservation, deployment ceiling enforcement, reconciliation, release, unknown outcomes, and reliable idempotent backfill;
 - Membership and Access tests proving operator grants are durable, revocable, audited, provider-independent, and do not imply campaign-material access;
 - upload and object-storage tests proving known denial before transfer, retained-audio behavior after a post-validation race, and cleanup of terminal multipart artifacts;

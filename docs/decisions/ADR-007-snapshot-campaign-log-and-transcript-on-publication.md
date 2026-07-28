@@ -5,6 +5,8 @@
 **Related Milestone/User Stories:** [M001](../product/milestones/M001/M001.md), [US-015](../product/milestones/M001/user-stories/US-015-publish-an-official-session-record-version.md), [US-016](../product/milestones/M001/user-stories/US-016-start-a-correction-draft-from-the-latest-published-record.md), [US-017](../product/milestones/M001/user-stories/US-017-publish-a-corrected-version-and-preserve-history.md)
 **Affected Contexts:** Campaign Record, Membership and Access
 
+**Extended by:** [ADR-026: Freeze Thin Historical Entity References](ADR-026-freeze-thin-historical-entity-references.md). Entity Reference Occurrences are frozen with their authored artifact rather than resolving mutable Codex fields into an existing published version. [ADR-027: Use A Transactional Outbox For Campaign Knowledge Collaboration](ADR-027-use-a-transactional-outbox-for-campaign-knowledge-collaboration.md) atomically advances the published session's current official knowledge fact set and durable integration intent without mutating older versions.
+
 ## Context
 
 M001 makes the structured campaign log the primary player-facing memory artifact. The full transcript remains searchable supporting material for correction and detail recovery. Published versions must be stable historical records, and later corrections must create new versions rather than mutating older published records.
