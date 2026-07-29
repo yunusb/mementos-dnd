@@ -1,11 +1,11 @@
 ---
-stage: Architecture Direction
+stage: Milestone Planning
 depth: D4
-recommended_next_skill: architecture-direction
+recommended_next_skill: milestone-planner
 discovery_ready: true
 design_ready: true
-milestone_ready: false
-architecture_ready: false
+milestone_ready: true
+architecture_ready: true
 tasks_ready: false
 active_milestone: null
 active_user_story: null
@@ -15,7 +15,7 @@ active_contexts:
   - campaign-knowledge
   - membership-and-access
   - session-processing
-last_updated: 2026-07-28
+last_updated: 2026-07-29
 ---
 
 # State
@@ -28,7 +28,7 @@ The user accepted the product vision for M003 through M005 and explicitly deferr
 
 Through M005, all invited table members share Codex curation and campaign spell-policy authority under the existing campaign membership model. M003–M005 do not introduce a special DM / curator role, DM-only entries, spoiler controls, or per-entry permissions.
 
-The user accepted architecture Option A throughout the current sequence: [ADR-023](decisions/ADR-023-promote-campaign-knowledge-to-a-bounded-context.md) adds Campaign Knowledge, [ADR-024](decisions/ADR-024-capture-immutable-processing-context-per-run.md) captures one immutable context snapshot per Processing Run, [ADR-025](decisions/ADR-025-use-mistral-only-session-voice-reconciliation.md) keeps M003 audio AI Mistral-only with session voice reconciliation/playback/repair, [ADR-026](decisions/ADR-026-freeze-thin-historical-entity-references.md) freezes thin historical references, and [ADR-027](decisions/ADR-027-use-a-transactional-outbox-for-campaign-knowledge-collaboration.md) accepts synchronous validation plus durable asynchronous knowledge projection. Both blocking product/domain choices are resolved; focus moves to Spell Catalog architecture.
+The user accepted architecture Option A throughout the current sequence: [ADR-023](decisions/ADR-023-promote-campaign-knowledge-to-a-bounded-context.md) through [ADR-027](decisions/ADR-027-use-a-transactional-outbox-for-campaign-knowledge-collaboration.md) establish Campaign Knowledge, immutable processing context, Mistral-only speaker/audio trust, thin historical references, and durable knowledge collaboration. [ADR-028](decisions/ADR-028-use-versioned-srd-snapshots-for-a-unified-spell-catalog.md) closes the remaining architecture blocker with one unified licensed/homebrew campaign catalog over immutable SRD 5.2.1 English/French snapshots. Architecture is ready for formal Milestone planning; no Task or implementation is authorized yet.
 
 ## Stable Facts
 
@@ -36,9 +36,10 @@ The user accepted architecture Option A throughout the current sequence: [ADR-02
 - M003 establishes a dedicated Campaign Codex foundation for manual typed entries, aliases, recognition hints, external references, `@` autocomplete, stable entity references, and derived processing vocabulary.
 - All Campaign Codex knowledge is shared with invited members through M005 and may inform transcription and campaign-log generation. DM-only knowledge and spoiler visibility remain deferred with M006 access direction.
 - M004 deepens the Codex with reviewed knowledge proposals, relationships, conflicts, backlinks, session appearances, evidence, and lightweight Player Character pages. Player Characters are referenced by character name; Table Participants remain supporting speaker/attendance identities without standalone Codex pages or general autocomplete presence.
-- M005 provides an edition- and source-aware licensed spell catalog plus a campaign overlay. Spell origin (`licensed catalog` or `homebrew`) is separate from campaign policy (`allowed`, `restricted`, or `banned`).
+- M005 provides one edition- and source-aware Campaign Spell Catalog over licensed and campaign-scoped homebrew rows. Precise origin/version badges remain separate from independently revisioned `allowed`, `restricted`, or `banned` campaign policy.
 - M006 campaign invitations, broader access evolution, and release posture have no accepted outcome and remain deferred.
-- Campaign Knowledge owns the Campaign Codex lifecycle, stable entity identity, aliases, relationships, proposals, Table Participants, Player Characters, campaign spell policy, homebrew spell identity, and knowledge projections under [ADR-023](decisions/ADR-023-promote-campaign-knowledge-to-a-bounded-context.md).
+- Campaign Knowledge owns the Campaign Codex lifecycle, stable entity identity, aliases, relationships, proposals, Table Participants, Player Characters, Campaign Catalog Binding, Homebrew Spell revisions, campaign spell-policy revisions, the unified catalog query, and knowledge projections.
+- ADR-028 keeps Spell Catalog as a read-only driven adapter rather than a fifth context. It separates stable lineage, immutable Spell Versions and Catalog Releases, append-only Homebrew revisions, and exact-version policy; ingestion is pinned, staged, attributable, idempotent, atomically published/rolled back, and absent from member request network paths.
 - Campaign Record owns ADR-026's thin frozen Entity Reference Occurrences and ADR-027's Entity Reference Proposals, complete official/per-generated-slot source streams, stable source facets, integration checkpoints, and minimal outbox intents. Campaign Knowledge owns current resolution, Knowledge Proposals/facet mappings, appearances/backlinks, receipts, and shadows; fixed-basis reads reauthorize evidence, and retraction removes source content without undoing independently verified knowledge.
 - Generated existing-entry mentions remain Campaign Record Entity Reference Proposals; evidence-backed generated aliases, relationships, and new entries become Campaign Knowledge Knowledge Proposals. Provider confidence only prioritizes review, and one invited member's explicit current-revision acceptance is sufficient through M005 without voting or a curator role.
 - Campaign Record retains session/audio/transcript/evidence/publication ownership; Membership and Access retains campaign authorization; Session Processing captures one immutable, versioned Processing Context Snapshot per run without direct Campaign Knowledge or Campaign Record persistence access during execution.
@@ -49,7 +50,7 @@ The user accepted architecture Option A throughout the current sequence: [ADR-02
 - Segment timestamps and diarization are required for the M003 transcription profile. Provider-incompatible optional controls are omitted with reduced-context provenance, and Session Processing maps derived timestamps to Campaign Record's Canonical Recording Clock through versioned Audio Timebase Mappings.
 - Speaker review is session-level and attention-led. Review excerpts seek the authorized full recording by canonical timestamp; Campaign Record owns reviewed mappings, Speaker Resolution Revision concurrency, any private playback derivative and its drift-validated clock mapping, while Campaign Knowledge owns Table Participant identity.
 - Product and visual direction: [PRODUCT_DIRECTION.md](PRODUCT_DIRECTION.md); [DESIGN.md](DESIGN.md).
-- Technical direction: [ARCHITECTURE_DIRECTION.md](ARCHITECTURE_DIRECTION.md); [ADR-021](decisions/ADR-021-replace-lifetime-upload-quota-with-rolling-processing-allowance.md); [ADR-022](decisions/ADR-022-adopt-paraglide-js-for-french-and-english-interface-localization.md); [ADR-023](decisions/ADR-023-promote-campaign-knowledge-to-a-bounded-context.md); [ADR-024](decisions/ADR-024-capture-immutable-processing-context-per-run.md); [ADR-025](decisions/ADR-025-use-mistral-only-session-voice-reconciliation.md); [ADR-026](decisions/ADR-026-freeze-thin-historical-entity-references.md); [ADR-027](decisions/ADR-027-use-a-transactional-outbox-for-campaign-knowledge-collaboration.md).
+- Technical direction: [ARCHITECTURE_DIRECTION.md](ARCHITECTURE_DIRECTION.md); accepted [ADRs 021–028](decisions/ADR-028-use-versioned-srd-snapshots-for-a-unified-spell-catalog.md).
 - Accepted plan and execution sequence: [M002](product/milestones/M002/M002.md); [M002 Tasks](work/M002/TASKS.md).
 - Story design: [US-023](work/M002-US-023/DESIGN.md); [US-024](work/M002-US-024/DESIGN.md); [US-025](work/M002-US-025/DESIGN.md); [US-028](work/M002-US-028/DESIGN.md).
 - M001 local MVP and product-surface evidence remain complete: [M001](product/milestones/M001/M001.md); [US-021 final readiness](work/M001-US-021/evidence/US021-T006-final-readiness.md); [US-022 final styling review](work/M001-US-022/evidence/US022-T016-ui-styling-foundation.md).
@@ -62,6 +63,7 @@ The user accepted architecture Option A throughout the current sequence: [ADR-02
 
 ## Recent Changes
 
+- 2026-07-29: The user accepted one unified campaign spell catalog, precise SRD/homebrew provenance, stable spell lineage with immutable versions, SRD 5.2.1 English/French release snapshots, append-only homebrew revisions, separately revisioned exact-version policy, and atomic batch import/activation under ADR-028.
 - 2026-07-28: The user accepted proposal-only generated knowledge. Only adopted current-session evidence can create Entity Reference or Knowledge Proposal review work; confidence never verifies it, one invited member may accept at current revisions, and combined suggestions remain separate decisions.
 - 2026-07-21: The user selected hybrid collaboration Option A after historical-reference Option A. Campaign Record freezes reviewed occurrences, atomically commits complete source revisions/checkpoints/outbox intents, and assigns generated-source facets; Campaign Knowledge applies idempotent projections/proposal sources. Reviews closed ordering, rebuild, deletion, read-basis, authorization, proposal-race, retention, and inert-content boundaries.
 - 2026-07-21: The user selected transcription-repair Option A. A Repair Processing Attempt reuses eligible immutable successful request results within the same unfinished run, reserves only replacement exposure, fences predecessor work, selects one complete result set, and rebuilds all aggregate outcomes. Durable invocation intents, origin-based unknown/late accounting, bounded selection-lineage retention, seal-before-emission, dual summary provenance, and no cross-run request-result reuse close the reviewed concurrency, cost, privacy, and adoption races.
@@ -71,27 +73,24 @@ The user accepted architecture Option A throughout the current sequence: [ADR-02
 - 2026-07-20: The user clarified that the DM must not be the only curator and asked not to add role clutter now. M003–M005 therefore retain the existing equal invited-member authority for Codex and spell policy; DM-only/spoiler permissions remain deferred to M006.
 - 2026-07-20: The user accepted M003–M005 product direction and deferred M006. Product-direction review added Primary User Flows and corrected continuity provenance, immutable-history behavior, speaker-biometric ambiguity, M003/M004 scope, and spell origin/policy semantics.
 - 2026-07-19: The [M002 retrospective](retrospectives/M002-retrospective.md) accepted safeguards for substitution fidelity, sanitized failure retention before cleanup, settled visual evidence, secret-safe configuration inspection, and concise handoff state. The dev-only credential risk is accepted without rotation.
-- 2026-07-19: `US027-T003` passed the capped real-provider Better Auth browser flow and final M002 review. The Task evidence records conservative €0.06 authorization exposure, €0.02 observed successful usage, the diagnosed local media-duration seam, settled responsive screenshots, privacy, and full isolated cleanup.
-- 2026-07-18: `US028-T006` closed US-028 with real Better Auth/PostgreSQL French/English SSR and browser proof. First-visit/fallback, twelve concurrent locale requests, explicit persistence, member domain invariance, operator safety, editor choices, and denied privacy pass. Fifteen US-028 plus reused owning-story artifacts pass final Editorial Ledger review; default E2E is read-only and passes 58 tests with six intentional gates. No paid provider ran.
 
 ## Validation Status
 
+- Passed: architecture/product/lifecycle review of ADR-028 and propagated direction found no blocking architecture defect. Follow-ups are explicit: exact-source license compliance is a release gate, while default policy, bulk precedence, displayed fields, homebrew-edit policy, and later-release migration UX remain product/story-design work.
+- Passed: scoped Prettier, `git diff --check`, `npm run validate:cdlc`, local-link checks, stale-pointer sweep, and the canonical STATE length gate; no implementation validation applies to this documentation-only architecture checkpoint.
 - Passed: independent architecture/reliability, security/privacy, and lifecycle reviews of ADR-027 and every propagated contract after all follow-ups; facet identity, checkpoint retention, shadow fencing, fixed-basis reads, confidential cursors, deletion, proposal races, inert content, and decision tracking have no remaining Critical, High, Medium, or Low findings.
 - Passed: scoped Prettier, `git diff --check`, `npm run validate:cdlc`, direct local Markdown-link checks, stale ADR-027 pointer search, and the 120-line STATE limit; no implementation validation applies because this step changed architecture/domain/lifecycle documentation only.
 - Passed: independent final architecture reviews of Option A and its propagated Session Processing, Campaign Record, and summary-lineage contracts found no Critical, High, Medium, or Low findings after all follow-ups.
 - Passed: scoped Prettier, `git diff --check`, `npm run validate:cdlc`, and local Markdown-link existence checks for the accepted partial-repair direction; no implementation validation is applicable because this step changed architecture and lifecycle documentation only.
 - Passed: independent architecture review of ADR-024 and affected canonical docs after all follow-ups; no blocking or material findings remain.
 - Passed: Prettier, `git diff --check`, `npm run validate:cdlc`, and direct local-link existence checks after accepting ADR-024; no implementation validation is applicable.
-- Passed: independent architecture review of ADR-023 and the affected canonical docs after follow-up corrections; no blocking or material findings remain.
-- Passed: Prettier, `git diff --check`, `npm run validate:cdlc`, and direct local-link existence checks after accepting ADR-023; no implementation validation is applicable.
-- Passed with one architecture follow-up: product-direction review found no product, privacy, authority, or ownership blocker in the reference-target and generated-proposal policies. `ARCHITECTURE_DIRECTION.md` and ADR-027 still label the now-resolved proposal threshold as open; `architecture-direction` owns that propagation before Milestone planning.
 - Passed: M001/M002 implementation and product-surface validation remain recorded in the linked Milestone, work, evidence, and retrospective artifacts; no historical readiness claim is expanded by this product-direction update.
 
 ## Open Questions / Risks
 
-- Blocking architecture question: licensed Spell Catalog source/edition, attribution, ingestion/versioning, runtime/fallback, and whether it remains a driven adapter or becomes a context.
 - Mistral-only cross-request speaker reconciliation and the temporary-reel technique remain unproven on representative six-hour French DnD audio. Effective provider request limits and capability combinations, overlap/reel policy, quality thresholds, review-burden reduction, complete-plan reservation sizing, playback timebase drift across accepted formats, cost, retention, and cleanup require a capped real-provider benchmark before M003 quality can be claimed.
-- M005 still needs a first supported rules-edition posture, default campaign spell-policy posture, licensed catalog sources, and clear bulk-policy precedence before Milestone planning.
+- M005 story design still needs the default campaign-policy posture, bulk/exception precedence, displayed SRD fields, Homebrew Spell edit-policy behavior, and later-release migration experience before frontend task breakdown.
+- ADR-028 requires an exact-source license-compliance review before redistributing imported English/French SRD content; importer tests or attribution fields alone do not satisfy that release gate.
 - Exact allowance quantity, monetary ceiling, reservation tolerance, reconciliation timeout, and request-throttle thresholds remain validated operational configuration rather than hardcoded product rules.
 - Existing provider history is incomplete: the local rehearsal conservatively preserves eight `missing_cost` ambiguities. Future repair must use reliable provenance and never estimate usage from upload count, file size, or duration.
 - The bounded provider and browser pipelines pass. Voxtral omitted response correlation while returning complete usage; explicit absence plus internal attempt identity reconciled exactly once. Local Docker capacity remains finite, so future gates must retain image/resource cleanup and US-026 headroom stop conditions.
@@ -106,6 +105,7 @@ The user accepted architecture Option A throughout the current sequence: [ADR-02
 - ADR-024 is accepted direction only: versioned run/snapshot identities, composition contracts, chronology selection, same-snapshot retry, explicit regeneration, separate processing-generation/input-transcript lineages, provider manifests, legacy input decoding, and guarded outcome adoption are not implemented.
 - ADR-025's Mistral-only speaker/review and partial-repair direction is accepted but not implemented or proven. Numbered base request plans, durable invocation intents, immutable request results, replacement-only repair reservations, run-scoped selection fencing, aggregate rebuild, seal-before-emission, bounded lineage retention, request-local speaker modeling, overlap/reel reconciliation, capability-compatible request profiles, Audio Timebase Mappings, stable session-local Voice Groups, revision-guarded attention-led review, authorized drift-validated seekable playback, sensitive-artifact cleanup, and the representative six-hour quality gate all require later planning and evidence.
 - ADR-026/ADR-027 are accepted direction only: thin frozen references, revision-aware authoring, source streams/facets/checkpoints/outbox, idempotent projections, fixed-basis reads, proposal split/review, reconciliation retention/fencing, deletion/privacy behavior, and legacy compatibility are not implemented.
+- ADR-028 is accepted direction only: the importer/manifests, immutable licensed snapshots, stable spell lineage/version contracts, Homebrew and policy revisions, unified read model, migration/fallback behavior, attribution surface, and license review are not implemented.
 - M006 campaign invitation, broader access, and release posture are explicitly deferred and must not be inferred from the M003–M005 direction.
 - Full-recording quality remains unproven. The accepted provider gate proves bounded local processing only.
 - Fast default E2E uses fake-local auth; the gated local real-provider path covers real Better Auth where required.
@@ -115,4 +115,4 @@ The user accepted architecture Option A throughout the current sequence: [ADR-02
 
 ## Next Action
 
-1. Use `architecture-direction` to decide the licensed Spell Catalog boundary, sources/editions, attribution, ingestion/versioning, runtime, and fallback before formal M003–M005 Milestone planning.
+1. Use `milestone-planner` to turn the accepted M003–M005 product and ADR-023–ADR-028 architecture direction into outcome-based Milestones and User Stories, carrying the named M005 product/story-design questions and real-path validation gates forward.

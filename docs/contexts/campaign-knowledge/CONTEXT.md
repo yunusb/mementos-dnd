@@ -27,20 +27,24 @@ The Campaign Knowledge context owns durable, reusable campaign facts and identit
 | Relationship              | A verified campaign-scoped connection between knowledge identities.                                                                     | Conflicts require review rather than silent replacement.                                                               |
 | Appearance                | A derived current projection that a knowledge identity appears in a session's latest official fact set.                                 | The source artifact and immutable version history remain owned by Campaign Record.                                     |
 | Backlink                  | A derived current locator from Campaign Knowledge identity to eligible Campaign Record evidence.                                        | Not authorization, copied evidence content, or a stable public route.                                                  |
-| Campaign Spell Policy     | Campaign-scoped decisions that mark spell versions allowed, restricted, or banned.                                                      | Separate from spell origin.                                                                                            |
-| Homebrew Spell            | A campaign-scoped spell identity created by invited members.                                                                            | Distinct from a licensed catalog reference.                                                                            |
+| Campaign Spell Policy     | Independently revisioned campaign-scoped decisions that mark exact spell versions allowed, restricted, or banned.                       | Separate from spell origin and catalog activation.                                                                     |
+| Homebrew Spell            | A stable campaign-scoped spell identity created by invited members with append-only meaningful revisions.                               | Distinct from a licensed catalog lineage and release.                                                                  |
+| Spell Lineage Identity    | Stable logical identity across explicitly mapped compatible spell versions.                                                             | Licensed lineages are source-scoped; homebrew identities are campaign-scoped.                                          |
+| Spell Version Identity    | An immutable exact licensed version or homebrew revision targeted by campaign policy.                                                   | Never reused for materially different content.                                                                         |
+| Catalog Release           | One immutable complete licensed snapshot such as SRD 5.2.1.                                                                             | Publication makes it available; campaign adoption remains deliberate.                                                  |
+| Campaign Catalog Binding  | The licensed Catalog Release selected for one campaign's unified spell catalog.                                                         | Does not copy or grant mutation authority over licensed records.                                                       |
 | Knowledge Projection      | A bounded representation of verified knowledge for autocomplete, processing context, or another explicit consumer.                      | Does not expose Campaign Knowledge persistence models.                                                                 |
-| Spell Catalog             | Licensed, edition- and source-aware reference data consumed through a read-only port.                                                   | Ownership may split later if its lifecycle becomes independent.                                                        |
+| Spell Catalog             | Versioned licensed, edition-, locale-, and source-aware reference snapshots consumed through a read-only port.                          | ADR-028 keeps it as a driven adapter until an independent lifecycle emerges.                                           |
 
 ## Ownership
 
 - Owns Codex Entry identity and lifecycle, canonical names, aliases, recognition hints, relationships, Knowledge Proposals, conflicts, verification state, entry-level source revisions, and current reference resolution.
 - Owns Table Participant and Player Character identity plus their campaign-scoped links.
 - Owns appearance/backlink projections, Proposal Source Facets and their proposal mappings, and applied-source receipts while Campaign Record owns source stream/facet identities, fact sets, eligibility, session material, and evidence.
-- Owns campaign spell-policy decisions and campaign-scoped homebrew spell identity.
+- Owns campaign spell-policy revisions, campaign Catalog Release binding, campaign-scoped Homebrew Spell identity/revisions, and the unified Campaign Spell Catalog query contract.
 - Owns knowledge projections exposed to authoring and processing orchestration.
 - Does not own campaign membership, authentication, session audio, transcripts, campaign logs, evidence timestamps, publication, processing jobs, or provider calls.
-- Does not yet own a global licensed Spell Catalog lifecycle; it consumes one through a read-only port.
+- Does not own global licensed source artifacts or Catalog Release ingestion; it consumes immutable licensed snapshots through a read-only port.
 
 ## Public Contracts
 
@@ -54,7 +58,7 @@ The Campaign Knowledge context owns durable, reusable campaign facts and identit
 - Idempotently replace one complete official-session or generated-candidate source contribution by stable stream identity and ordered revision, including an explicit empty retraction.
 - Return bounded candidate-locator pages from one Projection Read Basis; application orchestration combines it with Campaign Record's Source Eligibility Read Basis before returning accessible rows, details, navigation, or a completed basis-relative count.
 - Accept a session-derived Knowledge Proposal only with a current server-derived Proposal Source Basis, current proposal revision, and any affected current entity revision.
-- Manage campaign spell policy and homebrew spell identity while reading licensed catalog data through a `Spell Catalog` port.
+- Create and append Homebrew Spell revisions, change campaign policy through revision guards, bind a campaign deliberately to an available Catalog Release, and return one authorized unified Campaign Spell Catalog composed from licensed versions, current homebrew revisions, and current policy.
 
 ## Policies And Invariants
 
@@ -63,7 +67,7 @@ The Campaign Knowledge context owns durable, reusable campaign facts and identit
 - A Table Participant or Player Character link never grants or removes product access.
 - Only active, reference-eligible Codex Entries may produce general authoring Reference Candidates. Player Characters participate as Codex Entries by character name; Table Participants never appear in general autocomplete or become Entity Reference Occurrences.
 - Stable identity survives canonical-name and alias changes.
-- Stable identities are campaign-scoped, never reused, and cannot be attached to an artifact from another campaign.
+- Codex and Homebrew Spell stable identities are campaign-scoped, never reused, and cannot be attached to an artifact from another campaign.
 - Source Knowledge Revision is entry-level and carried by the Reference Candidate, so an unrelated Codex change cannot make an authoring choice stale.
 - A Source Knowledge Revision is never reused for the same entity and changes on every reference-relevant mutation, including canonical-name or alias presentation, type, lifecycle or reference eligibility, archive, and deletion/tombstone state.
 - Candidate creation or validation returns one indistinguishable unavailable result for denied, missing, deleted, hidden, and foreign-campaign targets. Only an authorized, visible, same-campaign target may disclose stale-revision or not-referenceable detail.
@@ -87,14 +91,21 @@ The Campaign Knowledge context owns durable, reusable campaign facts and identit
 - A Knowledge Projection contains only the bounded facts needed by its named consumer.
 - Retraction removes a deleted source facet and its candidate payload from active and shadow generations. Sole-source pending proposals are deleted; accepted/rejected records retain at most content-free audit, while independently verified Campaign Knowledge is not rolled back. Campaign deletion removes all campaign proposal, projection/shadow, export, and verified-knowledge content.
 - Reconciliation shadows are server-only and undiscoverable until atomic promotion; failed, expired, or abandoned generations receive bounded cleanup.
+- Licensed Catalog Releases and Catalog Spell Versions are immutable. Publication is atomic, a conflicting replay is rejected, and no campaign query may observe a partial release.
+- Spell lineage, exact spell version, Catalog Release, Homebrew Spell revision, and Campaign Spell Policy revision are distinct identities. A materially changed licensed or homebrew spell receives a new version rather than overwriting history.
+- Licensed cross-release lineage comes only from a trusted versioned transition manifest, never fuzzy title matching. Same-name licensed and homebrew spells remain distinct.
+- Campaign Spell Policy targets an exact Spell Version Identity. Publishing a later release never changes policy; a deliberate campaign migration may carry it forward only to a manifest-verified unchanged successor through a new policy revision.
+- The first licensed release is SRD 5.2.1 with validated English and French representations. Locale selection changes presentation only and never mutates spell identity, campaign policy, or user-authored campaign content.
+- The unified catalog row carries a typed `licensed_srd` or `homebrew` origin and precise release/revision provenance. Presentation must not imply that Mementos is endorsed by the licensed source publisher.
+- A licensed-catalog outage returns an explicit incomplete/unavailable state. It cannot produce a false exact count or successful bulk action over missing licensed rows; authorized homebrew and retained policy remain usable when Campaign Knowledge persistence is healthy.
 
 ## Boundaries And Relationships
 
 - `Campaign Knowledge -> Membership and Access`: requests campaign-material authorization before a person exposes or changes knowledge; ADR-027's server-only projection command uses only its narrower internal authority.
 - Application orchestration mediates synchronous `Campaign Record` and `Campaign Knowledge` validation, resolution, and proposal-review checks. A separate application dispatcher claims Campaign Record-owned durable intents, resolves bounded complete source fact sets through its public API, submits Campaign Knowledge-owned idempotent replacement commands, then acknowledges or reschedules without accessing either context's tables.
 - Application orchestration requests one internally consistent, revision-identified processing projection; Session Processing captures selected exact values in a run-scoped immutable snapshot and never queries Campaign Knowledge persistence during execution or retry.
-- `Spell Catalog`: read-only driven port for licensed catalog reference data until a later boundary decision.
+- `Campaign Knowledge -> Spell Catalog`: reads locally available immutable licensed snapshots through a core-owned port. Ingestion is an offline or trusted administrative release operation with pinned artifacts, license/attribution provenance, staged validation, atomic publication, and rollback; member request paths never fetch D&D Beyond.
 
 ## Open Questions
 
-- Technical: when does the licensed Spell Catalog deserve its own bounded context rather than a driven adapter?
+- No current boundary question blocks planning. ADR-028 requires a new boundary review if multiple publishers/license regimes, independent editorial workflows, several command consumers, or independent deployment needs emerge.

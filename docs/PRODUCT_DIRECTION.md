@@ -262,12 +262,17 @@ M005 gives invited table members an efficient, campaign-specific view of which s
 
 ### Catalog And Campaign Overlay
 
+- Invited members work in one campaign spell catalog, not separate official and homebrew catalogs. Search, sorting, filtering, bulk policy, and per-spell review operate across imported licensed SRD spells and campaign-scoped homebrew spells in the same surface.
+- Importing a supported SRD release makes its licensed spells available in that unified catalog; creating a homebrew spell adds it to the same catalog for that campaign.
+- The first built-in licensed release is SRD 5.2.1 for the revised fifth-edition rules, with its licensed English and French material. The catalog identifies it precisely as `SRD 5.2.1` rather than implying that Mementos itself is an official Wizards product.
 - The base catalog is edition-aware and source-aware. Different versions of a spell must not be silently merged.
 - Built-in reusable content is limited to sources licensed or otherwise permitted for redistribution and carries required attribution.
 - For non-redistributable sources, Mementos may store user-authored campaign metadata and external references, but must not copy protected rules text merely because another website displays it.
-- Spell origin and campaign policy are separate. Origin is either a licensed catalog reference or campaign-scoped homebrew; either origin can then receive a campaign policy.
+- Spell origin and campaign policy are separate. Every row visibly identifies its origin as an imported licensed catalog reference or campaign-scoped homebrew; either origin can then receive a campaign policy.
+- Spell identity, spell version, catalog release, homebrew revision, and campaign-policy revision remain distinct. The current applicable version is shown by default, while prior referenced versions remain understandable rather than being destructively overwritten.
 - The campaign policy marks a spell `allowed`, `restricted`, or `banned`, with an optional campaign note. `Restricted` means the spell is available only when the stated campaign condition is satisfied, such as an approved class, character, source, story unlock, or explicit table decision.
-- Homebrew spells remain visibly distinct from catalog spells and retain their campaign scope.
+- An imported spell and a homebrew spell with the same or a similar name remain distinct rows unless a member deliberately resolves the homebrew entry; Mementos never silently merges their identity or provenance.
+- Homebrew spells remain visibly distinct from imported spells and retain their campaign scope without being relegated to a separate workflow.
 
 ### Table Experience
 
@@ -400,13 +405,14 @@ Story-specific UI direction lives in `docs/work/<milestone-story>/DESIGN.md`.
 
 The M003–M005 direction is accepted, while these narrower choices remain open for the next lifecycle stages:
 
-- Which rules edition or edition combination is the first supported M005 campaign posture.
 - Whether a new campaign spell policy begins permissive, restrictive, or from a selected source bundle, and how bulk policies visibly interact with explicit spell exceptions.
-- Which licensed spell sources and metadata fields ship in the first M005 catalog, including the boundary between locally displayed metadata and external references.
+- Which subset of licensed SRD 5.2.1 metadata and rules fields the first M005 catalog displays locally, including the boundary between locally displayed material and external references.
+- Whether saving a meaningful Homebrew Spell revision explicitly carries its current policy forward, asks for a new policy decision, or applies the campaign's accepted default posture.
+- How members deliberately adopt a later catalog release and review changed, added, removed, or ambiguous spells without disrupting their current policy.
 - M006 campaign access, invitation, and release posture.
 
 ## Readiness
 
-The product direction for M003–M005 is accepted and stable enough for the remaining architecture decision and formal Milestone planning. M003 preserves one continuous authorized recording and evidence experience, attention-led speaker uncertainty review, and context-aware session processing without exposing internal audio segmentation. M004 and M005 preserve the accepted Codex, character-continuity, and campaign spell-policy outcomes for invited table members. General authoring references resolve only to active Codex entries, including Player Characters by character name; Table Participants remain behind speaker/attendance resolution. Generated knowledge remains evidence-backed proposal-only work, and one invited member's explicit current-revision acceptance is sufficient. Historical references and eventual appearance/proposal collaboration have accepted technical contracts; architecture must still define the edition-aware Spell Catalog before formal Milestone and User Story planning. M006 access and invitation evolution remains deferred.
+The product direction for M003–M005 is accepted and stable enough for formal Milestone planning. M003 preserves one continuous authorized recording and evidence experience, attention-led speaker uncertainty review, and context-aware session processing without exposing internal audio segmentation. M004 and M005 preserve the accepted Codex, character-continuity, and campaign spell-policy outcomes for invited table members. General authoring references resolve only to active Codex entries, including Player Characters by character name; Table Participants remain behind speaker/attendance resolution. Generated knowledge remains evidence-backed proposal-only work, and one invited member's explicit current-revision acceptance is sufficient. Historical references, eventual appearance/proposal collaboration, and the unified versioned SRD 5.2.1 plus homebrew catalog now have accepted technical contracts. M005 story design must still resolve its default-policy, bulk-precedence, displayed-field, and later-release migration experience before frontend task breakdown. M006 access and invitation evolution remains deferred.
 
 M006 remains deliberately out of scope until separate product discovery resumes.
